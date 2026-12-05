@@ -73,3 +73,24 @@ Inovação:
   - Tabuleiro de análise livre (montar posição, colar FEN/PGN).
   - Análises e puzzles sem limite (já é assim no app).
   Sem engenharia reversa do Chess.com: não usar API privada, não liberar recursos pagos deles e não copiar o conteúdo deles.
+
+## Fase F — tudo dos planos pagos (Gold/Platinum/Diamond) que dá para fazer no app (levantado em 2026-12-05)
+Fonte: páginas públicas de ajuda e análises dos planos (o site do Chess.com bloqueia leitura automática; conferir lá antes
+de divulgar comparações). Feito do nosso jeito: sem copiar textos, vídeos, arte, nomes de modos ou acessar o Chess.com.
+Já temos: análise ilimitada com explicação do professor, puzzles e lições sem limite, sem anúncios, visão do tabuleiro,
+conquistas, temas.
+- [ ] F1. Análise: "Momentos-chave" com "Tentar de novo" o lance errado e "Mostrar o melhor plano" (sequência animada).
+- [ ] F2. Professor durante a partida contra os BOTS (nunca no Chess.com nem contra pessoas): comenta ameaças e o lance
+  ruim na hora, com opção de voltar o lance. Liga/desliga.
+- [ ] F3. Corrida de puzzles (3 e 5 min), Sobrevivência (3 vidas) e Duelo de puzzles contra o bot (placar lado a lado).
+- [ ] F4. Treinos de posição (drills): finais básicos e posições-chave contra o motor, com estrelas por desempenho.
+- [ ] F5. Explorador de aberturas sem limite de lances (API pública do Lichess) + "meu repertório" com revisão espaçada.
+- [ ] F6. Estatísticas avançadas: precisão média, desempenho por abertura, fase (abertura/meio/final), cor, horário,
+  duração e tipo de erro; evolução do rating; comparação com o mês anterior.
+- [ ] F7. Personalidades de bot (todos liberados): estilos diferentes (agressivo, defensivo, posicional), com nome e
+  avatar originais, sobre Stockfish/Maia.
+- [ ] F8. Aulas animadas narradas pelo Mestre Bispo (no lugar da biblioteca de vídeos): setas e lances animados com voz.
+- [ ] F9. Tabuleiro de análise livre: montar posição, colar FEN/PGN, motor ligado, setas e salvar estudos.
+- [ ] F10. Plano família: uma assinatura Premium compartilhada por até 6 pessoas (Google Play Family Library/servidor).
+- [ ] F11. Partidas diárias por correspondência contra o bot (1 lance por dia, com lembrete) para quem tem pouco tempo.
+- [ ] F12. Coleção de tabuleiros e peças desbloqueáveis (ver E1) e escolha de som dos lances.
