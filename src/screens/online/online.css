@@ -1,0 +1,25 @@
+.on { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); }
+.on__h1 { margin: 0; font-size: var(--fs-xl); }
+.on__h2 { margin: 0; font-size: var(--fs-md); }
+.on__sec { display: flex; flex-direction: column; gap: var(--s-3); }
+.on__form { display: flex; flex-direction: column; gap: var(--s-3); }
+.on__label { font-size: var(--fs-sm); color: var(--text-muted); }
+.on__input { min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.on__note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.4; }
+.on__error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
+.on__who { margin: 0; display: flex; gap: var(--s-3); align-items: center; }
+.on__rits, .on__row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.on__check { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); }
+.on__wait { margin: 0; color: var(--text-muted); }
+.on__code { margin: 0; font-size: var(--fs-lg); }
+.on__hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.on__game { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); border-left: 4px solid var(--border); }
+.on__game--win { border-left-color: var(--accent); }
+.on__game--loss { border-left-color: var(--danger); }
+.on__game--draw { border-left-color: var(--mv-imprecisao); }
+.on__players { display: flex; justify-content: space-between; align-items: center; }
+.on__name { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; font-weight: 700; }
+.on__clock { font-variant-numeric: tabular-nums; font-size: var(--fs-lg); padding: var(--s-1) var(--s-3); border-radius: var(--r-md); background: var(--surface-2); color: var(--text-muted); }
+.on__clock--on { background: var(--accent-soft); color: var(--text); border: 2px solid var(--accent); }
+.on__turn, .on__frase { margin: 0; font-weight: 700; }
+.on__frase { color: var(--accent); }

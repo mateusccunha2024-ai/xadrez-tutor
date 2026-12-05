@@ -1,0 +1,370 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Board, Button, Card, EmptyState, Toast } from '../../ui';
+import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
+import { setPartidaOnline } from '../../online/fairplay';
+import { FRASES, RITMOS, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo } from '../../online/protocol';
+import {
+  apelidoValido, bloquear, destinos, formatarRelogio, lerBloqueados, lerHistorico, minhaCor, motivoTexto, pgnParaUci, relogioAgora,
+  resultadoPara, salvarRegistro, ultimoLance, type Cor, type Registro,
+} from '../../online/state';
+import { setReviewInput } from '../review/state';
+import './online.css';
+
+/** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
+let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
+
+const msgErro = (e: unknown) => (e instanceof ApiError ? e.message : 'Algo deu errado. Tente de novo.');
+
+export default function Online() {
+  if (!onlineConfigurado()) {
+    return (
+      <div class="on">
+        <h1 class="on__h1">Jogar online</h1>
+        <EmptyState
+          title="O online ainda não foi ativado"
+          text="Para jogar contra outras pessoas, o servidor do Xadrez Tutor precisa estar publicado. Enquanto isso, jogue contra o Computador ou contra um amigo no mesmo aparelho."
+          action={<Button href="#/play">Voltar para Jogar</Button>}
+        />
+      </div>
+    );
+  }
+  return <OnlineAtivo />;
+}
+
+function OnlineAtivo() {
+  const [conta, setConta] = useState<ContaLocal | null>(() => lerConta());
+  const [jogo, setJogo] = useState(jogoAtual);
+  const entrar = (j: NonNullable<typeof jogoAtual>) => { jogoAtual = j; setPartidaOnline(true); setJogo(j); };
+  const sair = () => { jogoAtual = null; setPartidaOnline(false); setJogo(null); };
+  if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); }} />;
+  if (jogo) return <Partida key={jogo.id} conta={conta} jogo={jogo} onSair={sair} onNovo={(id) => entrar({ ...jogo, id })} onRating={(r) => { const c = { ...conta, rating: r }; salvarConta(c); setConta(c); }} />;
+  return <Lobby conta={conta} onJogo={entrar} />;
+}
+
+function CriarConta({ onOk }: { onOk(c: ContaLocal): void }) {
+  const [apelido, setApelido] = useState('');
+  const [erro, setErro] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function criar(e: Event) {
+    e.preventDefault();
+    const a = apelido.trim();
+    if (!apelidoValido(a)) { setErro('Use de 3 a 16 letras, números, _ ou -.'); return; }
+    setBusy(true); setErro('');
+    try { onOk(await api.criarConta(a)); } catch (x) { setErro(msgErro(x)); } finally { setBusy(false); }
+  }
+  return (
+    <div class="on">
+      <h1 class="on__h1">Jogar online</h1>
+      <Card>
+        <form class="on__form" onSubmit={criar}>
+          <label class="on__label" for="on-apelido">Escolha um apelido</label>
+          <input id="on-apelido" class="on__input" name="apelido" value={apelido} maxLength={16} autoComplete="off"
+            onInput={(e) => setApelido((e.target as HTMLInputElement).value)} />
+          <p class="on__note">Só o apelido é guardado, sem e-mail nem dados pessoais. Apelidos ofensivos são recusados.</p>
+          {erro && <p class="on__error" role="alert">{erro}</p>}
+          <Button type="submit" disabled={busy}>Criar conta</Button>
+        </form>
+      </Card>
+      <Avisos />
+    </div>
+  );
+}
+
+function Avisos() {
+  return (
+    <p class="on__note">Fair play: durante a partida online o Clever Hans, o motor e as dicas ficam desligados. Não há chat livre, só frases prontas. Veja a política de privacidade.</p>
+  );
+}
+
+function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typeof jogoAtual>): void }) {
+  const [ritmo, setRitmo] = useState<Ritmo>('5+0');
+  const [valendo, setValendo] = useState(true);
+  const [fila, setFila] = useState(false);
+  const [codigo, setCodigo] = useState('');
+  const [meuCodigo, setMeuCodigo] = useState('');
+  const [erro, setErro] = useState('');
+  const [rating, setRating] = useState(conta.rating);
+  const [hist] = useState<Registro[]>(() => lerHistorico());
+  const vivo = useRef(true);
+  const esperando = useRef(false);
+
+  useEffect(() => {
+    vivo.current = true;
+    api.me(conta.token).then((m) => {
+      if (!vivo.current) return;
+      setRating(m.rating);
+      if (m.jogoId) onJogo({ id: m.jogoId, valendo: false, ritmo });
+    }).catch(() => { /* sem rede: usa o rating guardado */ });
+    return () => { vivo.current = false; if (esperando.current) void api.sairFila(conta.token).catch(() => {}); };
+  }, []);
+
+  // enquanto espera (fila ou desafio), pergunta ao servidor se a partida começou
+  useEffect(() => {
+    if (!fila && !meuCodigo) return;
+    esperando.current = true;
+    const t = setInterval(() => {
+      const achou = (id?: string) => { if (vivo.current && id) { esperando.current = false; onJogo({ id, valendo: fila && valendo, ritmo }); } };
+      if (meuCodigo) api.statusDesafio(conta.token, meuCodigo).then((d) => achou(d.pronto ? d.jogoId : undefined)).catch(() => {});
+      else api.me(conta.token).then((m) => achou(m.jogoId)).catch(() => {});
+    }, 1500);
+    return () => clearInterval(t);
+  }, [fila, meuCodigo]);
+
+  async function entrarFila() {
+    setErro('');
+    try {
+      const r = await api.entrarFila(conta.token, ritmo, valendo);
+      if ('jogoId' in r) onJogo({ id: r.jogoId, valendo, ritmo });
+      else setFila(true);
+    } catch (x) { setErro(msgErro(x)); }
+  }
+  async function cancelar() {
+    setFila(false); setMeuCodigo(''); esperando.current = false;
+    try { await api.sairFila(conta.token); } catch { /* já saiu */ }
+  }
+  async function desafiar() {
+    setErro('');
+    try { setMeuCodigo((await api.criarDesafio(conta.token, ritmo)).codigo); } catch (x) { setErro(msgErro(x)); }
+  }
+  async function aceitar(e: Event) {
+    e.preventDefault();
+    setErro('');
+    const c = codigo.trim().toUpperCase();
+    if (!c) return;
+    try { onJogo({ id: (await api.aceitarDesafio(conta.token, c)).jogoId, valendo: false, ritmo }); } catch (x) { setErro(msgErro(x)); }
+  }
+
+  const ocupado = fila || meuCodigo !== '';
+  return (
+    <div class="on">
+      <h1 class="on__h1">Jogar online</h1>
+      <Card>
+        <p class="on__who"><strong>{conta.apelido}</strong> <span class="chip" aria-label={`Rating online ${rating}`}>Rating {rating}</span></p>
+      </Card>
+      <section class="on__sec" aria-label="Partida rápida">
+        <h2 class="on__h2">Ritmo</h2>
+        <div class="on__rits" role="radiogroup" aria-label="Ritmo">
+          {RITMOS.map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={ritmo === r} class="chipbtn" aria-pressed={ritmo === r} disabled={ocupado} onClick={() => setRitmo(r)}>{r}</button>
+          ))}
+        </div>
+        <label class="on__check"><input type="checkbox" checked={valendo} disabled={ocupado} onChange={(e) => setValendo((e.target as HTMLInputElement).checked)} /> Valendo rating</label>
+        {fila ? (
+          <>
+            <p role="status" class="on__wait">Procurando adversário…</p>
+            <Button variant="secondary" full onClick={() => void cancelar()}>Cancelar busca</Button>
+          </>
+        ) : (
+          <Button size="lg" full disabled={ocupado} onClick={() => void entrarFila()}>Procurar adversário</Button>
+        )}
+      </section>
+      <section class="on__sec" aria-label="Desafiar amigo">
+        <h2 class="on__h2">Desafiar um amigo</h2>
+        {meuCodigo ? (
+          <>
+            <p class="on__code" aria-label="Seu código de desafio">Código: <strong>{meuCodigo}</strong></p>
+            <p class="on__note">Passe o código para o amigo. A partida começa quando ele entrar.</p>
+            <Button variant="secondary" full onClick={() => void cancelar()}>Cancelar desafio</Button>
+          </>
+        ) : (
+          <Button variant="secondary" full disabled={ocupado} onClick={() => void desafiar()}>Criar desafio (ritmo {ritmo})</Button>
+        )}
+        <form class="on__form" onSubmit={aceitar}>
+          <label class="on__label" for="on-codigo">Tem um código?</label>
+          <input id="on-codigo" class="on__input" name="codigo" value={codigo} maxLength={12} autoComplete="off" disabled={ocupado}
+            onInput={(e) => setCodigo((e.target as HTMLInputElement).value)} />
+          <Button type="submit" variant="secondary" disabled={ocupado}>Entrar no desafio</Button>
+        </form>
+      </section>
+      {erro && <p class="on__error" role="alert">{erro}</p>}
+      <section class="on__sec" aria-label="Histórico">
+        <h2 class="on__h2">Histórico</h2>
+        {hist.length === 0 ? <p class="on__note">Nenhuma partida online ainda.</p> : (
+          <ul class="on__hist">
+            {hist.slice(0, 10).map((r) => (
+              <li key={r.id} class={`on__game on__game--${r.resultado === 1 ? 'win' : r.resultado === 0 ? 'loss' : 'draw'}`}>
+                <span>{r.resultado === 1 ? 'Vitória' : r.resultado === 0 ? 'Derrota' : 'Empate'} contra {r.adversario}</span>
+                <span class="on__note">{r.ritmo} · {r.valendo ? 'valendo' : 'amistosa'} · {motivoTexto(r.motivo)}</span>
+                <Button size="sm" variant="ghost" onClick={() => { abrirAnalise(r); }}>Analisar</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <Avisos />
+      <Button variant="ghost" full href="#/play">Voltar para Jogar</Button>
+    </div>
+  );
+}
+
+function abrirAnalise(r: Registro) {
+  setReviewInput({ id: `online-${r.id}`, moves: pgnParaUci(r.pgn), student: r.cor === 'b' ? 'w' : 'b', opponent: r.adversario, result: r.resultado });
+  location.hash = '#/review';
+}
+
+function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal; jogo: NonNullable<typeof jogoAtual>; onSair(): void; onNovo(id: string): void; onRating(r: number): void }) {
+  const [est, setEst] = useState<Estado | null>(null);
+  const [recebido, setRecebido] = useState(0);
+  const [agora, setAgora] = useState(Date.now());
+  const [conexao, setConexao] = useState<'conectado' | 'reconectando' | 'caiu'>('reconectando');
+  const [aviso, setAviso] = useState('');
+  const [frase, setFrase] = useState<{ texto: string } | null>(null);
+  const [bloqueados, setBloqueados] = useState<string[]>(() => lerBloqueados());
+  const [confirma, setConfirma] = useState<'desistir' | 'denunciar' | null>(null);
+  const [registro, setRegistro] = useState<Registro | null>(null);
+  const canal = useRef<Canal | null>(null);
+  const salvo = useRef(false);
+  const estRef = useRef<Estado | null>(null);
+  const bloqRef = useRef(bloqueados);
+  bloqRef.current = bloqueados;
+
+  useEffect(() => {
+    canal.current = abrirJogo(jogo.id, conta.token, {
+      onEstado: setConexao,
+      onMsg: (m: MsgServidor) => {
+        if (m.t === 'estado') { estRef.current = m; setEst(m); setRecebido(Date.now()); setAviso(''); }
+        else if (m.t === 'erro') setAviso(m.msg);
+        else if (m.t === 'revanche') onNovo(m.jogoId);
+        else if (m.t === 'msg') {
+          const e = estRef.current;
+          const meu = e ? minhaCor(e, conta.apelido) : null;
+          const quem = m.de === conta.apelido || m.de === conta.id || m.de === meu ? null : (e ? (meu === 'b' ? e.pretas : e.brancas) : m.de);
+          if (quem === null || bloqRef.current.includes(quem)) return;
+          const f = FRASES.find((x) => x.id === m.id);
+          if (f) setFrase({ texto: `${quem}: ${f.texto}` });
+        }
+      },
+    });
+    return () => canal.current?.fechar();
+  }, [jogo.id]);
+
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+
+  // fim da partida: libera o motor, guarda no histórico, atualiza o rating
+  useEffect(() => {
+    if (!est?.fim || salvo.current) return;
+    salvo.current = true;
+    setPartidaOnline(false);
+    const cor = minhaCor(est, conta.apelido);
+    if (!cor) return;
+    const r: Registro = {
+      id: jogo.id, em: Date.now(), ritmo: jogo.ritmo, adversario: cor === 'b' ? est.pretas : est.brancas, cor,
+      resultado: resultadoPara(est.fim.resultado, cor), motivo: est.fim.motivo, valendo: jogo.valendo, pgn: est.pgn,
+    };
+    salvarRegistro(r);
+    setRegistro(r);
+    const novo = est.fim.rating?.[cor];
+    if (novo) onRating(novo.rating);
+    else api.me(conta.token).then((m) => onRating(m.rating)).catch(() => {});
+  }, [est?.fim]);
+
+  if (!est) {
+    return (
+      <div class="on">
+        <h1 class="on__h1">Partida online</h1>
+        <p role="status" class="on__wait">{conexao === 'caiu' ? 'Sem conexão com a partida.' : 'Conectando à partida…'}</p>
+        {conexao === 'caiu' && <Button variant="secondary" full onClick={onSair}>Voltar</Button>}
+      </div>
+    );
+  }
+
+  const cor: Cor = minhaCor(est, conta.apelido) ?? 'b';
+  const rel = relogioAgora(est, recebido, agora);
+  const minhaVez = !est.fim && est.vez === cor;
+  const op = cor === 'b' ? est.pretas : est.brancas;
+  const sinal = (c: Cor) => (
+    <div class={`on__clock${!est.fim && est.vez === c ? ' on__clock--on' : ''}`} aria-label={`Relógio ${c === 'b' ? 'das brancas' : 'das pretas'}`}>
+      {formatarRelogio(c === 'b' ? rel.b : rel.p)}
+    </div>
+  );
+  const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
+  const mover = (from: string, to: string, promo?: string) => {
+    if (!minhaVez) return;
+    enviar({ t: 'lance', uci: from + to + (promo ?? '') });
+  };
+
+  return (
+    <div class="on on--jogo">
+      <div class="on__players">
+        <span class="on__name">{op} {sinal(cor === 'b' ? 'p' : 'b')}</span>
+      </div>
+      <Board
+        fen={est.fen}
+        orientation={cor === 'b' ? 'white' : 'black'}
+        lastMove={ultimoLance(est.pgn)}
+        movable={minhaVez ? (cor === 'b' ? 'white' : 'black') : undefined}
+        dests={minhaVez ? destinos(est.fen) : undefined}
+        onMove={mover}
+        label="Tabuleiro da partida online"
+      />
+      <div class="on__players">
+        <span class="on__name">{conta.apelido} (você) {sinal(cor)}</span>
+      </div>
+      {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
+      {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
+      <p class="on__turn" role="status">{est.fim ? '' : minhaVez ? 'Sua vez' : `Vez de ${op}`}</p>
+      {frase && <p class="on__frase" role="status">{frase.texto}</p>}
+
+      {est.fim ? (
+        <Card>
+          <h2 class="on__h2">Fim da partida</h2>
+          <p>{est.fim.resultado === '1/2-1/2' ? 'Empate' : registro ? (registro.resultado === 1 ? 'Você venceu' : 'Você perdeu') : est.fim.resultado} por {motivoTexto(est.fim.motivo)}.</p>
+          <div class="on__row">
+            <Button onClick={() => { if (registro) abrirAnalise(registro); }}>Analisar com o professor</Button>
+            <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}>Pedir revanche</Button>
+            <Button variant="ghost" onClick={onSair}>Voltar ao início</Button>
+          </div>
+        </Card>
+      ) : (
+        <div class="on__row">
+          <Button variant="secondary" onClick={() => enviar({ t: 'empate' })}>
+            {est.empate && est.empate !== cor ? 'Aceitar empate' : est.empate === cor ? 'Empate oferecido' : 'Oferecer empate'}
+          </Button>
+          <Button variant="secondary" onClick={() => setConfirma('desistir')}>Desistir</Button>
+        </div>
+      )}
+      {confirma === 'desistir' && (
+        <Card>
+          <p>Desistir da partida?</p>
+          <div class="on__row">
+            <Button onClick={() => { enviar({ t: 'desistir' }); setConfirma(null); }}>Sim, desistir</Button>
+            <Button variant="ghost" onClick={() => setConfirma(null)}>Continuar jogando</Button>
+          </div>
+        </Card>
+      )}
+
+      <section class="on__sec" aria-label="Frases prontas">
+        <h2 class="on__h2">Frases prontas</h2>
+        <div class="on__row">
+          {FRASES.map((f) => (<Button key={f.id} size="sm" variant="ghost" onClick={() => enviar({ t: 'msg', id: f.id })}>{f.texto}</Button>))}
+        </div>
+      </section>
+      <section class="on__sec" aria-label="Segurança">
+        <div class="on__row">
+          <Button size="sm" variant="ghost" onClick={() => setConfirma('denunciar')}>Denunciar</Button>
+          <Button size="sm" variant="ghost" disabled={bloqueados.includes(op)} onClick={() => { setBloqueados(bloquear(op)); api.bloquear(conta.token, jogo.id).catch(() => {}); setAviso(`${op} bloqueado: você não vê mais as frases dele.`); }}>
+            {bloqueados.includes(op) ? 'Bloqueado' : 'Bloquear'}
+          </Button>
+        </div>
+        {confirma === 'denunciar' && (
+          <Card>
+            <p>Denunciar {op}? Escolha o motivo:</p>
+            <div class="on__row">
+              {[['trapaca', 'Suspeita de trapaça'], ['ofensivo', 'Comportamento ofensivo'], ['apelido', 'Apelido impróprio']].map(([id, t]) => (
+                <Button key={id} size="sm" variant="secondary" onClick={() => {
+                  api.denunciar(conta.token, jogo.id, id as MotivoDenuncia).catch(() => {});
+                  setConfirma(null); setAviso('Denúncia enviada. Obrigado!');
+                }}>{t}</Button>
+              ))}
+              <Button size="sm" variant="ghost" onClick={() => setConfirma(null)}>Cancelar</Button>
+            </div>
+          </Card>
+        )}
+      </section>
+      <p class="on__note">Fair play: motor, dicas e Clever Hans desligados até o fim da partida.</p>
+    </div>
+  );
+}

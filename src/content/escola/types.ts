@@ -37,3 +37,70 @@ export const TRILHAS: { id: TrilhaId; nome: string; sub: string }[] = [
 ];
 
 export const NIVEL_NOME: Record<Nivel, string> = { iniciante: 'Iniciante', intermediario: 'Intermediário', avancado: 'Avançado' };
+
+/* ---------- Fase H: currículo até nível mestre ---------- */
+
+/** Áreas do radar de habilidades. */
+export type Area = 'tatica' | 'finais' | 'abertura' | 'estrategia' | 'calculo';
+export const AREAS: { id: Area; nome: string }[] = [
+  { id: 'tatica', nome: 'Tática' },
+  { id: 'finais', nome: 'Finais' },
+  { id: 'abertura', nome: 'Abertura' },
+  { id: 'estrategia', nome: 'Estratégia' },
+  { id: 'calculo', nome: 'Cálculo' },
+];
+
+/** Exercício: o aluno joga os lances de índice par da solução; os ímpares são a resposta do adversário. */
+export interface Exercicio {
+  id: string;
+  fen: string;
+  /** Linha em SAN, começando pelo lance do aluno. */
+  solucao: string[];
+  tema: string;
+  area: Area;
+}
+
+export interface LicaoNivel {
+  id: string;
+  nivel: number;
+  titulo: string;
+  area: Area;
+  /** O que o aluno vai saber fazer no fim. */
+  objetivo: string;
+  /** Explicação do Clever Hans (parágrafos). */
+  explicacao: string[];
+  /** Nota sobre a posição de demonstração (a posição vem do exemplo resolvido). */
+  demoNota: string;
+  demo: Exercicio;
+  /** De 5 a 10, do mais fácil ao mais difícil. */
+  exercicios: Exercicio[];
+  /** Partida temática contra o bot do nível. */
+  partida: { fen: string; lado: 'w' | 'b'; foco: string };
+}
+
+export interface NivelCurriculo {
+  n: number;
+  id: string;
+  nome: string;
+  /** Peça-símbolo. */
+  peca: string;
+  /** Meta de rating (de–até); `ate` nulo = sem teto. */
+  de: number;
+  ate: number | null;
+  resumo: string;
+  licoes: LicaoNivel[];
+}
+
+/** Partida de clássico em domínio público para o treino "jogue como o mestre". */
+export interface PartidaMestre {
+  id: string;
+  titulo: string;
+  brancas: string;
+  pretas: string;
+  ano: number;
+  /** Lado que o aluno joga (o do mestre homenageado). */
+  lado: 'w' | 'b';
+  /** Lances em SAN (linha principal, validada em teste). */
+  lances: string[];
+  resumo: string;
+}

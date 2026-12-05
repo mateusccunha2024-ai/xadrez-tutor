@@ -1,5 +1,9 @@
 # Changelog
 
+## Fases H e I (2026-12-05) · Escola até mestre e jogo online
+- Escola: currículo em 8 níveis (Peão a Grande Mestre) com provas, plano diário, visualização, "jogue como o mestre", radar por área e bots de treino por nível.
+- Jogar online (#/online): fila por ritmo e rating, desafio por código, relógio, empate, revanche, frases prontas, denunciar/bloquear; motor e professor desligados durante a partida (Fair Play). Ativa quando o servidor for publicado (docs/ONLINE.md).
+
 ## Assinatura fixa e backup automático (2026-12-05)
 - APK assinado sempre com a mesma chave: as próximas atualizações instalam por cima, sem perder nada.
 - Backup automático 1 vez por dia em Documentos/XadrezTutor (fica no aparelho mesmo se desinstalar).

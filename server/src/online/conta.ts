@@ -1,0 +1,169 @@
+import type { Env } from '../types';
+import { b64urlEncode, safeEqual, sha256Hex } from '../util';
+import { agora } from './config';
+import { jsonRes, lerJson, type DOState2 } from './do';
+import { atualizar, INICIAL } from './glicko';
+import type { HistoricoItem, Ritmo } from './protocol';
+
+export interface Bloqueado {
+  id: string;
+  apelido: string;
+}
+export interface Marca {
+  jogoId: string;
+  sinais: string[];
+  data: number;
+}
+export interface ContaRec {
+  id: string;
+  apelido: string;
+  tokenHash: string;
+  rating: number;
+  rd: number;
+  vol: number;
+  partidas: number;
+  historico: HistoricoItem[];
+  bloqueados: Bloqueado[];
+  ativo?: { jogoId: string; ate: number };
+  denuncias: number;
+  denunciantes: string[];
+  marcas: Marca[];
+  criadoEm: number;
+}
+/** O que sai da conta para o resto do servidor (nunca o hash do token). */
+export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes'>;
+
+const MAX_HISTORICO = 30;
+const MAX_BLOQUEADOS = 100;
+const ATIVO_MS = 2 * 3600_000;
+
+function publico(c: ContaRec): ContaInfo {
+  const { tokenHash: _t, denunciantes: _d, ...resto } = c;
+  void _t;
+  void _d;
+  return resto;
+}
+
+/** Durable Object: uma conta por apelido (id derivado do apelido => unicidade garantida e rating sem corrida). */
+export class Conta {
+  constructor(private state: DOState2, private env: Env) {}
+
+  private async ler(): Promise<ContaRec | undefined> {
+    return this.state.storage.get<ContaRec>('c');
+  }
+  private async gravar(c: ContaRec) {
+    await this.state.storage.put('c', c);
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    const b = request.method === 'POST' ? await lerJson(request) : {};
+    if (b === null) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+    const c = await this.ler();
+
+    if (path === '/criar') {
+      if (c) return jsonRes({ codigo: 'apelido_em_uso' }, 409);
+      if (typeof b.id !== 'string' || typeof b.apelido !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+      const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+      const rec: ContaRec = {
+        id: b.id,
+        apelido: b.apelido,
+        tokenHash: await sha256Hex(segredo),
+        ...INICIAL,
+        partidas: 0,
+        historico: [],
+        bloqueados: [],
+        denuncias: 0,
+        denunciantes: [],
+        marcas: [],
+        criadoEm: agora(this.env),
+      };
+      await this.gravar(rec);
+      return jsonRes({ id: rec.id, token: `${rec.id}.${segredo}`, apelido: rec.apelido, rating: Math.round(rec.rating) }, 201);
+    }
+    if (!c) return jsonRes({ codigo: 'conta_inexistente' }, 404);
+
+    switch (path) {
+      case '/auth': {
+        if (typeof b.segredo !== 'string' || !(await safeEqual(await sha256Hex(b.segredo), c.tokenHash))) return jsonRes({ codigo: 'nao_autorizado' }, 401);
+        if (c.ativo && c.ativo.ate < agora(this.env)) {
+          delete c.ativo;
+          await this.gravar(c);
+        }
+        return jsonRes(publico(c));
+      }
+      case '/dados':
+        return jsonRes(publico(c));
+      case '/ativo': {
+        // partida nova começou
+        c.ativo = { jogoId: String(b.jogoId), ate: agora(this.env) + ATIVO_MS };
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
+      case '/resultado': {
+        const agoraMs = agora(this.env);
+        if (c.ativo?.jogoId === b.jogoId) delete c.ativo;
+        let delta = 0;
+        if (b.abortada !== true) {
+          const score = b.score === 1 || b.score === 0.5 || b.score === 0 ? (b.score as number) : 0.5;
+          if (b.valendo === true) {
+            const antes = c.rating;
+            const novo = atualizar(
+              { rating: c.rating, rd: c.rd, vol: c.vol },
+              [{ rating: Number(b.opRating), rd: Number(b.opRd), score }],
+            );
+            c.rating = novo.rating;
+            c.rd = novo.rd;
+            c.vol = novo.vol;
+            delta = Math.round(novo.rating) - Math.round(antes);
+          }
+          c.partidas++;
+          const item: HistoricoItem = {
+            jogoId: String(b.jogoId),
+            oponente: String(b.oponente),
+            cor: b.cor === 'p' ? 'p' : 'b',
+            resultado: b.resultado === '1-0' || b.resultado === '0-1' ? b.resultado : '1/2-1/2',
+            motivo: String(b.motivo),
+            ritmo: b.ritmo as Ritmo,
+            valendo: b.valendo === true,
+            delta,
+            data: agoraMs,
+          };
+          c.historico = [item, ...c.historico].slice(0, MAX_HISTORICO);
+        }
+        await this.gravar(c);
+        return jsonRes({ rating: Math.round(c.rating), delta });
+      }
+      case '/bloquear': {
+        // {id, apelido, bloquear:boolean}
+        const id = String(b.id);
+        c.bloqueados = c.bloqueados.filter((x) => x.id !== id);
+        if (b.bloquear !== false && id !== c.id) {
+          if (c.bloqueados.length >= MAX_BLOQUEADOS) return jsonRes({ codigo: 'bloqueios_demais' }, 400);
+          c.bloqueados.push({ id, apelido: String(b.apelido) });
+        }
+        await this.gravar(c);
+        return jsonRes({ ok: true, bloqueados: c.bloqueados.map((x) => x.apelido) });
+      }
+      case '/bloqueou': {
+        return jsonRes({ bloqueou: c.bloqueados.some((x) => x.id === b.id) });
+      }
+      case '/denuncia': {
+        // denúncia recebida contra esta conta; cada denunciante conta uma vez
+        const de = String(b.de);
+        if (!c.denunciantes.includes(de)) {
+          c.denunciantes = [...c.denunciantes, de].slice(-50);
+          c.denuncias++;
+          await this.gravar(c);
+        }
+        return jsonRes({ denuncias: c.denuncias });
+      }
+      case '/marca': {
+        c.marcas = [{ jogoId: String(b.jogoId), sinais: (b.sinais as string[]) ?? [], data: agora(this.env) }, ...c.marcas].slice(0, 20);
+        await this.gravar(c);
+        return jsonRes({ marcas: c.marcas.length });
+      }
+    }
+    return jsonRes({ codigo: 'nao_encontrado' }, 404);
+  }
+}

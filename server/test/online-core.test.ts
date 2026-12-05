@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import { analisarCor } from '../src/online/fair';
+import { GameCore, novoEstado, type Cor, type GameState, type Hooks } from '../src/online/game-core';
+import { atualizar, esperado, faixaFila, INICIAL } from '../src/online/glicko';
+import { chaveApelido, idDaConta, ofensivo, validarApelido } from '../src/online/nick';
+
+describe('Glicko-2', () => {
+  it('reproduz o exemplo do artigo de Glickman', () => {
+    const r = atualizar({ rating: 1500, rd: 200, vol: 0.06 }, [
+      { rating: 1400, rd: 30, score: 1 },
+      { rating: 1550, rd: 100, score: 0 },
+      { rating: 1700, rd: 300, score: 0 },
+    ]);
+    expect(r.rating).toBeCloseTo(1464.06, 1);
+    expect(r.rd).toBeCloseTo(151.52, 1);
+    expect(r.vol).toBeCloseTo(0.05999, 4);
+  });
+  it('vitória sobe, derrota desce, RD diminui; esperado é simétrico', () => {
+    const a = atualizar(INICIAL, [{ rating: 1500, rd: 350, score: 1 }]);
+    const b = atualizar(INICIAL, [{ rating: 1500, rd: 350, score: 0 }]);
+    expect(a.rating).toBeGreaterThan(1500);
+    expect(b.rating).toBeLessThan(1500);
+    expect(a.rd).toBeLessThan(350);
+    expect(esperado(INICIAL, INICIAL)).toBeCloseTo(0.5, 5);
+  });
+  it('faixa da fila cresce com a espera e tem teto', () => {
+    expect(faixaFila(0)).toBe(100);
+    expect(faixaFila(30_000)).toBe(250);
+    expect(faixaFila(10 * 60_000)).toBe(500);
+  });
+});
+
+describe('apelidos', () => {
+  it('aceita nomes normais e recusa formato inválido', () => {
+    expect(validarApelido('Mateus_10').ok).toBe(true);
+    expect(validarApelido('João').ok).toBe(true);
+    for (const x of ['ab', 'a'.repeat(17), 'com espaço', '_abc', 'abc_', 'a__b', 'x<script>', 42, '']) expect(validarApelido(x).ok).toBe(false);
+  });
+  it('filtra ofensivos, inclusive disfarçados, sem pegar palavras inocentes', () => {
+    for (const x of ['Pu7aria', 'p0rr4', 'N4zista', 'f.d.p', 'xX_viado_Xx', 'hitler99']) expect(ofensivo(x)).toBe(true);
+    for (const x of ['computador', 'cubo', 'Saturno', 'Torre_Forte', 'Dama2']) expect(ofensivo(x)).toBe(false);
+    expect(validarApelido('Admin')).toEqual({ ok: false, codigo: 'apelido_ofensivo' });
+  });
+  it('unicidade ignora maiúscula, acento e separadores', async () => {
+    expect(chaveApelido('Mestre_1')).toBe(chaveApelido('MESTRE.1'));
+    expect(await idDaConta('João')).toBe(await idDaConta('joao'));
+    expect(await idDaConta('joao')).not.toBe(await idDaConta('joana'));
+  });
+});
+
+// ---------- partida (núcleo) com dois clientes simulados ----------
+function mk(ritmo: '1+0' | '3+2' = '3+2', valendo = false) {
+  const t0 = 1_000_000;
+  const init = {
+    id: 'g1', ritmo, valendo, criadoEm: t0,
+    brancas: { id: 'A', apelido: 'Ana', rating: 1500, rd: 350, vol: 0.06 },
+    pretas: { id: 'B', apelido: 'Beto', rating: 1500, rd: 350, vol: 0.06 },
+  };
+  const env = { s: novoEstado(init), t: t0, alarme: null as number | null, fimChamado: 0, bloqueios: new Set<string>() };
+  const msgs: Record<Cor, any[]> = { b: [], p: [] };
+  const h: Hooks = {
+    send: (c, m) => { msgs[c].push(m); },
+    salvar: async (s: GameState) => { env.s = JSON.parse(JSON.stringify(s)); },
+    agendar: async (q) => { env.alarme = q; },
+    aoTerminar: async () => { env.fimChamado++; return undefined; },
+    criarRevanche: async () => 'novo-jogo',
+    bloqueou: async (r, e) => env.bloqueios.has(`${r}>${e}`),
+  };
+  // uma instância só, como o Durable Object (o estado também é gravado a cada operação)
+  const unico = new GameCore(env.s, h);
+  const core = () => unico;
+  const enviar = async (cor: Cor, m: object, dt = 0) => { env.t += dt; await core().mensagem(cor, JSON.stringify(m), env.t); };
+  const conectar = async (cor: Cor) => core().conectar(cor, env.t);
+  const ultimo = (cor: Cor, t = 'estado') => [...msgs[cor]].reverse().find((m) => m.t === t);
+  return { env, msgs, core, enviar, conectar, ultimo, h };
+}
+
+async function iniciar(g: ReturnType<typeof mk>) {
+  await g.conectar('b');
+  await g.conectar('p');
+}
+
+describe('partida online: núcleo do servidor', () => {
+  it('partida completa (mate do pastor... do bobo) com relógio e incremento', async () => {
+    const g = mk('3+2');
+    await iniciar(g);
+    expect(g.ultimo('b').relogio).toEqual({ b: 180_000, p: 180_000 });
+    await g.enviar('b', { t: 'lance', uci: 'f2f3' }, 3000);
+    expect(g.ultimo('p').relogio.b).toBe(179_000); // 180 - 3 + 2
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 1000);
+    await g.enviar('b', { t: 'lance', uci: 'g2g4' }, 1000);
+    await g.enviar('p', { t: 'lance', uci: 'd8h4' }, 1000);
+    const e = g.ultimo('b');
+    expect(e.fim).toEqual({ resultado: '0-1', motivo: 'xeque-mate' });
+    expect(e.pgn).toContain('Qh4#');
+    expect(g.env.fimChamado).toBe(1);
+    expect(g.env.alarme).toBeNull();
+    await g.enviar('b', { t: 'lance', uci: 'a2a3' });
+    expect(g.ultimo('b', 'erro').msg).toBe('partida_terminada');
+  });
+
+  it('lance ilegal, fora da vez e mal formado são recusados e a posição é reenviada', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'lance', uci: 'e2e5' });
+    expect(g.ultimo('b', 'erro').msg).toBe('lance_ilegal');
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' });
+    expect(g.ultimo('p', 'erro').msg).toBe('nao_e_sua_vez');
+    await g.enviar('b', { t: 'lance', uci: 'e2e9' });
+    expect(g.ultimo('b', 'erro').msg).toBe('lance_invalido');
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' });
+    expect(g.env.s.lances).toHaveLength(1);
+    await g.enviar('b', { t: 'foo' });
+    expect(g.ultimo('b', 'erro').msg).toBe('mensagem_invalida');
+  });
+
+  it('o relógio só corre depois que os dois entraram', async () => {
+    const g = mk();
+    await g.conectar('b');
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 30_000);
+    expect(g.ultimo('b', 'erro').msg).toBe('aguarde_adversario');
+    g.env.t += 20_000;
+    await g.conectar('p');
+    expect(g.ultimo('p').relogio.b).toBe(180_000);
+  });
+
+  it('tempo esgotado: o servidor dá a vitória ao outro (pelo lance e pelo alarme)', async () => {
+    const g = mk('1+0');
+    await iniciar(g);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 1000);
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 1000);
+    expect(g.env.alarme).toBe(g.env.t + 59_000); // brancas têm 59 s
+    g.env.t += 60_000;
+    await g.core().alarme(g.env.t);
+    expect(g.ultimo('p').fim).toEqual({ resultado: '0-1', motivo: 'tempo' });
+    expect(g.ultimo('p').relogio.b).toBe(0);
+  });
+
+  it('lance enviado depois do tempo conta como tempo esgotado', async () => {
+    const g = mk('1+0');
+    await iniciar(g);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 500);
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 500);
+    await g.enviar('b', { t: 'lance', uci: 'd2d4' }, 61_000);
+    expect(g.ultimo('b').fim?.motivo).toBe('tempo');
+    expect(g.env.s.lances).toHaveLength(2);
+  });
+
+  it('tempo esgotado contra material insuficiente é empate', async () => {
+    const g = mk('1+0');
+    await iniciar(g);
+    // posição só com reis e um cavalo preto: brancas perdem no tempo, mas pretas não têm como dar mate
+    const c = g.core();
+    c.s.lances.push({ uci: 'e2e4', san: 'e4', ms: 1, legais: 20 }, { uci: 'e7e5', san: 'e5', ms: 1, legais: 20 });
+    (c as any).chess.load('8/8/8/4k3/8/8/n7/4K3 w - - 0 1');
+    c.s.relogioTs = g.env.t;
+    g.env.t += 61_000;
+    await c.tick(g.env.t);
+    expect(c.s.fim).toEqual({ resultado: '1/2-1/2', motivo: 'tempo' });
+  });
+
+  it('reconexão: volta ao jogo com o estado certo; some por mais de 60 s = abandono', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 1000);
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 1000);
+    await g.core().desconectar('p', g.env.t);
+    expect(g.env.alarme).toBe(g.env.t + 60_000);
+    g.env.t += 20_000;
+    await g.conectar('p');
+    expect(g.ultimo('p').pgn).toContain('1. e4 e5');
+    expect(g.env.s.desde.p).toBeNull();
+    expect(g.env.s.fim).toBeUndefined();
+    // some de novo e não volta
+    await g.core().desconectar('p', g.env.t);
+    g.env.t += 61_000;
+    await g.core().alarme(g.env.t);
+    expect(g.ultimo('b').fim).toEqual({ resultado: '1-0', motivo: 'abandono' });
+  });
+
+  it('abandono antes de 2 lances aborta a partida (sem rating)', async () => {
+    const g = mk('3+2', true);
+    await iniciar(g);
+    await g.core().desconectar('p', g.env.t);
+    g.env.t += 61_000;
+    await g.core().alarme(g.env.t);
+    expect(g.ultimo('b').fim).toEqual({ resultado: '1/2-1/2', motivo: 'abortada' });
+  });
+
+  it('quem nunca entra: partida abortada depois de 60 s', async () => {
+    const g = mk();
+    await g.conectar('b');
+    g.env.t += 61_000;
+    await g.core().alarme(g.env.t);
+    expect(g.env.s.fim?.motivo).toBe('abortada');
+  });
+
+  it('desistir, empate combinado e oferta ignorada ao mover', async () => {
+    const a = mk();
+    await iniciar(a);
+    await a.enviar('b', { t: 'lance', uci: 'e2e4' }, 500);
+    await a.enviar('p', { t: 'lance', uci: 'e7e5' }, 500);
+    await a.enviar('b', { t: 'empate' });
+    expect(a.ultimo('p', 'empate')).toEqual({ t: 'empate', de: 'b' });
+    expect(a.ultimo('p').empate).toBe('b');
+    await a.enviar('b', { t: 'lance', uci: 'g1f3' }); // mover recusa a oferta
+    expect(a.env.s.ofertaEmpate).toBeNull();
+    await a.enviar('p', { t: 'empate' });
+    await a.enviar('b', { t: 'empate' });
+    expect(a.ultimo('b').fim).toEqual({ resultado: '1/2-1/2', motivo: 'empate-acordado' });
+
+    const d = mk();
+    await iniciar(d);
+    await d.enviar('b', { t: 'lance', uci: 'e2e4' }, 500);
+    await d.enviar('p', { t: 'lance', uci: 'e7e5' }, 500);
+    await d.enviar('p', { t: 'desistir' });
+    expect(d.ultimo('b').fim).toEqual({ resultado: '1-0', motivo: 'desistencia' });
+  });
+
+  it('empate automático por afogamento e por repetição tripla', async () => {
+    const g = mk();
+    await iniciar(g);
+    const c = g.core();
+    (c as any).chess.load('7k/5Q2/8/8/8/8/8/K7 w - - 0 1');
+    c.s.relogioTs = g.env.t;
+    await c.mensagem('b', JSON.stringify({ t: 'lance', uci: 'f7f7' }), g.env.t); // inválido
+    await c.mensagem('b', JSON.stringify({ t: 'lance', uci: 'f7g6' }), g.env.t + 10);
+    expect(c.s.fim).toEqual({ resultado: '1/2-1/2', motivo: 'afogamento' });
+
+    const r = mk();
+    await iniciar(r);
+    for (const uci of ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8']) await r.enviar(r.core().vez, { t: 'lance', uci }, 100);
+    expect(r.env.s.fim).toEqual({ resultado: '1/2-1/2', motivo: 'repeticao' });
+  });
+
+  it('revanche: só sai com os dois pedindo; ambos recebem o novo jogo', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'revanche' });
+    expect(g.ultimo('b', 'erro').msg).toBe('partida_em_andamento');
+    await g.enviar('b', { t: 'lance', uci: 'f2f3' }, 100);
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 100);
+    await g.enviar('b', { t: 'lance', uci: 'g2g4' }, 100);
+    await g.enviar('p', { t: 'lance', uci: 'd8h4' }, 100);
+    await g.enviar('b', { t: 'revanche' });
+    expect(g.ultimo('p').revanche).toEqual(['b']);
+    expect(g.ultimo('b', 'revanche')).toBeUndefined();
+    await g.enviar('p', { t: 'revanche' });
+    expect(g.ultimo('b', 'revanche')).toEqual({ t: 'revanche', jogoId: 'novo-jogo' });
+    expect(g.ultimo('p', 'revanche')).toEqual({ t: 'revanche', jogoId: 'novo-jogo' });
+  });
+
+  it('frases prontas: só ids conhecidos, com limite, e bloqueio impede a entrega', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'msg', id: 'boa-sorte' }, 5000);
+    expect(g.ultimo('p', 'msg')).toEqual({ t: 'msg', de: 'b', id: 'boa-sorte' });
+    await g.enviar('b', { t: 'msg', id: 'gg' }, 100); // rápido demais
+    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    await g.enviar('b', { t: 'msg', id: 'texto livre aqui' }, 5000);
+    expect(g.ultimo('b', 'erro').msg).toBe('frase_invalida');
+    g.env.bloqueios.add('p>b'); // Beto bloqueou Ana
+    const antes = g.msgs.p.length;
+    await g.enviar('b', { t: 'msg', id: 'gg' }, 5000);
+    expect(g.msgs.p.length).toBe(antes);
+  });
+
+  it('limite de taxa de mensagens por conexão e mensagem gigante', async () => {
+    const g = mk();
+    await iniciar(g);
+    for (let i = 0; i < 45; i++) await g.enviar('b', { t: 'lance', uci: 'a1a1' });
+    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    await g.core().mensagem('p', 'x'.repeat(600), g.env.t + 60_000);
+    expect(g.ultimo('p', 'erro').msg).toBe('mensagem_grande');
+  });
+});
+
+describe('Fair Play: marcação para revisão', () => {
+  it('marca tempo uniforme e lances muito rápidos em posições complexas; humano normal não', () => {
+    const robo = Array.from({ length: 40 }, (_, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: 2000 + (i % 3) * 20, legais: 30 }));
+    expect(analisarCor(robo, 'b').sinais).toContain('tempo-uniforme');
+    const rapido = Array.from({ length: 40 }, (_, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: 300 + (i % 5) * 50 + (i % 7) * 400 * (i % 2 === 0 ? 0 : 1), legais: 32 }));
+    expect(analisarCor(rapido, 'b').sinais).toContain('rapido-complexas');
+    const humano = Array.from({ length: 40 }, (_, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: [800, 5200, 2300, 14_000, 1500, 7400, 3300][i % 7] * (1 + (i % 4)), legais: 30 }));
+    expect(analisarCor(humano, 'b').sinais).toEqual([]);
+    expect(analisarCor([], 'b').sinais).toEqual([]);
+  });
+});

@@ -6,6 +6,7 @@ import { checkIntegrity } from './integrity';
 import { consumeIpDaily, consumeQuota, dailyLimit, ipRateLimit, refundBudget, refundIpDaily, refundQuota, reserveBudget, usedToday } from './limits';
 import { RECHECK_MS, premiumStillActive, readRecord, verifyWithGoogle, type PurchaseRecord } from './play';
 import { verifyGameRef } from './fairplay';
+import { handleOnline } from './online/routes';
 import type { Deps, Env, Plan } from './types';
 import { FALLBACK, parseCoachRequest } from './validate';
 import { intVar, safeEqual, sha256Hex } from './util';
@@ -17,6 +18,9 @@ const TOKEN_RE = /^[\w.\-]{10,1000}$/;
 const PRODUCT_RE = /^[\w.\-]{1,100}$/;
 
 export { Counter } from './counter';
+export { Conta } from './online/conta';
+export { Game } from './online/game';
+export { Fila } from './online/fila';
 
 const defaultDeps: Deps = { fetch: (...a) => fetch(...a), now: () => Date.now() };
 
@@ -209,9 +213,16 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...SEC_HEADERS, ...cors } });
   if (request.method === 'GET' && url.pathname === '/health') return json({ ok: true }, 200, cors);
+  const ip = ipKey(request.headers.get('cf-connecting-ip') ?? 'desconhecido');
+  if (url.pathname.startsWith('/online/')) {
+    try {
+      return await handleOnline(request, env, deps, cors, ip);
+    } catch {
+      return json({ erro: 'Erro interno.', codigo: 'erro_interno' }, 500, cors);
+    }
+  }
   if (request.method !== 'POST') return json({ erro: 'nao_encontrado' }, 404, cors);
 
-  const ip = ipKey(request.headers.get('cf-connecting-ip') ?? 'desconhecido');
   const perMin = intVar(env.IP_PER_MINUTE, 20, 1, 1000);
   const sensitive = url.pathname === '/v1/session' || url.pathname === '/v1/purchase/verify';
   if (!(await ipRateLimit(env, ip, sensitive ? 'auth' : url.pathname === '/v1/coach' ? 'coach' : 'other', sensitive ? Math.min(10, perMin) : perMin, deps.now()))) {

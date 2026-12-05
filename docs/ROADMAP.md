@@ -99,3 +99,8 @@ conquistas, temas.
 - [x] G1. Imagem do cavalo de óculos (`assets/clever-hans.png`) como ícone do app (todas as densidades do Android + PWA).
 - [x] G2. O tutor passa a ser o cavalo **Clever Hans** (no lugar do Mestre Bispo): nome em todas as falas, telas, voz,
   servidor do professor IA, política de privacidade, prints e textos da loja; expressões do mascote a partir da nova imagem.
+
+## Fase H e I (2026-12-05) — especificação em docs/FASES_H_I.md
+- [x] H1–H4. Escola até nível mestre: 8 níveis, provas, plano diário, visualização, "jogue como o mestre", radar, bots por nível.
+- [x] I1–I7. Jogo online: servidor (Durable Objects, Glicko-2, fila, desafio, fair play, frases prontas, denúncia) e tela #/online.
+- [ ] I8. Publicar o servidor na Cloudflare (passos em docs/ONLINE.md) e definir VITE_COACH_URL.

@@ -2,7 +2,7 @@
 import { getProgress } from '../services';
 import { getSettings, parseSettings } from './settings';
 
-const LOCAL_KEYS = ['xt.puzzles', 'xt.lessons', 'xt.finais', 'xt.repertorio', 'xt.estudos', 'xt.diarias', 'xt.corrida', 'xt.visao', 'xt.medalhas', 'xt.chesscom.user'] as const;
+const LOCAL_KEYS = ['xt.puzzles', 'xt.lessons', 'xt.finais', 'xt.repertorio', 'xt.estudos', 'xt.diarias', 'xt.corrida', 'xt.visao', 'xt.medalhas', 'xt.chesscom.user', 'xt.escola', 'xt.escola.metodo'] as const;
 const PREFS = ['metaMin', 'som', 'voz', 'tema', 'tabuleiro', 'pecas', 'somLance', 'vistos'] as const;
 
 export function withLocalData(json: string): string {

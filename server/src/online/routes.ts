@@ -1,0 +1,255 @@
+import { counterOp, ipRateLimit } from '../limits';
+import type { Deps, Env } from '../types';
+import { intVar, safeEqual } from '../util';
+import type { ContaInfo } from './conta';
+import { contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
+import { isRitmo } from './config';
+import { idDaConta, validarApelido } from './nick';
+
+type Cors = Record<string, string>;
+
+function resp(data: unknown, status: number, cors: Cors): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors },
+  });
+}
+/** `erro` = texto para mostrar ao usuário (o app exibe este campo); `codigo` = identificador estável. */
+const MSGS: Record<string, string> = {
+  online_desativado: 'O jogo online ainda não foi ativado neste servidor.',
+  nao_autorizado: 'Sessão inválida. Crie sua conta de novo.',
+  corpo_invalido: 'Pedido inválido.',
+  apelido_invalido: 'Apelido inválido: use 3 a 16 letras, números, _ . ou -.',
+  apelido_ofensivo: 'Esse apelido não é permitido. Escolha outro.',
+  apelido_em_uso: 'Esse apelido já está em uso.',
+  ritmo_invalido: 'Ritmo inválido.',
+  muitas_requisicoes: 'Calma! Muitas tentativas, espere um pouco.',
+  muitas_contas: 'Muitas contas criadas deste lugar. Tente mais tarde.',
+  desafio_inexistente: 'Desafio não encontrado ou expirado.',
+  desafio_usado: 'Esse desafio já foi aceito.',
+  proprio_desafio: 'Você não pode aceitar o próprio desafio.',
+  partida_inexistente: 'Partida não encontrada.',
+  usuario_inexistente: 'Jogador não encontrado.',
+  motivo_invalido: 'Motivo inválido.',
+  nao_encontrado: 'Não encontrado.',
+  ja_em_partida: 'Você já está em uma partida.',
+};
+const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
+
+const CODIGO_RE = /^[A-Z2-9]{6}$/;
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const MOTIVOS = ['trapaca', 'ofensivo', 'apelido', 'abandono', 'outro'];
+
+function codigoAleatorio(): string {
+  let s = '';
+  for (const b of crypto.getRandomValues(new Uint8Array(6))) s += ALFABETO[b % ALFABETO.length];
+  return s;
+}
+
+async function corpo(request: Request): Promise<Record<string, any> | null> {
+  try {
+    const t = await request.text();
+    if (t.length > 4096) return null;
+    const v = t ? JSON.parse(t) : {};
+    return v && typeof v === 'object' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+async function autenticar(request: Request, url: URL, env: Env): Promise<ContaInfo | null> {
+  let token = '';
+  const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
+  if (m) token = m[1];
+  else if (url.pathname.startsWith('/online/jogo/')) token = url.searchParams.get('token') ?? '';
+  const ponto = token.indexOf('.');
+  if (ponto < 8 || ponto > 40 || token.length > 100) return null;
+  const id = token.slice(0, ponto);
+  if (!/^[a-f0-9]{16}$/.test(id)) return null;
+  const r = await contaStub(env, id).fetch('https://conta/auth', { method: 'POST', body: JSON.stringify({ segredo: token.slice(ponto + 1) }) });
+  return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+}
+
+const minuto = (now: number) => Math.floor(now / 60_000);
+
+/** Rotas /online/*. Devolve sempre uma Response. */
+export async function handleOnline(request: Request, env: Env, deps: Deps, cors: Cors, ip: string): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const metodo = request.method;
+  if (!env.CONTAS || !env.GAMES || !env.FILA) return falha('online_desativado', 503, cors);
+  const now = deps.now();
+
+  if (!(await ipRateLimit(env, ip, 'online', intVar(env.ONLINE_IP_PER_MINUTE, 120, 10, 10_000), now))) {
+    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  }
+
+  // ---- admin: lista marcações de fair play e denúncias (precisa do segredo) ----
+  if (path === '/online/admin/revisao' && metodo === 'GET') {
+    const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
+    if (!env.ADMIN_SECRET || !m || !(await safeEqual(m[1], env.ADMIN_SECRET))) return falha('nao_encontrado', 404, cors);
+    const listar = async (prefix: string) => {
+      const l = (await env.KV.list?.({ prefix, limit: 100 })) ?? { keys: [] };
+      return Promise.all(l.keys.map(async (k) => JSON.parse((await env.KV.get(k.name)) ?? 'null')));
+    };
+    return resp({ marcacoes: await listar('fp:'), denuncias: await listar('rep:') }, 200, cors);
+  }
+
+  // ---- criar conta (sem token) ----
+  if (path === '/online/conta' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b) return falha('corpo_invalido', 400, cors);
+    const v = validarApelido(b.apelido);
+    if (!v.ok) return falha(v.codigo, 400, cors);
+    const lim = intVar(env.ONLINE_CONTAS_POR_HORA, 5, 1, 1000);
+    const r = await counterOp(env, `conta:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: lim, ttl: 7200 });
+    if (!r.ok) return falha('muitas_contas', 429, cors);
+    const id = await idDaConta(v.apelido);
+    const res = await contaStub(env, id).fetch('https://conta/criar', { method: 'POST', body: JSON.stringify({ id, apelido: v.apelido }) });
+    if (res.status === 409) {
+      await counterOp(env, `conta:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'decr' });
+      return falha('apelido_em_uso', 409, cors);
+    }
+    return resp(await res.json(), 201, cors);
+  }
+
+  // ---- tudo abaixo exige token ----
+  const eu = await autenticar(request, url, env);
+  if (!eu) return falha('nao_autorizado', 401, cors);
+  // limite por conta: 90 pedidos/min (a fila pergunta a cada ~3 s)
+  if (!(await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok) {
+    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  }
+
+  if (path === '/online/me' && metodo === 'GET') {
+    // quem espera na fila só consulta /me até aparecer jogoId: isto mantém a entrada viva na fila
+    if (!eu.ativo) await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
+    return resp(
+      {
+        id: eu.id, apelido: eu.apelido, rating: Math.round(eu.rating), rd: Math.round(eu.rd), partidas: eu.partidas,
+        historico: eu.historico, bloqueados: eu.bloqueados.map((x) => x.apelido), jogoId: eu.ativo?.jogoId,
+      },
+      200,
+      cors,
+    );
+  }
+
+  if (path === '/online/fila') {
+    const fila = env.FILA.get(env.FILA.idFromName('fila'));
+    if (metodo === 'DELETE') {
+      const r = await fila.fetch('https://fila/sair', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
+      // cancela também o desafio pendente (ainda não aceito) deste jogador
+      const ptr = await env.KV.get(`descr:${eu.id}`);
+      if (ptr) {
+        const d = JSON.parse((await env.KV.get(`des:${ptr}`)) ?? 'null');
+        if (d && !d.jogoId) await env.KV.delete(`des:${ptr}`);
+        await env.KV.delete(`descr:${eu.id}`);
+      }
+      return resp(await r.json(), 200, cors);
+    }
+    if (metodo === 'POST') {
+      const b = await corpo(request);
+      if (!b || !isRitmo(b.ritmo) || typeof b.valendo !== 'boolean') return falha(b && !isRitmo(b.ritmo) ? 'ritmo_invalido' : 'corpo_invalido', 400, cors);
+      const r = await fila.fetch('https://fila/entrar', {
+        method: 'POST',
+        body: JSON.stringify({ jogador: jogadorDe(eu), bloqueados: eu.bloqueados.map((x) => x.id), ritmo: b.ritmo, valendo: b.valendo }),
+      });
+      return resp(await r.json(), 200, cors);
+    }
+  }
+
+  if (path === '/online/desafio' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || !isRitmo(b.ritmo)) return falha('ritmo_invalido', 400, cors);
+    if (!(await counterOp(env, `desafio:acc:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    const codigo = codigoAleatorio();
+    await env.KV.put(`des:${codigo}`, JSON.stringify({ conta: eu.id, ritmo: b.ritmo, valendo: b.valendo === true }), { expirationTtl: 3600 });
+    const antigo = await env.KV.get(`descr:${eu.id}`);
+    if (antigo) await env.KV.delete(`des:${antigo}`); // um desafio pendente por jogador
+    await env.KV.put(`descr:${eu.id}`, codigo, { expirationTtl: 3600 });
+    return resp({ codigo }, 201, cors);
+  }
+  const des = /^\/online\/desafio\/([^/]+)$/.exec(path);
+  if (des) {
+    const codigo = decodeURIComponent(des[1]).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) return falha('desafio_inexistente', 404, cors);
+    const raw = await env.KV.get(`des:${codigo}`);
+    const d = raw ? (JSON.parse(raw) as { conta: string; ritmo: any; valendo: boolean; jogoId?: string }) : null;
+    if (!d) return falha('desafio_inexistente', 404, cors);
+    if (metodo === 'GET') {
+      if (d.conta !== eu.id) return falha('desafio_inexistente', 404, cors);
+      return resp({ pronto: !!d.jogoId, jogoId: d.jogoId }, 200, cors);
+    }
+    if (metodo === 'POST') {
+      if (d.conta === eu.id) return falha('proprio_desafio', 400, cors);
+      if (eu.bloqueados.some((x) => x.id === d.conta)) return falha('desafio_inexistente', 404, cors);
+      const rc = await contaStub(env, d.conta).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+      if (rc.status !== 200) return falha('desafio_inexistente', 404, cors);
+      const criador = (await rc.json()) as ContaInfo;
+      if (criador.bloqueados.some((x) => x.id === eu.id)) return falha('desafio_inexistente', 404, cors);
+      // só um aceita: contador atômico
+      if (!(await counterOp(env, `desafio:uso:${codigo}`, { op: 'incr', limit: 1, ttl: 7200 })).ok) return falha('desafio_usado', 409, cors);
+      const jogoId = await criarJogo(env, jogadorDe(eu), jogadorDe(criador), d.ritmo, d.valendo);
+      await env.KV.put(`des:${codigo}`, JSON.stringify({ ...d, jogoId }), { expirationTtl: 3600 });
+      return resp({ jogoId }, 200, cors);
+    }
+  }
+
+  // ---- bloquear / desbloquear / denunciar ----
+  if (metodo === 'POST' && (path === '/online/bloquear' || path === '/online/desbloquear' || path === '/online/denuncia' || path === '/online/denunciar')) {
+    const b = await corpo(request);
+    if (!b) return falha('corpo_invalido', 400, cors);
+    const alvo = await resolverAlvo(env, eu, b);
+    if (!alvo) return falha(typeof b.jogoId === 'string' ? 'partida_inexistente' : 'usuario_inexistente', 404, cors);
+    if (path.endsWith('bloquear')) {
+      const r = await contaStub(env, eu.id).fetch('https://conta/bloquear', {
+        method: 'POST',
+        body: JSON.stringify({ id: alvo.id, apelido: alvo.apelido, bloquear: path === '/online/bloquear' }),
+      });
+      return resp(await r.json(), r.status, cors);
+    }
+    if (typeof b.motivo !== 'string' || !MOTIVOS.includes(b.motivo)) return falha('motivo_invalido', 400, cors);
+    if (!(await counterOp(env, `rep:acc:${eu.id}:${Math.floor(now / 86_400_000)}`, { op: 'incr', limit: 10, ttl: 172_800 })).ok) return falha('muitas_requisicoes', 429, cors);
+    await contaStub(env, alvo.id).fetch('https://conta/denuncia', { method: 'POST', body: JSON.stringify({ de: eu.id }) });
+    await env.KV.put(
+      `rep:${now}:${eu.id}:${alvo.id}`,
+      JSON.stringify({ de: eu.apelido, contra: alvo.apelido, jogoId: typeof b.jogoId === 'string' ? b.jogoId : null, motivo: b.motivo, data: now }),
+      { expirationTtl: 90 * 86_400 },
+    );
+    return resp({ ok: true }, 200, cors);
+  }
+
+  // ---- WebSocket da partida ----
+  const jg = /^\/online\/jogo\/([^/]+)$/.exec(path);
+  if (jg && metodo === 'GET') {
+    const id = jg[1];
+    if (!JOGO_ID_RE.test(id)) return falha('partida_inexistente', 404, cors);
+    if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return resp({ erro: 'Use WebSocket.', codigo: 'precisa_websocket' }, 426, cors);
+    const g = env.GAMES.get(env.GAMES.idFromName(id));
+    return g.fetch(new Request('https://game/ws', { headers: { upgrade: 'websocket', 'x-conta': eu.id } }));
+  }
+
+  return falha('nao_encontrado', 404, cors);
+}
+
+/** O alvo de bloqueio/denúncia vem de `jogoId` (o adversário daquela partida) ou de `apelido`. */
+async function resolverAlvo(env: Env, eu: ContaInfo, b: Record<string, any>): Promise<{ id: string; apelido: string } | null> {
+  if (typeof b.jogoId === 'string') {
+    if (!JOGO_ID_RE.test(b.jogoId)) return null;
+    const r = await env.GAMES!.get(env.GAMES!.idFromName(b.jogoId)).fetch('https://game/dados', { headers: { 'x-conta': eu.id } });
+    if (r.status !== 200) return null;
+    const d = (await r.json()) as { brancas: { id: string; apelido: string }; pretas: { id: string; apelido: string } };
+    const op = d.brancas.id === eu.id ? d.pretas : d.brancas;
+    return op.id === eu.id ? null : { id: op.id, apelido: op.apelido };
+  }
+  if (typeof b.apelido === 'string') {
+    const v = validarApelido(b.apelido);
+    const id = await idDaConta(v.ok ? v.apelido : b.apelido.slice(0, 40));
+    if (id === eu.id) return null;
+    const r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+    if (r.status !== 200) return null;
+    const c = (await r.json()) as ContaInfo;
+    return { id: c.id, apelido: c.apelido };
+  }
+  return null;
+}

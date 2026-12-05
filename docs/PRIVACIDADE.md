@@ -23,6 +23,13 @@ e não vende dados.
   As posições são enviadas à API da Anthropic (Claude) só para gerar a explicação. O servidor guarda o estado da
   assinatura e contadores de uso para limitar abusos. Para partidas do Chess.com, ele confere na API pública que a
   partida já terminou (Fair Play) e guarda essas posições em cache por até 24 horas; não guarda suas análises.
+- **Jogo online (opcional, quando o servidor estiver ativado):** para jogar contra outras pessoas, o servidor guarda o
+  apelido que você escolher (sem e-mail nem dados pessoais), um token aleatório do aparelho, seu rating online, os
+  lances e o tempo de cada partida e as denúncias recebidas. O adversário vê só o seu apelido. Não há chat livre: só
+  frases prontas. Você pode denunciar e bloquear (o bloqueio fica no aparelho). Durante a partida o professor, o motor
+  e as dicas ficam desligados (Fair Play); o servidor marca para revisão humana precisão anormal e tempo por lance,
+  sem banir automaticamente. O servidor limita a taxa de pedidos por IP e por aparelho para evitar abusos, e usa o
+  IP só para isso.
 - **Google Play:** compras e verificação de integridade do app são feitas pelo Google, conforme a política do Google.
 
 ## Notificações

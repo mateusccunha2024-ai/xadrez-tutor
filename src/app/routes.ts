@@ -5,6 +5,7 @@ import Review from '../screens/review';
 import AnalysisBoard from '../screens/analysis-board';
 import Train from '../screens/train';
 import Chesscom from '../screens/chesscom';
+import Online from '../screens/online';
 import Profile from '../screens/profile';
 import Onboarding from '../screens/onboarding';
 import { DesignPage } from '../ui/DesignPage';
@@ -25,6 +26,7 @@ export const routes: Route[] = [
   { path: '/play', title: 'Jogar', component: Play, nav: 'play' },
   { path: '/review', title: 'Análise', component: Review, nav: 'play' },
   { path: '/analise-livre', title: 'Tabuleiro de análise', component: AnalysisBoard, nav: 'play' },
+  { path: '/online', title: 'Jogar online', component: Online, nav: 'play' },
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },

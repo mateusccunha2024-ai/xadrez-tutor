@@ -310,6 +310,116 @@ scenario('8. Escola: lista, aprender e praticar', async () => {
   } finally { await ctx.close(); }
 });
 
+/* Servidor falso do jogo online (HTTP + WebSocket), só para o teste. */
+const FEN0 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const FEN1 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+const FEN2 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
+const fakeOnline = (sent) => async (ctx) => {
+  const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  let meChamadas = 0;
+  await ctx.route('https://fake.online.test/online/**', (r) => {
+    const q = r.request();
+    const u = new URL(q.url());
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(o) });
+    if (u.pathname === '/online/conta') { sent.push('conta:' + JSON.parse(q.postData()).apelido); return json({ id: 'u1', token: 'tok1', apelido: 'Tester', rating: 1500 }); }
+    if (u.pathname === '/online/me') { meChamadas++; return json({ id: 'u1', apelido: 'Tester', rating: meChamadas > 4 ? 1516 : 1500, jogoId: meChamadas >= 3 ? 'g1' : undefined }); }
+    if (u.pathname === '/online/fila' && q.method() === 'POST') { sent.push('fila'); return json({ esperando: true }); }
+    if (u.pathname === '/online/fila') return json({});
+    if (u.pathname === '/online/bloquear') { sent.push('bloquear'); return json({ ok: true }); }
+    if (u.pathname === '/online/denuncia') { sent.push('denuncia'); return json({ ok: true }); }
+    return json({ erro: 'não encontrado' }, 404);
+  });
+  await ctx.routeWebSocket(/fake\.online\.test\/online\/jogo\/g1/, (ws) => {
+    const estado = (fen, pgn, vez, fim) => ws.send(JSON.stringify({ t: 'estado', fen, pgn, brancas: 'Tester', pretas: 'Bot', relogio: { b: 300000, p: 300000 }, vez, ...(fim ? { fim } : {}) }));
+    estado(FEN0, '', 'b');
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw));
+      sent.push('ws:' + m.t + (m.uci ? ':' + m.uci : '') + (m.id ? ':' + m.id : ''));
+      if (m.t === 'lance') { estado(FEN1, '1. e4', 'p'); setTimeout(() => estado(FEN2, '1. e4 e5', 'b'), 300); }
+      if (m.t === 'desistir') estado(FEN2, '1. e4 e5', 'b', { resultado: '0-1', motivo: 'desistencia' });
+      if (m.t === 'msg') ws.send(JSON.stringify({ t: 'msg', de: 'Bot', id: 'boa-sorte' }));
+    });
+  });
+};
+
+scenario('9a. Online: sem servidor configurado, explica que não foi ativado', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/play');
+    await page.getByRole('link', { name: 'Jogar online' }).click();
+    await expectHash(page, /^#\/online$/, 'botão Jogar online');
+    await page.getByText('O online ainda não foi ativado').waitFor();
+  } finally { await ctx.close(); }
+});
+
+scenario('9b. Online: conta, fila, partida com relógio, frases, desistir e análise (servidor falso)', async () => {
+  const sent = [];
+  const { ctx, page } = await newCtx({ routes: async (c) => {
+    await c.addInitScript(() => localStorage.setItem('xt.online.url', 'https://fake.online.test'));
+    await fakeOnline(sent)(c);
+  } });
+  try {
+    await go(page, '/online');
+    await page.getByLabel('Escolha um apelido').fill('Tester');
+    await btn(page, 'Criar conta').click();
+    await page.getByText('Rating 1500').waitFor();
+    await btn(page, 'Procurar adversário').click();
+    await page.getByText('Procurando adversário…').waitFor();
+    await page.getByText('Sua vez').waitFor({ timeout: 15000 });
+    assert(await page.getByLabel('Relógio das brancas').textContent().then((t) => /^[45]:\d\d$/.test(t.trim())), 'relógio inesperado');
+    assert(await btn(page, 'Dica', { exact: true }).count() === 0, 'dica visível em partida online');
+    await clickMove(page, 'e2', 'e4', 'white');
+    await page.getByText(/Vez de Bot/).waitFor();
+    await page.getByText('Sua vez').waitFor();
+    await btn(page, 'Boa sorte!').click();
+    await page.getByText('Bot: Boa sorte!').waitFor();
+    await btn(page, 'Bloquear').click();
+    await btn(page, 'Denunciar').click();
+    await btn(page, 'Suspeita de trapaça').click();
+    await page.getByText('Denúncia enviada').waitFor();
+    await btn(page, 'Desistir').click();
+    await btn(page, 'Sim, desistir').click();
+    await page.getByRole('heading', { name: 'Fim da partida' }).waitFor();
+    await page.waitForFunction(() => localStorage.getItem('xt.online.hist'));
+    const hist = await page.evaluate(() => JSON.parse(localStorage.getItem('xt.online.hist')));
+    assert(hist.length === 1 && hist[0].resultado === 0 && hist[0].adversario === 'Bot', 'histórico online não salvou a partida');
+    for (const k of ['conta:Tester', 'fila', 'ws:lance:e2e4', 'ws:msg:boa-sorte', 'ws:desistir', 'denuncia', 'bloquear']) assert(sent.includes(k), `servidor falso não recebeu ${k}: ${sent.join(',')}`);
+    await btn(page, 'Analisar com o professor').click();
+    await expectHash(page, /^#\/review/, 'ir para a análise');
+  } finally { await ctx.close(); }
+});
+
+scenario('H. Escola: currículo até mestre (uma lição de cada nível) e método', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/train?aba=escola&sub=curriculo');
+    await page.getByText(/Oito níveis/).waitFor();
+    const nomes = ['Peão', 'Cavalo', 'Bispo', 'Torre', 'Dama', 'Rei', 'Mestre', 'Grande Mestre'];
+    for (let n = 1; n <= 8; n++) {
+      await btn(page, new RegExp(`^Nível ${n}, ${nomes[n - 1]},`)).click();
+      await page.getByRole('heading', { name: new RegExp(`Nível ${n} · ${nomes[n - 1]}`) }).waitFor();
+      await page.locator('.escola__card').first().click();
+      await page.getByRole('tab', { name: /1 · Aprender/, selected: true }).waitFor();
+      await page.getByText('Objetivo', { exact: true }).waitFor();
+      await page.getByRole('tab', { name: /2 · Exercícios/ }).click();
+      await page.getByText(/Exercício 1\//).waitFor();
+      await btn(page, /Ver solução/).click();
+      await page.getByText(/A solução é/).waitFor();
+      await btn(page, new RegExp(`^← Nível ${n}`)).click();
+      await btn(page, /← Níveis/).click();
+    }
+    await btn(page, /^Método$/).click();
+    await page.getByText(/O plano usa os temas/).waitFor();
+    await btn(page, /^30 min/).click();
+    await page.getByText(/Total: 30 minutos/).waitFor();
+    await btn(page, /^Radar$/).click();
+    await page.getByRole('img', { name: /Radar:/ }).waitFor();
+    await btn(page, /Jogue como o mestre/).click();
+    await page.getByText(/A Ópera \(Morphy\)/).waitFor();
+  } finally { await ctx.close(); }
+});
+
 /* ---------- execução ---------- */
 (async () => {
   let server, failed = [];

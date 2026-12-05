@@ -14,9 +14,26 @@ id = "COLE_AQUI_O_ID_DO_KV"
 name = "COUNTERS"
 class_name = "Counter"
 
+# Jogo online (Fase I): uma Conta por apelido, uma Game por partida, uma Fila só. Ver docs/ONLINE.md.
+[[durable_objects.bindings]]
+name = "CONTAS"
+class_name = "Conta"
+
+[[durable_objects.bindings]]
+name = "GAMES"
+class_name = "Game"
+
+[[durable_objects.bindings]]
+name = "FILA"
+class_name = "Fila"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Counter"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Conta", "Game", "Fila"]
 
 # OPCIONAL: Rate Limiting nativo da Cloudflare na frente do DO (barato, sem estado seu). Descomente para usar.
 # [[ratelimits]]
@@ -47,3 +64,6 @@ REQUIRE_INTEGRITY = "false"
 # Pacote Android e IDs das assinaturas na Play Console (placeholders).
 ANDROID_PACKAGE = "com.exemplo.xadrez"
 PRODUCT_IDS = "premium_mensal,premium_anual"
+# Jogo online: pedidos por IP/min e contas novas por IP/hora.
+ONLINE_IP_PER_MINUTE = "120"
+ONLINE_CONTAS_POR_HORA = "5"

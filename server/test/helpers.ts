@@ -1,12 +1,65 @@
 import { handle } from '../src/index';
 import { Counter, type DOState } from '../src/counter';
-import type { CounterNamespace, Deps, Env, KV } from '../src/types';
+import type { CounterNamespace, DONamespace, Deps, Env, KV } from '../src/types';
+import type { DOState2 } from '../src/online/do';
+import { Conta } from '../src/online/conta';
+import { Fila } from '../src/online/fila';
+import { Game } from '../src/online/game';
 
 export class MemKV implements KV {
   m = new Map<string, string>();
   async get(k: string) { return this.m.get(k) ?? null; }
   async put(k: string, v: string) { this.m.set(k, v); }
   async delete(k: string) { this.m.delete(k); }
+  async list(o: { prefix?: string; limit?: number } = {}) {
+    return { keys: [...this.m.keys()].filter((k) => k.startsWith(o.prefix ?? '')).slice(0, o.limit ?? 1000).map((name) => ({ name })) };
+  }
+}
+
+/** Fake WebSocket do lado do servidor: guarda o que o servidor enviou. */
+export class FakeWs {
+  recebidas: any[] = [];
+  fechado = false;
+  readyState = 1;
+  attach: unknown;
+  send(d: string) { this.recebidas.push(JSON.parse(d)); }
+  close() { this.fechado = true; this.readyState = 3; }
+  serializeAttachment(v: unknown) { this.attach = v; }
+  deserializeAttachment() { return this.attach; }
+  ultimo(t: string) { return [...this.recebidas].reverse().find((m) => m.t === t); }
+}
+
+/** Namespace de Durable Objects em memória que roda as classes REAIS (Conta, Game, Fila) com storage falso. */
+export class MemDO implements DONamespace {
+  objs = new Map<string, any>();
+  states = new Map<string, { store: Map<string, unknown>; alarme: number | null; sockets: FakeWs[]; tags: Map<FakeWs, string[]> }>();
+  constructor(private criar: (state: DOState2) => any) {}
+  idFromName(name: string) { return name; }
+  get(id: string) {
+    let o = this.objs.get(id);
+    if (!o) {
+      const st = { store: new Map<string, unknown>(), alarme: null as number | null, sockets: [] as FakeWs[], tags: new Map<FakeWs, string[]>() };
+      this.states.set(id, st);
+      const state: DOState2 = {
+        storage: {
+          get: async <T>(k: string) => st.store.get(k) as T | undefined,
+          put: async (k, v) => { st.store.set(k, structuredClone(v)); },
+          delete: async (k) => st.store.delete(k),
+          deleteAll: async () => { st.store.clear(); },
+          setAlarm: async (ms) => { st.alarme = ms; },
+          deleteAlarm: async () => { st.alarme = null; },
+        },
+        blockConcurrencyWhile: (fn) => fn(),
+        acceptWebSocket: (ws: any, tags = []) => { st.sockets.push(ws); st.tags.set(ws, tags); },
+        getWebSockets: (tag?: string) => st.sockets.filter((w) => !tag || st.tags.get(w)!.includes(tag)),
+      };
+      o = this.criar(state);
+      this.objs.set(id, o);
+    }
+    return { fetch: async (input: string | Request, init?: RequestInit) => o.fetch(typeof input === 'string' ? new Request(input, init) : input) };
+  }
+  obj<T = any>(id: string): T { this.get(id); return this.objs.get(id); }
+  estado(id: string) { this.get(id); return this.states.get(id)!; }
 }
 
 /** Namespace de Durable Objects falso: roda a classe Counter REAL, com storage em memória. */
@@ -37,6 +90,17 @@ export class MemCounters implements CounterNamespace {
 export const SECRET = 'segredo-de-teste-com-mais-de-32-caracteres!!';
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 export const INSTALL = 'install-id-0123456789abcdef';
+
+/** Env com o jogo online ligado e relógio controlável (`t.now`). */
+export function mkEnvOnline(over: Partial<Env> = {}) {
+  const t = { now: Date.UTC(2026, 11, 5, 12) };
+  const env: Env = mkEnv({ ...over });
+  env.clock = () => t.now;
+  env.CONTAS = new MemDO((s) => new Conta(s, env));
+  env.GAMES = new MemDO((s) => new Game(s, env));
+  env.FILA = new MemDO((s) => new Fila(s, env));
+  return { env, t, contas: env.CONTAS as MemDO, games: env.GAMES as MemDO, fila: env.FILA as MemDO };
+}
 
 export function mkEnv(over: Partial<Env> = {}): Env {
   return {

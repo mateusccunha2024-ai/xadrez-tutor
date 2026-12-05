@@ -1,0 +1,177 @@
+import type { Env } from '../types';
+import { agora, CONECTAR_MS, LIMPEZA_MS } from './config';
+import { jsonRes, lerJson, type DOState2, type WsLike } from './do';
+import { analisarCor } from './fair';
+import { GameCore, novoEstado, type Cor, type GameInit, type GameState, type Hooks } from './game-core';
+import { contaStub, criarJogo } from './jogos';
+import type { Fim } from './protocol';
+
+/** Durable Object: uma partida. Estado todo no storage; WebSockets com hibernação (não paga enquanto ninguém joga). */
+export class Game {
+  constructor(private state: DOState2, private env: Env) {}
+
+  private core: GameCore | null = null;
+
+  /** Uma instância por vida do objeto (guarda os limites de taxa na memória); o estado vem do storage. */
+  private async carregar(): Promise<GameCore | null> {
+    if (this.core) return this.core;
+    const s = await this.state.storage.get<GameState>('s');
+    this.core = s ? new GameCore(s, this.hooks()) : null;
+    return this.core;
+  }
+
+  private hooks(): Hooks {
+    const env = this.env;
+    return {
+      send: (cor, m) => {
+        const txt = JSON.stringify(m);
+        for (const ws of this.state.getWebSockets(cor)) {
+          try {
+            ws.send(txt);
+          } catch {
+            // socket morrendo: o evento de fechamento cuida
+          }
+        }
+      },
+      salvar: (s) => this.state.storage.put('s', s),
+      agendar: async (quando) => {
+        // sem prazo = partida terminada: o alarme vira a limpeza final (30 dias)
+        if (quando === null) await this.state.storage.setAlarm(agora(env) + LIMPEZA_MS);
+        else await this.state.storage.setAlarm(Math.max(quando, agora(env) + 1));
+      },
+      aoTerminar: (s) => this.aoTerminar(s),
+      criarRevanche: (s) => criarJogo(env, s.pretas, s.brancas, s.ritmo, s.valendo, true),
+      bloqueou: async (receptor, emissor) => {
+        const s = await this.state.storage.get<GameState>('s');
+        if (!s || !env.CONTAS) return false;
+        const rec = receptor === 'b' ? s.brancas : s.pretas;
+        const em = emissor === 'b' ? s.brancas : s.pretas;
+        const r = await contaStub(env, rec.id).fetch('https://conta/bloqueou', { method: 'POST', body: JSON.stringify({ id: em.id }) });
+        return ((await r.json()) as { bloqueou: boolean }).bloqueou;
+      },
+    };
+  }
+
+  private async aoTerminar(s: GameState): Promise<Fim['rating'] | undefined> {
+    const env = this.env;
+    const fim = s.fim as Fim;
+    const abortada = fim.motivo === 'abortada';
+    const score = (cor: Cor) => (fim.resultado === '1/2-1/2' ? 0.5 : (fim.resultado === '1-0') === (cor === 'b') ? 1 : 0);
+    const out: Partial<Record<Cor, { rating: number; delta: number }>> = {};
+    for (const cor of ['b', 'p'] as Cor[]) {
+      const eu = cor === 'b' ? s.brancas : s.pretas;
+      const op = cor === 'b' ? s.pretas : s.brancas;
+      const r = await contaStub(env, eu.id).fetch('https://conta/resultado', {
+        method: 'POST',
+        body: JSON.stringify({
+          jogoId: s.id, abortada, valendo: s.valendo, score: score(cor), cor, oponente: op.apelido,
+          opRating: op.rating, opRd: op.rd, resultado: fim.resultado, motivo: fim.motivo, ritmo: s.ritmo,
+        }),
+      });
+      out[cor] = (await r.json()) as { rating: number; delta: number };
+    }
+    // Fair Play: só marca para revisão
+    if (!abortada) {
+      const tempos = s.lances.map((l, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: l.ms, legais: l.legais }));
+      for (const cor of ['b', 'p'] as Cor[]) {
+        const a = analisarCor(tempos, cor);
+        if (!a.sinais.length) continue;
+        const eu = cor === 'b' ? s.brancas : s.pretas;
+        await contaStub(env, eu.id).fetch('https://conta/marca', { method: 'POST', body: JSON.stringify({ jogoId: s.id, sinais: a.sinais }) });
+        await env.KV.put(`fp:${agora(env)}:${s.id}:${cor}`, JSON.stringify({ jogoId: s.id, apelido: eu.apelido, cor, ...a, precisao: null }), { expirationTtl: 180 * 86400 });
+      }
+    }
+    return s.valendo && !abortada ? { b: out.b!, p: out.p! } : undefined;
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/init' && request.method === 'POST') {
+      const init = await lerJson<GameInit>(request);
+      if (!init || typeof init.id !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+      if (await this.state.storage.get('s')) return jsonRes({ codigo: 'ja_existe' }, 409);
+      this.core = new GameCore(novoEstado(init), this.hooks());
+      await this.state.storage.put('s', this.core.s);
+      await this.state.storage.setAlarm(init.criadoEm + CONECTAR_MS);
+      return jsonRes({ ok: true });
+    }
+    const core = await this.carregar();
+    if (!core) return jsonRes({ codigo: 'partida_inexistente' }, 404);
+    const conta = request.headers.get('x-conta') ?? '';
+    const cor: Cor | null = core.s.brancas.id === conta ? 'b' : core.s.pretas.id === conta ? 'p' : null;
+
+    if (url.pathname === '/dados') {
+      // para denúncia/revisão: devolve quem jogou (só a quem participou ou ao admin)
+      if (!cor && request.headers.get('x-admin') !== '1') return jsonRes({ codigo: 'nao_autorizado' }, 403);
+      return jsonRes({
+        id: core.s.id, brancas: core.s.brancas, pretas: core.s.pretas, cor, ritmo: core.s.ritmo, valendo: core.s.valendo,
+        fim: core.s.fim ?? null, pgn: core.estado(agora(this.env)).pgn,
+        lances: request.headers.get('x-admin') === '1' ? core.s.lances : undefined,
+      });
+    }
+    if (url.pathname === '/ws') {
+      if (!cor) return jsonRes({ codigo: 'nao_autorizado' }, 403);
+      if (request.headers.get('upgrade') !== 'websocket') return jsonRes({ codigo: 'precisa_websocket' }, 426);
+      const pair = new (globalThis as any).WebSocketPair() as Record<number, WsLike>;
+      await this.ligar(pair[1], cor);
+      return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
+    }
+    return jsonRes({ codigo: 'nao_encontrado' }, 404);
+  }
+
+  /** Liga um WebSocket do servidor a uma cor (separado de fetch() para ser testável). */
+  async ligar(ws: WsLike, cor: Cor): Promise<void> {
+    const core = await this.carregar();
+    if (!core) return;
+    for (const velho of this.state.getWebSockets(cor)) {
+      try {
+        velho.close(4000, 'substituido');
+      } catch {
+        // já fechado
+      }
+    }
+    this.state.acceptWebSocket(ws, [cor]);
+    ws.serializeAttachment?.({ cor });
+    await core.conectar(cor, agora(this.env));
+  }
+
+  private corDe(ws: WsLike): Cor | null {
+    const a = ws.deserializeAttachment?.() as { cor?: Cor } | undefined;
+    return a?.cor === 'b' || a?.cor === 'p' ? a.cor : null;
+  }
+
+  async webSocketMessage(ws: WsLike, msg: string | ArrayBuffer): Promise<void> {
+    const cor = this.corDe(ws);
+    const core = await this.carregar();
+    if (!cor || !core) return;
+    if (typeof msg !== 'string') return;
+    await core.mensagem(cor, msg, agora(this.env));
+  }
+
+  async webSocketClose(ws: WsLike): Promise<void> {
+    const cor = this.corDe(ws);
+    if (!cor) return;
+    const restam = this.state.getWebSockets(cor).filter((w) => w !== ws && (w.readyState === undefined || w.readyState === 1));
+    if (restam.length) return;
+    const core = await this.carregar();
+    await core?.desconectar(cor, agora(this.env));
+  }
+
+  async webSocketError(ws: WsLike): Promise<void> {
+    await this.webSocketClose(ws);
+  }
+
+  async alarm(): Promise<void> {
+    const core = await this.carregar();
+    if (!core) return;
+    if (core.s.fim) {
+      // partida velha: apaga tudo
+      if (agora(this.env) - (core.s.criadoEm) > LIMPEZA_MS - 1000) {
+        await this.state.storage.deleteAll();
+        this.core = null;
+      }
+      return;
+    }
+    await core.alarme(agora(this.env));
+  }
+}

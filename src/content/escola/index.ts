@@ -6,6 +6,7 @@ import { GAMBITOS } from './gambitos';
 import type { Licao, Nivel, RawCard, TrilhaId } from './types';
 
 export * from './types';
+export { NIVEIS, PARTIDAS_MESTRE, nivelPorN } from './curriculo';
 
 const NIVEL: Record<RawCard['n'], Nivel> = { i: 'iniciante', m: 'intermediario', a: 'avancado' };
 

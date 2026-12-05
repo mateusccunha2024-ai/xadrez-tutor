@@ -1,6 +1,7 @@
 // Serviços compartilhados pelas telas. Cada tela usa estas instâncias únicas;
 // nenhuma tela cria seu próprio motor, banco ou bot.
 import { Engine } from '../chess/engine';
+import { FairPlayError, partidaOnlineAtiva } from '../online/fairplay';
 import { IndexedDbStore, MemoryStore, Progress } from '../progress';
 import { MaiaBot, maiaModelUrl } from '../bots';
 import { clearPuzzleCache, loadPuzzles, type Puzzle } from '../content/puzzles';
@@ -11,6 +12,7 @@ let engineReady: Promise<Engine> | null = null;
 
 /** Stockfish único do app (Web Worker). */
 export function getEngine(): Promise<Engine> {
+  if (partidaOnlineAtiva()) return Promise.reject(new FairPlayError()); // fair play: sem motor em partida online
   if (!engineReady) {
     engine = new Engine(new URL('engine/stockfish-19-lite-single.js', document.baseURI).href);
     const e = engine;
@@ -37,6 +39,7 @@ const bots = new Map<number, Promise<MaiaBot>>();
 
 /** Bot humano (Maia) por faixa; carregado sob demanda. */
 export function getMaia(level: 1100 | 1500 | 1900): Promise<MaiaBot> {
+  if (partidaOnlineAtiva()) return Promise.reject(new FairPlayError());
   let p = bots.get(level);
   if (!p) {
     p = MaiaBot.load(level, maiaModelUrl(level));

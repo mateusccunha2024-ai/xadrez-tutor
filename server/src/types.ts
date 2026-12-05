@@ -1,5 +1,6 @@
 export interface KV {
   get(key: string): Promise<string | null>;
+  list?(opts?: { prefix?: string; limit?: number }): Promise<{ keys: { name: string }[] }>;
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
   delete(key: string): Promise<void>;
 }
@@ -16,8 +17,25 @@ export interface NativeLimiter {
   limit(opts: { key: string }): Promise<{ success: boolean }>;
 }
 
+/** Namespace de Durable Objects genérico (Conta, Game, Fila do jogo online). */
+export interface DOStub {
+  fetch(input: string | Request, init?: RequestInit): Promise<Response>;
+}
+export interface DONamespace {
+  idFromName(name: string): unknown;
+  get(id: any): DOStub;
+}
+
 export interface Env {
   KV: KV;
+  // Jogo online (Fase I): opcionais para o professor continuar funcionando sem eles.
+  CONTAS?: DONamespace; // Durable Object `Conta` (1 por apelido)
+  GAMES?: DONamespace; // Durable Object `Game` (1 por partida)
+  FILA?: DONamespace; // Durable Object `Fila` (1 só)
+  ADMIN_SECRET?: string; // segredo para listar marcações/denúncias
+  ONLINE_IP_PER_MINUTE?: string; // requisições online por IP/min (padrão 120)
+  ONLINE_CONTAS_POR_HORA?: string; // contas novas por IP/hora (padrão 5)
+  clock?: () => number; // SÓ TESTES: relógio falso para os Durable Objects
   COUNTERS: CounterNamespace; // Durable Object `Counter`: contadores atômicos
   RATE_LIMITER?: NativeLimiter;
   // Segredos (wrangler secret put)

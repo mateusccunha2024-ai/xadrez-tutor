@@ -483,6 +483,7 @@ export default function Play() {
           )}
           <Button variant="secondary" full onClick={newDaily} disabled={opp.kind === 'amigo' || diarias.length >= MAX_DIARIAS}>Nova partida diária</Button>
         </section>
+        <Button variant="secondary" full href="#/online">Jogar online</Button>
         <Button variant="ghost" full href="#/analise-livre">Tabuleiro de análise</Button>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
       </div>
