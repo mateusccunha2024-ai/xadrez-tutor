@@ -1,5 +1,5 @@
 // Cliente do jogo online: HTTP + WebSocket. Sem segredos; o token é aleatório por aparelho.
-import { SERVER_URL } from '../platform/config';
+import { ONLINE_URL } from '../platform/config';
 import type {
   ContaResp, DesafioAceitoResp, DesafioResp, DesafioStatusResp, MotivoDenuncia, FilaResp, MeResp, MsgCliente, MsgServidor, Ritmo,
 } from './protocol';
@@ -11,7 +11,7 @@ const CONTA_KEY = 'xt.online.conta';
 export function baseUrl(): string {
   let o = '';
   try { o = (globalThis.localStorage?.getItem(URL_KEY) || '').replace(/\/+$/, ''); } catch { /* sem storage */ }
-  return o || SERVER_URL;
+  return o || ONLINE_URL;
 }
 export function onlineConfigurado(): boolean { return baseUrl() !== ''; }
 

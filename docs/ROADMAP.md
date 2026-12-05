@@ -103,4 +103,4 @@ conquistas, temas.
 ## Fase H e I (2026-12-05) — especificação em docs/FASES_H_I.md
 - [x] H1–H4. Escola até nível mestre: 8 níveis, provas, plano diário, visualização, "jogue como o mestre", radar, bots por nível.
 - [x] I1–I7. Jogo online: servidor (Durable Objects, Glicko-2, fila, desafio, fair play, frases prontas, denúncia) e tela #/online.
-- [ ] I8. Publicar o servidor na Cloudflare (passos em docs/ONLINE.md) e definir VITE_COACH_URL.
+- [ ] I8. Publicar o servidor: o CI publica sozinho quando existir o secret CLOUDFLARE_API_TOKEN.

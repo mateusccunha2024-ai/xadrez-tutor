@@ -11,3 +11,5 @@ export const PREMIUM_BASE_PLAN_ID = 'mensal';
 
 /** Nome fixo do professor (mascote). */
 export const TEACHER_NAME = 'Clever Hans';
+/** Servidor do jogo online (publicado pelo CI na Cloudflare). Se vazio, usa o mesmo do professor. */
+export const ONLINE_URL: string = ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ONLINE_URL || '').replace(/\/+$/, '') || SERVER_URL;
