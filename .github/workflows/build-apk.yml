@@ -36,10 +36,15 @@ jobs:
       - name: Chave de assinatura
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # tolera espaços e quebras de linha que entram ao colar no celular
+          if [ -n "$KEYSTORE_B64" ] && printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/release.jks" 2>/dev/null \
+             && keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias xadreztutor >/dev/null 2>&1; then
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          elif [ -n "$KEYSTORE_B64" ]; then
+            rm -f "$RUNNER_TEMP/release.jks"
+            echo "::warning::KEYSTORE_B64 ou KEYSTORE_PASSWORD não conferem (texto cortado ou senha errada). APK de teste."
           else
             echo "::warning::Sem KEYSTORE_B64: APK de teste (chave de debug muda a cada build). Publicado só como pré-lançamento, fora da atualização automática."
           fi
