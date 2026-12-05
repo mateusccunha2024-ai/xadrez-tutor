@@ -48,14 +48,29 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   const [aviso, setAviso] = useState('');
   const [carregando, setCarregando] = useState(true);
   const vivo = useRef(true);
+  const [precisaIdade, setPrecisaIdade] = useState(false);
 
-  async function recarregar() {
+  async function responderIdade(v: boolean) {
+    try { await social.idade(v); salvarIdade(v); setPrecisaIdade(false); setCarregando(true); await recarregar(); } catch (x) { setErro(msgErro(x)); }
+  }
+
+  async function recarregar(tentouIdade = false): Promise<void> {
     try {
       const [e, c] = await Promise.all([social.estado(), social.conversas()]);
       if (!vivo.current) return;
       setEst(e); setConvs(ordenarConversas(c.conversas)); setErro('');
       if (e.maior13 !== null) salvarIdade(e.maior13);
-    } catch (x) { if (vivo.current) setErro(msgErro(x)); }
+    } catch (x) {
+      if (!vivo.current) return;
+      if ((x as { codigo?: string }).codigo === 'idade_nao_informada') {
+        // o servidor ainda não sabe a idade: reenvia a resposta guardada ou pergunta
+        const local = lerIdade();
+        if (local !== null && !tentouIdade) {
+          try { await social.idade(local); return await recarregar(true); } catch { /* cai na pergunta */ }
+        }
+        setErro(''); setPrecisaIdade(true);
+      } else setErro(msgErro(x));
+    }
     finally { if (vivo.current) setCarregando(false); }
   }
   useEffect(() => {
@@ -66,6 +81,7 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   }, [query.c]);
 
   if (carregando) return <div class="so"><h1 class="so__h1">Amigos</h1><p class="so__note" aria-busy="true">Carregando…</p></div>;
+  if (precisaIdade) return <PerguntaIdade onResp={(v) => void responderIdade(v)} erro={erro} />;
   if (!est) return <div class="so"><h1 class="so__h1">Amigos</h1><p class="so__error" role="alert">{erro || 'Não consegui carregar.'}</p><Button onClick={() => { setCarregando(true); void recarregar(); }}>Tentar de novo</Button></div>;
 
   if (est.maior13 === null && lerIdade() === null) {

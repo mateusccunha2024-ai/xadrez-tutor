@@ -1,5 +1,7 @@
 # Changelog
 
+## Correção (2026-12-05) · Amigos pede a idade em vez de mostrar erro
+
 ## Fase J (2026-12-05) · Amigos, chat, grupos, ligação e moderação
 - Nova aba Amigos: adicionar por código/convite, pedidos, bloquear, desafiar para partida.
 - Chat 1:1 e grupos (até 30) só entre amigos: texto com filtro, foto, áudio (60 s), apagar para todos, limpar chat, mensagens temporárias (24 h/7 d/90 d), denunciar.
