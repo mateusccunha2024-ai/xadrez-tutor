@@ -29,6 +29,10 @@ e um contrato (interface TS) para a Fase B usar. Nenhuma tela nova antes disso.
 - [x] B6. Revisão de design (ui-review, a11y-architect), celular pequeno e Android antigo, polimento
 - [x] B7. Entrega final: teste de ponta a ponta, prints da Play Store, APK/AAB publicado
 
+## Fase C — próximas melhorias
+- [ ] C1. Temas de cores alternativos escolhidos pelo usuário no Perfil (ex.: escuro, claro, madeira clássica, azul, alto contraste):
+  troca das cores do app e do tabuleiro pelos tokens do design system, escolha salva no aparelho, contraste conferido (a11y)
+
 ## Estratégia
 - **Arquitetura:** núcleo em TypeScript puro e testado; a UI só chama o núcleo. Tudo roda no celular; servidor só para IA e assinatura.
 - **Agentes:** `planner` planeja cada módulo · `chess-engine-dev` A1, A2, A6, A7 · `lesson-author` A5 e falas do professor ·
