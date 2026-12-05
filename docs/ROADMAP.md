@@ -11,23 +11,23 @@ Pronta quando cada módulo tem testes passando, revisão sem achados CRITICAL/HI
 e um contrato (interface TS) para a Fase B usar. Nenhuma tela nova antes disso.
 
 - [x] A1. Motor e regras (`src/chess/`) — Stockfish, 5 níveis, avaliação, dica
-- [ ] A2. Análise de partida (`src/analysis/`) — classifica lances; táticas: peça solta, garfo, cravada, mate; curva da vantagem
-- [ ] A3. Cérebro do professor offline (`src/coach/`) — fatos do motor → falas; pergunta antes de responder; roteiros
-- [ ] A4. Dados do aluno (`src/progress/`) — perfil, histórico, temas fracos, repetição espaçada 1/3/7 dias, IndexedDB
-- [ ] A5. Conteúdo (`src/content/`, `scripts/`) — puzzles do Lichess pré-filtrados no build; lições validadas
-- [ ] A6. Bot humano (`src/bots/`) — Maia (ONNX no celular), um modelo por faixa
-- [ ] A7. Chess.com (`src/chesscom/`) — API pública de partidas terminadas; detector de partida em andamento (desliga ajuda: Fair Play); mapa de guias da interface; o app nunca lê nem guarda a senha
-- [ ] A8. Servidor do professor IA (`server/`) — guarda a chave da API, login, limite de uso, todo lance conferido pelo motor
-- [ ] A9. Assinatura — Google Play Billing com verificação no servidor
+- [x] A2. Análise de partida (`src/analysis/`) — classifica lances; táticas: peça solta, garfo, cravada, mate; curva da vantagem
+- [x] A3. Cérebro do professor offline (`src/coach/`) — fatos do motor → falas; pergunta antes de responder; roteiros
+- [x] A4. Dados do aluno (`src/progress/`) — perfil, histórico, temas fracos, repetição espaçada 1/3/7 dias, IndexedDB
+- [x] A5. Conteúdo (`src/content/`, `scripts/`) — puzzles do Lichess pré-filtrados no build; lições validadas
+- [x] A6. Bot humano (`src/bots/`) — Maia (ONNX no celular), um modelo por faixa
+- [x] A7. Chess.com (`src/chesscom/`) — API pública de partidas terminadas; detector de partida em andamento (desliga ajuda: Fair Play); mapa de guias da interface; o app nunca lê nem guarda a senha
+- [x] A8. Servidor do professor IA (`server/`) — guarda a chave da API, login, limite de uso, todo lance conferido pelo motor
+- [x] A9. Assinatura — Google Play Billing com verificação no servidor
 
 ## Fase B — front-end e design
-- [ ] B1. Wireframes de todas as telas e do fluxo (início → aula → jogo → análise)
-- [ ] B2. Design system: tokens (cores, fontes, espaços), componentes (botão, cartão, balão do professor, tabuleiro), cor + ícone por tipo de lance
-- [ ] B3. Mascote professor original, ícone do app, tela de abertura
-- [ ] B4. Telas finais: Início, Jogar, Análise, Puzzles, Lições, Progresso, Chess.com, Premium
-- [ ] B5. Implementação em Preact + TypeScript, ligada aos contratos da Fase A; animações e voz
-- [ ] B6. Revisão de design (ui-review, a11y-architect), celular pequeno e Android antigo, polimento
-- [ ] B7. Entrega final: teste de ponta a ponta, prints da Play Store, APK/AAB publicado
+- [x] B1. Wireframes de todas as telas e do fluxo (início → aula → jogo → análise)
+- [x] B2. Design system: tokens (cores, fontes, espaços), componentes (botão, cartão, balão do professor, tabuleiro), cor + ícone por tipo de lance
+- [x] B3. Mascote professor original, ícone do app, tela de abertura
+- [x] B4. Telas finais: Início, Jogar, Análise, Puzzles, Lições, Progresso, Chess.com, Premium
+- [x] B5. Implementação em Preact + TypeScript, ligada aos contratos da Fase A; animações e voz
+- [x] B6. Revisão de design (ui-review, a11y-architect), celular pequeno e Android antigo, polimento
+- [x] B7. Entrega final: teste de ponta a ponta, prints da Play Store, APK/AAB publicado
 
 ## Estratégia
 - **Arquitetura:** núcleo em TypeScript puro e testado; a UI só chama o núcleo. Tudo roda no celular; servidor só para IA e assinatura.

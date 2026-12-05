@@ -5,7 +5,7 @@ Responda sempre em português do Brasil, curto e direto.
 
 ## Stack
 TypeScript + Vite, `chess.js`, `chessground`, Stockfish WASM (Web Worker), Vitest, Playwright.
-Tudo roda no navegador; sem servidor, sem login, progresso em localStorage. Deploy: GitHub Pages via Actions.
+Roda no aparelho (Capacitor/Android), progresso em IndexedDB; servidor opcional do professor IA em `server/` (Cloudflare Worker). APK: push na `main` → GitHub Actions → Releases.
 
 ## Equipe de agentes (`.claude/agents/`)
 A sessão principal só coordena: divide a etapa, delega e junta o resultado. Não escreve o código grande ela mesma.
