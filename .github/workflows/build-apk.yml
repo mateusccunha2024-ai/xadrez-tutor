@@ -29,8 +29,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Sem CLOUDFLARE_API_TOKEN: online fica desligado."; exit 0; fi
-          cd server && npm ci && npx tsc --noEmit && npx vitest run
-          kvid() { npx wrangler kv namespace list 2>/dev/null | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const l=JSON.parse(d);const n=l.find(x=>/xadrez-tutor-server.*KV/.test(x.title));if(n)console.log(n.id)}catch{}})'; }
+          cd server
+          npm install --no-audit --no-fund
+          npx tsc --noEmit
+          npx vitest run
+          kvid() { npx wrangler kv namespace list 2>/dev/null | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const l=JSON.parse(d.slice(d.indexOf("[")));const n=l.find(x=>/^(xadrez-tutor-server-)?KV$/.test(x.title));if(n)console.log(n.id)}catch{}})'; }
           ID=$(kvid); [ -z "$ID" ] && { npx wrangler kv namespace create KV || true; ID=$(kvid); }
           if [ -z "$ID" ]; then echo "::warning::Não consegui criar o KV na Cloudflare (confira as permissões da chave)."; exit 0; fi
           sed -i "s/COLE_AQUI_O_ID_DO_KV/$ID/" wrangler.toml
