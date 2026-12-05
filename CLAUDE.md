@@ -40,8 +40,8 @@ A sessão principal só coordena: divide a etapa, delega e junta o resultado. N�
 - Nunca desative ou pule teste para o CI ficar verde.
 
 ## Etapas (ordem)
-O plano completo e atualizado está em `docs/ROADMAP.md` (11 etapas + design). Trabalhe na branch `dev`;
-só faça merge na `main` (que gera o APK) depois da etapa 11. Marque [x] no ROADMAP ao concluir cada etapa.
+O plano completo e atualizado está em `docs/ROADMAP.md` (Fase A back-end, depois Fase B front-end e design). Trabalhe na branch `dev`;
+só faça merge na `main` (que gera o APK) depois de B7. Marque [x] no ROADMAP ao concluir cada etapa.
 
 Resumo antigo:
 1. Jogar contra o computador (5 níveis, barra de avaliação, dica)

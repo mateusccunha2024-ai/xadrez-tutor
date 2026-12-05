@@ -2,29 +2,38 @@
 
 Mapa visual: https://claude.ai/artifact/S5wVNbmspB8zdePEwadtH5
 
-Regra: uma etapa por vez. Construir → testar (navegador e Android) → corrigir → próxima.
-Tudo na branch `dev`. A `main` (que gera o APK) só recebe o merge depois da etapa 11.
+Ordem: **Fase A (back-end) inteira, depois Fase B (front-end e design)**.
+Cada parte: construir → testar → corrigir → próxima. Tudo na branch `dev`;
+a `main` (que gera o APK) só recebe o merge depois de B7.
 
-## Produto
-1. [x] Jogar contra o computador (5 níveis, barra de avaliação, dica, desfazer)
-2. [ ] Análise pós-partida (bom/imprecisão/erro/capivarada, melhor lance e porquê, gráfico)
-3. [ ] Professor sem internet (mascote, balão de conversa, pergunta antes de responder, setas)
-4. [ ] Puzzles do Lichess por tema + treino dos próprios erros (repetição 1/3/7 dias)
-5. [ ] Trilha de lições
-6. [ ] Progresso e hábito (teste de nível, sequência de dias, meta diária, temas fracos)
-7. [ ] Bot que joga como gente (Maia)
-8. [ ] Chess.com dentro do app
-   - Navegador no app; o login é feito no próprio site do chess.com (o app nunca lê nem guarda a senha)
-   - Professor guia na interface do chess.com (onde ficam puzzles, análise, configurações)
-   - Analisa só partidas terminadas (API pública de partidas)
-   - Desligado em partida em andamento (regra de Fair Play do chess.com)
-9. [ ] Professor com IA (servidor próprio com a chave, memória, voz; lances conferidos pelo motor)
-10. [ ] Premium e Play Store (assinatura, chave de assinatura definitiva, AAB, política de privacidade)
-11. [ ] Entrega final (teste completo no Android, correções, publicação)
+## Fase A — back-end: lógica, dados e servidor
+Pronta quando cada módulo tem testes passando, revisão sem achados CRITICAL/HIGH
+e um contrato (interface TS) para a Fase B usar. Nenhuma tela nova antes disso.
 
-## Design
-- Identidade: mascote professor original, nome e voz próprios, tema escuro
-- Telas: Início (Aula de hoje, Jogar, Desafio), jogo com balão do professor, guia sobre o chess.com
-- Interação: cor fixa por tipo de lance, setas desenhadas, pequenas animações
-- Acessibilidade: contraste, botões de 44 px, cor + ícone, voz e texto juntos
-- Marketing visual: ícone, prints da Play Store, Reels com o mascote, página de venda jogável
+- [x] A1. Motor e regras (`src/chess/`) — Stockfish, 5 níveis, avaliação, dica
+- [ ] A2. Análise de partida (`src/analysis/`) — classifica lances; táticas: peça solta, garfo, cravada, mate; curva da vantagem
+- [ ] A3. Cérebro do professor offline (`src/coach/`) — fatos do motor → falas; pergunta antes de responder; roteiros
+- [ ] A4. Dados do aluno (`src/progress/`) — perfil, histórico, temas fracos, repetição espaçada 1/3/7 dias, IndexedDB
+- [ ] A5. Conteúdo (`src/content/`, `scripts/`) — puzzles do Lichess pré-filtrados no build; lições validadas
+- [ ] A6. Bot humano (`src/bots/`) — Maia (ONNX no celular), um modelo por faixa
+- [ ] A7. Chess.com (`src/chesscom/`) — API pública de partidas terminadas; detector de partida em andamento (desliga ajuda: Fair Play); mapa de guias da interface; o app nunca lê nem guarda a senha
+- [ ] A8. Servidor do professor IA (`server/`) — guarda a chave da API, login, limite de uso, todo lance conferido pelo motor
+- [ ] A9. Assinatura — Google Play Billing com verificação no servidor
+
+## Fase B — front-end e design
+- [ ] B1. Wireframes de todas as telas e do fluxo (início → aula → jogo → análise)
+- [ ] B2. Design system: tokens (cores, fontes, espaços), componentes (botão, cartão, balão do professor, tabuleiro), cor + ícone por tipo de lance
+- [ ] B3. Mascote professor original, ícone do app, tela de abertura
+- [ ] B4. Telas finais: Início, Jogar, Análise, Puzzles, Lições, Progresso, Chess.com, Premium
+- [ ] B5. Implementação em Preact + TypeScript, ligada aos contratos da Fase A; animações e voz
+- [ ] B6. Revisão de design (ui-review, a11y-architect), celular pequeno e Android antigo, polimento
+- [ ] B7. Entrega final: teste de ponta a ponta, prints da Play Store, APK/AAB publicado
+
+## Estratégia
+- **Arquitetura:** núcleo em TypeScript puro e testado; a UI só chama o núcleo. Tudo roda no celular; servidor só para IA e assinatura.
+- **Agentes:** `planner` planeja cada módulo · `chess-engine-dev` A1, A2, A6, A7 · `lesson-author` A5 e falas do professor ·
+  `architect` contratos e servidor (A8, A9) · `tdd-guide` testa · `typescript-reviewer`/`security-reviewer` revisam ·
+  design com ui-review/ui-polish e `a11y-architect`.
+- **Qualidade:** pronto = testes + revisão sem achados graves. Fim da A: tudo testado por código. Fim da B: E2E em celular emulado e Android real.
+- **Custo:** implementação em modelo mais barato; o mais forte só planeja. Cada agente recebe só a sua tarefa.
+- **Riscos:** GPL (Stockfish, Maia) · termos do chess.com · custo por uso da IA · tamanho do APK com os modelos.
