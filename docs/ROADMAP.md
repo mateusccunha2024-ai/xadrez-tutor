@@ -94,3 +94,8 @@ conquistas, temas.
 - [ ] F10. Plano família: uma assinatura Premium compartilhada por até 6 pessoas (Google Play Family Library/servidor).
 - [ ] F11. Partidas diárias por correspondência contra o bot (1 lance por dia, com lembrete) para quem tem pouco tempo.
 - [ ] F12. Coleção de tabuleiros e peças desbloqueáveis (ver E1) e escolha de som dos lances.
+
+## Fase G — novo mascote (pedido em 2026-12-05)
+- [ ] G1. Imagem do cavalo de óculos (`assets/clever-hans.png`) como ícone do app (todas as densidades do Android + PWA).
+- [ ] G2. O tutor passa a ser o cavalo **Clever Hans** (no lugar do Mestre Bispo): nome em todas as falas, telas, voz,
+  servidor do professor IA, política de privacidade, prints e textos da loja; expressões do mascote a partir da nova imagem.
