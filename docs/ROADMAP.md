@@ -58,3 +58,18 @@ Inovação:
 - [x] I3. Treino de visão do tabuleiro: achar a casa pedida em 30 s (mini-jogo de coordenadas).
 - [x] I4. Conquistas (medalhas) por marcos: sequência, puzzles, lições, partidas, precisão.
 - [x] I5. Jogar com um amigo no mesmo aparelho e analisar a partida com o professor depois.
+
+## Fase E — recompensas e recursos "premium" próprios (pedido em 2026-12-05)
+- [ ] E1. Coleção de tabuleiros desbloqueáveis: modelos de design ORIGINAIS (cores, madeira, mármore, ardósia, neon, papel,
+  alto contraste…) e conjuntos de peças de licença livre. O aluno ganha um modelo novo a cada vitória marcante contra os bots
+  (cada nível do Stockfish e cada faixa do bot humano), com tela de "novo tabuleiro desbloqueado" e escolha no Perfil.
+  Não copiar os tabuleiros/peças do Chess.com (são arte deles, com direitos autorais).
+- [ ] E2. Recursos inspirados nos planos pagos dos apps de xadrez, feitos do nosso jeito (ideias, não código nem acesso pago deles):
+  - Corrida de puzzles (3 min) e Sobrevivência (3 vidas), com recorde.
+  - "Tentar de novo" o lance errado direto na análise (momentos-chave).
+  - Explorador de aberturas (API pública do Lichess) e repertório pessoal.
+  - Estatísticas de desempenho: por abertura, fase da partida, cor, horário e tipo de erro.
+  - Treino de finais contra o motor (ganhar finais ganhos, empatar os empatados).
+  - Tabuleiro de análise livre (montar posição, colar FEN/PGN).
+  - Análises e puzzles sem limite (já é assim no app).
+  Sem engenharia reversa do Chess.com: não usar API privada, não liberar recursos pagos deles e não copiar o conteúdo deles.
