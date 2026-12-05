@@ -44,7 +44,8 @@ jobs:
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           elif [ -n "$KEYSTORE_B64" ]; then
             rm -f "$RUNNER_TEMP/release.jks"
-            echo "::warning::KEYSTORE_B64 ou KEYSTORE_PASSWORD não conferem (texto cortado ou senha errada). APK de teste."
+            B=$(printf "%s" "$KEYSTORE_B64" | tr -cd "A-Za-z0-9+/=" | wc -c); P=${#KEYSTORE_PASSWORD}
+            echo "::warning::Chave não confere: KEYSTORE_B64 tem $B caracteres (esperado 5764) e KEYSTORE_PASSWORD tem $P (esperado 28). APK de teste."
           else
             echo "::warning::Sem KEYSTORE_B64: APK de teste (chave de debug muda a cada build). Publicado só como pré-lançamento, fora da atualização automática."
           fi
