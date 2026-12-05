@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { THEMES } from '../../ui/themes';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
@@ -169,6 +170,20 @@ function Settings({ onChange }: { onChange: () => void }) {
           <div class="ob__chips" role="group" aria-labelledby="meta-l">
             {METAS.map((m) => (
               <button key={m} type="button" class="chip" style={{ minHeight: '44px' }} aria-pressed={s.metaMin === m} onClick={() => setMeta(m)}>{m} min</button>
+            ))}
+          </div>
+        </div>
+        <div class="stack" style={{ gap: 'var(--s-2)' }}>
+          <span id="tema-l">Cores do app</span>
+          <div class="pf-themes" role="radiogroup" aria-labelledby="tema-l">
+            {THEMES.map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={s.tema === t.id} class="pf-theme" onClick={() => store.update({ tema: t.id })}>
+                <span class="pf-theme__sw" aria-hidden="true" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
+                  <span style={{ background: t.palette.accent }} />
+                  <span style={{ background: `linear-gradient(135deg, ${t.palette['board-light']} 50%, ${t.palette['board-dark']} 50%)` }} />
+                </span>
+                <span class="pf-theme__n">{t.nome}</span>
+              </button>
             ))}
           </div>
         </div>

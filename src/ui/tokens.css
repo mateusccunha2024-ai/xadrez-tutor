@@ -27,6 +27,11 @@
   --mv-imprecisao: #f2d541;
   --mv-erro: #f29a3a;
   --mv-capivarada: #f2564f;
+  --mv-ink: #11141a;
+
+  /* casas do tabuleiro (mudam com o tema) */
+  --board-light: #f0d9b5;
+  --board-dark: #b58863;
 
   /* espaço (base 4px) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px;

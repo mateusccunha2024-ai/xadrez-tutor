@@ -1,5 +1,6 @@
 // Configurações do aparelho (localStorage). Nada sai do aparelho.
 import type { CompraPlay } from '../coachclient';
+import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/themes';
 
 export type MetaMin = 5 | 10 | 15;
 export const METAS: MetaMin[] = [5, 10, 15];
@@ -10,6 +11,8 @@ export interface Settings {
   metaMin: MetaMin;
   som: boolean;
   voz: boolean;
+  /** Tema de cores escolhido no Perfil. */
+  tema: ThemeId;
   /** Identificador anônimo do aparelho para o servidor (16-64 chars [A-Za-z0-9_-]). */
   installId: string;
   /** Última compra Play conhecida (para renovar a sessão do servidor). */
@@ -43,7 +46,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, installId: '', compra: null };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, installId: '', compra: null };
 }
 
 /** Lê e sanitiza (valores inválidos voltam ao padrão). */
@@ -57,6 +60,7 @@ export function parseSettings(raw: string | null): Settings {
       metaMin: METAS.includes(j.metaMin as MetaMin) ? (j.metaMin as MetaMin) : d.metaMin,
       som: j.som !== false,
       voz: j.voz === true,
+      tema: isThemeId(j.tema) ? j.tema : d.tema,
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
       compra:
         j.compra && typeof j.compra.purchaseToken === 'string' && typeof j.compra.productId === 'string'

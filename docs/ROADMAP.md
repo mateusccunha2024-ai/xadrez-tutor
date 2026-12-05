@@ -30,7 +30,7 @@ e um contrato (interface TS) para a Fase B usar. Nenhuma tela nova antes disso.
 - [x] B7. Entrega final: teste de ponta a ponta, prints da Play Store, APK/AAB publicado
 
 ## Fase C — próximas melhorias
-- [ ] C1. Temas de cores alternativos escolhidos pelo usuário no Perfil (ex.: escuro, claro, madeira clássica, azul, alto contraste):
+- [x] C1. Temas de cores alternativos escolhidos pelo usuário no Perfil (ex.: escuro, claro, madeira clássica, azul, alto contraste):
   troca das cores do app e do tabuleiro pelos tokens do design system, escolha salva no aparelho, contraste conferido (a11y)
 
 ## Estratégia

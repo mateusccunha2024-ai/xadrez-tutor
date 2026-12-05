@@ -1,5 +1,10 @@
 # Changelog
 
+## C1 (2026-12-05) · Temas de cores
+- Perfil → "Cores do app": Escuro, Claro, Madeira, Azul e Alto contraste; trocam o app e as casas do tabuleiro na hora.
+- Escolha salva no aparelho; barra do sistema acompanha o tema.
+- Teste automático de contraste (WCAG AA) para textos, botões, foco e selos de lance de cada tema.
+
 ## Fase A + Fase B (2026-12-05) · App completo: professor Mestre Bispo, treino, Chess.com e assinatura
 - Back-end (A2–A9): análise com win% e precisão; professor offline socrático; progresso em IndexedDB com repetição espaçada;
   puzzles do Lichess (CC0) e trilha de lições; bot humano Maia (ONNX); Chess.com (API pública, Fair Play);
