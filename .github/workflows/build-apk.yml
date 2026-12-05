@@ -41,7 +41,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           else
-            echo "::warning::Sem KEYSTORE_B64: APK assinado com chave de debug."
+            echo "::warning::Sem KEYSTORE_B64: APK de teste (chave de debug muda a cada build). Publicado só como pré-lançamento, fora da atualização automática."
           fi
 
       - name: Compilar APK
@@ -56,16 +56,40 @@ jobs:
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/xadrez-tutor-0.1.${{ github.run_number }}.apk"
 
+      - name: Pacote da Play Store (AAB, canal play)
+        if: env.KEYSTORE_FILE != ''
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 0.1.${{ github.run_number }}
+        run: |
+          VITE_CANAL=play VITE_PUZZLES_ID="$(node scripts/make-update-json.mjs '${{ github.repository }}' '${{ github.run_number }}')" \
+            VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
+          npx cap sync android
+          (cd android && ./gradlew --no-daemon bundleRelease)
+          cp android/app/build/outputs/bundle/release/app-release.aab "xadrez-tutor-0.1.${{ github.run_number }}-play.aab"
+
       - uses: actions/upload-artifact@v4
         with:
           name: xadrez-tutor-apk
-          path: xadrez-tutor-*.apk
+          path: |
+            xadrez-tutor-*.apk
+            xadrez-tutor-*-play.aab
 
       - name: Publicar em Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp public/data/puzzles.json dist-update/puzzles.json
-          gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
-            --title "Xadrez Tutor 0.1.${{ github.run_number }}" \
-            --notes "APK para Android 6.0 ou mais novo. Baixe e instale (permita apps de fontes desconhecidas)."
+          if [ -n "${KEYSTORE_FILE:-}" ]; then
+            gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
+              --title "Xadrez Tutor 0.1.${{ github.run_number }}" \
+              --notes "APK para Android 6.0 ou mais novo. Baixe e instale (permita apps de fontes desconhecidas)."
+          else
+            # Sem chave fixa: cada build tem assinatura diferente e não instala por cima da anterior.
+            # Pré-lançamento não é o "latest", então a atualização automática não oferece.
+            gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
+              --prerelease --title "Xadrez Tutor 0.1.${{ github.run_number }} (teste)" \
+              --notes "Versão de TESTE assinada com chave temporária: para instalar, desinstale a anterior (o progresso do aparelho é apagado; exporte o backup antes)."
+          fi
