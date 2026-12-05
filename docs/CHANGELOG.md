@@ -1,5 +1,9 @@
 # Changelog
 
+## Voz do professor e som de madeira (2026-12-05)
+- Voz do Clever Hans com o leitor de voz do Android (antes não funcionava no app): lê cada fala nova; liga/desliga em Perfil → "Voz do professor".
+- Som dos lances: um único som de peça de madeira batendo (captura com duas batidas), ou desligado.
+
 ## Correção (2026-12-05) · Desafio entre amigos abre o tabuleiro para os dois
 - Quem envia o desafio cai direto no tabuleiro quando o amigo aceita.
 - Pop-up "Desafio recebido!" com Aceitar e Recusar em qualquer tela.

@@ -1,4 +1,4 @@
-// Sons de lance gerados com WebAudio (sem arquivos). Três estilos + desligado.
+// Som de lance: uma peça de madeira batendo na outra, gerado com WebAudio (sem arquivos).
 import type { SomLance } from '../ui/collection';
 
 export type MoveSound = 'move' | 'capture' | 'check';
@@ -16,28 +16,42 @@ export function soundFor(prev: string | null, fen: string, check: boolean): Move
   return pieceCount(fen) < pieceCount(prev) ? 'capture' : 'move';
 }
 
-interface Tone { f: number; d: number; t?: OscillatorType; g: number; at?: number; slide?: number }
-const PRESETS: Record<Exclude<SomLance, 'off'>, Record<MoveSound, Tone[]>> = {
-  classico: {
-    move: [{ f: 520, d: 0.07, t: 'square', g: 0.07 }],
-    capture: [{ f: 330, d: 0.09, t: 'square', g: 0.09 }, { f: 220, d: 0.1, t: 'square', g: 0.08, at: 0.05 }],
-    check: [{ f: 660, d: 0.08, t: 'square', g: 0.08 }, { f: 880, d: 0.14, t: 'square', g: 0.08, at: 0.08 }],
-  },
-  madeira: {
-    move: [{ f: 190, d: 0.07, t: 'triangle', g: 0.2, slide: 90 }],
-    capture: [{ f: 160, d: 0.1, t: 'triangle', g: 0.26, slide: 70 }, { f: 300, d: 0.05, t: 'sawtooth', g: 0.05 }],
-    check: [{ f: 190, d: 0.07, t: 'triangle', g: 0.2, slide: 90 }, { f: 420, d: 0.12, t: 'triangle', g: 0.12, at: 0.07 }],
-  },
-  suave: {
-    move: [{ f: 440, d: 0.16, t: 'sine', g: 0.1 }],
-    capture: [{ f: 349, d: 0.2, t: 'sine', g: 0.13 }, { f: 262, d: 0.22, t: 'sine', g: 0.1, at: 0.04 }],
-    check: [{ f: 523, d: 0.16, t: 'sine', g: 0.1 }, { f: 659, d: 0.24, t: 'sine', g: 0.1, at: 0.1 }],
-  },
-};
-
 let ctx: AudioContext | null = null;
 
-/** Toca o som (silencioso se o som geral ou o estilo estiver desligado, ou sem WebAudio). */
+let ruido: AudioBuffer | null = null;
+
+/** Uma batida de madeira: estalo curto (ruído filtrado) + corpo grave da peça no tabuleiro. */
+function batida(c: AudioContext, s: number, forca: number, tom: number): void {
+  if (!ruido) {
+    ruido = c.createBuffer(1, Math.floor(c.sampleRate * 0.06), c.sampleRate);
+    const d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+  }
+  const n = c.createBufferSource();
+  n.buffer = ruido;
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 2400 * tom; bp.Q.value = 1.4;
+  const gn = c.createGain();
+  gn.gain.setValueAtTime(0.9 * forca, s);
+  gn.gain.exponentialRampToValueAtTime(0.0001, s + 0.05);
+  n.connect(bp).connect(gn).connect(c.destination);
+  n.start(s); n.stop(s + 0.06);
+  // corpo: madeira oca (dois parciais que caem rápido)
+  for (const [f, g, d] of [[190 * tom, 0.55, 0.09], [520 * tom, 0.22, 0.05]] as const) {
+    const o = c.createOscillator();
+    const og = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * 1.15, s);
+    o.frequency.exponentialRampToValueAtTime(f, s + 0.02);
+    og.gain.setValueAtTime(0.0001, s);
+    og.gain.exponentialRampToValueAtTime(g * forca, s + 0.003);
+    og.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    o.connect(og).connect(c.destination);
+    o.start(s); o.stop(s + d + 0.02);
+  }
+}
+
+/** Toca o som (silencioso se o som geral ou o som dos lances estiver desligado, ou sem WebAudio). */
 export function playMoveSound(kind: MoveSound, style: SomLance, somLigado = true): void {
   if (!somLigado || style === 'off') return;
   try {
@@ -45,20 +59,8 @@ export function playMoveSound(kind: MoveSound, style: SomLance, somLigado = true
     if (!AC) return;
     ctx ??= new AC();
     if (ctx.state === 'suspended') void ctx.resume();
-    const t0 = ctx.currentTime;
-    for (const n of PRESETS[style][kind]) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      const s = t0 + (n.at ?? 0);
-      o.type = n.t ?? 'sine';
-      o.frequency.setValueAtTime(n.f, s);
-      if (n.slide) o.frequency.exponentialRampToValueAtTime(n.slide, s + n.d);
-      g.gain.setValueAtTime(0.0001, s);
-      g.gain.exponentialRampToValueAtTime(n.g, s + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + n.d);
-      o.connect(g).connect(ctx.destination);
-      o.start(s);
-      o.stop(s + n.d + 0.02);
-    }
+    const t0 = ctx.currentTime + 0.005;
+    if (kind === 'capture') { batida(ctx, t0, 1.0, 0.92); batida(ctx, t0 + 0.035, 0.7, 1.05); }
+    else batida(ctx, t0, kind === 'check' ? 1.0 : 0.85, 1);
   } catch { /* sem áudio: segue sem som */ }
 }

@@ -62,8 +62,8 @@ describe('desbloqueios', () => {
 describe('settings da coleção e som', () => {
   it('sanitiza escolhas inválidas', () => {
     const s = parseSettings(JSON.stringify({ tabuleiro: 'marmore', pecas: '../x', somLance: 'alto', vistos: ['sf1', 'zzz', 3] }));
-    expect(s).toMatchObject({ tabuleiro: 'marmore', pecas: 'cburnett', somLance: 'classico', vistos: ['sf1'] });
-    expect(parseSettings(null)).toMatchObject({ tabuleiro: 'tema', pecas: 'cburnett', somLance: 'classico', vistos: [] });
+    expect(s).toMatchObject({ tabuleiro: 'marmore', pecas: 'cburnett', somLance: 'madeira', vistos: ['sf1'] });
+    expect(parseSettings(null)).toMatchObject({ tabuleiro: 'tema', pecas: 'cburnett', somLance: 'madeira', vistos: [] });
   });
   it('tipo do som: lance, captura, xeque, sem mudança', () => {
     const a = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

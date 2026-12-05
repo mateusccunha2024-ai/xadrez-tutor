@@ -2,7 +2,7 @@
 import type { CompraPlay } from '../coachclient';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/themes';
 import { DEFAULT_BOARD, isBoardId } from '../ui/boards';
-import { DEFAULT_PIECES, isPieceSetId, isSomLance, REWARDS, type SomLance } from '../ui/collection';
+import { DEFAULT_PIECES, isPieceSetId, somLanceDe, REWARDS, type SomLance } from '../ui/collection';
 
 export type MetaMin = 5 | 10 | 15;
 export const METAS: MetaMin[] = [5, 10, 15];
@@ -59,7 +59,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'classico', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 } };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 } };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -83,7 +83,7 @@ export function parseSettings(raw: string | null): Settings {
       tema: isThemeId(j.tema) ? j.tema : d.tema,
       tabuleiro: isBoardId(j.tabuleiro) ? j.tabuleiro : d.tabuleiro,
       pecas: isPieceSetId(j.pecas) ? j.pecas : d.pecas,
-      somLance: isSomLance(j.somLance) ? j.somLance : d.somLance,
+      somLance: j.somLance === undefined ? d.somLance : somLanceDe(j.somLance),
       vistos: Array.isArray(j.vistos) ? j.vistos.filter((x): x is string => typeof x === 'string' && REWARDS.some((r) => r.id === x)) : [],
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
       lembrete: parseLembrete(j.lembrete),

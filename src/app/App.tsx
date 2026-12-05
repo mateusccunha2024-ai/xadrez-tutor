@@ -7,6 +7,7 @@ import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
 import { DesafioWatcher } from './DesafioWatcher';
 import { autoBackup } from '../platform/backup';
+import { migrarVoz } from '../platform/voice';
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
   home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, amigos: <IconPeople />, profile: <IconProfile />,
@@ -17,7 +18,7 @@ export function App() {
   const route = matchRoute(routes, path);
   const Screen = route.component;
 
-  useEffect(() => { void autoBackup(); }, []);
+  useEffect(() => { migrarVoz(); void autoBackup(); }, []);
 
   useEffect(() => {
     document.title = `${route.title} · Xadrez Tutor`;

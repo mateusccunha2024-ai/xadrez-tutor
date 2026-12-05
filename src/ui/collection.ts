@@ -12,11 +12,11 @@ export const PIECE_SETS: PieceSetDef[] = [
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
 
-export type SomLance = 'classico' | 'madeira' | 'suave' | 'off';
-export const SONS_LANCE: { id: SomLance; nome: string }[] = [
-  { id: 'classico', nome: 'Clássico' }, { id: 'madeira', nome: 'Madeira' }, { id: 'suave', nome: 'Suave' }, { id: 'off', nome: 'Desligado' },
-];
+export type SomLance = 'madeira' | 'off';
+export const SONS_LANCE: { id: SomLance; nome: string }[] = [{ id: 'madeira', nome: 'Madeira' }, { id: 'off', nome: 'Desligado' }];
 export const isSomLance = (v: unknown): v is SomLance => SONS_LANCE.some((s) => s.id === v);
+/** Estilos antigos (clássico, suave) viram madeira. */
+export const somLanceDe = (v: unknown): SomLance => (v === 'off' ? 'off' : 'madeira');
 
 /* ---------- prêmios ---------- */
 export type Prize = { kind: 'board' | 'pieces'; id: string };
