@@ -203,9 +203,9 @@ describe('checkForUpdates', () => {
     vi.stubGlobal('fetch', route({ [UPDATE_URL]: () => jsonRes({}, 500) }));
     expect((await checkForUpdates(mem(), { force: true })).error).toBe('HTTP 500');
   });
-  it('baixa e guarda puzzles válidos; build dev (versão 0) não notifica', async () => {
+  it('baixa e guarda puzzles válidos; versão que não é mais nova não notifica', async () => {
     const c = fakeCaches(); vi.stubGlobal('caches', c.api);
-    const mf = await withHash(validFile);
+    const mf = { ...(await withHash(validFile)), versionCode: 1 };
     vi.stubGlobal('fetch', route({
       [UPDATE_URL]: () => jsonRes(mf),
       [mf.conteudo.puzzlesUrl]: () => jsonRes(validFile),
