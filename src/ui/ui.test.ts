@@ -63,3 +63,16 @@ describe('roteador', () => {
     for (const n of navItems) expect(routes.some((r) => r.nav === n.key && '#' + r.path === n.href)).toBe(true);
   });
 });
+
+import { endMarks, squarePos } from './board-logic';
+describe('efeitos do tabuleiro', () => {
+  it('posição da casa nas duas orientações', () => {
+    expect(squarePos('a1', 'white')).toEqual({ left: 0, top: 87.5 });
+    expect(squarePos('a1', 'black')).toEqual({ left: 87.5, top: 0 });
+  });
+  it('marca mate e empate nos reis', () => {
+    expect(endMarks('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3')).toEqual([{ sq: 'e8', kind: 'vence' }, { sq: 'e1', kind: 'perde' }]);
+    expect(endMarks('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').map((m) => m.kind)).toEqual(['empate', 'empate']);
+    expect(endMarks('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toEqual([]);
+  });
+});

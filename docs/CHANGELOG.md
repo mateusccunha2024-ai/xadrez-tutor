@@ -1,5 +1,10 @@
 # Changelog
 
+## Animações do tabuleiro (2026-12-05)
+- Peça "pousa" com um leve quique e onda na casa; captura com brilho e a peça capturada encolhendo; xeque com o rei pulsando em vermelho.
+- Último lance destacado com fade, pontos de destino surgindo, peça levantada com sombra ao arrastar, jogada antecipada em azul.
+- Fim de partida: selo no rei (coroa no vencedor, # no mate, ½ no empate). Respeita "reduzir movimento" do aparelho.
+
 ## Jogada antecipada (2026-12-05)
 - Preparar jogada: na vez do adversário (bot ou online), arraste ou toque a peça; o lance fica marcado e sai sozinho assim que o adversário jogar (se ainda for legal). Toque fora para cancelar. Não vale no modo amigo no mesmo aparelho.
 

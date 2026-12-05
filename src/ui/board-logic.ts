@@ -1,4 +1,5 @@
 // Lógica pura do tabuleiro (testável sem DOM).
+import { Chess } from 'chess.js';
 export type PromoPiece = 'q' | 'r' | 'b' | 'n';
 
 export const PROMO_CHOICES: { piece: PromoPiece; name: string; glyph: string }[] = [
@@ -58,4 +59,28 @@ export function evalDescription(label: string, whitePercent: number): string {
 export function clampPercent(n: number): number {
   if (!Number.isFinite(n)) return 50;
   return Math.min(100, Math.max(0, n));
+}
+
+/** Posição de uma casa no tabuleiro, em % (para efeitos desenhados por cima). */
+export function squarePos(sq: string, orientation: 'white' | 'black'): { left: number; top: number } {
+  const f = sq.charCodeAt(0) - 97;
+  const r = Number(sq[1]) - 1;
+  return orientation === 'white' ? { left: f * 12.5, top: (7 - r) * 12.5 } : { left: (7 - f) * 12.5, top: r * 12.5 };
+}
+
+export type EndMark = { sq: string; kind: 'vence' | 'perde' | 'empate' };
+/** Marcas de fim de partida nos reis: mate (coroa no vencedor, # no perdedor) ou empate (½ nos dois). */
+export function endMarks(fen: string): EndMark[] {
+  try {
+    const c = new Chess(fen);
+    if (!c.isGameOver()) return [];
+    const reis: Record<'w' | 'b', string> = { w: '', b: '' };
+    for (const row of c.board()) for (const p of row) if (p && p.type === 'k') reis[p.color] = p.square;
+    if (c.isCheckmate()) {
+      const perde = c.turn();
+      const vence = perde === 'w' ? 'b' : 'w';
+      return [{ sq: reis[vence], kind: 'vence' }, { sq: reis[perde], kind: 'perde' }];
+    }
+    return [{ sq: reis.w, kind: 'empate' }, { sq: reis.b, kind: 'empate' }];
+  } catch { return []; }
 }

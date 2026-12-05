@@ -9,7 +9,7 @@ import { Button } from './Button';
 import { Modal } from './Modal';
 import { getSettings } from '../platform/settings';
 import { playMoveSound, soundFor } from '../platform/sound';
-import { PROMO_CHOICES, isPromotion, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
+import { PROMO_CHOICES, endMarks, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
   fen: string;
@@ -46,6 +46,8 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const prevFen = useRef<string | null>(null);
   const prevLast = useRef<string | undefined>(undefined);
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
+  const [fx, setFx] = useState<{ sq: string; kind: 'pousou' | 'captura' | 'xeque'; n: number } | null>(null);
+  const fxN = useRef(0);
 
   useEffect(() => {
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +56,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       orientation,
       turnColor: turnOf(fen),
       coordinates: true,
-      animation: { enabled: !reduced, duration: 180 },
+      animation: { enabled: !reduced, duration: 220 },
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true },
       premovable: { enabled: premove, showDests: true, castle: true },
@@ -78,6 +80,13 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     if (lm && lm !== prevLast.current) {
       const k = soundFor(prevFen.current, fen, !!check);
       if (k) { const st = getSettings().get(); playMoveSound(k, st.somLance, st.som); }
+      // animação de pousar a peça (e de captura/xeque) na casa de destino
+      const to = lastMove![1];
+      setFx({ sq: to, kind: k === 'capture' ? 'captura' : k === 'check' ? 'xeque' : 'pousou', n: ++fxN.current });
+      if (prevFen.current) {
+        const el = [...(host.current?.querySelectorAll('piece') ?? [])].find((p) => (p as unknown as { cgKey?: string }).cgKey === to) as HTMLElement | undefined;
+        if (el) { el.classList.remove('xt-pousou'); void el.offsetWidth; el.classList.add('xt-pousou'); }
+      }
     }
     prevFen.current = fen;
     prevLast.current = lm;
@@ -101,6 +110,8 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   return (
     <div class="board" role="group" aria-label={label}>
       <div class="board__host" ref={host} />
+      {fx && (() => { const p = squarePos(fx.sq, orientation); return <span key={fx.n} class={`bfx bfx--${fx.kind}`} style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" onAnimationEnd={() => setFx(null)} />; })()}
+      {endMarks(fen).map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
       {pending && (
         <Modal title="Promover o peão para…" onClose={cancel} actions={<Button variant="ghost" onClick={cancel}>Cancelar</Button>}>
           <div class="promo">
