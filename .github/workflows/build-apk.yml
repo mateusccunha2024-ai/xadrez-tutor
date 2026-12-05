@@ -27,6 +27,7 @@ jobs:
       - name: Testes e build web
         run: |
           npm ci
+          node scripts/fetch-maia.mjs
           npm test
           npm run build
           npx cap sync android

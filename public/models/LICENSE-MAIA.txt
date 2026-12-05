@@ -1,0 +1,16 @@
+Modelos Maia-1 (maia-1100.onnx, maia-1500.onnx, maia-1900.onnx)
+
+Licença: GNU General Public License v3.0 ou posterior (GPL-3.0-or-later).
+Texto da licença: https://www.gnu.org/licenses/gpl-3.0.txt
+
+Crédito: projeto Maia Chess, CSSLab (University of Toronto) e colaboradores.
+  McIlroy-Young, R., Sen, S., Kleinberg, J., Anderson, A. "Aligning Superhuman AI with
+  Human Behavior: Chess as a Model System". KDD 2020. doi:10.1145/3394486.3403219
+  https://github.com/CSSLab/maia-chess  |  https://arxiv.org/abs/2006.01855
+
+Redes baseadas na arquitetura Leela Chess Zero (lc0), GPL-3.
+Conversão para ONNX publicada no Hugging Face por shermansiu:
+  https://huggingface.co/shermansiu/maia-1100  (e maia-1500, maia-1900)
+
+Os arquivos são baixados por scripts/fetch-maia.mjs. A tabela de política em
+src/bots/policy-table.ts vem de LeelaChessZero/lczero-training (policy_index.py, GPL-3).
