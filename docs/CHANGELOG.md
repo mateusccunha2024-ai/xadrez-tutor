@@ -1,5 +1,10 @@
 # Changelog
 
+## Correção (2026-12-05) · Desafio entre amigos abre o tabuleiro para os dois
+- Quem envia o desafio cai direto no tabuleiro quando o amigo aceita.
+- Pop-up "Desafio recebido!" com Aceitar e Recusar em qualquer tela.
+- Atualização: confere a cada 1 hora e ao voltar para o app, com pop-up "Baixar e instalar".
+
 ## Correção (2026-12-05) · Amigos pede a idade em vez de mostrar erro
 
 ## Fase J (2026-12-05) · Amigos, chat, grupos, ligação e moderação

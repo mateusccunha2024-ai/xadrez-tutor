@@ -46,7 +46,7 @@ export const social = {
   aceitar: (id: string) => req<unknown>('POST', `${S}/amigos/aceitar`, tk, { id } satisfies AmigoIdReq),
   recusar: (id: string) => req<unknown>('POST', `${S}/amigos/recusar`, tk, { id } satisfies AmigoIdReq),
   remover: (id: string) => req<unknown>('POST', `${S}/amigos/remover`, tk, { id } satisfies AmigoIdReq),
-  desafiar: (id: string, ritmo: string, valendo = false) => req<unknown>('POST', `${S}/amigos/desafiar`, tk, { id, ritmo, valendo } satisfies DesafiarReq),
+  desafiar: (id: string, ritmo: string, valendo = false) => req<{ codigo: string }>('POST', `${S}/amigos/desafiar`, tk, { id, ritmo, valendo } satisfies DesafiarReq),
   bloquear: (id: string) => req<unknown>('POST', `${S}/bloquear`, tk, { id } satisfies BloquearSocialReq),
   desbloquear: (id: string) => req<unknown>('POST', `${S}/desbloquear`, tk, { id } satisfies BloquearSocialReq),
   conversas: () => req<ConversasResp>('GET', `${S}/conversas`, tk),

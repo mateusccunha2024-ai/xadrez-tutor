@@ -5,6 +5,7 @@ import { navItems, routes, type NavKey } from './routes';
 import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
+import { DesafioWatcher } from './DesafioWatcher';
 import { autoBackup } from '../platform/backup';
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
@@ -33,6 +34,7 @@ export function App() {
       <UpdateNotice />
       <UnlockWatcher />
       <SocialWatcher />
+      <DesafioWatcher />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
     </div>
   );

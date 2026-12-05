@@ -13,6 +13,14 @@ import './online.css';
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
 
+/** Abre a partida online de qualquer tela (desafio aceito, pop-up): guarda o jogo e vai para #/online. */
+export function abrirPartidaOnline(id: string, ritmo: string, valendo = false): void {
+  jogoAtual = { id, valendo, ritmo: ritmo as Ritmo };
+  setPartidaOnline(true);
+  window.dispatchEvent(new CustomEvent('xt-online-jogo'));
+  if (!location.hash.startsWith('#/online')) location.hash = '#/online';
+}
+
 const msgErro = (e: unknown) => (e instanceof ApiError ? e.message : 'Algo deu errado. Tente de novo.');
 
 export default function Online() {
@@ -36,6 +44,11 @@ function OnlineAtivo() {
   const [jogo, setJogo] = useState(jogoAtual);
   const entrar = (j: NonNullable<typeof jogoAtual>) => { jogoAtual = j; setPartidaOnline(true); setJogo(j); };
   const sair = () => { jogoAtual = null; setPartidaOnline(false); setJogo(null); };
+  useEffect(() => {
+    const f = () => setJogo(jogoAtual);
+    window.addEventListener('xt-online-jogo', f);
+    return () => window.removeEventListener('xt-online-jogo', f);
+  }, []);
   if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); }} />;
   if (jogo) return <Partida key={jogo.id} conta={conta} jogo={jogo} onSair={sair} onNovo={(id) => entrar({ ...jogo, id })} onRating={(r) => { const c = { ...conta, rating: r }; salvarConta(c); setConta(c); }} />;
   return <Lobby conta={conta} onJogo={entrar} />;

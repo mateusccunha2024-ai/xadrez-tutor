@@ -116,3 +116,16 @@ export function erroAmigavel(codigo: string | undefined, padrao: string): string
   };
   return (codigo && t[codigo]) || padrao;
 }
+
+// Desafios enviados esperando o amigo aceitar (para o desafiante também cair no tabuleiro).
+const PEND_KEY = 'xt.desafios.enviados';
+export interface DesafioPendente { codigo: string; ritmo: string; valendo: boolean; em: number }
+export function lerPendentes(now = Date.now()): DesafioPendente[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(PEND_KEY) || '[]') as DesafioPendente[];
+    return Array.isArray(l) ? l.filter((d) => d && typeof d.codigo === 'string' && now - d.em < 15 * 60_000) : [];
+  } catch { return []; }
+}
+export function salvarPendentes(l: DesafioPendente[]): void { try { localStorage.setItem(PEND_KEY, JSON.stringify(l.slice(-5))); } catch { /* cheio */ } }
+export function addPendente(d: DesafioPendente): void { salvarPendentes([...lerPendentes().filter((x) => x.codigo !== d.codigo), d]); }
+export function removerPendente(codigo: string): void { salvarPendentes(lerPendentes().filter((x) => x.codigo !== codigo)); }

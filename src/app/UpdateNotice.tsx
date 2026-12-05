@@ -10,12 +10,16 @@ const kv = () => localStorage;
 export function UpdateNotice() {
   const [m, setM] = useState<Manifest | null>(null);
   useEffect(() => {
-    const t = window.setTimeout(async () => {
+    const checar = async () => {
       const r = await checkForUpdates(kv());
       if (r.contentUpdated) resetPuzzles();
       if (r.notify && r.manifest) setM(r.manifest);
-    }, 4000);
-    return () => clearTimeout(t);
+    };
+    const t = window.setTimeout(() => void checar(), 4000);
+    // confere de novo quando o app volta para a tela (respeita o intervalo entre consultas)
+    const vis = () => { if (!document.hidden) void checar(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, []);
   if (!m) return null;
   return <UpdateDialog manifest={m} onClose={() => { skipVersion(kv(), m.versionCode); setM(null); }} onDownload={() => setM(null)} />;

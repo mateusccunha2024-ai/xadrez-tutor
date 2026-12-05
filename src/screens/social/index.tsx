@@ -7,7 +7,7 @@ import type { AmigoInfo, EstadoSocial, ResumoConversa } from '../../social/proto
 import { MAX_GRUPO, MAX_NOME_GRUPO } from '../../social/protocol';
 import { RITMOS } from '../../online/protocol';
 import {
-  erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
+  addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
 } from '../../social/state';
 import Chat from './Chat';
 import './social.css';
@@ -226,7 +226,7 @@ function OpcoesAmigo({ amigo, onClose, onMudou, onAviso, onErro, onConversar }: 
         <select id="so-rit" class="so__input" value={ritmo} onChange={(e) => setRitmo((e.target as HTMLSelectElement).value)}>
           {RITMOS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
-        <Button full variant="secondary" onClick={() => void rodar(() => social.desafiar(amigo.id, ritmo), 'Desafio enviado na conversa. Aceitando, a partida começa em Jogar online.')}>Desafiar para partida</Button>
+        <Button full variant="secondary" onClick={() => void rodar(async () => { const r = await social.desafiar(amigo.id, ritmo); if (r?.codigo) addPendente({ codigo: r.codigo, ritmo, valendo: false, em: Date.now() }); }, 'Desafio enviado! Quando seu amigo aceitar, a partida abre sozinha.')}>Desafiar para partida</Button>
         <Button full variant="ghost" onClick={() => setConf('remover')}>Desfazer amizade</Button>
         <Button full variant="ghost" onClick={() => setConf('bloquear')}>Bloquear</Button>
       </div>

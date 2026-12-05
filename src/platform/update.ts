@@ -24,7 +24,7 @@ const ALLOWED_HOSTS = ['github.com'];
 const RELEASES_PATH = '/mateusccunha2024-ai/xadrez-tutor/releases/download/';
 const MAX_PUZZLES_BYTES = 5 * 1024 * 1024;
 const MAX_PUZZLES = 100_000;
-const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
+const CHECK_EVERY_MS = 60 * 60 * 1000; // 1 hora
 const MIN_PUZZLES = 100;
 
 export interface Manifest {

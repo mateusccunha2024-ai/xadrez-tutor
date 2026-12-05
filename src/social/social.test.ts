@@ -182,3 +182,15 @@ describe('social/ligação', () => {
     expect(l.estado).toBe('fim');
   });
 });
+
+import { addPendente, lerPendentes, removerPendente } from './state';
+describe('desafios pendentes', () => {
+  it('guarda, expira e remove', () => {
+    localStorage.clear();
+    addPendente({ codigo: 'ABC', ritmo: '5+0', valendo: false, em: Date.now() });
+    addPendente({ codigo: 'VELHO', ritmo: '5+0', valendo: false, em: Date.now() - 60 * 60_000 });
+    expect(lerPendentes().map((d) => d.codigo)).toEqual(['ABC']);
+    removerPendente('ABC');
+    expect(lerPendentes()).toEqual([]);
+  });
+});
