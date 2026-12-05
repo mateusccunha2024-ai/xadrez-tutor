@@ -25,10 +25,13 @@
     "@capacitor/core": "^7.6.11",
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1",
+    "onnxruntime-web": "^1.31.1",
     "stockfish": "^19.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
+    "fake-indexeddb": "^6.2.9",
+    "onnxruntime-node": "^1.31.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
