@@ -41,6 +41,16 @@ export async function loadSnapshot(progress: Progress, now: Date = new Date()): 
     games,
     streak,
     hojeMin: minutesOn(bag.daily, dayKey(now)),
-    licoesConcluidas: Object.keys(bag.lessons ?? {}),
+    licoesConcluidas: [...new Set([...Object.keys(bag.lessons ?? {}), ...lessonsDoneLocal()])],
   };
+}
+
+/** Lições concluídas na aba Lições (guardadas em localStorage 'xt.lessons'). */
+function lessonsDoneLocal(): string[] {
+  try {
+    const j = JSON.parse(globalThis.localStorage?.getItem('xt.lessons') ?? '[]') as unknown;
+    return Array.isArray(j) ? j.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
 }

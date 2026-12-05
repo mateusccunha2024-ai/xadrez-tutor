@@ -22,7 +22,7 @@ export default function Screen() {
       <h1 class="screen-title">Treinar</h1>
       <div class="tabs" role="tablist" aria-label="Tipo de treino">
         {TABS.map((t) => (
-          <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" class="tabs__tab" aria-selected={tab === t.id} aria-controls="train-panel" onClick={() => setTab(t.id)}>
+          <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" class="tabs__tab" aria-selected={tab === t.id} aria-controls="train-panel" onClick={() => { setTab(t.id); history.replaceState(null, '', `#/train?aba=${t.id}`); }}>
             {t.label}
           </button>
         ))}

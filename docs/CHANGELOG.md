@@ -1,5 +1,12 @@
 # Changelog
 
+## Bateria de testes ECC (2026-12-05) · 459 testes + E2E, correções
+- Agentes ECC: e2e-runner (8 cenários no navegador, `npm run e2e`), tdd-guide (cobertura 97,7%), typescript-reviewer, security-reviewer, a11y-architect (axe em 10 telas × 5 temas).
+- Corrigido: "Próxima lição" não reiniciava; Início não via lições concluídas; desafio do dia repetido dava rating de novo; atalho da URL reabria lição/puzzle; interruptores sem nome para leitor de tela; "Baixar" calava o aviso; fala do professor; banco local travado após erro em modo privado.
+- Atualização mais segura: só aceita arquivos dos releases deste app, confere o hash dos puzzles, limita tamanho e recusa arquivo com qualquer item ruim.
+- Backup agora leva também rating de puzzles, lições e preferências.
+- Botões de tema/filtro com 44px e telas sem rolagem lateral com texto em 200%.
+
 ## C2 (2026-12-05) · Atualização automática
 - O app procura versão nova sozinho (a cada 12 h) e avisa com as novidades; "Baixar e instalar" abre o APK no navegador.
 - Puzzles novos chegam sem reinstalar: baixados, conferidos e guardados no aparelho.

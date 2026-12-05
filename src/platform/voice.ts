@@ -29,7 +29,7 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
 }
 
 /** Fala o texto em pt-BR. `force` ignora a configuração (botão "ouvir" explícito). Nunca lança. */
-export async function speak(text: string, opts: { force?: boolean } = {}): Promise<boolean> {
+export async function speak(text: string, opts: { force?: boolean; onEnd?: () => void } = {}): Promise<boolean> {
   try {
     if (!voiceSupported() || !text.trim()) return false;
     if (!opts.force && !getSettings().get().voz) return false;
@@ -40,6 +40,7 @@ export async function speak(text: string, opts: { force?: boolean } = {}): Promi
     u.rate = 0.98;
     const v = pickVoice(await loadVoices(), 'pt-BR');
     if (v) u.voice = v as SpeechSynthesisVoice;
+    if (opts.onEnd) { u.onend = opts.onEnd; u.onerror = opts.onEnd; }
     s.speak(u);
     return true;
   } catch {

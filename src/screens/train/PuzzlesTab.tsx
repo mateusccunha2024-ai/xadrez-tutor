@@ -62,7 +62,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     if (!pz) { setPuzzle(null); setExhausted(true); return; }
     setExhausted(false);
     seed.current += 1;
-    run.current = { failed: false, hinted: false, settled: false, start: Date.now(), theme: mainTheme(pz, th) };
+    run.current = { failed: false, hinted: false, settled: !!forced && s.done.includes(forced.id), start: Date.now(), theme: mainTheme(pz, th) };
     setPuzzle(pz); setStep(0); setHint(false); setArrow(null); setDelta(null); setLast(undefined);
     setFen(pz.preFen); setPhase('intro');
     setMsg({ text: 'Veja o lance do adversário…', mood: 'pensando' });
@@ -70,7 +70,8 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
       setFen(pz.fen); setLast([pz.opponentMove.slice(0, 2), pz.opponentMove.slice(2, 4)]);
       setPhase('play');
       const lado = pz.color === 'white' ? 'brancas' : 'pretas';
-      const pre = forced && challenge ? 'Desafio do dia! ' : '';
+      const repeat = !!forced && s.done.includes(forced.id);
+      const pre = forced && challenge ? (repeat ? 'Desafio do dia (já feito, agora é só treino). ' : 'Desafio do dia! ') : '';
       setMsg({ text: `${pre}Sua vez, jogando de ${lado}. Ache o melhor lance!`, mood: 'neutro' });
       setTick((t) => t + 1);
     }, 600);

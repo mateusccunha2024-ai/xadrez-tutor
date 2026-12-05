@@ -12,7 +12,7 @@ body.is-onboarding .shell__main { padding-bottom: calc(var(--s-6) + var(--safe-b
 .ob__q { color: var(--text-muted); font-size: var(--fs-sm); }
 .ob__result { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
 .ob__big { font-size: var(--fs-2xl); font-weight: 800; color: var(--accent); }
-.ob__chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+.ob__chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr)); gap: var(--s-2); }
 .chip { min-height: 56px; border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .chip small { font-weight: 600; color: var(--text-muted); font-size: var(--fs-xs); }
 .chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }

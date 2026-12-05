@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { dueForCheck, hasNewerApk, loadUpdateState, needsContent, parseManifest, saveUpdateState, shouldNotify, skipVersion, validPuzzleFile } from './update';
 import puzzles from '../../public/data/puzzles.json';
 
-const U = 'https://github.com/o/r/releases/latest/download/update.json';
+const U = 'https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/latest/download/update.json';
 const ok = {
   versionCode: 10, versionName: '0.1.10',
-  apkUrl: 'https://github.com/o/r/releases/download/v0.1.10/xadrez-tutor-0.1.10.apk',
-  notas: ['Temas de cores', 42], conteudo: { id: 'abcdef1234', puzzlesUrl: 'https://github.com/o/r/releases/download/v0.1.10/puzzles.json' },
+  apkUrl: 'https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/download/v0.1.10/xadrez-tutor-0.1.10.apk',
+  notas: ['Temas de cores', 42], conteudo: { id: 'abcdef1234', puzzlesUrl: 'https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/download/v0.1.10/puzzles.json' },
 };
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 

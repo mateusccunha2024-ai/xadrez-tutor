@@ -12,6 +12,7 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
   if (open) {
     return (
       <LessonView
+        key={open.id}
         lesson={open}
         onExit={() => setOpen(null)}
         onFinish={(id) => setDone(markLessonDone(kv(), id))}

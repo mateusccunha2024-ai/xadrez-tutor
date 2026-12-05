@@ -4,7 +4,7 @@ import { Engine } from '../chess/engine';
 import { IndexedDbStore, MemoryStore, Progress } from '../progress';
 import { MaiaBot, maiaModelUrl } from '../bots';
 import { clearPuzzleCache, loadPuzzles, type Puzzle } from '../content/puzzles';
-import { cachedPuzzlesUrl } from '../platform/update';
+import { cachedPuzzlesUrl, dropCachedPuzzles } from '../platform/update';
 
 let engine: Engine | null = null;
 let engineReady: Promise<Engine> | null = null;
@@ -52,14 +52,15 @@ let puzzles: Promise<Puzzle[]> | null = null;
 export function getPuzzles(): Promise<Puzzle[]> {
   if (!puzzles) {
     const bundled = new URL('data/puzzles.json', document.baseURI).href;
-    puzzles = (async () => {
+    const mine: Promise<Puzzle[]> = (async () => {
       const cached = await cachedPuzzlesUrl();
       if (cached) {
-        try { return await loadPuzzles(undefined, cached); } catch { /* arquivo ruim: usa o do APK */ } finally { URL.revokeObjectURL(cached); }
+        try { return await loadPuzzles(undefined, cached); } catch { void dropCachedPuzzles(globalThis.localStorage); /* arquivo ruim: usa o do APK */ } finally { URL.revokeObjectURL(cached); }
       }
       return loadPuzzles(undefined, bundled);
     })();
-    puzzles.catch(() => { puzzles = null; });
+    puzzles = mine;
+    mine.catch(() => { if (puzzles === mine) puzzles = null; });
   }
   return puzzles;
 }

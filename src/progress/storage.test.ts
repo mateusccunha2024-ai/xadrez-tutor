@@ -107,3 +107,43 @@ describe('IndexedDbStore robustez', () => {
     expect(await s.get('games', 'x')).toBeUndefined();
   });
 });
+
+describe('IndexedDbStore: banco bloqueado e IndexedDB indisponível', () => {
+  it('bloqueado por outra aba rejeita com mensagem clara e não vaza conexão depois', async () => {
+    const holder = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('blk', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('profile');
+      r.onsuccess = () => res(r.result); // sem onversionchange: segura a conexão
+      r.onerror = () => rej(r.error);
+    });
+    const s = new IndexedDbStore('blk');
+    await expect(s.get('profile', 'x')).rejects.toThrow(/bloqueado/);
+    holder.close(); // o upgrade pendente conclui; onsuccess tardio fecha a conexão
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await s.get('profile', 'x')).toBeUndefined(); // reabre normalmente
+    s.close();
+  });
+  it('indexedDB.open lançando propaga o erro', async () => {
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+      throw new Error('IndexedDB indisponível');
+    });
+    const s = new IndexedDbStore('naodisp');
+    await expect(s.get('games', 'x')).rejects.toThrow(/indisponível/);
+    spy.mockRestore();
+  });
+  it('close() sem uso não quebra e permite reabrir', async () => {
+    const s = new IndexedDbStore('closeonly');
+    s.close();
+    await s.put('games', 'a', { ok: true });
+    expect(await s.get('games', 'a')).toEqual({ ok: true });
+    s.close();
+  });
+  it('put de undefined e de valor não serializável', async () => {
+    const s = new IndexedDbStore('weird');
+    await s.put('games', 'u', undefined);
+    expect(await s.get('games', 'u')).toBeUndefined();
+    const cyc: Record<string, unknown> = {}; cyc.self = cyc;
+    await expect(s.put('games', 'c', cyc)).rejects.toBeTruthy();
+    await expect(new MemoryStore().put('games', 'c', cyc)).rejects.toBeTruthy();
+  });
+});

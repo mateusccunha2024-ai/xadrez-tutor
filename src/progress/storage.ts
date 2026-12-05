@@ -89,6 +89,9 @@ export class IndexedDbStore implements KeyValueStore {
       };
     });
     this.dbPromise = p;
+    // Se indexedDB.open lançou de forma síncrona (modo privado, IndexedDB desligado), o erro ficou
+    // dentro do executor antes de dbPromise existir: limpa para a próxima chamada tentar de novo.
+    p.catch(() => { if (this.dbPromise === p) this.dbPromise = undefined; });
     return p;
   }
 

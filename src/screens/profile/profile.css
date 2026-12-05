@@ -1,8 +1,8 @@
 .pf-head { display: flex; align-items: center; gap: var(--s-4); }
 .pf-name { font-size: var(--fs-xl); font-weight: 800; }
 .pf-sub { color: var(--text-muted); font-size: var(--fs-sm); }
-.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
-.pf-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3); text-align: center; }
+.pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); gap: var(--s-2); }
+.pf-stat { min-width: 0; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3); text-align: center; }
 .pf-stat__v { font-size: var(--fs-lg); font-weight: 800; }
 .pf-stat__k { color: var(--text-muted); font-size: var(--fs-xs); }
 .pf-h { font-size: var(--fs-md); font-weight: 800; margin-bottom: var(--s-2); }

@@ -26,3 +26,30 @@ describe('eval', () => {
     expect(formatEval(null, -2)).toBe('-M2');
   });
 });
+
+import { evalBarPercent as bar, formatEval as fmt, toWhitePerspective as tw } from './eval';
+
+describe('eval bordas extras', () => {
+  it('mate 0 (já está em mate/afogado) = 50 na barra; formatEval M0', () => {
+    expect(bar(null, 0)).toBe(50);
+    expect(fmt(null, 0)).toBe('M0');
+  });
+  it('placar nulo e valores extremos ficam em 0..100', () => {
+    expect(bar(null, null)).toBe(50);
+    expect(bar(100000, null)).toBeLessThanOrEqual(100);
+    expect(bar(-100000, null)).toBeGreaterThanOrEqual(0);
+    expect(bar(0, null)).toBe(50);
+  });
+  it('formatEval: nulo, -0 e arredondamento pequeno', () => {
+    expect(fmt(null, null)).toBe('0.0');
+    expect(fmt(-4, null)).toBe('0.0');
+    expect(fmt(4, null)).toBe('0.0');
+    expect(fmt(130, null)).toBe('+1.3');
+    expect(fmt(-50, null)).toBe('-0.5');
+  });
+  it('toWhitePerspective com pretas inverte e preserva nulos', () => {
+    expect(tw({ scoreCp: 30, mate: null }, 'b')).toEqual({ scoreCp: -30, mate: null });
+    expect(tw({ scoreCp: null, mate: 2 }, 'b')).toEqual({ scoreCp: null, mate: -2 });
+    expect(tw({ scoreCp: 30, mate: null }, 'w')).toEqual({ scoreCp: 30, mate: null });
+  });
+});

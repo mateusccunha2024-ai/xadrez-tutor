@@ -8,7 +8,7 @@ import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
 import {
-  buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, manage, METAS, nivelNome, ratingSeries, restore,
+  buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, parseSettings, manage, METAS, nivelNome, ratingSeries, restore,
   currentPlan, type Availability, type MetaMin, type Snapshot,
 } from '../../platform';
 import './profile.css';
@@ -149,8 +149,8 @@ function PremiumCard({ setAviso }: { setAviso: (a: Aviso) => void }) {
 function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div class="pf-row">
-      <span id={`sw-${label}`}>{label}</span>
-      <button type="button" role="switch" class="pf-switch" aria-checked={checked} aria-labelledby={`sw-${label}`} onClick={() => onChange(!checked)} />
+      <span aria-hidden="true">{label}</span>
+      <button type="button" role="switch" class="pf-switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} />
     </div>
   );
 }
@@ -161,9 +161,14 @@ function Settings({ onChange }: { onChange: () => void }) {
   useEffect(() => store.subscribe(() => setS(store.get())), []);
 
   async function setMeta(m: MetaMin) {
+    const antes = store.get().metaMin;
     store.update({ metaMin: m });
-    await getProgress().setDailyGoal({ minutes: m, exercises: 0 });
-    onChange();
+    try {
+      await getProgress().setDailyGoal({ minutes: m, exercises: 0 });
+      onChange();
+    } catch {
+      store.update({ metaMin: antes }); // volta: aparelho sem espaço ou banco indisponível
+    }
   }
 
   return (
@@ -227,13 +232,43 @@ function Updates() {
 }
 
 /* ---------------- backup ---------------- */
+// O IndexedDB vai pelo Progress; rating de puzzles, lições e preferências ficam no localStorage e vão junto em `local`.
+const LOCAL_KEYS = ['xt.puzzles', 'xt.lessons'] as const;
+const PREFS = ['metaMin', 'som', 'voz', 'tema'] as const;
+
+function withLocalData(json: string): string {
+  const j = JSON.parse(json) as Record<string, unknown>;
+  const local: Record<string, string> = {};
+  for (const k of LOCAL_KEYS) { const v = localStorage.getItem(k); if (v) local[k] = v; }
+  const st = getSettings().get();
+  j.local = { ...local, prefs: Object.fromEntries(PREFS.map((k) => [k, st[k]])) };
+  return JSON.stringify(j);
+}
+
+function restoreLocalData(txt: string): void {
+  try {
+    const local = (JSON.parse(txt) as { local?: Record<string, unknown> }).local;
+    if (!local || typeof local !== 'object') return;
+    for (const k of LOCAL_KEYS) {
+      const v = local[k];
+      if (typeof v === 'string' && v.length < 500_000) { JSON.parse(v); localStorage.setItem(k, v); } // só JSON válido
+    }
+    const prefs = local.prefs;
+    if (prefs && typeof prefs === 'object') {
+      // passa pelo mesmo saneamento das configurações salvas
+      const cur = getSettings().get();
+      const clean = parseSettings(JSON.stringify({ ...cur, ...(prefs as object), installId: cur.installId, compra: cur.compra }));
+      getSettings().update({ metaMin: clean.metaMin, som: clean.som, voz: clean.voz, tema: clean.tema });
+    }
+  } catch { /* backup antigo ou parte ruim: mantém o que já está no aparelho */ }
+}
 function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImported: () => void }) {
   const [pendente, setPendente] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   async function exportar() {
     try {
-      const json = await getProgress().exportJson();
+      const json = withLocalData(await getProgress().exportJson());
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -269,6 +304,7 @@ function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImpo
     setPendente(null);
     try {
       await getProgress().importJson(txt);
+      restoreLocalData(txt);
       getSettings().update({ onboarded: true });
       setAviso({ msg: 'Backup restaurado.', tone: 'ok' });
       onImported();

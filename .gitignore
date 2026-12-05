@@ -9,3 +9,4 @@ android/local.properties
 *.jks
 public/models/*.onnx
 dist-update/
+coverage/

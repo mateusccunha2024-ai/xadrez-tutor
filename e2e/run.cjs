@@ -1,0 +1,326 @@
+// Bateria E2E do Xadrez Tutor. Uso: npm run e2e
+// Usa o Playwright já instalado no ambiente (require('playwright')); sem dependência nova.
+const { spawn, spawnSync } = require('node:child_process');
+const path = require('node:path');
+const http = require('node:http');
+const { chromium, devices } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const PORT = 4174;
+const BASE = `http://localhost:${PORT}/`;
+const SKIP_BUILD = process.env.E2E_SKIP_BUILD === '1';
+const ONLY = process.env.E2E_ONLY ? process.env.E2E_ONLY.split(',') : null;
+
+const log = (...a) => console.log(...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function build() {
+  log('> npm run build (VITE_VERSION_CODE=5, VITE_VERSION_NAME=0.1.5)');
+  const r = spawnSync('npm', ['run', 'build'], {
+    cwd: ROOT, stdio: 'inherit',
+    env: { ...process.env, VITE_VERSION_CODE: '5', VITE_VERSION_NAME: '0.1.5' },
+  });
+  if (r.status !== 0) throw new Error('npm run build falhou');
+}
+
+function ping() {
+  return new Promise((res) => {
+    const q = http.get(BASE, (r) => { r.resume(); res(r.statusCode === 200); });
+    q.on('error', () => res(false));
+    q.setTimeout(1000, () => { q.destroy(); res(false); });
+  });
+}
+
+async function startServer() {
+  const child = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], {
+    cwd: ROOT, stdio: 'ignore', detached: true,
+  });
+  for (let i = 0; i < 60; i++) {
+    if (await ping()) return child;
+    await sleep(500);
+  }
+  stopServer(child);
+  throw new Error('vite preview não subiu na porta ' + PORT);
+}
+function stopServer(child) {
+  try { process.kill(-child.pid, 'SIGTERM'); } catch { /* já saiu */ }
+}
+
+/* ---------- infraestrutura de contexto ---------- */
+let browser;
+let errors = [];
+
+async function newCtx({ onboarded = true, routes } = {}) {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  if (onboarded) {
+    await ctx.addInitScript(() => {
+      if (!localStorage.getItem('xt.settings')) localStorage.setItem('xt.settings', JSON.stringify({ onboarded: true }));
+    });
+  }
+  // Rede externa nunca sai do teste: tudo que não é o app responde vazio (rotas específicas vêm depois e têm prioridade).
+  await ctx.route((url) => url.hostname !== 'localhost', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  if (routes) await routes(ctx);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()} (${m.location().url})`); });
+  return { ctx, page };
+}
+
+const go = async (page, hash) => { await page.goto(BASE + '#' + hash); };
+const hashOf = (page) => page.evaluate(() => location.hash);
+const btn = (page, name, opts = {}) => page.getByRole('button', { name, ...opts });
+async function expectHash(page, re, what) {
+  await page.waitForFunction((s) => new RegExp(s).test(location.hash), re.source, { timeout: 10000 }).catch(async () => {
+    throw new Error(`${what}: hash esperado ${re}, veio "${await hashOf(page)}"`);
+  });
+}
+function assert(c, msg) { if (!c) throw new Error(msg); }
+
+/** Centro de uma casa do chessground (orientação branca por padrão). */
+async function squareXY(page, sq, orientation = 'white') {
+  const box = await page.locator('.board__host cg-board').first().boundingBox();
+  assert(box, 'tabuleiro sem bounding box');
+  let f = sq.charCodeAt(0) - 97, r = Number(sq[1]) - 1;
+  if (orientation === 'black') { f = 7 - f; r = 7 - r; }
+  const s = box.width / 8;
+  return { x: box.x + (f + 0.5) * s, y: box.y + (7 - r + 0.5) * s };
+}
+async function clickMove(page, from, to, orientation) {
+  const a = await squareXY(page, from, orientation);
+  await page.mouse.click(a.x, a.y);
+  await sleep(150);
+  const b = await squareXY(page, to, orientation);
+  await page.mouse.click(b.x, b.y);
+}
+
+/* ---------- cenários ---------- */
+const scenarios = [];
+const scenario = (name, fn) => scenarios.push({ name, fn });
+
+scenario('1. Primeira abertura, teste de nível e saudação', async () => {
+  const { ctx, page } = await newCtx({ onboarded: false });
+  try {
+    await page.goto(BASE);
+    await expectHash(page, /^#\/welcome$/, 'primeira abertura');
+    await page.locator('input[name="nome"]').fill('Mateus');
+    await btn(page, 'Fazer o teste de nível').click();
+    const fim = btn(page, 'Começar a treinar');
+    for (let i = 0; i < 8; i++) {
+      if (await fim.isVisible().catch(() => false)) break;
+      await btn(page, 'Não sei, pular').click({ timeout: 20000 });
+      await page.getByRole('button', { name: /^(Próxima posição|Ver meu nível)$/ }).click();
+    }
+    await fim.waitFor({ timeout: 10000 });
+    assert(await page.getByText('Prazer, Mateus!').count() > 0, 'resultado não saudou o nome');
+    await fim.click();
+    await expectHash(page, /^#\/$/, 'depois de concluir');
+    await page.getByText(/(Bom dia|Boa tarde|Boa noite), Mateus!/).waitFor({ timeout: 15000 });
+    const onb = await page.evaluate(() => JSON.parse(localStorage.getItem('xt.settings')).onboarded);
+    assert(onb === true, 'settings.onboarded não ficou true');
+  } finally { await ctx.close(); }
+});
+
+scenario('2. Jogar: partida vs Computador nível 1, dica, desistir, análise', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/play');
+    await page.getByRole('radio', { name: 'Computador' }).click();
+    await page.getByRole('radio', { name: /^1\./ }).click();
+    await page.getByRole('radio', { name: 'Brancas' }).click();
+    await btn(page, 'Começar a partida').click();
+    const listBtns = page.locator('.movelist button'); // existe só na vez do aluno
+    await listBtns.first().waitFor({ state: 'attached', timeout: 60000 });
+    await clickMove(page, 'e2', 'e4', 'white');
+    const ultimo = () => page.locator('details.textmoves p').first().textContent();
+    // o motor responde (o último lance passa a ser das pretas)
+    await page.waitForFunction(() => /Último lance: pretas jogaram/.test(document.querySelector('details.textmoves p')?.textContent || ''), null, { timeout: 60000 });
+    const l1 = await ultimo();
+    await listBtns.first().waitFor({ state: 'attached', timeout: 20000 });
+    await clickMove(page, 'g1', 'f3', 'white');
+    await page.waitForFunction((x) => { const t = document.querySelector('details.textmoves p')?.textContent || ''; return t !== x && /pretas jogaram/.test(t); }, l1, { timeout: 60000 });
+    const plies = await page.locator('.board__host piece').count();
+    assert(plies >= 30, 'peças não renderizadas no tabuleiro');
+    // dica
+    await listBtns.first().waitFor({ state: 'attached', timeout: 20000 });
+    await btn(page, 'Dica', { exact: true }).click();
+    await btn(page, 'Fechar dica').waitFor({ timeout: 40000 });
+    await btn(page, 'Fechar dica').click();
+    await btn(page, 'Dica', { exact: true }).waitFor();
+    // desistir
+    await btn(page, 'Desistir').click();
+    await btn(page, 'Sim, desistir').click();
+    await page.getByText('Fim da partida').waitFor();
+    await btn(page, 'Analisar com o professor').click();
+    await expectHash(page, /^#\/review/, 'ir para análise');
+    await page.getByText('Lances por tipo').waitFor({ timeout: 120000 });
+    assert(await page.getByText('precisão').count() >= 2, 'resumo da análise sem precisão');
+  } finally { await ctx.close(); }
+});
+
+scenario('3. Puzzles (solução, próximo) e Lições (deep link)', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/train');
+    const sol = btn(page, 'Ver solução');
+    await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Ver solução'); return b && !b.disabled; }, null, { timeout: 30000 });
+    const antes = await page.locator('.turn').textContent();
+    await sol.click();
+    await page.getByText(/Solução:/).waitFor();
+    const prox = btn(page, 'Próximo puzzle');
+    await prox.click();
+    await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Ver solução'); return b && !b.disabled; }, null, { timeout: 30000 });
+    assert(await page.getByText(/Solução:/).count() === 0, 'solução continuou visível no puzzle novo');
+    const depois = await page.locator('.turn').textContent();
+    log(`   puzzle: "${antes}" -> "${depois}"`);
+    // Lições por deep link
+    await go(page, '/train?aba=licoes');
+    await page.getByRole('tab', { name: 'Lições', selected: true }).waitFor();
+    await page.getByText(/Concluídas:/).waitFor();
+    const row = page.locator('.lesson-row').first();
+    const titulo = (await row.locator('span').nth(1).textContent()).trim();
+    await row.click();
+    await page.getByRole('heading', { name: titulo }).waitFor();
+    await btn(page, /^Praticar/).click();
+    await page.getByText(/Exercício 1 de/).waitFor();
+    await btn(page, 'Dica').click();
+    await page.locator('.board__host cg-board').waitFor();
+  } finally { await ctx.close(); }
+});
+
+scenario('4. Temas de cores e persistência', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/profile');
+    const temas = page.locator('.pf-theme');
+    await temas.first().waitFor();
+    const n = await temas.count();
+    assert(n >= 5, `esperava 5 temas, achei ${n}`);
+    const ids = [];
+    for (let i = 0; i < n; i++) {
+      const t = temas.nth(i);
+      await t.click();
+      await page.waitForFunction(() => document.querySelectorAll('.pf-theme[aria-checked="true"]').length === 1);
+      const id = await page.evaluate(() => document.documentElement.dataset.theme);
+      const marcado = await temas.nth(i).getAttribute('aria-checked');
+      assert(marcado === 'true', `tema ${i} não ficou marcado`);
+      assert(id && !ids.includes(id), `dataset.theme inesperado após clicar no tema ${i}: ${id}`);
+      ids.push(id);
+      await page.reload();
+      await temas.first().waitFor();
+      const apos = await page.evaluate(() => document.documentElement.dataset.theme);
+      assert(apos === id, `tema ${id} não persistiu após reload (veio ${apos})`);
+    }
+    log(`   temas: ${ids.join(', ')}`);
+  } finally { await ctx.close(); }
+});
+
+const manifest = (over = {}) => JSON.stringify({
+  versionCode: 6, versionName: '0.1.6', notas: ['Melhorias'],
+  apkUrl: 'https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/download/v0.1.6/app.apk', ...over,
+});
+const updateRoute = (body) => async (ctx) => {
+  await ctx.route('https://github.com/**/update.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body }));
+};
+
+scenario('5a. Atualização: aviso, "Agora não" e não volta após reload', async () => {
+  const { ctx, page } = await newCtx({ routes: updateRoute(manifest()) });
+  try {
+    await go(page, '/');
+    await page.getByRole('dialog', { name: /Nova versão 0\.1\.6/ }).waitFor({ timeout: 8000 });
+    await btn(page, 'Agora não').click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    // força nova checagem (sem esperar 12h) mantendo o skipVersion
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xt.update')); s.lastCheck = 0; localStorage.setItem('xt.update', JSON.stringify(s)); });
+    await page.reload();
+    await sleep(6500);
+    assert(await page.getByRole('dialog').count() === 0, 'aviso voltou após "Agora não"');
+  } finally { await ctx.close(); }
+});
+
+scenario('5b. Atualização: manifesto com host estranho não avisa', async () => {
+  const { ctx, page } = await newCtx({ routes: updateRoute(manifest({ apkUrl: 'https://evil.example/x.apk' })) });
+  try {
+    await page.goto(BASE + '#/');
+    await page.evaluate(() => localStorage.removeItem('xt.update'));
+    await page.reload();
+    await sleep(6500);
+    assert(await page.getByRole('dialog').count() === 0, 'aviso apareceu com apkUrl de host estranho');
+    assert(await page.getByText(/Nova versão/).count() === 0, 'texto "Nova versão" visível com host estranho');
+  } finally { await ctx.close(); }
+});
+
+scenario('6. Chess.com: aviso Fair Play e estado vazio', async () => {
+  const { ctx, page } = await newCtx({
+    routes: async (c) => {
+      await c.route('https://api.chess.com/**', (r) => {
+        const u = r.request().url();
+        const body = /games\/archives$/.test(u) ? { archives: [] } : {};
+        r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+      });
+    },
+  });
+  try {
+    await go(page, '/chesscom');
+    await page.getByText('Fair Play e privacidade').waitFor();
+    await page.getByText(/já terminadas/).waitFor();
+    await page.getByLabel('Seu usuário do chess.com').fill('hikaru');
+    await btn(page, 'Buscar partidas terminadas').click();
+    await page.getByText('Nenhuma partida terminada').waitFor();
+    await page.getByText(/Não encontramos partidas recentes/).waitFor();
+    assert(await page.locator('[role="alert"].cc__error').count() === 0, 'erro exibido no estado vazio');
+    // validação de usuário inválido
+    await page.getByLabel('Seu usuário do chess.com').fill('a!');
+    await btn(page, 'Buscar partidas terminadas').click();
+    await page.getByRole('alert').getByText(/Usuário inválido/).waitFor();
+  } finally { await ctx.close(); }
+});
+
+scenario('7. Navegação pela barra inferior', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/');
+    const itens = [['Jogar', /^#\/play/], ['Treinar', /^#\/train/], ['Chess\\.com', /^#\/chesscom/], ['Perfil', /^#\/profile/], ['Início', /^#\/$/]];
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    for (const [label, re] of itens) {
+      await nav.getByRole('link', { name: new RegExp('^' + label + '$') }).click();
+      await expectHash(page, re, `aba ${label}`);
+      await page.waitForFunction((l) => document.querySelector('.bnav [aria-current="page"]')?.textContent.trim() === l.replace('\\', ''), label);
+      await page.locator('#main h1, #main .tk, #main [class]').first().waitFor();
+      await sleep(300);
+    }
+  } finally { await ctx.close(); }
+});
+
+/* ---------- execução ---------- */
+(async () => {
+  let server, failed = [];
+  try {
+    if (!SKIP_BUILD) build();
+    server = await startServer();
+    browser = await chromium.launch();
+    for (const s of scenarios) {
+      if (ONLY && !ONLY.some((o) => s.name.startsWith(o))) continue;
+      errors = [];
+      const t0 = Date.now();
+      let err = null;
+      try { await s.fn(); } catch (e) { err = e; }
+      const secs = ((Date.now() - t0) / 1000).toFixed(1);
+      const uniq = [...new Set(errors)];
+      if (err || uniq.length) {
+        failed.push(s.name);
+        log(`FALHOU  ${s.name} (${secs}s)`);
+        if (err) log('   ' + String(err.message).split('\n').slice(0, 6).join('\n   '));
+        uniq.forEach((e) => log('   [erro do navegador] ' + e));
+      } else log(`PASSOU  ${s.name} (${secs}s)`);
+    }
+  } catch (e) {
+    log('ERRO NA INFRAESTRUTURA: ' + e.message);
+    failed.push('infra');
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    if (server) stopServer(server);
+  }
+  if (failed.length) { log(`\nE2E FALHOU: ${failed.length} cenário(s): ${failed.join(' | ')}`); process.exit(1); }
+  log('\nE2E OK: todos os cenários passaram.');
+})();

@@ -32,7 +32,8 @@ jobs:
           npm ci
           node scripts/fetch-maia.mjs
           npm test
-          export VITE_PUZZLES_ID=$(node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}")
+          PUZZLES_ID=$(node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}")
+          export VITE_PUZZLES_ID="$PUZZLES_ID"
           npm run build
           npx cap sync android
 

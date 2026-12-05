@@ -18,17 +18,17 @@ export function UpdateNotice() {
     return () => clearTimeout(t);
   }, []);
   if (!m) return null;
-  return <UpdateDialog manifest={m} onClose={() => { skipVersion(kv(), m.versionCode); setM(null); }} />;
+  return <UpdateDialog manifest={m} onClose={() => { skipVersion(kv(), m.versionCode); setM(null); }} onDownload={() => setM(null)} />;
 }
 
-export function UpdateDialog({ manifest: m, onClose }: { manifest: Manifest; onClose: () => void }) {
+export function UpdateDialog({ manifest: m, onClose, onDownload }: { manifest: Manifest; onClose: () => void; onDownload?: () => void }) {
   return (
     <Modal
       title={`Nova versão ${m.versionName}`}
       onClose={onClose}
       actions={<>
         <Button variant="ghost" onClick={onClose}>Agora não</Button>
-        <Button onClick={() => { openExternal(updateTarget(m)); onClose(); }}>{CANAL === 'play' ? 'Abrir a Play Store' : 'Baixar e instalar'}</Button>
+        <Button onClick={() => { openExternal(updateTarget(m)); (onDownload ?? onClose)(); }}>{CANAL === 'play' ? 'Abrir a Play Store' : 'Baixar e instalar'}</Button>
       </>}
     >
       {m.notas.length > 0 && <ul class="upd-notas">{m.notas.map((n) => <li key={n}>{n}</li>)}</ul>}

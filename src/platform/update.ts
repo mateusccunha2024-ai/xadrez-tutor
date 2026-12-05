@@ -19,7 +19,11 @@ export const UPDATE_URL =
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.cunhac.xadreztutor';
 
 /** Hosts de onde o app aceita baixar APK e conteúdo. */
-const ALLOWED_HOSTS = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
+const ALLOWED_HOSTS = ['github.com'];
+/** Só aceita arquivos dos releases do próprio app (não de qualquer repositório do GitHub). */
+const RELEASES_PATH = '/mateusccunha2024-ai/xadrez-tutor/releases/download/';
+const MAX_PUZZLES_BYTES = 5 * 1024 * 1024;
+const MAX_PUZZLES = 100_000;
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
 const MIN_PUZZLES = 100;
 
@@ -35,7 +39,9 @@ function allowedUrl(u: unknown, extraHost?: string): u is string {
   if (typeof u !== 'string') return false;
   try {
     const url = new URL(u);
-    return url.protocol === 'https:' && (ALLOWED_HOSTS.includes(url.hostname) || url.hostname === extraHost);
+    if (url.protocol !== 'https:') return false;
+    if (url.hostname === extraHost && !ALLOWED_HOSTS.includes(url.hostname)) return true; // servidor próprio (VITE_UPDATE_URL)
+    return ALLOWED_HOSTS.includes(url.hostname) && url.pathname.startsWith(RELEASES_PATH);
   } catch {
     return false;
   }
@@ -108,11 +114,28 @@ export function needsContent(m: Manifest, st: UpdateState, bundled = BUNDLED_PUZ
 export function validPuzzleFile(raw: unknown): boolean {
   const list = (raw as { puzzles?: unknown })?.puzzles;
   if (!Array.isArray(list) || list.length < MIN_PUZZLES) return false;
-  let ok = 0;
+  if (list.length > MAX_PUZZLES) return false;
   for (const p of list) {
-    try { if (p && typeof p === 'object' && normalizePuzzle(p as RawPuzzle)) ok++; } catch { /* puzzle inválido */ }
+    if (!validRaw(p)) return false;
+    try { if (!normalizePuzzle(p)) return false; } catch { return false; }
   }
-  return ok >= MIN_PUZZLES && ok >= list.length * 0.9;
+  return true;
+}
+
+function validRaw(p: unknown): p is RawPuzzle {
+  if (!p || typeof p !== 'object') return false;
+  const r = p as Record<string, unknown>;
+  return typeof r.id === 'string' && r.id.length <= 20
+    && typeof r.fen === 'string' && r.fen.length <= 100
+    && typeof r.moves === 'string' && r.moves.length <= 200
+    && typeof r.themes === 'string' && r.themes.length <= 300
+    && typeof r.rating === 'number' && Number.isFinite(r.rating) && r.rating > 0 && r.rating < 4000;
+}
+
+/** sha256 do texto, em hex (o id do conteúdo no manifesto é o começo dele). */
+export async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /* ---------- rede (no app: HTTP nativo, sem CORS) ---------- */
@@ -134,9 +157,46 @@ export async function getJson(url: string): Promise<unknown> {
   return r.json();
 }
 
+/** Baixa texto com teto de tamanho. */
+export async function getText(url: string, maxBytes = MAX_PUZZLES_BYTES): Promise<string> {
+  const http = nativeHttp();
+  let text: string;
+  if (http) {
+    const r = await http.get({ url, responseType: 'text' });
+    if (r.status < 200 || r.status >= 300) throw new Error(`HTTP ${r.status}`);
+    text = typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+  } else {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const len = Number(r.headers.get('content-length'));
+    if (len > maxBytes) throw new Error('Arquivo grande demais');
+    text = await r.text();
+  }
+  if (text.length > maxBytes) throw new Error('Arquivo grande demais');
+  return text;
+}
+
+/** Baixa, confere o hash contra o id do manifesto e valida os puzzles. Devolve o texto ou null. */
+export async function fetchVerifiedPuzzles(m: Manifest): Promise<string | null> {
+  if (!m.conteudo) return null;
+  try {
+    const text = await getText(m.conteudo.puzzlesUrl);
+    if (!(await sha256Hex(text)).startsWith(m.conteudo.id)) return null;
+    return validPuzzleFile(JSON.parse(text)) ? text : null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------- conteúdo guardado ---------- */
 const CACHE = 'xt-conteudo';
 const CACHED_PUZZLES = 'https://conteudo.local/puzzles.json';
+
+/** Apaga os puzzles baixados (arquivo ruim): volta aos do APK. */
+export async function dropCachedPuzzles(kv?: KV): Promise<void> {
+  try { if (typeof caches !== 'undefined') await (await caches.open(CACHE)).delete(CACHED_PUZZLES); } catch { /* nada */ }
+  if (kv) saveUpdateState(kv, { ...loadUpdateState(kv), puzzlesId: '' });
+}
 
 /** URL dos puzzles baixados (blob), ou null se não houver. */
 export async function cachedPuzzlesUrl(): Promise<string | null> {
@@ -149,10 +209,9 @@ export async function cachedPuzzlesUrl(): Promise<string | null> {
   }
 }
 
-async function storePuzzles(data: unknown): Promise<boolean> {
+async function storePuzzles(body: string): Promise<boolean> {
   try {
     if (typeof caches === 'undefined') return false;
-    const body = JSON.stringify(data);
     await (await caches.open(CACHE)).put(CACHED_PUZZLES, new Response(body, { headers: { 'content-type': 'application/json' } }));
     return true;
   } catch {
@@ -176,8 +235,8 @@ export async function checkForUpdates(kv: KV, opts: { force?: boolean; now?: num
     if (!m) return { manifest: null, notify: false, contentUpdated: false, error: 'Resposta inválida do servidor de atualização' };
     let contentUpdated = false;
     if (needsContent(m, st)) {
-      const data = await getJson(m.conteudo!.puzzlesUrl).catch(() => null);
-      if (validPuzzleFile(data) && (await storePuzzles(data))) {
+      const text = await fetchVerifiedPuzzles(m);
+      if (text && (await storePuzzles(text))) {
         saveUpdateState(kv, { ...loadUpdateState(kv), puzzlesId: m.conteudo!.id });
         contentUpdated = true;
       }

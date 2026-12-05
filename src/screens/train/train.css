@@ -4,7 +4,7 @@
 .tabs__tab[aria-selected='true'] { background: var(--accent); color: var(--text-on-accent); }
 .chips { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: var(--s-1); scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; min-height: 36px; padding: 0 var(--s-3); border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
+.chip { flex: none; min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
 .chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .chip--weak { border-color: var(--mv-erro); }
 .chip__tag { color: var(--mv-erro); font-size: var(--fs-xs); margin-left: var(--s-1); font-weight: 700; }
