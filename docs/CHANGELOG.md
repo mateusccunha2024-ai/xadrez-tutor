@@ -1,5 +1,9 @@
 # Changelog
 
+## Correção (2026-12-05) · Tabuleiro desalinhado
+- Em alguns aparelhos (ex.: tablet) as casas "escorregavam" em relação às peças e sobrava uma faixa à direita/embaixo.
+- Casas agora são uma imagem única do tamanho exato do tabuleiro, e o tabuleiro ocupa a área toda; conferido em 5 tamanhos de tela.
+
 ## Fase D (2026-12-05) · Problemas corrigidos e inovação
 - Novo: **Visão do tabuleiro** (Treinar → Visão): ache a casa pedida em 30 s, recorde por cor.
 - Novo: **Jogar com um amigo** no mesmo aparelho, com análise do professor depois (não conta rating nem treino).

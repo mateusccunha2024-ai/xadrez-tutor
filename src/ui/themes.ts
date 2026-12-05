@@ -97,11 +97,24 @@ export function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
+/**
+ * Casas do tabuleiro como UMA imagem SVG 8x8 esticada no tabuleiro todo.
+ * (Gradiente repetido em blocos acumula arredondamento em alguns aparelhos e as casas "escorregam".)
+ * a8 clara no canto de cima à esquerda; vale nas duas orientações.
+ */
+export function boardImage(light: string, dark: string): string {
+  let rects = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) rects += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${light}"/><g fill="${dark}">${rects}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 /** Aplica o tema na página: variáveis CSS, color-scheme e cor da barra do sistema. */
 export function applyTheme(id: string | undefined | null, doc: Document = document): Theme {
   const t = getTheme(id);
   const root = doc.documentElement;
   for (const [k, v] of Object.entries(t.palette)) root.style.setProperty(`--${k}`, v);
+  root.style.setProperty('--board-image', boardImage(t.palette['board-light'], t.palette['board-dark']));
   root.style.colorScheme = t.scheme;
   root.dataset.theme = t.id;
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.palette.bg);
