@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img"><title>Xadrez Tutor</title>
+<rect width="128" height="128" rx="28" fill="#3fae55"/>
+<g transform="translate(64 66) scale(1.12) translate(-64 -66)">
+<path d="M28 118v-8a6 6 0 0 1 6-6h60a6 6 0 0 1 6 6v8z" fill="#f6ecd6" stroke="#2b2f38" stroke-width="4" stroke-linejoin="round"/>
+<path d="M43 104c4-14 8-22 10-34h22c2 12 6 20 10 34z" fill="#f6ecd6" stroke="#2b2f38" stroke-width="4" stroke-linejoin="round"/>
+<path d="M64 14c22 14 30 31 26 45-2 9-13 14-26 14S40 68 38 59c-4-14 4-31 26-45z" fill="#f6ecd6" stroke="#2b2f38" stroke-width="4" stroke-linejoin="round"/>
+<path d="M68 22l12 13" stroke="#2b2f38" stroke-width="5" stroke-linecap="round"/>
+<circle cx="64" cy="10" r="6.5" fill="#f6ecd6" stroke="#2b2f38" stroke-width="4"/>
+<path d="M39 68c14 10 36 10 50 0l2 12c-15 11-39 11-54 0z" fill="#58d06e" stroke="#2b2f38" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="52" cy="46" r="10.5" fill="#fff" fill-opacity=".7" stroke="#2b2f38" stroke-width="4"/>
+<circle cx="76" cy="46" r="10.5" fill="#fff" fill-opacity=".7" stroke="#2b2f38" stroke-width="4"/>
+<path d="M62 45h4" stroke="#2b2f38" stroke-width="4" stroke-linecap="round"/>
+<circle cx="52" cy="47" r="3.4" fill="#2b2f38"/><circle cx="76" cy="47" r="3.4" fill="#2b2f38"/>
+<path d="M56 60q8 6 16 0" fill="none" stroke="#2b2f38" stroke-width="4" stroke-linecap="round"/>
+</g></svg>

@@ -1,16 +1,16 @@
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
-import './ui/style.css';
+import '../ui/style.css';
 
 import { Chess, type Square } from 'chess.js';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Key } from 'chessground/types';
 
-import { Engine } from './chess/engine';
-import { LEVELS, EVAL_DEPTH } from './chess/levels';
-import { evalBarPercent, formatEval, toWhitePerspective } from './chess/eval';
+import { Engine } from '../chess/engine';
+import { LEVELS, EVAL_DEPTH } from '../chess/levels';
+import { evalBarPercent, formatEval, toWhitePerspective } from '../chess/eval';
 
 type Color = 'w' | 'b';
 type Analysis = Awaited<ReturnType<Engine['analyze']>>;

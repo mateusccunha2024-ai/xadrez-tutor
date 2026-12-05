@@ -1,0 +1,30 @@
+import { useEffect } from 'preact/hooks';
+import { BottomNav, IconChesscom, IconHome, IconPlay, IconProfile, IconTrain } from '../ui';
+import { matchRoute, useLocation } from './router';
+import { navItems, routes, type NavKey } from './routes';
+
+const ICONS: Record<NavKey, preact.ComponentChildren> = {
+  home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, profile: <IconProfile />,
+};
+
+export function App() {
+  const { path } = useLocation();
+  const route = matchRoute(routes, path);
+  const Screen = route.component;
+
+  useEffect(() => {
+    document.title = `${route.title} · Xadrez Tutor`;
+    window.scrollTo(0, 0);
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [route.path]);
+
+  return (
+    <div class="shell">
+      <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Pular para o conteúdo</a>
+      <main id="main" class="shell__main" tabIndex={-1} style={{ outline: 'none' }}>
+        <Screen />
+      </main>
+      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
+    </div>
+  );
+}
