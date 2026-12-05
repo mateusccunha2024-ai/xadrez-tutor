@@ -1,0 +1,38 @@
+{
+  "name": "xadrez-tutor",
+  "version": "0.1.0",
+  "description": "App web para aprender xadrez: jogar contra o computador, análise de lances, puzzles e lições. Em português.",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mateusccunha2024-ai/xadrez-tutor.git"
+  },
+  "license": "GPL-3.0-or-later",
+  "bugs": {
+    "url": "https://github.com/mateusccunha2024-ai/xadrez-tutor/issues"
+  },
+  "homepage": "https://github.com/mateusccunha2024-ai/xadrez-tutor#readme",
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "stockfish": "^19.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

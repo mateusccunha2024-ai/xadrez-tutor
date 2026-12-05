@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Xadrez Tutor</string>
+    <string name="title_activity_main">Xadrez Tutor</string>
+    <string name="package_name">com.cunhac.xadreztutor</string>
+    <string name="custom_url_scheme">com.cunhac.xadreztutor</string>
+</resources>

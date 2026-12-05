@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1d22" />
+    <title>Xadrez Tutor</title>
+  </head>
+  <body>
+    <main class="app">
+      <header class="top">
+        <h1>Xadrez Tutor</h1>
+        <p id="status" class="status" role="status" aria-live="polite">Carregando o motor…</p>
+      </header>
+
+      <div class="evalbar" aria-label="Avaliação da posição">
+        <div id="evalFill" class="evalfill" style="width: 50%"></div>
+        <span id="evalText" class="evaltext">0.0</span>
+      </div>
+
+      <div id="board" class="board"></div>
+
+      <div class="controls">
+        <label>Nível
+          <select id="level"></select>
+        </label>
+        <label>Você joga de
+          <select id="color">
+            <option value="w">Brancas</option>
+            <option value="b">Pretas</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="newGame" type="button">Nova partida</button>
+        <button id="hint" type="button">Dica</button>
+        <button id="undo" type="button">Desfazer</button>
+      </div>
+
+      <p id="hintText" class="hinttext" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
