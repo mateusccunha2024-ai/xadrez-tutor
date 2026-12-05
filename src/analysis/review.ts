@@ -1,5 +1,5 @@
 import { Chess, type Color, type Move } from 'chess.js';
-import { classifyMove, cpLossFromScores, MATE_CP, scoreToCp, type Classificacao } from './classify';
+import { classifyMove, CLEARLY_WON_WIN, cpLossFromScores, MATE_CP, scoreToCp, type Classificacao } from './classify';
 import { forks, hangingPieces, type TacticalFact } from './tactics';
 
 /** O Engine real satisfaz este contrato. Placar do ponto de vista de quem joga na FEN. */
@@ -171,8 +171,12 @@ export async function analyzeGame(
     const povMateBefore = before.mateW !== null && before.mateW !== 0 ? sign * before.mateW : null;
     const hadMate = povMateBefore !== null && povMateBefore > 0;
     const povAfter = sign * after.cp;
-    const missedMate = !isBest && hadMate && povAfter < MATE_CP - 1000; // deixou de ter mate forçado
-    const classificacao = classifyMove(cpLoss, { missedMate });
+    const winB = winPercent(sign * before.cp);
+    const winA = winPercent(povAfter);
+    // Mate perdido só conta se era curto (≤ 4) e a posição deixou de ser claramente ganha.
+    const missedMate =
+      !isBest && hadMate && povMateBefore! <= 4 && winA < CLEARLY_WON_WIN;
+    const classificacao = classifyMove(cpLoss, { missedMate, winBefore: winB, winAfter: winA });
 
     let bestMoveSan: string | null = null;
     const melhorLanceGanhava: TacticalFact[] = [];
@@ -191,14 +195,26 @@ export async function analyzeGame(
           const hadBefore = new Set(hangingPieces(fens[idx], opp).map(sameFactKey));
           melhorLanceGanhava.push(...hangingPieces(c.fen(), opp).filter((f) => !hadBefore.has(sameFactKey(f))));
           if (bm.captured && !melhorLanceGanhava.length) {
-            melhorLanceGanhava.push({
-              tipo: 'pecaPendurada',
-              casas: [bm.to],
-              peca: bm.captured,
-              cor: opp,
-              atacantes: [bm.from],
-              motivo: 'sem-defesa',
-            });
+            // Defensores reais: quem pode retomar na casa depois da captura (lances legais).
+            const recapturas = c.moves({ verbose: true }).filter((r) => r.captured && r.to === bm.to);
+            if (recapturas.length === 0) {
+              melhorLanceGanhava.push({
+                tipo: 'pecaPendurada',
+                casas: [bm.to],
+                peca: bm.captured,
+                cor: opp,
+                atacantes: [bm.from],
+                motivo: 'sem-defesa',
+              });
+            } else {
+              melhorLanceGanhava.push({
+                tipo: 'captura',
+                casas: [bm.to],
+                peca: bm.captured,
+                cor: opp,
+                atacantes: [bm.from],
+              });
+            }
           }
         }
       } catch {

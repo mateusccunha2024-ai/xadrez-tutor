@@ -90,25 +90,38 @@ export function normalizePuzzle(raw: RawPuzzle): Puzzle | null {
 }
 
 let cache: Puzzle[] | null = null
+let inflight: { url: string; promise: Promise<Puzzle[]> } | null = null
 
-/** Carrega e normaliza os puzzles (com cache). `fetcher` padrão: fetch relativo à base do app. */
-export async function loadPuzzles(fetcher?: Fetcher, url = PUZZLES_URL): Promise<Puzzle[]> {
-  if (cache) return cache
+/**
+ * Carrega e normaliza os puzzles. A promise é cacheada por url (chamadas concorrentes dividem
+ * o mesmo fetch; mudar a url invalida; falha não fica em cache). `fetcher` padrão: fetch relativo à base do app.
+ */
+export function loadPuzzles(fetcher?: Fetcher, url = PUZZLES_URL): Promise<Puzzle[]> {
+  if (inflight && inflight.url === url) return inflight.promise
   const f: Fetcher = fetcher ?? ((u) => fetch(u))
-  const res = await f(url)
-  if (!res.ok) throw new Error('Não foi possível carregar os puzzles')
-  const data = (await res.json()) as PuzzleFile
-  const out: Puzzle[] = []
-  for (const raw of data.puzzles) {
-    const p = normalizePuzzle(raw)
-    if (p) out.push(p)
-  }
-  cache = out
-  return out
+  const entry: { url: string; promise: Promise<Puzzle[]> } = { url, promise: null as unknown as Promise<Puzzle[]> }
+  entry.promise = (async () => {
+    const res = await f(url)
+    if (!res.ok) throw new Error('Não foi possível carregar os puzzles')
+    const data = (await res.json()) as PuzzleFile
+    const out: Puzzle[] = []
+    for (const raw of data.puzzles) {
+      const p = normalizePuzzle(raw)
+      if (p) out.push(p)
+    }
+    if (inflight === entry) cache = out
+    return out
+  })()
+  inflight = entry
+  entry.promise.catch(() => {
+    if (inflight === entry) inflight = null
+  })
+  return entry.promise
 }
 
 export function clearPuzzleCache(): void {
   cache = null
+  inflight = null
 }
 
 export interface PickOptions {

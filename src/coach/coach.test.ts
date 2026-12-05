@@ -15,13 +15,14 @@ import {
   buildTodayPlan,
   validateMessage,
   withFallback,
+  sanPt,
   type CoachMessage,
   type CoachProvider,
 } from './index';
 
 const frases = (t: string): string[] => t.split(/(?<=[.!?])\s+/).filter(Boolean);
 const palavras = (s: string): number => s.trim().split(/\s+/).length;
-const sanTokens = (t: string): string[] => t.match(/\b(?:O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8][+#]?)/g) ?? [];
+const sanTokens = (t: string): string[] => t.match(/\b(?:O-O-O|O-O|[RDTBC][a-h]?[1-8]?x?[a-h][1-8][+#]?)/g) ?? [];
 
 let pendurada: MoveReview;
 let garfo: MoveReview;
@@ -58,7 +59,7 @@ describe('coach (offline)', () => {
     it('garfo', () => {
       const [f] = forks(FEN.garfo, 'Nf7+');
       const m = explainFact(f, { aluno: 'w', modo: 'melhor' });
-      expect(m.fala).toBe('Nf7+ fazia um garfo: seu cavalo em f7 atacava rei em d8 e torre em h8 ao mesmo tempo.');
+      expect(m.fala).toBe('Cf7+ fazia um garfo: seu cavalo em f7 atacava rei em d8 e torre em h8 ao mesmo tempo.');
       expect(m.setas).toHaveLength(2);
     });
     it('cravada absoluta e relativa', () => {
@@ -69,14 +70,14 @@ describe('coach (offline)', () => {
     });
     it('mate em 1 e material', () => {
       const [mt] = mateThreat(FEN.mate);
-      expect(explainFact(mt, { aluno: 'w' }).fala).toBe('Tem mate em 1: Ra8#. Sua torre em a1 dá o mate.'.replace('a1', 'a1'));
+      expect(explainFact(mt, { aluno: 'w' }).fala).toBe('Tem mate em 1: Ta8#. Sua torre em a1 dá o mate.');
       expect(explainFact(materialBalance('4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1'), { aluno: 'w' }).fala).toBe('Você está 9 pontos à frente em material.');
       expect(explainFact(materialBalance('4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1'), { aluno: 'b' }).fala).toBe('As brancas estão 9 pontos à frente em material.');
       expect(explainFact(materialBalance(new Chess().fen()), { aluno: 'w' }).fala).toContain('igual');
     });
     it('revisão do erro: nunca inventa lance', () => {
       for (const r of [pendurada, garfo, mate, otimo]) {
-        const permitidos = new Set([r.san, r.bestMoveSan, ...r.fatos.melhorLanceGanhava.map((f) => ('lance' in f ? f.lance : null))]);
+        const permitidos = new Set([r.san, r.bestMoveSan, ...r.fatos.melhorLanceGanhava.map((f) => ('lance' in f ? f.lance : null))].map((x) => (x ? sanPt(x) : x)));
         const msgs = explainReview(r, 3);
         for (const m of msgs) {
           for (const t of sanTokens(m.fala)) expect(permitidos.has(t), `${t} em "${m.fala}"`).toBe(true);
@@ -87,10 +88,10 @@ describe('coach (offline)', () => {
     it('conteúdo por classificação', () => {
       const p = explainReview(pendurada, 0).map((m) => m.fala).join(' | ');
       expect(p).toContain('sua torre em a2');
-      expect(p).toContain('O melhor era Ra8+.');
+      expect(p).toContain('O melhor era Ta8+.');
       const g = explainReview(garfo, 0).map((m) => m.fala).join(' | ');
-      expect(g).toContain('Nf7+ fazia um garfo');
-      expect(explainReview(mate, 0).map((m) => m.fala).join(' ')).toContain('Você tinha mate forçado. O lance era Ra8#.');
+      expect(g).toContain('Cf7+ fazia um garfo');
+      expect(explainReview(mate, 0).map((m) => m.fala).join(' ')).toContain('Você tinha mate forçado. O lance era Ta8#.');
       expect(explainReview(otimo, 0)).toHaveLength(1);
     });
     it('determinismo com semente e variação entre sementes', () => {
@@ -100,7 +101,7 @@ describe('coach (offline)', () => {
     });
     it('posição sem lance', async () => {
       const msgs = explainPosition(FEN.mate);
-      expect(msgs[0].fala).toContain('Tem mate em 1: Ra8#');
+      expect(msgs[0].fala).toContain('Tem mate em 1: Ta8#');
       expect((await new OfflineCoach().explain({ fen: FEN.pendurada, aluno: 'w' })).length).toBeGreaterThan(0);
       expect(explainPosition(new Chess().fen())[0].fala).toBeTruthy();
     });
@@ -152,30 +153,62 @@ describe('coach (offline)', () => {
       const e = new CoachDialog(2);
       e.start(pendurada);
       expect(e.next().destaque).toBeDefined();
-      expect(e.next().fala).toContain('Ra8+');
+      expect(e.next().fala).toContain('Ta8+');
       expect(e.next().fim).toBe(true);
     });
     it('sem peça pendurada: pergunta pelo melhor lance, só com lances legais', () => {
       const d = new CoachDialog(4);
       const q = d.start(garfo);
       expect(q.fala).toContain('Qual destes lances era melhor?');
-      const legais = new Chess(garfo.fenBefore).moves();
+      const legais = new Chess(garfo.fenBefore).moves().map(sanPt);
       for (const o of q.opcoes!) expect(legais).toContain(o.texto);
-      expect(q.opcoes!.map((o) => o.texto)).toContain('Nf7+');
-      expect(q.opcoes!.map((o) => o.texto)).not.toContain('Nd3');
-      const r = d.answer(correta(q, 'Nf7+'));
+      expect(q.opcoes!.map((o) => o.texto)).toContain('Cf7+');
+      expect(q.opcoes!.map((o) => o.texto)).not.toContain('Cd3');
+      expect(q.fala).toContain('Você jogou Cd3.');
+      const r = d.answer(correta(q, 'Cf7+'));
       expect(r.acertou).toBe(true);
       expect(r.fala).toContain('garfo');
     });
     it('determinístico por semente', () => {
       expect(new CoachDialog(9).start(garfo)).toEqual(new CoachDialog(9).start(garfo));
     });
-    it('lance ótimo vai direto à fala e respostas fora de hora são ignoradas', () => {
+    it('lance ótimo/bom: elogio e fim, sem pergunta', () => {
       const d = new CoachDialog(1);
       const m = d.start(otimo);
-      expect(m.opcoes === undefined || m.opcoes.length >= 2).toBe(true);
+      expect(m.opcoes).toBeUndefined();
+      expect(m.fim).toBe(true);
+      expect(m.fala).toBeTruthy();
+      expect(d.estado).toBe('fim');
+      const bom = { ...pendurada, classificacao: 'bom' as const };
+      const d3 = new CoachDialog(1);
+      const mb = d3.start(bom);
+      expect(mb.opcoes).toBeUndefined();
+      expect(mb.fim).toBe(true);
+    });
+    it('respostas fora de hora são ignoradas', () => {
       const d2 = new CoachDialog(1);
       expect(d2.answer('o1').fala).toBeTruthy();
+    });
+  });
+
+  describe('notação portuguesa', () => {
+    it('sanPt converte só a exibição', () => {
+      expect(sanPt('Nf3')).toBe('Cf3');
+      expect(sanPt('Rxa8+')).toBe('Txa8+');
+      expect(sanPt('Qh5')).toBe('Dh5');
+      expect(sanPt('Kd2')).toBe('Rd2');
+      expect(sanPt('Bxc4')).toBe('Bxc4');
+      expect(sanPt('e8=Q#')).toBe('e8=D#');
+      expect(sanPt('exd8=N+')).toBe('exd8=C+');
+      expect(sanPt('O-O')).toBe('O-O');
+      expect(sanPt('O-O-O+')).toBe('O-O-O+');
+      expect(sanPt('e4')).toBe('e4');
+    });
+    it('falas e opções do coach usam a notação portuguesa, MoveReview segue em SAN', () => {
+      expect(garfo.bestMoveSan).toBe('Nf7+');
+      const falas = explainReview(garfo, 0).map((m) => m.fala).join(' ');
+      expect(falas).not.toMatch(/\bNf7/);
+      expect(falas).toContain('Cf7+');
     });
   });
 

@@ -15,13 +15,27 @@ export interface ClassifyOpts {
   missedMate?: boolean;
   /** Era o único lance bom: se a perda é pequena, é "ótimo". */
   onlyMove?: boolean;
+  /** Win% (0..100) de quem jogou antes/depois do lance. Se vierem, evitam punir cp em posição já decidida. */
+  winBefore?: number;
+  winAfter?: number;
 }
+
+/** Placares são limitados a ±CP_CAP: acima disso a posição já está decidida. */
+export const CP_CAP = 1000;
+/** Win% a partir do qual a posição é "claramente ganha" (≈ +480 cp). */
+export const CLEARLY_WON_WIN = 85;
+export const CLEARLY_LOST_WIN = 15;
 
 export function classifyMove(cpLossPov: number, opts: ClassifyOpts = {}): Classificacao {
   if (opts.missedMate) return 'capivarada';
   const loss = Math.max(0, cpLossPov);
-  if (loss >= ERRO_MAX_LOSS) return 'capivarada';
-  if (loss >= IMPRECISAO_MAX_LOSS) return 'erro';
+  // Já ganha depois do lance (ou já perdida antes): no máximo uma imprecisão.
+  const decided =
+    opts.winBefore !== undefined &&
+    opts.winAfter !== undefined &&
+    (opts.winAfter >= CLEARLY_WON_WIN || opts.winBefore <= CLEARLY_LOST_WIN);
+  if (loss >= ERRO_MAX_LOSS) return decided ? 'imprecisao' : 'capivarada';
+  if (loss >= IMPRECISAO_MAX_LOSS) return decided ? 'imprecisao' : 'erro';
   if (loss >= BOM_MAX_LOSS) return 'imprecisao';
   if (loss <= OTIMO_MAX_LOSS || (opts.onlyMove && loss < BOM_MAX_LOSS)) return 'otimo';
   return 'bom';
@@ -43,9 +57,10 @@ export function scoreToCp(scoreCp: number | null, mate: number | null): number {
 /**
  * Perda em cp do ponto de vista de quem jogou.
  * Placares (já unificados via scoreToCp) estão na perspectiva das brancas.
- * Nunca negativa.
+ * Placares limitados a ±1000 (mate não vira perda de 9000+). Nunca negativa.
  */
 export function cpLossFromScores(scoreBeforeWhite: number, scoreAfterWhite: number, mover: Color): number {
   const sign = mover === 'w' ? 1 : -1;
-  return Math.max(0, sign * (scoreBeforeWhite - scoreAfterWhite));
+  const cap = (v: number) => Math.max(-CP_CAP, Math.min(CP_CAP, v));
+  return Math.max(0, sign * (cap(scoreBeforeWhite) - cap(scoreAfterWhite)));
 }

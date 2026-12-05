@@ -39,6 +39,7 @@ const defaultFactory: WorkerFactory = (url) => new Worker(url) as unknown as Wor
  * (o bestmove que o motor devolve ao parar) e a nova começa em seguida.
  */
 const INIT_TIMEOUT_MS = 20000;
+const DEFAULT_SKILL = 20;
 
 export class Engine {
   private worker: WorkerLike | null = null;
@@ -117,9 +118,10 @@ export class Engine {
     this.current = job;
     this.last = { scoreCp: null, mate: null, pv: [] };
     const { fen, opts } = job;
-    if (opts.skill !== undefined && opts.skill !== this.skill) {
-      this.skill = opts.skill;
-      this.worker.postMessage(`setoption name Skill Level value ${opts.skill}`);
+    const skill = opts.skill ?? DEFAULT_SKILL; // sem skill informado = força máxima (não herda a análise anterior)
+    if (skill !== this.skill) {
+      this.skill = skill;
+      this.worker.postMessage(`setoption name Skill Level value ${skill}`);
     }
     this.worker.postMessage(`position fen ${fen}`);
     const parts = ['go'];

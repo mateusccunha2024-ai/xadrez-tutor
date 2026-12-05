@@ -1,7 +1,7 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { hangingPieces, type MoveReview, type TacticalFact } from '../analysis';
 import { explainReview } from './explain';
-import { corNome, descPeca, frase, oposta, rnd } from './persona';
+import { corNome, descPeca, frase, oposta, rnd, sanPt } from './persona';
 import type { CoachMessage, Opcao } from './types';
 
 export type Etapa = 'ocioso' | 'pergunta' | 'dica' | 'revelado' | 'fim';
@@ -38,6 +38,14 @@ export class CoachDialog {
   start(review: MoveReview): CoachMessage {
     this.review = review;
     this.erradas.clear();
+    // Lance ótimo/bom: só elogio, sem pergunta.
+    if (review.classificacao === 'otimo' || review.classificacao === 'bom') {
+      this.kind = 'nenhuma';
+      this.opcoes = [];
+      this.pendente = null;
+      this.etapa = 'fim';
+      return { fala: frase(review.classificacao, this.seed), fim: true };
+    }
     this.opcoes = [];
     this.pendente = review.fatos.deixouPendurado[0] ?? null;
     if (this.pendente) {
@@ -121,7 +129,7 @@ export class CoachDialog {
       .sort((a, b) => Number(!!b.captured || b.san.includes('+')) - Number(!!a.captured || a.san.includes('+')) || a.san.localeCompare(b.san));
     // Os 6 mais "plausíveis" (capturas/xeques primeiro), escolhidos pela semente.
     const pool = shuffle(outros.slice(0, 6), this.seed).slice(0, 2);
-    const textos = [{ texto: r.bestMoveSan as string, correta: true }, ...pool.map((m) => ({ texto: m.san, correta: false }))];
+    const textos = [{ texto: sanPt(r.bestMoveSan as string), correta: true }, ...pool.map((m) => ({ texto: sanPt(m.san), correta: false }))];
     return this.rotular(textos);
   }
 
@@ -139,8 +147,8 @@ export class CoachDialog {
     const r = this.review as MoveReview;
     const fala =
       this.kind === 'ameaca'
-        ? `Você jogou ${r.san}. O que as ${corNome(oposta(r.cor))} ameaçam depois desse lance?`
-        : `Você jogou ${r.san}. Qual destes lances era melhor?`;
+        ? `Você jogou ${sanPt(r.san)}. O que as ${corNome(oposta(r.cor))} ameaçam depois desse lance?`
+        : `Você jogou ${sanPt(r.san)}. Qual destes lances era melhor?`;
     return { fala, opcoes: this.visiveis() };
   }
 

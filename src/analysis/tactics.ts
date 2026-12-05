@@ -1,4 +1,4 @@
-import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 
 export const PIECE_VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const MATERIAL_VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -11,6 +11,14 @@ export type TacticalFact =
       cor: Color;
       atacantes: Square[];
       motivo: 'sem-defesa' | 'atacada-por-menor';
+    }
+  | {
+      /** Captura simples, sem afirmar nada sobre defesa. */
+      tipo: 'captura';
+      casas: [Square];
+      peca: PieceSymbol;
+      cor: Color;
+      atacantes: Square[];
     }
   | {
       tipo: 'garfo';
@@ -44,12 +52,42 @@ function pieces(chess: Chess, color: Color): { square: Square; type: PieceSymbol
 
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 
+/** Cópia da posição com a vez de `color` (sem en passant, que só vale para quem joga de verdade). */
+function withTurn(chess: Chess, color: Color): Chess {
+  if (chess.turn() === color) return chess;
+  const parts = chess.fen().split(' ');
+  parts[1] = color;
+  parts[3] = '-';
+  return new Chess(parts.join(' '));
+}
+
+/** Lances LEGAIS de quem joga em `g` que capturam a peça em `square` (inclui en passant). */
+function legalCapturesOn(g: Chess, square: Square): Move[] {
+  return g.moves({ verbose: true }).filter((m) => {
+    if (!m.captured) return false;
+    const victim = m.flags.includes('e') ? ((m.to[0] + m.from[1]) as Square) : m.to;
+    return victim === square;
+  });
+}
+
+/** Casas das peças de `by` que podem, legalmente, capturar em `square` (respeita cravadas e xeque). */
+function legalAttackers(chess: Chess, square: Square, by: Color): Square[] {
+  const g = withTurn(chess, by);
+  return [...new Set(legalCapturesOn(g, square).map((m) => m.from))];
+}
+
 function isUnsafe(chess: Chess, square: Square, type: PieceSymbol, color: Color): 'sem-defesa' | 'atacada-por-menor' | null {
-  const atk = chess.attackers(square, other(color));
-  if (atk.length === 0) return null;
-  const minAtk = Math.min(...atk.map((s) => PIECE_VALUE[chess.get(s)!.type]));
-  const defended = chess.attackers(square, color).length > 0;
-  if (!defended) return 'sem-defesa';
+  const g = withTurn(chess, other(color));
+  const caps = legalCapturesOn(g, square);
+  if (caps.length === 0) return null;
+  const minAtk = Math.min(...caps.map((m) => PIECE_VALUE[m.piece]));
+  // Há captura após a qual `color` não consegue retomar? Então a peça está sem defesa.
+  for (const m of caps) {
+    g.move(m);
+    const recapture = g.moves({ verbose: true }).some((r) => r.captured && r.to === m.to);
+    g.undo();
+    if (!recapture) return 'sem-defesa';
+  }
   if (minAtk < PIECE_VALUE[type]) return 'atacada-por-menor';
   return null;
 }
@@ -67,7 +105,7 @@ export function hangingPieces(fen: string, color: Color): TacticalFact[] {
         casas: [p.square],
         peca: p.type,
         cor: color,
-        atacantes: chess.attackers(p.square, other(color)),
+        atacantes: legalAttackers(chess, p.square, other(color)),
         motivo,
       });
     }

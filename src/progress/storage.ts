@@ -57,13 +57,39 @@ export class IndexedDbStore implements KeyValueStore {
   constructor(private readonly name: string = DB_NAME) {}
 
   private db(): Promise<IDBDatabase> {
-    this.dbPromise ??= new Promise((resolve, reject) => {
+    if (this.dbPromise) return this.dbPromise;
+    const p = new Promise<IDBDatabase>((resolve, reject) => {
+      let settled = false;
+      const fail = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        if (this.dbPromise === p) this.dbPromise = undefined; // não deixa o erro em cache
+        reject(err);
+      };
       const req = indexedDB.open(this.name, DB_VERSION);
       req.onupgradeneeded = (e) => migrate(req.result, e.oldVersion);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onblocked = () => fail(new Error('Banco bloqueado por outra aba aberta. Feche as outras abas do app.'));
+      req.onerror = () => fail(req.error ?? new Error('Falha ao abrir o banco'));
+      req.onsuccess = () => {
+        const db = req.result;
+        if (settled) {
+          db.close(); // abriu depois de já ter falhado (onblocked): não vaza conexão
+          return;
+        }
+        settled = true;
+        // Outra aba quer atualizar o esquema: fecha para não travá-la e reabre sob demanda.
+        db.onversionchange = () => {
+          db.close();
+          if (this.dbPromise === p) this.dbPromise = undefined;
+        };
+        db.onclose = () => {
+          if (this.dbPromise === p) this.dbPromise = undefined;
+        };
+        resolve(db);
+      };
     });
-    return this.dbPromise;
+    this.dbPromise = p;
+    return p;
   }
 
   private async run<R>(c: Collection, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<R>): Promise<R> {
@@ -87,11 +113,23 @@ export class IndexedDbStore implements KeyValueStore {
     await this.run(c, 'readwrite', (s) => s.delete(key));
   }
   async entries<T = unknown>(c: Collection): Promise<Array<[string, T]>> {
-    const [keys, vals] = await Promise.all([
-      this.run<IDBValidKey[]>(c, 'readonly', (s) => s.getAllKeys()),
-      this.run<T[]>(c, 'readonly', (s) => s.getAll()),
-    ]);
-    return keys.map((k, i) => [String(k), vals[i]]);
+    const db = await this.db();
+    // Uma transação só, com cursor: chaves e valores sempre consistentes entre si.
+    return new Promise<Array<[string, T]>>((resolve, reject) => {
+      const tx = db.transaction(c, 'readonly');
+      const out: Array<[string, T]> = [];
+      const req = tx.objectStore(c).openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (cur) {
+          out.push([String(cur.key), cur.value as T]);
+          cur.continue();
+        }
+      };
+      tx.oncomplete = () => resolve(out);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
   }
   async clear(c: Collection): Promise<void> {
     await this.run(c, 'readwrite', (s) => s.clear());

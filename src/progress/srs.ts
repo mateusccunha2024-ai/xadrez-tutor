@@ -1,9 +1,16 @@
 /**
  * Repetição espaçada. Acerto avança 1 → 3 → 7 → 21 dias (e fica em 21); erro volta ao início.
- * Todas as datas são ms epoch injetados (nada de Date.now aqui).
+ * O vencimento é o início do dia local + N dias. Todas as datas são ms epoch injetados (nada de Date.now aqui).
  */
 export const INTERVALS_DAYS = [1, 3, 7, 21] as const;
-const DAY_MS = 86_400_000;
+
+/** Vencimento por dia de calendário local: início do dia de `now` + N dias (setDate respeita horário de verão). */
+function dueIn(now: number, days: number): number {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + days);
+  return d.getTime();
+}
 
 export interface TrainingItem {
   id: string;
@@ -28,9 +35,9 @@ export function review(item: TrainingItem, correct: boolean, now: number): Train
   if (correct) {
     const stage = Math.min(item.stage + 1, INTERVALS_DAYS.length);
     const days = INTERVALS_DAYS[Math.min(item.stage, INTERVALS_DAYS.length - 1)];
-    return { ...item, stage, due: now + days * DAY_MS, lastReviewed: now };
+    return { ...item, stage, due: dueIn(now, days), lastReviewed: now };
   }
-  return { ...item, stage: 0, due: now + INTERVALS_DAYS[0] * DAY_MS, lapses: item.lapses + 1, lastReviewed: now };
+  return { ...item, stage: 0, due: dueIn(now, INTERVALS_DAYS[0]), lapses: item.lapses + 1, lastReviewed: now };
 }
 
 export function dueItems(items: TrainingItem[], now: number, limit = Infinity): TrainingItem[] {

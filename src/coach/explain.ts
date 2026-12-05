@@ -1,6 +1,6 @@
 import { Chess, type Color, type Square } from 'chess.js';
 import { hangingPieces, materialBalance, mateThreat, type MoveReview, type TacticalFact } from '../analysis';
-import { corNome, descPeca, PECAS, frase, listar, oposta, pick, type Dono } from './persona';
+import { corNome, descPeca, PECAS, frase, listar, oposta, pick, sanPt, type Dono } from './persona';
 import type { CoachMessage, Seta } from './types';
 
 export interface FactCtx {
@@ -31,12 +31,21 @@ export function explainFact(f: TacticalFact, ctx: FactCtx): CoachMessage {
           : `${cap} ${past ? 'estava' : 'está'} atacad${o} por uma peça de menor valor.`;
       return { fala, setas, destaque: [f.casas[0], ...f.atacantes.slice(0, 2)] };
     }
+    case 'captura': {
+      const quem = descPeca(f.peca, f.casas[0], dono(f.cor, ctx.aluno));
+      const fala = `${past ? 'Dava para capturar' : 'Dá para capturar'} ${quem}.`;
+      return {
+        fala,
+        setas: f.atacantes.slice(0, 1).map((a) => ({ de: a, para: f.casas[0], cor: 'verde' as const })),
+        destaque: [f.casas[0], ...f.atacantes.slice(0, 1)],
+      };
+    }
     case 'garfo': {
       const alvos = f.alvos.map((a) => descPeca(a.peca, a.casa));
       const sujeito = descPeca(f.peca, f.casas[0], dono(agente, ctx.aluno));
       const fala = past
-        ? `${f.lance} fazia um garfo: ${sujeito} atacava ${listar(alvos)} ao mesmo tempo.`
-        : `${f.lance} faz um garfo: ${sujeito} ataca ${listar(alvos)} ao mesmo tempo.`;
+        ? `${sanPt(f.lance)} fazia um garfo: ${sujeito} atacava ${listar(alvos)} ao mesmo tempo.`
+        : `${sanPt(f.lance)} faz um garfo: ${sujeito} ataca ${listar(alvos)} ao mesmo tempo.`;
       return {
         fala,
         setas: f.alvos.map((a) => ({ de: f.casas[0], para: a.casa, cor: 'amarelo' as const })),
@@ -54,8 +63,8 @@ export function explainFact(f: TacticalFact, ctx: FactCtx): CoachMessage {
     case 'mateEm1': {
       const quem = descPeca(f.peca, f.casas[0], dono(agente, ctx.aluno));
       const fala = past
-        ? `Havia mate em 1: ${f.lance}. ${quem.charAt(0).toUpperCase()}${quem.slice(1)} dava o mate.`
-        : `Tem mate em 1: ${f.lance}. ${quem.charAt(0).toUpperCase()}${quem.slice(1)} dá o mate.`;
+        ? `Havia mate em 1: ${sanPt(f.lance)}. ${quem.charAt(0).toUpperCase()}${quem.slice(1)} dava o mate.`
+        : `Tem mate em 1: ${sanPt(f.lance)}. ${quem.charAt(0).toUpperCase()}${quem.slice(1)} dá o mate.`;
       return { fala, setas: [{ de: f.casas[0], para: f.casas[1], cor: 'verde' }], destaque: [f.casas[1]] };
     }
     case 'material': {
@@ -84,24 +93,24 @@ function uciToSetas(uci: string, cor: Seta['cor']): Seta[] {
 export function explainReview(r: MoveReview, seed = 0): CoachMessage[] {
   const aluno = r.cor;
   const out: CoachMessage[] = [];
-  out.push({ fala: `${frase(CLASSE_FRASE[r.classificacao], seed)} (${r.san})` });
+  out.push({ fala: `${frase(CLASSE_FRASE[r.classificacao], seed)} (${sanPt(r.san)})` });
   if (r.classificacao === 'otimo' || r.classificacao === 'bom') return out;
 
   const sinal = r.cor === 'w' ? 1 : -1;
   if (r.mateBefore !== null && sinal * r.mateBefore > 0 && r.bestMoveSan) {
     out.push({
-      fala: `Você tinha mate forçado. O lance era ${r.bestMoveSan}.`,
+      fala: `Você tinha mate forçado. O lance era ${sanPt(r.bestMoveSan)}.`,
       setas: r.bestMoveUci ? uciToSetas(r.bestMoveUci, 'verde') : undefined,
     });
   }
   for (const f of r.fatos.deixouPendurado.slice(0, 2)) {
     const m = explainFact(f, { aluno, seed });
-    out.push({ ...m, fala: `Depois de ${r.san}: ${m.fala.charAt(0).toLowerCase()}${m.fala.slice(1)}` });
+    out.push({ ...m, fala: `Depois de ${sanPt(r.san)}: ${m.fala.charAt(0).toLowerCase()}${m.fala.slice(1)}` });
   }
   if (r.bestMoveSan) {
     const ganhos = r.fatos.melhorLanceGanhava;
     out.push({
-      fala: `O melhor era ${r.bestMoveSan}.`,
+      fala: `O melhor era ${sanPt(r.bestMoveSan)}.`,
       setas: r.bestMoveUci ? uciToSetas(r.bestMoveUci, 'verde') : undefined,
       destaque: r.bestMoveUci ? [r.bestMoveUci.slice(0, 2) as Square, r.bestMoveUci.slice(2, 4) as Square] : undefined,
     });

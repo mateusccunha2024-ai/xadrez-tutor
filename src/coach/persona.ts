@@ -91,3 +91,10 @@ export function listar(itens: string[]): string {
   if (itens.length <= 1) return itens.join('');
   return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
+
+const SAN_PT: Record<string, string> = { K: 'R', Q: 'D', R: 'T', N: 'C', B: 'B' };
+
+/** Notação portuguesa só para EXIBIÇÃO: N→C, R→T, Q→D, K→R, B fica; promoção =Q→=D etc.; roque igual. */
+export function sanPt(san: string): string {
+  return san.replace(/^[KQRNB]/, (c) => SAN_PT[c]).replace(/=([QRNB])/, (_, c: string) => `=${SAN_PT[c]}`);
+}

@@ -69,6 +69,41 @@ describe('analyzeGame', () => {
   });
 });
 
+describe('analyzeGame: correções da revisão', () => {
+  it('captura de peça defendida não diz "sem defesa"', async () => {
+    const fen = '4k3/8/4p3/3n4/8/8/8/3RK3 w - - 0 1';
+    const eng = scripted([r('d1d5', 300), r('e6d5', -300), r('d1d5', 0)]);
+    const g = await analyzeGame(['Kf2', 'Kd7'], eng, { startFen: fen });
+    const fatos = g.lances[0].fatos.melhorLanceGanhava;
+    expect(fatos.some((f) => f.tipo === 'pecaPendurada' && f.motivo === 'sem-defesa')).toBe(false);
+    expect(fatos.some((f) => f.tipo === 'captura' && f.casas[0] === 'd5')).toBe(true);
+  });
+  it('captura de peça sem defesa continua "sem-defesa"', async () => {
+    const fen = '4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1';
+    const eng = scripted([r('d1d5', 300), r('e8d7', -300), r('d1d5', 0)]);
+    const g = await analyzeGame(['Kf2', 'Kd7'], eng, { startFen: fen });
+    expect(g.lances[0].fatos.melhorLanceGanhava.some((f) => f.tipo === 'pecaPendurada' && f.motivo === 'sem-defesa')).toBe(true);
+  });
+  it('perda enorme em cp mas ainda ganhando claramente não é capivarada', async () => {
+    const fen = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1';
+    const eng = scripted([r('a1a8', 1500), r('e8d7', -700), r('a1a7', 0)]);
+    const g = await analyzeGame(['Kd2', 'Kd7'], eng, { startFen: fen });
+    expect(['otimo', 'bom', 'imprecisao']).toContain(g.lances[0].classificacao);
+  });
+  it('mate longo perdido, ainda ganhando, não é capivarada', async () => {
+    const fen = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1';
+    const eng = scripted([r('a1a8', null, 7), r('e8d7', -900), r('a1a7', 0)]);
+    const g = await analyzeGame(['Kd2', 'Kd7'], eng, { startFen: fen });
+    expect(g.lances[0].classificacao).not.toBe('capivarada');
+  });
+  it('mate curto perdido e posição não mais ganha é capivarada', async () => {
+    const fen = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1';
+    const eng = scripted([r('a1a8', null, 3), r('e8d7', -100), r('a1a7', 0)]);
+    const g = await analyzeGame(['Kd2', 'Kd7'], eng, { startFen: fen });
+    expect(g.lances[0].classificacao).toBe('capivarada');
+  });
+});
+
 describe('win%', () => {
   it('monotônico e simétrico', () => {
     expect(winPercent(0)).toBeCloseTo(50);

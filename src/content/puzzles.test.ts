@@ -72,6 +72,29 @@ describe('loadPuzzles / pickPuzzle / checkMove', () => {
     await loadPuzzles(async () => ({ ok: true, json: async () => raw }))
   })
 
+  it('chamadas concorrentes dividem o mesmo fetch e mudar a url invalida o cache', async () => {
+    clearPuzzleCache()
+    let calls = 0
+    const f = async () => {
+      calls++
+      return { ok: true, json: async () => ({ puzzles: raw.puzzles.slice(0, 5) }) }
+    }
+    const [a, b] = await Promise.all([loadPuzzles(f, 'u1'), loadPuzzles(f, 'u1')])
+    expect(calls).toBe(1)
+    expect(a).toBe(b)
+    await loadPuzzles(f, 'u1')
+    expect(calls).toBe(1)
+    await loadPuzzles(f, 'u2')
+    expect(calls).toBe(2)
+    // falha não fica em cache
+    clearPuzzleCache()
+    await expect(loadPuzzles(async () => ({ ok: false, json: async () => ({}) }), 'u3')).rejects.toThrow()
+    await loadPuzzles(f, 'u3')
+    expect(calls).toBe(3)
+    clearPuzzleCache()
+    await loadPuzzles(async () => ({ ok: true, json: async () => raw }))
+  })
+
   it('pickPuzzle respeita rating, tema e excludeIds', () => {
     const rng = () => 0
     const a = pickPuzzle({ rating: 1000, theme: 'fork', rng }, pool)!

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { MemoryStore, IndexedDbStore, COLLECTIONS, type KeyValueStore } from './storage';
 
 function suite(name: string, make: () => KeyValueStore) {
@@ -61,5 +61,49 @@ describe('IndexedDbStore migração', () => {
     expect(await s.get('profile', 'me')).toEqual({ nome: 'A' });
     await s.put('daily', 'd', 1);
     expect(await s.get('daily', 'd')).toBe(1);
+  });
+});
+
+describe('IndexedDbStore robustez', () => {
+  it('entries usa uma única transação', async () => {
+    const s = new IndexedDbStore('single-tx');
+    await s.put('games', 'a', 1);
+    await s.put('games', 'b', 2);
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction');
+    const e = await s.entries('games');
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    expect(e.sort()).toEqual([['a', 1], ['b', 2]]);
+  });
+  it('fecha a conexão em versionchange para não travar upgrade de outra aba', async () => {
+    const s = new IndexedDbStore('vc');
+    await s.put('games', 'a', 1);
+    const upgraded = await new Promise<boolean>((res) => {
+      const t = setTimeout(() => res(false), 500);
+      const r = indexedDB.open('vc', 3);
+      r.onsuccess = () => {
+        clearTimeout(t);
+        r.result.close();
+        res(true);
+      };
+      r.onerror = () => res(false);
+    });
+    expect(upgraded).toBe(true);
+  });
+  it('erro ao abrir não fica em cache', async () => {
+    await new Promise<void>((res) => {
+      const r = indexedDB.open('retry', 5);
+      r.onsuccess = () => {
+        r.result.close();
+        res();
+      };
+    });
+    const s = new IndexedDbStore('retry'); // pede v2 < v5 => VersionError
+    await expect(s.get('games', 'x')).rejects.toBeTruthy();
+    await new Promise<void>((res) => {
+      const r = indexedDB.deleteDatabase('retry');
+      r.onsuccess = () => res();
+    });
+    expect(await s.get('games', 'x')).toBeUndefined();
   });
 });

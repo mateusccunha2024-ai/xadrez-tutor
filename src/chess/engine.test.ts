@@ -48,6 +48,16 @@ describe('Engine', () => {
     expect(w.sent).toContain('go depth 10');
     expect(w.sent).toContain('go movetime 100');
   });
+  it('skill volta ao padrão 20 quando não informado', async () => {
+    const { w, e } = await make();
+    await e.analyze('a', { depth: 3, skill: 5 });
+    await e.analyze('b', { depth: 3 });
+    await e.analyze('c', { depth: 3 });
+    expect(w.sent.filter((s) => s.startsWith('setoption'))).toEqual([
+      'setoption name Skill Level value 5',
+      'setoption name Skill Level value 20',
+    ]);
+  });
   it('segunda análise manda stop; a primeira resolve parcial e a segunda roda', async () => {
     const { w, e } = await make();
     w.autoGo = false;

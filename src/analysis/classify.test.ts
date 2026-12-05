@@ -19,6 +19,15 @@ describe('classifyMove', () => {
   });
 });
 
+describe('classifyMove com win%', () => {
+  it('ainda claramente ganhando: no máximo imprecisão', () => {
+    expect(classifyMove(600, { winBefore: 99, winAfter: 92 })).toBe('imprecisao');
+  });
+  it('queda real de win% mantém a classificação', () => {
+    expect(classifyMove(600, { winBefore: 90, winAfter: 40 })).toBe('capivarada');
+  });
+});
+
 describe('scores', () => {
   it('mate', () => {
     expect(scoreToCp(null, 3)).toBe(MATE_CP - 3);
@@ -30,6 +39,7 @@ describe('scores', () => {
     expect(cpLossFromScores(100, 20, 'w')).toBe(80);
     expect(cpLossFromScores(-100, -20, 'b')).toBe(80);
     expect(cpLossFromScores(100, 150, 'w')).toBe(0);
-    expect(cpLossFromScores(MATE_CP - 3, 0, 'w')).toBe(MATE_CP - 3);
+    expect(cpLossFromScores(MATE_CP - 3, 0, 'w')).toBe(1000); // placares limitados a ±1000
+    expect(cpLossFromScores(1500, 1200, 'w')).toBe(0);
   });
 });
