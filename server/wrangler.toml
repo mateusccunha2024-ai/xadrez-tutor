@@ -1,0 +1,25 @@
+# Professor de xadrez com IA — Cloudflare Worker. SEM SEGREDOS aqui.
+# Segredos: `wrangler secret put ANTHROPIC_API_KEY` etc. (ver README.md).
+name = "xadrez-tutor-server"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Crie o KV com `wrangler kv namespace create KV` e cole o id abaixo.
+[[kv_namespaces]]
+binding = "KV"
+id = "COLE_AQUI_O_ID_DO_KV"
+
+[vars]
+# Origens permitidas no CORS (separadas por vírgula). Adicione o domínio do GitHub Pages.
+ALLOWED_ORIGINS = "capacitor://localhost,https://localhost,https://SEU-USUARIO.github.io"
+# Modelo do professor (premium). Opção barata: claude-haiku-5-5
+COACH_MODEL = "claude-sonnet-5-5"
+# Opcional: modelo do plano grátis (ex.: claude-haiku-5-5). Se vazio, usa COACH_MODEL.
+# COACH_MODEL_FREE = "claude-haiku-5-5"
+COACH_MAX_TOKENS = "600"
+FREE_DAILY = "5"
+PREMIUM_DAILY = "100"
+IP_PER_MINUTE = "20"
+# Pacote Android e IDs das assinaturas na Play Console (placeholders).
+ANDROID_PACKAGE = "com.exemplo.xadrez"
+PRODUCT_IDS = "premium_mensal,premium_anual"

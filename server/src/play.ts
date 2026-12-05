@@ -1,0 +1,128 @@
+import type { Deps, Env } from './types';
+import { b64urlEncode, enc, sha256Hex } from './util';
+
+export interface PurchaseRecord {
+  productId: string;
+  state: string;
+  expiry: number; // ms
+  active: boolean;
+  checkedAt: number; // ms
+  installs: string[]; // até MAX_INSTALLS aparelhos por compra
+}
+
+export const MAX_INSTALLS = 3;
+export const RECHECK_MS = 60 * 60 * 1000;
+
+export type VerifyResult =
+  | { ok: true; rec: PurchaseRecord; key: string }
+  | { ok: false; status: number; erro: string };
+
+interface ServiceAccount { client_email: string; private_key: string; token_uri?: string }
+
+function pemToDer(pem: string): ArrayBuffer {
+  const b64 = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
+/** Access token OAuth da service account (JWT RS256 via WebCrypto), com cache no KV. */
+export async function getGoogleAccessToken(env: Env, deps: Deps): Promise<string | null> {
+  if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) return null;
+  const cached = await env.KV.get('google:access_token');
+  if (cached) return cached;
+  let sa: ServiceAccount;
+  try {
+    sa = JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+    if (!sa.client_email || !sa.private_key) return null;
+  } catch {
+    return null;
+  }
+  const iat = Math.floor(deps.now() / 1000);
+  const aud = 'https://oauth2.googleapis.com/token'; // fixo: não confia no token_uri do JSON
+  const head = b64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64urlEncode(
+    JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud, iat, exp: iat + 3600 }),
+  );
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToDer(sa.private_key),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(`${head}.${claim}`));
+  const assertion = `${head}.${claim}.${b64urlEncode(sig)}`;
+  const res = await deps.fetch(aud, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString(),
+  });
+  if (!res.ok) return null;
+  const j = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!j.access_token) return null;
+  const ttl = Math.max(60, Math.min((j.expires_in ?? 3600) - 300, 3300));
+  await env.KV.put('google:access_token', j.access_token, { expirationTtl: ttl });
+  return j.access_token;
+}
+
+export const purchaseKey = async (token: string) => `purchase:${await sha256Hex(token)}`;
+
+/** Consulta purchases.subscriptionsv2.get e grava o estado no KV. */
+export async function verifyWithGoogle(
+  env: Env,
+  deps: Deps,
+  purchaseToken: string,
+  productId: string,
+  installId: string | null,
+): Promise<VerifyResult> {
+  const allowed = (env.PRODUCT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!env.ANDROID_PACKAGE || !allowed.includes(productId)) return { ok: false, status: 400, erro: 'produto_invalido' };
+  const access = await getGoogleAccessToken(env, deps);
+  if (!access) return { ok: false, status: 503, erro: 'verificacao_indisponivel' };
+
+  const url =
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(env.ANDROID_PACKAGE)}` +
+    `/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`;
+  const res = await deps.fetch(url, { headers: { authorization: `Bearer ${access}` } });
+  if (res.status === 401) await env.KV.delete('google:access_token');
+  if (res.status === 400 || res.status === 404 || res.status === 410) return { ok: false, status: 400, erro: 'compra_invalida' };
+  if (!res.ok) return { ok: false, status: 502, erro: 'google_indisponivel' };
+
+  const j = (await res.json()) as {
+    subscriptionState?: string;
+    lineItems?: { productId?: string; expiryTime?: string }[];
+  };
+  const item = (j.lineItems ?? []).find((li) => li.productId === productId);
+  if (!item) return { ok: false, status: 400, erro: 'compra_invalida' };
+  const expiry = Date.parse(item.expiryTime ?? '');
+  const state = j.subscriptionState ?? 'UNKNOWN';
+  const now = deps.now();
+  const active =
+    Number.isFinite(expiry) &&
+    expiry > now &&
+    (state === 'SUBSCRIPTION_STATE_ACTIVE' || state === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' || state === 'SUBSCRIPTION_STATE_CANCELED');
+
+  const key = await purchaseKey(purchaseToken);
+  const prev = await readRecord(env, key);
+  const installs = prev?.installs ?? [];
+  if (installId && !installs.includes(installId)) {
+    if (installs.length >= MAX_INSTALLS) return { ok: false, status: 403, erro: 'compra_em_muitos_aparelhos' };
+    installs.push(installId);
+  }
+  const rec: PurchaseRecord = { productId, state, expiry: Number.isFinite(expiry) ? expiry : 0, active, checkedAt: now, installs };
+  await env.KV.put(key, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 400 });
+  return { ok: true, rec, key };
+}
+
+export async function readRecord(env: Env, key: string): Promise<PurchaseRecord | null> {
+  const raw = await env.KV.get(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as PurchaseRecord;
+  } catch {
+    return null;
+  }
+}
+
