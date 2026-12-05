@@ -7,6 +7,7 @@ import {
   destsOf, estimateLevel, getSettings, METAS, nivelNome, pickTestPuzzles, playRun, sideToMove, SpeakButton, startRun,
   type MetaMin, type RunState,
 } from '../../platform';
+import { importBackup } from '../../platform/backup';
 import './onboarding.css';
 
 type Fase = 'oi' | 'teste' | 'resultado';
@@ -30,6 +31,22 @@ export default function Onboarding() {
   }, []);
 
   const idx = fase === 'oi' ? 0 : fase === 'teste' ? 1 : 2;
+
+  const arquivo = useRef<HTMLInputElement>(null);
+  async function restaurar(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    setErro('');
+    try {
+      await importBackup(await f.text());
+      window.location.hash = '#/';
+      window.location.reload();
+    } catch {
+      setErro('Esse arquivo não é um backup do Xadrez Tutor. Procure o arquivo "xadrez-tutor-backup" em Downloads.');
+    }
+  }
 
   async function concluir() {
     setSalvando(true);
@@ -67,6 +84,9 @@ export default function Onboarding() {
             <input class="ob__input" type="text" name="nome" autoComplete="given-name" maxLength={24} value={nome} placeholder="Seu nome" onInput={(e) => setNome((e.target as HTMLInputElement).value)} />
           </label>
           <Button size="lg" full onClick={() => setFase('teste')}>Fazer o teste de nível</Button>
+          <Button variant="ghost" full onClick={() => arquivo.current?.click()}>Já usei o app: restaurar meu progresso</Button>
+          <input ref={arquivo} type="file" accept="application/json,.json" aria-label="Escolher arquivo de backup" tabIndex={-1} style={{ display: 'none' }} onChange={restaurar} />
+          {erro && <p role="alert" style={{ color: 'var(--danger)' }}>{erro}</p>}
         </>
       )}
 

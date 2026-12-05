@@ -4,6 +4,7 @@ import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
 import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
+import { autoBackup } from '../platform/backup';
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
   home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, profile: <IconProfile />,
@@ -13,6 +14,8 @@ export function App() {
   const { path } = useLocation();
   const route = matchRoute(routes, path);
   const Screen = route.component;
+
+  useEffect(() => { void autoBackup(); }, []);
 
   useEffect(() => {
     document.title = `${route.title} · Xadrez Tutor`;

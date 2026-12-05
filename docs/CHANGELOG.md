@@ -1,5 +1,10 @@
 # Changelog
 
+## Assinatura fixa e backup automático (2026-12-05)
+- APK assinado sempre com a mesma chave: as próximas atualizações instalam por cima, sem perder nada.
+- Backup automático 1 vez por dia em Documentos/XadrezTutor (fica no aparelho mesmo se desinstalar).
+- Boas-vindas: botão "Já usei o app: restaurar meu progresso".
+
 ## Fase G e F (2026-12-05) · Clever Hans, análise, treinos e bots
 - Novo tutor: o cavalo de óculos **Clever Hans** (no lugar do Mestre Bispo), em falas, telas, lembrete e ícone do app (Android em todas as densidades, ícone adaptativo e PWA).
 - Análise: "Momentos-chave" com "Tentar de novo" e "Mostrar o melhor plano"; novo **Tabuleiro de análise** livre (montar posição, FEN/PGN, motor, estudos salvos).

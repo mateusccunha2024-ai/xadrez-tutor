@@ -24,6 +24,7 @@
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
     "@capacitor/local-notifications": "^7.0.7",
     "@capgo/native-purchases": "^7.19.3",
     "chess.js": "^1.4.0",

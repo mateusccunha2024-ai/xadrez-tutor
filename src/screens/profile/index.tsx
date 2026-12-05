@@ -10,9 +10,10 @@ import { getProgress } from '../../services';
 import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
 import { aplicarLembrete } from '../../platform/reminder';
 import {
-  buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, parseSettings, manage, METAS, nivelNome, ratingSeries, restore,
+  buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, manage, METAS, nivelNome, ratingSeries, restore,
   currentPlan, type Availability, type MetaMin, type Snapshot,
 } from '../../platform';
+import { importBackup, saveBackupFile } from '../../platform/backup';
 import Achievements from './Achievements';
 import Collection from './Collection';
 import Stats from './Stats';
@@ -276,52 +277,14 @@ function Updates() {
 
 /* ---------------- backup ---------------- */
 // O IndexedDB vai pelo Progress; rating de puzzles, lições e preferências ficam no localStorage e vão junto em `local`.
-const LOCAL_KEYS = ['xt.puzzles', 'xt.lessons'] as const;
-const PREFS = ['metaMin', 'som', 'voz', 'tema', 'tabuleiro', 'pecas', 'somLance', 'vistos'] as const;
-
-function withLocalData(json: string): string {
-  const j = JSON.parse(json) as Record<string, unknown>;
-  const local: Record<string, string> = {};
-  for (const k of LOCAL_KEYS) { const v = localStorage.getItem(k); if (v) local[k] = v; }
-  const st = getSettings().get();
-  j.local = { ...local, prefs: Object.fromEntries(PREFS.map((k) => [k, st[k]])) };
-  return JSON.stringify(j);
-}
-
-function restoreLocalData(txt: string): void {
-  try {
-    const local = (JSON.parse(txt) as { local?: Record<string, unknown> }).local;
-    if (!local || typeof local !== 'object') return;
-    for (const k of LOCAL_KEYS) {
-      const v = local[k];
-      if (typeof v === 'string' && v.length < 500_000) { JSON.parse(v); localStorage.setItem(k, v); } // só JSON válido
-    }
-    const prefs = local.prefs;
-    if (prefs && typeof prefs === 'object') {
-      // passa pelo mesmo saneamento das configurações salvas
-      const cur = getSettings().get();
-      const clean = parseSettings(JSON.stringify({ ...cur, ...(prefs as object), installId: cur.installId, compra: cur.compra }));
-      getSettings().update({ metaMin: clean.metaMin, som: clean.som, voz: clean.voz, tema: clean.tema, tabuleiro: clean.tabuleiro, pecas: clean.pecas, somLance: clean.somLance, vistos: clean.vistos });
-    }
-  } catch { /* backup antigo ou parte ruim: mantém o que já está no aparelho */ }
-}
 function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImported: () => void }) {
   const [pendente, setPendente] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   async function exportar() {
     try {
-      const json = withLocalData(await getProgress().exportJson());
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `xadrez-tutor-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setAviso({ msg: 'Backup exportado.', tone: 'ok' });
+      const nome = await saveBackupFile();
+      setAviso({ msg: `Backup salvo em Documentos/XadrezTutor (${nome}).`, tone: 'ok' });
     } catch {
       setAviso({ msg: 'Não consegui exportar o backup.', tone: 'error' });
     }
@@ -346,9 +309,7 @@ function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImpo
     const txt = pendente!;
     setPendente(null);
     try {
-      await getProgress().importJson(txt);
-      restoreLocalData(txt);
-      getSettings().update({ onboarded: true });
+      await importBackup(txt);
       setAviso({ msg: 'Backup restaurado.', tone: 'ok' });
       onImported();
     } catch (e) {
@@ -358,9 +319,9 @@ function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImpo
 
   return (
     <Card title="Backup">
-      <p class="pf-muted" style={{ marginBottom: 'var(--s-3)' }}>Seus dados ficam só neste aparelho. Guarde uma cópia para não perder nada.</p>
+      <p class="pf-muted" style={{ marginBottom: 'var(--s-3)' }}>O app salva sozinho, 1 vez por dia, uma cópia do seu progresso em Documentos/XadrezTutor. Essa cópia continua lá mesmo se você desinstalar o app; ao instalar de novo, toque em "Já usei o app: restaurar meu progresso".</p>
       <div class="pf-actions">
-        <Button variant="secondary" onClick={exportar}>Exportar backup</Button>
+        <Button variant="secondary" onClick={exportar}>Salvar backup agora</Button>
         <Button variant="secondary" onClick={() => file.current?.click()}>Importar backup</Button>
         <input ref={file} class="pf-file" type="file" accept="application/json,.json" aria-label="Escolher arquivo de backup" tabIndex={-1} onChange={escolher} />
       </div>
