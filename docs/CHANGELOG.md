@@ -1,5 +1,8 @@
 # Changelog
 
+## Jogada antecipada (2026-12-05)
+- Preparar jogada: na vez do adversário (bot ou online), arraste ou toque a peça; o lance fica marcado e sai sozinho assim que o adversário jogar (se ainda for legal). Toque fora para cancelar. Não vale no modo amigo no mesmo aparelho.
+
 ## Voz do professor e som de madeira (2026-12-05)
 - Voz do Clever Hans com o leitor de voz do Android (antes não funcionava no app): lê cada fala nova; liga/desliga em Perfil → "Voz do professor".
 - Som dos lances: um único som de peça de madeira batendo (captura com duas batidas), ou desligado.

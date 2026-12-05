@@ -524,7 +524,8 @@ export default function Play() {
         orientation={(game.player === 'w') !== flipped ? 'white' : 'black'}
         lastMove={lm}
         check={game.chess.inCheck()}
-        movable={!over && !thinking && game.isPlayerTurn ? (game.turn === 'w' ? 'white' : 'black') : undefined}
+        movable={over ? undefined : friend ? (!thinking && game.isPlayerTurn ? (game.turn === 'w' ? 'white' : 'black') : undefined) : (game.player === 'w' ? 'white' : 'black')}
+        premove={!friend}
         dests={dests}
         arrows={arrows}
         highlights={highlights}

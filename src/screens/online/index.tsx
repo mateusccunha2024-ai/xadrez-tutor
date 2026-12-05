@@ -308,7 +308,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         fen={est.fen}
         orientation={cor === 'b' ? 'white' : 'black'}
         lastMove={ultimoLance(est.pgn)}
-        movable={minhaVez ? (cor === 'b' ? 'white' : 'black') : undefined}
+        movable={est.fim ? undefined : (cor === 'b' ? 'white' : 'black')}
+        premove
         dests={minhaVez ? destinos(est.fen) : undefined}
         onMove={mover}
         label="Tabuleiro da partida online"

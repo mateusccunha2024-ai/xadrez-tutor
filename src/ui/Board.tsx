@@ -26,6 +26,8 @@ export interface BoardProps {
   /** Chamado ao soltar a peça; `promotion` vem da escolha no modal. */
   onMove?: (from: string, to: string, promotion?: PromoPiece) => void;
   label?: string;
+  /** Jogada antecipada: com `movable` = sua cor, dá para preparar o lance na vez do adversário; ele sai assim que o adversário joga. */
+  premove?: boolean;
 }
 
 /** Wrapper do chessground (Preact). Setas/destaques/orientação vêm de props. */
@@ -34,7 +36,7 @@ function turnOf(fen: string): 'white' | 'black' {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white';
 }
 
-export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez' }: BoardProps) {
+export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false }: BoardProps) {
   const host = useRef<HTMLDivElement>(null);
   const cg = useRef<Api | null>(null);
   const fenRef = useRef(fen);
@@ -55,6 +57,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       animation: { enabled: !reduced, duration: 180 },
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true },
+      premovable: { enabled: premove, showDests: true, castle: true },
       movable: {
         free: false,
         showDests: true,
@@ -87,7 +90,10 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       movable: { color: movable, dests: (dests ?? new Map()) as Map<Key, Key[]> },
       drawable: { autoShapes: toAutoShapes(arrows, highlights) },
     });
-  }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, movable, dests, arrows, highlights]);
+    if (!movable) cg.current?.cancelPremove();
+    // chegou a sua vez: executa a jogada preparada (se ainda for legal; senão o chessground descarta)
+    else if (premove && movable === turnOf(fen) && dests && dests.size) cg.current?.playPremove();
+  }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, movable, dests, arrows, highlights, premove]);
 
   const cancel = () => { setPending(null); cg.current?.set({ fen: fenRef.current }); };
   const pick = (p: PromoPiece) => { const m = pending!; setPending(null); onMoveRef.current?.(m.from, m.to, p); };
