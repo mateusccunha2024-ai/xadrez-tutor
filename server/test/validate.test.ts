@@ -3,7 +3,8 @@ import { allowedMoves, parseCoachRequest, sanitizeModelOutput } from '../src/val
 import { START } from './helpers';
 
 const base = {
-  contexto: 'treino',
+  contexto: 'partida-terminada',
+  gameRef: { fonte: 'local', id: 'g1' },
   fen: START,
   lancesRecentes: [],
   fatos: [

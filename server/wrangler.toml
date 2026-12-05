@@ -9,17 +9,41 @@ compatibility_date = "2026-11-01"
 binding = "KV"
 id = "COLE_AQUI_O_ID_DO_KV"
 
+# Contadores atômicos (cotas, limite por IP, teto global de gasto): Durable Object `Counter` (src/counter.ts).
+[[durable_objects.bindings]]
+name = "COUNTERS"
+class_name = "Counter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]
+
+# OPCIONAL: Rate Limiting nativo da Cloudflare na frente do DO (barato, sem estado seu). Descomente para usar.
+# [[ratelimits]]
+# name = "RATE_LIMITER"
+# namespace_id = "1001"
+# simple = { limit = 60, period = 60 }
+
 [vars]
 # Origens permitidas no CORS (separadas por vírgula). Adicione o domínio do GitHub Pages.
 ALLOWED_ORIGINS = "capacitor://localhost,https://localhost,https://SEU-USUARIO.github.io"
 # Modelo do professor (premium). Opção barata: claude-haiku-5-5
 COACH_MODEL = "claude-sonnet-5-5"
-# Opcional: modelo do plano grátis (ex.: claude-haiku-5-5). Se vazio, usa COACH_MODEL.
-# COACH_MODEL_FREE = "claude-haiku-5-5"
+# Modelo do plano grátis (padrão no código: claude-haiku-5-5).
+COACH_MODEL_FREE = "claude-haiku-5-5"
 COACH_MAX_TOKENS = "600"
 FREE_DAILY = "5"
 PREMIUM_DAILY = "100"
 IP_PER_MINUTE = "20"
+# Plano grátis: perguntas por IP/dia (freia quem cria installIds novos).
+IP_FREE_DAILY = "15"
+# Teto GLOBAL de gasto por dia (UTC). Ao atingir, o plano grátis desliga sozinho; o premium vai até o teto maior.
+DAILY_BUDGET_CALLS = "500"
+DAILY_BUDGET_CALLS_PREMIUM = "2500"
+DAILY_BUDGET_TOKENS = "1000000"
+DAILY_BUDGET_TOKENS_PREMIUM = "5000000"
+# "true" => sessão grátis exige Play Integrity (ligue depois de o app enviar o integrityToken).
+REQUIRE_INTEGRITY = "false"
 # Pacote Android e IDs das assinaturas na Play Console (placeholders).
 ANDROID_PACKAGE = "com.exemplo.xadrez"
 PRODUCT_IDS = "premium_mensal,premium_anual"

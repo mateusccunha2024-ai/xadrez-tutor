@@ -3,13 +3,7 @@ import { INSTALL, START, handle, jsonRes, mkDeps, mkEnv, modelReply, post, saJso
 import { MemKV } from './helpers';
 
 const goodReply = { fala: 'Vamos pensar no centro.', pergunta: 'Que peão controla o centro?', setas: [{ de: 'e2', para: 'e4' }], lancesCitados: ['e2e4'] };
-const coachBody = (over: object = {}) => ({
-  contexto: 'treino',
-  fen: START,
-  lancesRecentes: [],
-  fatos: [{ tipo: 'melhor-lance', texto: 'e4 é o melhor', lance: 'e2e4' }],
-  ...over,
-});
+const coachBody = (over: object = {}) => ({ contexto: 'treino', itemId: 'puz-001', fen: START, lanceAluno: 'e2e4', ...over });
 
 async function freeToken(env = mkEnv(), deps = mkDeps(() => jsonRes({}, 500)).deps) {
   const r = await handle(post('/v1/session', { installId: INSTALL }), env, deps);
@@ -37,7 +31,7 @@ describe('/v1/coach', () => {
     expect(h['x-api-key']).toBe('sk-ant-fake');
     expect(h['anthropic-version']).toBe('2023-06-01');
     const sent = JSON.parse(calls[0].init!.body as string);
-    expect(sent.model).toBe('claude-sonnet-5-5');
+    expect(sent.model).toBe('claude-haiku-5-5'); // grátis => modelo barato
     expect(sent.max_tokens).toBe(600);
   });
 
@@ -68,7 +62,8 @@ describe('/v1/coach', () => {
     expect((await handle(post('/v1/coach', coachBody({ contexto: 'qualquer' }), h), env, deps)).status).toBe(400);
     expect(calls).toHaveLength(0);
     for (const c of ['partida-terminada', 'treino', 'licao', 'jogo-contra-bot']) {
-      expect((await handle(post('/v1/coach', coachBody({ contexto: c }), h), env, mkDeps(() => modelReply(goodReply)).deps)).status).not.toBe(403);
+      const extra = c === 'partida-terminada' ? { gameRef: { fonte: 'local', id: 'g1' }, fatos: [{ tipo: 'x', texto: 'e4 bom', lance: 'e2e4' }] } : {};
+      expect((await handle(post('/v1/coach', coachBody({ contexto: c, ...extra }), h), env, mkDeps(() => modelReply(goodReply)).deps)).status).not.toBe(403);
     }
   });
 

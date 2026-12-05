@@ -4,9 +4,12 @@
  */
 
 export interface PageSignals {
-  /** A página mostra a partida como encerrada (resultado visível). */
-  gameOver?: boolean;
-  /** A página tem relógio rodando / partida em andamento. */
+  /**
+   * O app confirmou pela API pública do chess.com (arquivo do mês) que ESTE id de partida já terminou.
+   * Só `true` libera /game/... e /analysis/game/... (o que a página "mostra" não conta).
+   */
+  verifiedFinished?: boolean;
+  /** Relógio rodando / partida em andamento. Em páginas de partida precisa vir explicitamente `false`. */
   inProgress?: boolean;
 }
 
@@ -16,6 +19,8 @@ const NAME = /^[A-Za-z0-9_-]{2,40}$/;
 export function isAssistanceAllowed(url: string, pageSignals?: PageSignals): boolean {
   if (typeof url !== 'string' || url.length === 0 || url.length > 2048) return false;
   if (pageSignals?.inProgress === true) return false;
+  // Páginas de partida: sem confirmação explícita (terminada E não em andamento), bloqueia.
+  const gameConfirmed = pageSignals?.verifiedFinished === true && pageSignals.inProgress === false;
   let u: URL;
   try {
     u = new URL(url);
@@ -40,12 +45,11 @@ export function isAssistanceAllowed(url: string, pageSignals?: PageSignals): boo
 
   switch (seg[0]) {
     case 'analysis':
-      // Só análise de partida já jogada (live/daily + id numérico).
-      return seg.length >= 4 && seg[1] === 'game' && (seg[2] === 'live' || seg[2] === 'daily') && /^\d+$/.test(seg[3]);
+      // Análise de partida (live/daily + id numérico) só com partida confirmada como terminada.
+      return seg.length >= 4 && seg[1] === 'game' && (seg[2] === 'live' || seg[2] === 'daily') && /^\d+$/.test(seg[3]) &&
+        gameConfirmed;
     case 'game':
-      // Só com sinal explícito de partida encerrada.
-      return seg.length === 3 && (seg[1] === 'live' || seg[1] === 'daily') && /^\d+$/.test(seg[2]) &&
-        pageSignals?.gameOver === true;
+      return seg.length === 3 && (seg[1] === 'live' || seg[1] === 'daily') && /^\d+$/.test(seg[2]) && gameConfirmed;
     case 'lessons':
       return seg.length <= 4 && seg.slice(1).every((s) => NAME.test(s));
     case 'puzzles':

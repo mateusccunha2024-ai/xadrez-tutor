@@ -1,5 +1,5 @@
 import type { Deps, Env } from './types';
-import { b64urlEncode, enc, sha256Hex } from './util';
+import { b64urlEncode, decryptStr, enc, encryptStr, sha256Hex } from './util';
 
 export interface PurchaseRecord {
   productId: string;
@@ -8,10 +8,15 @@ export interface PurchaseRecord {
   active: boolean;
   checkedAt: number; // ms
   installs: string[]; // até MAX_INSTALLS aparelhos por compra
+  tokEnc?: string; // purchaseToken cifrado (AES-GCM) para reconsultar a Google a cada >1h
 }
 
 export const MAX_INSTALLS = 3;
 export const RECHECK_MS = 60 * 60 * 1000;
+/** Se a Google estiver fora do ar, um premium já verificado vale no máximo isto sem nova checagem. */
+export const OUTAGE_GRACE_MS = 6 * 60 * 60 * 1000;
+export const PUBLISHER_SCOPE = 'https://www.googleapis.com/auth/androidpublisher';
+export const INTEGRITY_SCOPE = 'https://www.googleapis.com/auth/playintegrity';
 
 export type VerifyResult =
   | { ok: true; rec: PurchaseRecord; key: string }
@@ -28,9 +33,10 @@ function pemToDer(pem: string): ArrayBuffer {
 }
 
 /** Access token OAuth da service account (JWT RS256 via WebCrypto), com cache no KV. */
-export async function getGoogleAccessToken(env: Env, deps: Deps): Promise<string | null> {
+export async function getGoogleAccessToken(env: Env, deps: Deps, scope: string = PUBLISHER_SCOPE): Promise<string | null> {
   if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) return null;
-  const cached = await env.KV.get('google:access_token');
+  const cacheKey = scope === PUBLISHER_SCOPE ? 'google:access_token' : 'google:access_token:integrity';
+  const cached = await env.KV.get(cacheKey);
   if (cached) return cached;
   let sa: ServiceAccount;
   try {
@@ -43,7 +49,7 @@ export async function getGoogleAccessToken(env: Env, deps: Deps): Promise<string
   const aud = 'https://oauth2.googleapis.com/token'; // fixo: não confia no token_uri do JSON
   const head = b64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const claim = b64urlEncode(
-    JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud, iat, exp: iat + 3600 }),
+    JSON.stringify({ iss: sa.client_email, scope, aud, iat, exp: iat + 3600 }),
   );
   const key = await crypto.subtle.importKey(
     'pkcs8',
@@ -63,7 +69,7 @@ export async function getGoogleAccessToken(env: Env, deps: Deps): Promise<string
   const j = (await res.json()) as { access_token?: string; expires_in?: number };
   if (!j.access_token) return null;
   const ttl = Math.max(60, Math.min((j.expires_in ?? 3600) - 300, 3300));
-  await env.KV.put('google:access_token', j.access_token, { expirationTtl: ttl });
+  await env.KV.put(cacheKey, j.access_token, { expirationTtl: ttl });
   return j.access_token;
 }
 
@@ -102,7 +108,8 @@ export async function verifyWithGoogle(
   const active =
     Number.isFinite(expiry) &&
     expiry > now &&
-    (state === 'SUBSCRIPTION_STATE_ACTIVE' || state === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' || state === 'SUBSCRIPTION_STATE_CANCELED');
+    // CANCELED/EXPIRED/REVOKED/ON_HOLD/PAUSED => grátis imediatamente (cancelou = perde o premium na hora).
+    (state === 'SUBSCRIPTION_STATE_ACTIVE' || state === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD');
 
   const key = await purchaseKey(purchaseToken);
   const prev = await readRecord(env, key);
@@ -111,7 +118,8 @@ export async function verifyWithGoogle(
     if (installs.length >= MAX_INSTALLS) return { ok: false, status: 403, erro: 'compra_em_muitos_aparelhos' };
     installs.push(installId);
   }
-  const rec: PurchaseRecord = { productId, state, expiry: Number.isFinite(expiry) ? expiry : 0, active, checkedAt: now, installs };
+  const tokEnc = await encryptStr(env.JWT_SECRET, purchaseToken);
+  const rec: PurchaseRecord = { productId, state, expiry: Number.isFinite(expiry) ? expiry : 0, active, checkedAt: now, installs, tokEnc };
   await env.KV.put(key, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 400 });
   return { ok: true, rec, key };
 }
@@ -126,3 +134,23 @@ export async function readRecord(env: Env, key: string): Promise<PurchaseRecord 
   }
 }
 
+
+/**
+ * Premium só vale com compra ativa. Se a última checagem tem mais de 1h, reconsulta a Google (com o token
+ * guardado cifrado). Google fora do ar: mantém o premium por até OUTAGE_GRACE_MS, depois cai para grátis.
+ */
+export async function premiumStillActive(env: Env, deps: Deps, key: string): Promise<boolean> {
+  const now = deps.now();
+  const rec = await readRecord(env, key);
+  if (!rec || !rec.active || rec.expiry <= now) return false;
+  if (now - rec.checkedAt <= RECHECK_MS) return true;
+  const token = rec.tokEnc ? await decryptStr(env.JWT_SECRET, rec.tokEnc) : null;
+  if (!token) return false;
+  const r = await verifyWithGoogle(env, deps, token, rec.productId, null);
+  if (r.ok) return r.rec.active;
+  if (r.status === 400) {
+    await env.KV.put(key, JSON.stringify({ ...rec, active: false, checkedAt: now }), { expirationTtl: 60 * 60 * 24 * 400 });
+    return false;
+  }
+  return now - rec.checkedAt < OUTAGE_GRACE_MS;
+}

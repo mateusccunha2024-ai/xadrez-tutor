@@ -1,8 +1,11 @@
-import { askCoach } from './coach';
+import { askCoach, estimateTokens } from './coach';
 import { allowedOrigins, corsHeaders } from './cors';
 import { signJwt, verifyJwt, type Claims } from './jwt';
-import { consumeQuota, dailyLimit, ipRateLimit, refundQuota, usedToday } from './limits';
-import { RECHECK_MS, readRecord, verifyWithGoogle, type PurchaseRecord } from './play';
+import { signFala, verifyFala } from './history';
+import { checkIntegrity } from './integrity';
+import { consumeIpDaily, consumeQuota, dailyLimit, ipRateLimit, refundBudget, refundIpDaily, refundQuota, reserveBudget, usedToday } from './limits';
+import { RECHECK_MS, premiumStillActive, readRecord, verifyWithGoogle, type PurchaseRecord } from './play';
+import { verifyGameRef } from './fairplay';
 import type { Deps, Env, Plan } from './types';
 import { FALLBACK, parseCoachRequest } from './validate';
 import { intVar, safeEqual, sha256Hex } from './util';
@@ -12,6 +15,8 @@ const SESSION_TTL_S = 12 * 3600;
 const INSTALL_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const TOKEN_RE = /^[\w.\-]{10,1000}$/;
 const PRODUCT_RE = /^[\w.\-]{1,100}$/;
+
+export { Counter } from './counter';
 
 const defaultDeps: Deps = { fetch: (...a) => fetch(...a), now: () => Date.now() };
 
@@ -42,11 +47,10 @@ async function issueToken(env: Env, deps: Deps, sub: string, plan: Plan) {
   return { token: await signJwt(claims, env.JWT_SECRET), expiraEm: claims.exp * 1000 };
 }
 
-/** Resolve o plano real: premium só vale enquanto a compra no KV estiver ativa e dentro da validade. */
-async function effectivePlan(env: Env, claims: Claims, nowMs: number): Promise<Plan> {
+/** Resolve o plano real: premium só vale com compra ativa, reconsultada na Google se a checagem tiver >1h. */
+async function effectivePlan(env: Env, deps: Deps, claims: Claims): Promise<Plan> {
   if (claims.plan !== 'premium' || !claims.sub.startsWith('p:')) return 'free';
-  const rec = await readRecord(env, `purchase:${claims.sub.slice(2)}`);
-  return rec && rec.active && rec.expiry > nowMs ? 'premium' : 'free';
+  return (await premiumStillActive(env, deps, `purchase:${claims.sub.slice(2)}`)) ? 'premium' : 'free';
 }
 
 async function handleSession(request: Request, env: Env, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -67,6 +71,10 @@ async function handleSession(request: Request, env: Env, deps: Deps, cors: Recor
       sub = `p:${r.key.slice('purchase:'.length)}`;
       plan = 'premium';
     }
+  }
+  if (plan === 'free' && env.REQUIRE_INTEGRITY === 'true') {
+    const ig = await checkIntegrity(env, deps, b.installId, b.integrityToken);
+    if (!ig.ok) return json({ erro: ig.erro }, ig.status, cors);
   }
   const { token, expiraEm } = await issueToken(env, deps, sub, plan);
   const limite = dailyLimit(env, plan);
@@ -100,7 +108,7 @@ async function handleVerify(request: Request, env: Env, deps: Deps, cors: Record
   return json({ ativo: r.rec.active, estado: r.rec.state, validoAte: r.rec.expiry, plan, token, expiraEm }, 200, cors);
 }
 
-async function handleCoach(request: Request, env: Env, deps: Deps, cors: Record<string, string>): Promise<Response> {
+async function handleCoach(request: Request, env: Env, deps: Deps, cors: Record<string, string>, ip: string): Promise<Response> {
   const auth = request.headers.get('authorization') ?? '';
   const m = /^Bearer (\S+)$/.exec(auth);
   const claims = m ? await verifyJwt(m[1], env.JWT_SECRET, deps.now()) : null;
@@ -110,18 +118,55 @@ async function handleCoach(request: Request, env: Env, deps: Deps, cors: Record<
   if (body instanceof Response) return withCors(body, cors);
   const parsed = parseCoachRequest(body);
   if (!parsed.ok) return json({ erro: parsed.erro }, parsed.status, cors);
+  const req = parsed.req;
 
-  const plan = await effectivePlan(env, claims, deps.now());
+  // Histórico: só falas anteriores do próprio professor (ids assinadas pelo servidor, do mesmo usuário).
+  if (req.historicoIds?.length) {
+    const hist: { papel: 'professor'; texto: string }[] = [];
+    for (const id of req.historicoIds) {
+      const texto = await verifyFala(env.JWT_SECRET, claims.sub, id, deps.now());
+      if (texto) hist.push({ papel: 'professor', texto });
+    }
+    req.historicoConversa = hist;
+  }
+
+  // Fair Play: partida-terminada só com gameRef verificável (chess.com: API pública).
+  if (req.contexto === 'partida-terminada') {
+    const v = await verifyGameRef(env, deps, req);
+    if (!v.ok) return json({ erro: v.erro }, v.status, cors);
+  }
+
+  const plan = await effectivePlan(env, deps, claims);
   const limite = dailyLimit(env, plan);
-  const q = await consumeQuota(env, claims.sub, limite, deps.now());
+  const now = deps.now();
+  const q = await consumeQuota(env, claims.sub, limite, now);
   if (!q.ok) return json({ erro: 'limite_diario', limiteDia: limite, plan }, 429, cors);
 
-  const model = (plan === 'free' && env.COACH_MODEL_FREE) || env.COACH_MODEL || 'claude-sonnet-5-5';
-  const out = await askCoach(parsed.req, model, env, deps);
+  const refunds: (() => Promise<void>)[] = [() => refundQuota(env, claims.sub, now)];
+  const undo = async () => {
+    for (const f of refunds) await f();
+  };
+  if (plan === 'free') {
+    if (!(await consumeIpDaily(env, ip, now))) {
+      await undo();
+      return json({ erro: 'limite_diario_ip', plan }, 429, cors);
+    }
+    refunds.push(() => refundIpDaily(env, ip, now));
+  }
+  const est = estimateTokens(req, env);
+  if (!(await reserveBudget(env, plan, est, now))) {
+    await undo();
+    return json({ erro: 'orcamento_diario_esgotado', plan }, 503, { ...cors, 'retry-after': '3600' });
+  }
+  refunds.push(() => refundBudget(env, est, now));
+
+  const model = plan === 'free' ? env.COACH_MODEL_FREE || 'claude-haiku-5-5' : env.COACH_MODEL || 'claude-sonnet-5-5';
+  const out = await askCoach(req, model, env, deps);
   if (out === 'upstream_error') {
-    await refundQuota(env, claims.sub, deps.now());
+    await undo();
     return json({ ...FALLBACK, erro: 'professor_indisponivel' }, 502, cors);
   }
+  if (!out.fallback) out.falaId = await signFala(env.JWT_SECRET, claims.sub, out.fala, deps.now());
   return json({ ...out, plan, restantesHoje: Math.max(0, limite - q.usado) }, 200, cors);
 }
 
@@ -145,6 +190,11 @@ async function handleRtdn(request: Request, url: URL, env: Env, deps: Deps): Pro
   return json({ ok: true }, 200);
 }
 
+/** IPv6: agrupa pelo prefixo /64 (um aparelho gira dentro do /64 inteiro). */
+function ipKey(ip: string): string {
+  return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
+}
+
 function withCors(res: Response, cors: Record<string, string>): Response {
   const h = new Headers(res.headers);
   for (const [k, v] of Object.entries(cors)) h.set(k, v);
@@ -161,7 +211,7 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
   if (request.method === 'GET' && url.pathname === '/health') return json({ ok: true }, 200, cors);
   if (request.method !== 'POST') return json({ erro: 'nao_encontrado' }, 404, cors);
 
-  const ip = request.headers.get('cf-connecting-ip') ?? 'desconhecido';
+  const ip = ipKey(request.headers.get('cf-connecting-ip') ?? 'desconhecido');
   const perMin = intVar(env.IP_PER_MINUTE, 20, 1, 1000);
   const sensitive = url.pathname === '/v1/session' || url.pathname === '/v1/purchase/verify';
   if (!(await ipRateLimit(env, ip, sensitive ? 'auth' : url.pathname === '/v1/coach' ? 'coach' : 'other', sensitive ? Math.min(10, perMin) : perMin, deps.now()))) {
@@ -171,7 +221,7 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
   try {
     switch (url.pathname) {
       case '/v1/coach':
-        return await handleCoach(request, env, deps, cors);
+        return await handleCoach(request, env, deps, cors, ip);
       case '/v1/session':
         return await handleSession(request, env, deps, cors);
       case '/v1/purchase/verify':

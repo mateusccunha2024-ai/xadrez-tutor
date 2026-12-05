@@ -1,11 +1,37 @@
 import { handle } from '../src/index';
-import type { Deps, Env, KV } from '../src/types';
+import { Counter, type DOState } from '../src/counter';
+import type { CounterNamespace, Deps, Env, KV } from '../src/types';
 
 export class MemKV implements KV {
   m = new Map<string, string>();
   async get(k: string) { return this.m.get(k) ?? null; }
   async put(k: string, v: string) { this.m.set(k, v); }
   async delete(k: string) { this.m.delete(k); }
+}
+
+/** Namespace de Durable Objects falso: roda a classe Counter REAL, com storage em memória. */
+export class MemCounters implements CounterNamespace {
+  objs = new Map<string, Counter>();
+  idFromName(name: string) { return name; }
+  get(id: string) {
+    let o = this.objs.get(id);
+    if (!o) {
+      const store = new Map<string, unknown>();
+      const state: DOState = {
+        storage: {
+          get: async <T>(k: string) => store.get(k) as T | undefined,
+          put: async (k, v) => { store.set(k, v); },
+          deleteAll: async () => { store.clear(); },
+          setAlarm: async () => {},
+        },
+        blockConcurrencyWhile: (fn) => fn(),
+      };
+      o = new Counter(state);
+      this.objs.set(id, o);
+    }
+    const obj = o;
+    return { fetch: async (url: string, init?: RequestInit) => { await Promise.resolve(); await Promise.resolve(); return obj.fetch(new Request(url, init)); } };
+  }
 }
 
 export const SECRET = 'segredo-de-teste-com-mais-de-32-caracteres!!';
@@ -15,6 +41,7 @@ export const INSTALL = 'install-id-0123456789abcdef';
 export function mkEnv(over: Partial<Env> = {}): Env {
   return {
     KV: new MemKV(),
+    COUNTERS: new MemCounters(),
     ANTHROPIC_API_KEY: 'sk-ant-fake',
     JWT_SECRET: SECRET,
     ALLOWED_ORIGINS: 'https://usuario.github.io',
