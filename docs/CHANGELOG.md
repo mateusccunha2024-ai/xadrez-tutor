@@ -1,5 +1,15 @@
 # Changelog
 
+## Fase D (2026-12-05) · Problemas corrigidos e inovação
+- Novo: **Visão do tabuleiro** (Treinar → Visão): ache a casa pedida em 30 s, recorde por cor.
+- Novo: **Jogar com um amigo** no mesmo aparelho, com análise do professor depois (não conta rating nem treino).
+- Novo: **Conquistas** (12 medalhas) no Perfil e aviso de medalha nova.
+- Novo: **Compartilhar o desafio do dia** estilo Wordle, sem revelar a solução.
+- Novo: **Lembrete diário** com notificação no horário escolhido (Perfil → Configurações).
+- Puzzles e lições também jogáveis por texto (teclado/leitor de tela); títulos para leitor de tela no Início e Boas-vindas.
+- Precisão da partida salva após a análise. Política de privacidade, LICENSE (GPL-3) e README.
+- Build: sem chave fixa o APK sai como pré-lançamento (não oferecido na atualização); com chave, também gera o AAB da Play Store.
+
 ## Bateria de testes ECC (2026-12-05) · 459 testes + E2E, correções
 - Agentes ECC: e2e-runner (8 cenários no navegador, `npm run e2e`), tdd-guide (cobertura 97,7%), typescript-reviewer, security-reviewer, a11y-architect (axe em 10 telas × 5 temas).
 - Corrigido: "Próxima lição" não reiniciava; Início não via lições concluídas; desafio do dia repetido dava rating de novo; atalho da URL reabria lição/puzzle; interruptores sem nome para leitor de tela; "Baixar" calava o aviso; fala do professor; banco local travado após erro em modo privado.

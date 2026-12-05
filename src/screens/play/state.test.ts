@@ -113,3 +113,33 @@ describe('dica socrática', () => {
     expect(hintAdvance('seta', 'cancel')).toBeNull();
   });
 });
+
+describe('partida entre amigos', () => {
+  const am = { kind: 'amigo' } as const;
+  it('adversário: nome, rating marcador 0 e parse', () => {
+    expect(opponentName(am)).toContain('Amigo');
+    expect(opponentRating(am)).toBe(0);
+    expect(parseOpponent(JSON.stringify(am))).toEqual(am);
+  });
+  it('os dois lados jogam, sem bot, sem rating', () => {
+    const g = new PlayGame('b', am); // cor do aluno é ignorada
+    expect(g.player).toBe('w');
+    expect(g.botTurn).toBe(false);
+    expect(g.rated).toBe(false);
+    expect(g.playerMove('e2', 'e4')).not.toBeNull();
+    expect(g.isPlayerTurn).toBe(true);
+    expect(g.dests().get('e7')).toContain('e5');
+    expect(g.playerMove('e7', 'e5')).not.toBeNull();
+    expect(g.undo()).toBe(true); // desfaz só um lance
+    expect(g.plies).toBe(1);
+  });
+  it('resultado: mate das pretas, desistência de quem está na vez', () => {
+    const g = new PlayGame('w', am);
+    for (const [f, t] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']] as const) g.playerMove(f, t);
+    expect(g.outcome()).toMatchObject({ over: true, result: 0, reason: 'mate', text: expect.stringContaining('Pretas') });
+    const r = new PlayGame('w', am);
+    r.playerMove('e2', 'e4');
+    r.resign(); // vez das pretas: pretas desistem
+    expect(r.outcome()).toMatchObject({ over: true, result: 1, reason: 'desistencia' });
+  });
+});

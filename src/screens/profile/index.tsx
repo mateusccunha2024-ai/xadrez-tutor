@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { THEMES } from '../../ui/themes';
 import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
 import { UpdateDialog } from '../../app/UpdateNotice';
+import { openExternal } from '../../platform/inappbrowser';
 import { resetPuzzles } from '../../services';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
+import { aplicarLembrete } from '../../platform/reminder';
 import {
   buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, parseSettings, manage, METAS, nivelNome, ratingSeries, restore,
   currentPlan, type Availability, type MetaMin, type Snapshot,
 } from '../../platform';
+import Achievements from './Achievements';
 import './profile.css';
 
 interface Data { snap: Snapshot; fracos: string[] }
@@ -51,6 +54,8 @@ export default function Profile() {
         <Stat v={snap.streak} k={snap.streak === 1 ? 'dia seguido' : 'dias seguidos'} />
         <Stat v={p.nivelInicial} k="nível inicial" />
       </div>
+
+      <Achievements snap={snap} />
 
       <Card title="Temas para melhorar">
         {fracos.length ? (
@@ -155,6 +160,36 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   );
 }
 
+function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; minuto: number }; onChange: (l: { ativo: boolean; hora: number; minuto: number }) => void }) {
+  const [aviso, setAviso] = useState('');
+  async function alternar(v: boolean) {
+    setAviso('');
+    if (!v) { onChange({ ...valor, ativo: false }); void aplicarLembrete({ ...valor, ativo: false }); return; }
+    const r = await aplicarLembrete({ ...valor, ativo: true });
+    if (r === 'ativo') onChange({ ...valor, ativo: true });
+    else { onChange({ ...valor, ativo: false }); setAviso(r === 'negado' ? 'Permissão de notificação negada. Ative nas configurações do celular.' : 'Lembrete indisponível neste aparelho.'); }
+  }
+  function hora(e: Event) {
+    const [h, m] = (e.target as HTMLInputElement).value.split(':').map(Number);
+    if (!Number.isInteger(h) || !Number.isInteger(m)) return;
+    const l = { ativo: true, hora: h, minuto: m };
+    onChange(l); void aplicarLembrete(l);
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    <>
+      <Switch label="Lembrete diário" checked={valor.ativo} onChange={alternar} />
+      {valor.ativo && (
+        <label class="pf-row">
+          <span>Horário do lembrete</span>
+          <input type="time" value={`${pad(valor.hora)}:${pad(valor.minuto)}`} onChange={hora} style={{ minHeight: '44px' }} />
+        </label>
+      )}
+      {aviso && <div class="pf-note" role="status">{aviso}</div>}
+    </>
+  );
+}
+
 function Settings({ onChange }: { onChange: () => void }) {
   const store = getSettings();
   const [s, setS] = useState(store.get());
@@ -198,6 +233,7 @@ function Settings({ onChange }: { onChange: () => void }) {
         </div>
         <Switch label="Som" checked={s.som} onChange={(v) => store.update({ som: v })} />
         <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
+        <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>
@@ -225,6 +261,7 @@ function Updates() {
         <p class="pf-muted">O app procura versões novas sozinho e baixa puzzles novos sem precisar reinstalar.</p>
         <Button variant="secondary" full disabled={busy} onClick={() => void procurar()}>Procurar atualização</Button>
         {status && <p class="pf-muted" role="status">{status}</p>}
+        <Button variant="ghost" full onClick={() => openExternal('https://github.com/mateusccunha2024-ai/xadrez-tutor/blob/main/docs/PRIVACIDADE.md')}>Política de privacidade</Button>
       </div>
       {m && <UpdateDialog manifest={m} onClose={() => setM(null)} />}
     </Card>

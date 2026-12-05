@@ -23,6 +23,15 @@ describe('config', () => {
   });
 });
 
+describe('settings lembrete', () => {
+  it('padrão desligado 19:00 e saneia valores', () => {
+    expect(parseSettings(null).lembrete).toEqual({ ativo: false, hora: 19, minuto: 0 });
+    expect(parseSettings(JSON.stringify({ lembrete: { ativo: true, hora: 25, minuto: -1 } })).lembrete).toEqual({ ativo: true, hora: 19, minuto: 0 });
+    expect(parseSettings(JSON.stringify({ lembrete: { ativo: 'x', hora: 7, minuto: 45 } })).lembrete).toEqual({ ativo: false, hora: 7, minuto: 45 });
+    expect(parseSettings(JSON.stringify({ lembrete: 5 })).lembrete.hora).toBe(19);
+  });
+});
+
 describe('settings', () => {
   it('gera installId válido e persiste', () => {
     const kv = memKV();

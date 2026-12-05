@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, CoachBubble, ProgressRing } from '../../ui';
+import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing } from '../../ui';
 import type { Expression } from '../../ui';
 import { TRAIL, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
 import { getProgress } from '../../services';
@@ -138,6 +138,7 @@ function LessonView({ lesson, onExit, onFinish, onNext }: ViewProps) {
         <span class="step">Exercício {stage + 1} de {n}</span>
       </div>
       <Board fen={fen} orientation={turn} movable={solved ? undefined : turn} dests={dests} onMove={onMove} highlights={highlights} label="Exercício da lição" />
+      <TextMoves fen={fen} enabled={!solved} onMove={onMove} />
       <CoachBubble text={msg.text} mood={msg.mood} />
       {solved ? (
         <Button full onClick={() => goto(stage + 1)}>{stage + 1 < n ? 'Próximo exercício' : 'Concluir lição'}</Button>

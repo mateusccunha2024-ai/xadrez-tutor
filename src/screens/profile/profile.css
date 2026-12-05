@@ -36,3 +36,12 @@
 .pf-theme__sw > span { width: 18px; height: 18px; border-radius: 50%; }
 .pf-theme__sw > span:last-child { border-radius: 4px; }
 .pf-theme__n { font-size: var(--fs-xs); font-weight: 700; }
+.medals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: var(--s-2); }
+.medal { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: var(--s-3) var(--s-2); border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); }
+.medal__icon { font-size: 1.6rem; filter: grayscale(1); opacity: .45; }
+.medal__name { font-weight: 800; font-size: var(--fs-sm); }
+.medal__desc { font-size: var(--fs-xs); }
+.medal__prog { font-size: var(--fs-xs); font-weight: 700; }
+.medal--on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.medal--on .medal__icon { filter: none; opacity: 1; }
+.medal--on .medal__prog { color: var(--accent); }

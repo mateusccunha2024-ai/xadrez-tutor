@@ -69,6 +69,8 @@ export default function Review() {
   useEffect(() => {
     if (load.s !== 'ready' || !input) return;
     ready.current = true;
+    if (input.casual) return; // partida entre amigos: só análise, sem treino nem estatística
+    void saveAccuracy(input.id, Math.round(load.review.resumo.precisao[input.student]));
     const list = trainingMistakes(load.review, input.student);
     if (!list.length || markMistakesSaved(input.id)) return;
     (async () => {
@@ -340,4 +342,14 @@ function TutorItem({ input, m, index: i, total, onNext, onExit }: { input: Revie
       </div>
     </div>
   );
+}
+
+/** Guarda a precisão do aluno no resumo da partida salva (usada no Perfil e nas conquistas). Não mexe no rating. */
+async function saveAccuracy(id: string, accuracy: number): Promise<void> {
+  try {
+    if (!Number.isFinite(accuracy)) return;
+    const progress = getProgress();
+    const g = (await progress.listGames()).find((x) => x.id === id);
+    if (g && g.accuracy !== accuracy) await progress.saveGameSummary({ ...g, accuracy });
+  } catch { /* sem banco: segue sem guardar */ }
 }

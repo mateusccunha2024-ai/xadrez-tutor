@@ -6,3 +6,4 @@ export { getCoachClient, serverEnabled } from './coach';
 export * from './logic';
 export * from './snapshot';
 export { SpeakButton } from './SpeakButton';
+export * from './reminder';

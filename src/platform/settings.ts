@@ -17,7 +17,11 @@ export interface Settings {
   installId: string;
   /** Última compra Play conhecida (para renovar a sessão do servidor). */
   compra: CompraPlay | null;
+  /** Lembrete diário (notificação local). */
+  lembrete: Lembrete;
 }
+
+export interface Lembrete { ativo: boolean; hora: number; minuto: number }
 
 export interface KV {
   getItem(k: string): string | null;
@@ -46,7 +50,14 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, installId: '', compra: null };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 } };
+}
+
+function parseLembrete(v: unknown): Lembrete {
+  const l = (v && typeof v === 'object' ? v : {}) as Partial<Lembrete>;
+  const int = (n: unknown, max: number, d: number) =>
+    typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : d;
+  return { ativo: l.ativo === true, hora: int(l.hora, 23, 19), minuto: int(l.minuto, 59, 0) };
 }
 
 /** Lê e sanitiza (valores inválidos voltam ao padrão). */
@@ -62,6 +73,7 @@ export function parseSettings(raw: string | null): Settings {
       voz: j.voz === true,
       tema: isThemeId(j.tema) ? j.tema : d.tema,
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
+      lembrete: parseLembrete(j.lembrete),
       compra:
         j.compra && typeof j.compra.purchaseToken === 'string' && typeof j.compra.productId === 'string'
           ? { purchaseToken: j.compra.purchaseToken, productId: j.compra.productId }

@@ -114,3 +114,10 @@ a.card, button.card { cursor: pointer; text-align: left; width: 100%; min-height
 .ds-sec { font-size: var(--fs-md); font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-top: var(--s-4); }
 .upd-notas { margin: 0 0 var(--s-3); padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--s-1); }
 .upd-dica { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* jogar por texto (Jogar, puzzles, lições) */
+.textmoves { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
+.textmoves summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.movelist { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chipbtn { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: var(--fs-md); font-family: inherit; cursor: pointer; }
+.chipbtn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }

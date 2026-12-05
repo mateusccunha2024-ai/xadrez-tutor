@@ -9,16 +9,21 @@ export const MAIA_RATINGS: readonly MaiaRating[] = [1100, 1500, 1900];
 
 export type Opponent =
   | { kind: 'stockfish'; level: number }
-  | { kind: 'maia'; rating: MaiaRating };
+  | { kind: 'maia'; rating: MaiaRating }
+  /** Duas pessoas no mesmo aparelho: sem motor, sem dica, sem rating. */
+  | { kind: 'amigo' };
 
 /** Rating aproximado de cada nível do Stockfish (para o cálculo do rating do aluno). */
 export const STOCKFISH_RATING: Record<number, number> = { 1: 500, 2: 800, 3: 1100, 4: 1300, 5: 1500 };
 
+/** Rating do adversário; 0 para partida entre amigos (marcador: não entra no Elo). */
 export function opponentRating(o: Opponent): number {
+  if (o.kind === 'amigo') return 0;
   return o.kind === 'maia' ? o.rating : STOCKFISH_RATING[o.level] ?? 1000;
 }
 
 export function opponentName(o: Opponent): string {
+  if (o.kind === 'amigo') return 'Amigo (mesmo aparelho)';
   if (o.kind === 'maia') return `Bot humano ${o.rating}`;
   const lv = LEVELS.find((l) => l.id === o.level);
   return `Computador · ${lv ? lv.nome : `nível ${o.level}`}`;
@@ -27,6 +32,7 @@ export function opponentName(o: Opponent): string {
 export function parseOpponent(raw: string | null): Opponent {
   try {
     const o = JSON.parse(raw ?? '') as Opponent;
+    if (o.kind === 'amigo') return { kind: 'amigo' };
     if (o.kind === 'maia' && MAIA_RATINGS.includes(o.rating)) return o;
     if (o.kind === 'stockfish' && LEVELS.some((l) => l.id === o.level)) return o;
   } catch { /* usa o padrão */ }
@@ -47,11 +53,15 @@ export class PlayGame {
   readonly chess: Chess;
   gen = 0;
   resigned = false;
+  /** Quem desistiu (só importa na partida entre amigos). */
+  resignedSide: Side | null = null;
   hints = 0;
   undos = 0;
   readonly startedAt: number;
+  readonly player: Side;
 
-  constructor(readonly player: Side, readonly opponent: Opponent, now = Date.now()) {
+  constructor(player: Side, readonly opponent: Opponent, now = Date.now()) {
+    this.player = opponent.kind === 'amigo' ? 'w' : player;
     this.chess = new Chess();
     this.startedAt = now;
   }
@@ -59,8 +69,10 @@ export class PlayGame {
   get fen(): string { return this.chess.fen(); }
   get turn(): Side { return this.chess.turn(); }
   get plies(): number { return this.chess.history().length; }
-  get isPlayerTurn(): boolean { return this.turn === this.player && !this.outcome().over; }
-  get botTurn(): boolean { return this.turn !== this.player && !this.outcome().over; }
+  /** Partida entre duas pessoas no mesmo aparelho. */
+  get friend(): boolean { return this.opponent.kind === 'amigo'; }
+  get isPlayerTurn(): boolean { return (this.friend || this.turn === this.player) && !this.outcome().over; }
+  get botTurn(): boolean { return !this.friend && this.turn !== this.player && !this.outcome().over; }
 
   /** FENs em ordem cronológica, incluindo a inicial (entrada do Maia). */
   fenHistory(): string[] {
@@ -120,14 +132,15 @@ export class PlayGame {
   }
 
   get canUndo(): boolean {
+    if (this.friend) return !this.outcome().over && this.plies >= 1;
     return this.isPlayerTurn && this.plies >= (this.player === 'w' ? 2 : 3);
   }
 
-  /** Desfaz o último lance do bot e o seu. */
+  /** Desfaz o último lance do bot e o seu (entre amigos, só o último lance). */
   undo(): boolean {
     if (!this.canUndo) return false;
     this.chess.undo();
-    this.chess.undo();
+    if (!this.friend) this.chess.undo();
     this.gen++;
     this.undos++;
     return true;
@@ -136,10 +149,12 @@ export class PlayGame {
   resign(): void {
     if (this.outcome().over) return;
     this.resigned = true;
+    this.resignedSide = this.friend ? this.turn : this.player;
     this.gen++;
   }
 
   outcome(): Outcome {
+    if (this.friend) return this.friendOutcome();
     if (this.resigned) return { over: true, result: 0, reason: 'desistencia', text: 'Você desistiu da partida.' };
     const c = this.chess;
     if (c.isCheckmate()) {
@@ -153,8 +168,26 @@ export class PlayGame {
     return { over: false };
   }
 
-  /** Partida só vale rating se o aluno não pediu dica. */
-  get rated(): boolean { return this.hints === 0; }
+  /** Resultado entre amigos: sempre do ponto de vista das brancas (1 = brancas venceram). */
+  private friendOutcome(): Outcome {
+    const c = this.chess;
+    if (this.resigned) {
+      const white = this.resignedSide === 'b';
+      return { over: true, result: white ? 1 : 0, reason: 'desistencia', text: white ? 'As pretas desistiram. Brancas venceram!' : 'As brancas desistiram. Pretas venceram!' };
+    }
+    if (c.isCheckmate()) {
+      const white = c.turn() === 'b';
+      return { over: true, result: white ? 1 : 0, reason: 'mate', text: white ? 'Xeque-mate! Brancas venceram.' : 'Xeque-mate! Pretas venceram.' };
+    }
+    if (c.isStalemate()) return { over: true, result: 0.5, reason: 'afogamento', text: 'Empate por afogamento.' };
+    if (c.isThreefoldRepetition()) return { over: true, result: 0.5, reason: 'repeticao', text: 'Empate por repetição.' };
+    if (c.isInsufficientMaterial()) return { over: true, result: 0.5, reason: 'material', text: 'Empate: material insuficiente.' };
+    if (c.isDraw()) return { over: true, result: 0.5, reason: 'regra', text: 'Empate pela regra dos 50 lances.' };
+    return { over: false };
+  }
+
+  /** Partida só vale rating se o aluno não pediu dica e não é entre amigos. */
+  get rated(): boolean { return !this.friend && this.hints === 0; }
 
   /** Minutos jogados (mínimo 1, máximo 60). */
   minutes(now = Date.now()): number {

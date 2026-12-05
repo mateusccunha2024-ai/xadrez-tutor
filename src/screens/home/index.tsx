@@ -8,6 +8,7 @@ import { dayKey } from '../../progress/habit';
 import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton } from '../../ui';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
+import { NewMedalToast } from '../profile/Achievements';
 import './home.css';
 
 interface Data { snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number }
@@ -78,6 +79,8 @@ function HomeScreen() {
 
   return (
     <div class="stack">
+      <h1 class="sr-only">Início</h1>
+      <NewMedalToast snap={snap} />
       <div class="home-head">
         <CoachBubble text={g.text} mood={g.mood} />
         <SpeakButton text={g.text} />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, Button, CoachBubble, Skeleton, EmptyState } from '../../ui';
+import { Board, TextMoves, Button, CoachBubble, Skeleton, EmptyState, Toast } from '../../ui';
+import { challengeShareText, shareText, type StepMark } from '../../platform/share';
 import type { Expression } from '../../ui';
 import { checkMove, pickPuzzle, themeName, type Puzzle } from '../../content/puzzles';
 import { frase, sanPt } from '../../coach';
@@ -31,7 +32,8 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
   const [tick, setTick] = useState(0);
   const [delta, setDelta] = useState<number | null>(null);
   const [exhausted, setExhausted] = useState(false);
-  const run = useRef({ failed: false, hinted: false, settled: false, start: 0, theme: '' });
+  const [toast, setToast] = useState('');
+  const run = useRef({ failed: false, hinted: false, settled: false, start: 0, theme: '', marks: [] as StepMark[], stepFailed: false, stepHinted: false });
   const timers = useRef<number[]>([]);
   const seed = useRef(0);
 
@@ -62,7 +64,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     if (!pz) { setPuzzle(null); setExhausted(true); return; }
     setExhausted(false);
     seed.current += 1;
-    run.current = { failed: false, hinted: false, settled: !!forced && s.done.includes(forced.id), start: Date.now(), theme: mainTheme(pz, th) };
+    run.current = { failed: false, hinted: false, settled: !!forced && s.done.includes(forced.id), start: Date.now(), theme: mainTheme(pz, th), marks: [], stepFailed: false, stepHinted: false };
     setPuzzle(pz); setStep(0); setHint(false); setArrow(null); setDelta(null); setLast(undefined);
     setFen(pz.preFen); setPhase('intro');
     setMsg({ text: 'Veja o lance do adversário…', mood: 'pensando' });
@@ -97,6 +99,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     const uci = toUci(from, to, promo);
     const res = checkMove(puzzle, step, uci);
     if (!res.correct) {
+      run.current.stepFailed = true;
       if (!run.current.failed) { run.current.failed = true; settle(puzzle, 0); }
       setMsg({ text: `${frase('quase', seed.current)} Tente outro lance.`, mood: 'alerta' });
       setTick((t) => t + 1); // volta a peça para o lugar
@@ -105,6 +108,8 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     const after = applyUciFen(fen, uci);
     if (after) { setFen(after); setLast([from, to]); }
     setHint(false);
+    run.current.marks.push(run.current.stepFailed ? 'fail' : run.current.stepHinted ? 'hint' : 'ok');
+    run.current.stepFailed = false; run.current.stepHinted = false;
     if (res.finished) {
       const score = run.current.failed ? 0 : run.current.hinted ? 0.5 : 1;
       settle(puzzle, score);
@@ -128,6 +133,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
   function showHint() {
     if (!puzzle) return;
     run.current.hinted = true;
+    run.current.stepHinted = true;
     setHint(true);
     setMsg({ text: 'Dica: mexa a peça destacada.', mood: 'neutro' });
   }
@@ -135,6 +141,8 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
   function showSolution() {
     if (!puzzle) return;
     if (!run.current.failed) { run.current.failed = true; settle(puzzle, 0); }
+    const total = Math.ceil(puzzle.moves.length / 2);
+    while (run.current.marks.length < total) run.current.marks.push('fail');
     const rest = puzzle.moves.slice(step);
     const line = sanLine(fen, rest, sanPt).join('  ');
     setArrow([puzzle.moves[step].slice(0, 2), puzzle.moves[step].slice(2, 4)]);
@@ -149,6 +157,15 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
 
   if (error) return <EmptyState title="Não deu para carregar" text={error} mood="alerta" action={<Button onClick={() => location.reload()}>Tentar de novo</Button>} />;
   if (!pool || !state) return <Skeleton height="320px" label="Carregando puzzles" />;
+
+  async function compartilhar() {
+    let streak = 0;
+    try { streak = await getProgress().streak(); } catch { /* sem sequência no texto */ }
+    const marks = run.current.marks.length ? run.current.marks : (['fail'] as StepMark[]);
+    const out = await shareText(challengeShareText({ marks, streak, date: new Date() }));
+    if (out === 'copied') setToast('Copiado!');
+    else if (out === 'failed') setToast('Não consegui compartilhar agora.');
+  }
 
   const pick = (th: string | undefined) => { setTheme(th); next(pool, state, th); };
 
@@ -182,9 +199,13 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
             arrows={arrows}
             label="Tabuleiro do puzzle"
           />
+          <TextMoves fen={fen} enabled={phase === 'play'} onMove={onMove} />
           <CoachBubble text={msg.text} mood={msg.mood} thinking={phase === 'intro'} />
           {phase === 'done' ? (
-            <Button full onClick={() => next(pool, state, theme)}>Próximo puzzle</Button>
+            <div class="stack">
+              {challenge && <Button full variant="secondary" onClick={() => void compartilhar()}>Compartilhar resultado</Button>}
+              <Button full onClick={() => next(pool, state, theme)}>Próximo puzzle</Button>
+            </div>
           ) : (
             <div class="actions">
               <Button variant="secondary" onClick={showHint} disabled={phase !== 'play'}>Dica</Button>
@@ -193,6 +214,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
           )}
         </>
       )}
+      {toast && <Toast message={toast} tone={toast === 'Copiado!' ? 'ok' : 'warn'} onClose={() => setToast('')} autoCloseMs={3000} />}
     </>
   );
 }

@@ -15,8 +15,3 @@
 .play__controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-2); }
 .play__controls .btn { padding: 0 var(--s-2); }
 .play-actions { width: 100%; }
-.textmoves { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
-.textmoves summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
-.movelist { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.chipbtn { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: var(--fs-md); font-family: inherit; cursor: pointer; }
-.chipbtn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }

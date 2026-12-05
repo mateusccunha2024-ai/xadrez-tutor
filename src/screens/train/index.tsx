@@ -4,12 +4,14 @@ import './train.css';
 import PuzzlesTab from './PuzzlesTab';
 import MistakesTab from './MistakesTab';
 import LessonsTab from './LessonsTab';
+import VisionTab from './VisionTab';
 
-type Tab = 'puzzles' | 'erros' | 'licoes';
+type Tab = 'puzzles' | 'erros' | 'licoes' | 'visao';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'puzzles', label: 'Puzzles' },
   { id: 'erros', label: 'Meus erros' },
   { id: 'licoes', label: 'Lições' },
+  { id: 'visao', label: 'Visão' },
 ];
 
 export default function Screen() {
@@ -30,6 +32,7 @@ export default function Screen() {
       <div id="train-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} class="stack">
         {tab === 'puzzles' && <PuzzlesTab key={`${query.tema ?? ''}|${query.id ?? ''}`} initialTheme={query.tema} puzzleId={query.id} challenge={query.desafio === '1'} />}
         {tab === 'erros' && <MistakesTab />}
+        {tab === 'visao' && <VisionTab />}
         {tab === 'licoes' && <LessonsTab key={query.id ?? ''} lessonId={query.id} />}
       </div>
     </div>

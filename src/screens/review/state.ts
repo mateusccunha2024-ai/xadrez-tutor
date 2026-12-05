@@ -20,6 +20,8 @@ export interface ReviewInput {
   result: 0 | 0.5 | 1 | null;
   /** Referência para o professor online (partidas do Chess.com). */
   gameRef?: GameRef;
+  /** Partida entre amigos no mesmo aparelho: não vira treino nem estatística do aluno. */
+  casual?: boolean;
 }
 
 const INPUT_KEY = 'xt.review.input';

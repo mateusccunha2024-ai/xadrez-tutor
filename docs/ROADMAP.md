@@ -46,15 +46,15 @@ e um contrato (interface TS) para a Fase B usar. Nenhuma tela nova antes disso.
 
 ## Fase D — problemas encontrados e inovação (2026-12-05)
 Problemas:
-- [ ] P1. Cada APK sai com uma chave de assinatura diferente → a atualização não instala por cima. Chave fixa (Secrets) e,
+- [x] P1. Cada APK sai com uma chave de assinatura diferente → a atualização não instala por cima. Chave fixa (Secrets) e,
   sem chave, publicar só como pré-lançamento (não oferecido pela atualização automática).
-- [ ] P2. Repositório público sem LICENSE (GPL-3, por causa do Stockfish e do Maia) e com README desatualizado.
-- [ ] P3. Falta política de privacidade (exigida pela Play Store); link no Perfil.
-- [ ] P4. Falta o pacote AAB da Play Store (canal `play`) no CI.
-- [ ] P5. Acessibilidade: título (h1) no Início e nas Boas-vindas; puzzles e lições jogáveis sem tocar no tabuleiro (lista de lances).
+- [x] P2. Repositório público sem LICENSE (GPL-3, por causa do Stockfish e do Maia) e com README desatualizado.
+- [x] P3. Falta política de privacidade (exigida pela Play Store); link no Perfil.
+- [x] P4. Falta o pacote AAB da Play Store (canal `play`) no CI.
+- [x] P5. Acessibilidade: título (h1) no Início e nas Boas-vindas; puzzles e lições jogáveis sem tocar no tabuleiro (lista de lances).
 Inovação:
-- [ ] I1. Compartilhar o desafio do dia estilo "Wordle" (sem spoiler) — marketing boca a boca.
-- [ ] I2. Lembrete diário com notificação local no horário escolhido (mantém a sequência de dias).
-- [ ] I3. Treino de visão do tabuleiro: achar a casa pedida em 30 s (mini-jogo de coordenadas).
-- [ ] I4. Conquistas (medalhas) por marcos: sequência, puzzles, lições, partidas, precisão.
-- [ ] I5. Jogar com um amigo no mesmo aparelho e analisar a partida com o professor depois.
+- [x] I1. Compartilhar o desafio do dia estilo "Wordle" (sem spoiler) — marketing boca a boca.
+- [x] I2. Lembrete diário com notificação local no horário escolhido (mantém a sequência de dias).
+- [x] I3. Treino de visão do tabuleiro: achar a casa pedida em 30 s (mini-jogo de coordenadas).
+- [x] I4. Conquistas (medalhas) por marcos: sequência, puzzles, lições, partidas, precisão.
+- [x] I5. Jogar com um amigo no mesmo aparelho e analisar a partida com o professor depois.

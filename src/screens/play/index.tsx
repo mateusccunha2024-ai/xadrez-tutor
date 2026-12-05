@@ -47,12 +47,13 @@ export default function Play() {
   const [confirmResign, setConfirmResign] = useState(false);
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
+  const [flipped, setFlipped] = useState(false);
 
   const game = session?.game ?? null;
 
   // ---------- motor ----------
   async function evaluate(g: PlayGame) {
-    if (g.outcome().over) return;
+    if (g.outcome().over || g.friend) return;
     const token = ++evalToken.current;
     const myGen = g.gen;
     const fen = g.fen;
@@ -110,6 +111,7 @@ export default function Play() {
     const out = g.outcome();
     if (!out.over) return Promise.resolve('');
     const p = (async () => {
+      if (g.friend) return `amigo-${g.startedAt}`; // entre amigos: sem rating e sem resumo de partida
       try {
         const progress = getProgress();
         const saved = await progress.saveGameSummary({
@@ -135,7 +137,7 @@ export default function Play() {
     setBusy(true);
     try {
       const id = await finish(g);
-      setReviewInput({ id: id || `local-${g.startedAt}`, moves: g.uciMoves(), student: g.player, opponent: opponentName(g.opponent), result: g.outcome().over ? (g.outcome() as { result: 0 | 0.5 | 1 }).result : null });
+      setReviewInput({ id: id || `local-${g.startedAt}`, moves: g.uciMoves(), student: g.player, opponent: opponentName(g.opponent), result: g.outcome().over ? (g.outcome() as { result: 0 | 0.5 | 1 }).result : null, casual: g.opponent.kind === 'amigo' });
       location.hash = '#/review';
     } finally {
       if (alive.current) setBusy(false);
@@ -151,7 +153,7 @@ export default function Play() {
     setErrorMsg('');
     setPhase('loading');
     try {
-      await getEngine(); // Stockfish também faz a barra e a dica
+      if (chosen.kind !== 'amigo') await getEngine(); // Stockfish também faz a barra e a dica
       if (chosen.kind === 'maia') await getMaia(chosen.rating);
     } catch (e) {
       if (!alive.current) return;
@@ -167,6 +169,7 @@ export default function Play() {
     setHint(null);
     setThinking(false);
     setConfirmResign(false);
+    setFlipped(false);
     setPhase('playing');
     afterMove(g);
   }
@@ -297,8 +300,11 @@ export default function Play() {
           <div class="seg" role="radiogroup" aria-label="Tipo de adversário">
             <button type="button" role="radio" aria-checked={opp.kind === 'stockfish'} class="seg__btn" onClick={() => setOpp({ kind: 'stockfish', level: opp.kind === 'stockfish' ? opp.level : 1 })}>Computador</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'maia'} class="seg__btn" onClick={() => setOpp({ kind: 'maia', rating: opp.kind === 'maia' ? opp.rating : 1100 })}>Bot humano</button>
+            <button type="button" role="radio" aria-checked={opp.kind === 'amigo'} class="seg__btn" onClick={() => setOpp({ kind: 'amigo' })}>Amigo</button>
           </div>
-          {opp.kind === 'stockfish' ? (
+          {opp.kind === 'amigo' ? (
+            <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida.</p>
+          ) : opp.kind === 'stockfish' ? (
             <div class="opts" role="radiogroup" aria-label="Nível do computador">
               {LEVELS.map((l) => (
                 <button key={l.id} type="button" role="radio" aria-checked={opp.level === l.id} class="opt" onClick={() => setOpp({ kind: 'stockfish', level: l.id })}>
@@ -321,14 +327,14 @@ export default function Play() {
             </>
           )}
         </section>
-        <section class="stack" aria-labelledby="color-h">
+        {opp.kind !== 'amigo' && <section class="stack" aria-labelledby="color-h">
           <h2 id="color-h" class="sec-title">Sua cor</h2>
           <div class="seg" role="radiogroup" aria-label="Sua cor">
             {([['w', 'Brancas'], ['b', 'Pretas'], ['r', 'Sorteio']] as const).map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={colorPref === k} class="seg__btn" onClick={() => setColorPref(k)}>{label}</button>
             ))}
           </div>
-        </section>
+        </section>}
         <Button size="lg" full onClick={() => void start()}>Começar a partida</Button>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
       </div>
@@ -338,13 +344,17 @@ export default function Play() {
   // ---------- partida ----------
   const lm = game.lastMove();
   const rated = game.rated;
+  const friend = game.friend;
+  const sideName = game.turn === 'w' ? 'brancas' : 'pretas';
   const coachText = over
     ? outcome!.text
     : thinking
       ? undefined
       : hint
         ? hint.view.text
-        : game.isPlayerTurn
+        : friend
+          ? `${game.chess.inCheck() ? 'Xeque! ' : ''}Vez das ${sideName}.`
+          : game.isPlayerTurn
           ? game.chess.inCheck() ? 'Você está em xeque! Proteja o rei.' : game.plies === 0 ? 'Sua vez. Boa sorte!' : 'Sua vez.'
           : '';
   const mood = over ? ((outcome as { result: number }).result === 1 ? 'feliz' : 'neutro') : hint ? 'pensando' : 'neutro';
@@ -355,18 +365,18 @@ export default function Play() {
         <h1 class="screen-title play__title">Jogar</h1>
         <span class="chip">{opponentName(game.opponent)}</span>
       </div>
-      <EvalBar whitePercent={ev.pct} label={ev.label} />
+      {!friend && <EvalBar whitePercent={ev.pct} label={ev.label} />}
       <Board
         fen={game.fen}
-        orientation={game.player === 'w' ? 'white' : 'black'}
+        orientation={(game.player === 'w') !== flipped ? 'white' : 'black'}
         lastMove={lm}
         check={game.chess.inCheck()}
-        movable={!over && !thinking && game.isPlayerTurn ? (game.player === 'w' ? 'white' : 'black') : undefined}
+        movable={!over && !thinking && game.isPlayerTurn ? (game.turn === 'w' ? 'white' : 'black') : undefined}
         dests={dests}
         arrows={arrows}
         highlights={highlights}
         onMove={onPlayerMove}
-        label={`Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
+        label={friend ? `Tabuleiro. Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}.` : `Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
       />
       <CoachBubble
         text={coachText}
@@ -380,8 +390,8 @@ export default function Play() {
       {over ? (
         <Card tone="accent" title="Fim da partida">
           <div class="stack">
-            <p>{Math.ceil(game.plies / 2)} lances jogados contra {opponentName(game.opponent)}.</p>
-            {!rated && <p class="muted">Você usou dica, então a partida não mexe no seu rating.</p>}
+            <p>{Math.ceil(game.plies / 2)} lances jogados{friend ? ' entre amigos. Esta partida não mexe no seu rating.' : ` contra ${opponentName(game.opponent)}.`}</p>
+            {!rated && !friend && <p class="muted">Você usou dica, então a partida não mexe no seu rating.</p>}
             <Button size="lg" full onClick={() => void analyze()} disabled={busy}>Analisar com o professor</Button>
             <Button variant="secondary" full onClick={leaveGame}>Nova partida</Button>
           </div>
@@ -389,12 +399,14 @@ export default function Play() {
       ) : (
         <>
           <div class="play__controls">
-            <Button variant="secondary" onClick={() => void askHint()} disabled={!game.isPlayerTurn || thinking || hintLoading}>{hintLoading ? 'Pensando…' : hint ? 'Fechar dica' : 'Dica'}</Button>
+            {friend
+              ? <Button variant="secondary" onClick={() => setFlipped((f) => !f)}>Girar tabuleiro</Button>
+              : <Button variant="secondary" onClick={() => void askHint()} disabled={!game.isPlayerTurn || thinking || hintLoading}>{hintLoading ? 'Pensando…' : hint ? 'Fechar dica' : 'Dica'}</Button>}
             <Button variant="secondary" onClick={undo} disabled={!game.canUndo || thinking}>Desfazer</Button>
-            <Button variant="ghost" onClick={() => setConfirmResign(true)}>Desistir</Button>
+            <Button variant="ghost" onClick={() => setConfirmResign(true)}>{friend ? `Desistir (${sideName})` : 'Desistir'}</Button>
           </div>
           {confirmResign && (
-            <Card title="Desistir da partida?">
+            <Card title={friend ? `As ${sideName} desistem?` : 'Desistir da partida?'}>
               <div class="row">
                 <Button variant="secondary" onClick={resign}>Sim, desistir</Button>
                 <Button variant="ghost" onClick={() => setConfirmResign(false)}>Continuar jogando</Button>
@@ -410,7 +422,7 @@ export default function Play() {
           {game.plies === 0 ? 'Nenhum lance ainda.' : `Último lance: ${lastMoveText(game)}.`}
         </p>
         {game.isPlayerTurn && !over ? (
-          <ul class="movelist" aria-label="Seus lances legais">
+          <ul class="movelist" aria-label={friend ? `Lances legais das ${sideName}` : 'Seus lances legais'}>
             {game.legalMoves().map((m) => (
               <li key={m.uci}><button type="button" class="chipbtn" onClick={() => onPlayerMove(m.from, m.to, (m.promotion as PromoPiece | undefined))}>{m.text}</button></li>
             ))}
