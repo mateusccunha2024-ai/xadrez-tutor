@@ -32,6 +32,8 @@ e um contrato (interface TS) para a Fase B usar. Nenhuma tela nova antes disso.
 ## Fase C — próximas melhorias
 - [x] C1. Temas de cores alternativos escolhidos pelo usuário no Perfil (ex.: escuro, claro, madeira clássica, azul, alto contraste):
   troca das cores do app e do tabuleiro pelos tokens do design system, escolha salva no aparelho, contraste conferido (a11y)
+- [ ] C2. Atualização automática: o app verifica no GitHub Releases se há versão nova, avisa o usuário e baixa/instala o APK
+  (com confirmação do Android); conteúdo (puzzles, lições) atualizado sem precisar de APK novo; na Play Store, usar a atualização in-app do Google
 
 ## Estratégia
 - **Arquitetura:** núcleo em TypeScript puro e testado; a UI só chama o núcleo. Tudo roda no celular; servidor só para IA e assinatura.
