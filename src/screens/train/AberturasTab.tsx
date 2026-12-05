@@ -6,6 +6,7 @@ import {
   addLine, canSave, checkAnswer, dueLines, formatGames, formatSans, friendlyError, isOwnPly, loadRepertorio, makeExplorer, percents,
   playLine, removeLine, reviewLine, saveRepertorio, type ExplorerData, type RepLine,
 } from './aberturas';
+import { lancesDoLivro } from './escola';
 import { kv, legalDests } from './logic';
 import './aberturas.css';
 
@@ -51,6 +52,7 @@ function Explore({ lines, update }: { lines: RepLine[]; update: (l: RepLine[]) =
   const [retry, setRetry] = useState(0);
   const pos = useMemo(() => playLine(path) ?? playLine([])!, [path]);
   const lastName = useRef('');
+  const book = useMemo(() => (err ? lancesDoLivro(pos.fen) : []), [err, pos.fen]);
 
   useEffect(() => {
     let stale = false;
@@ -96,7 +98,25 @@ function Explore({ lines, update }: { lines: RepLine[]; update: (l: RepLine[]) =
         {err && (
           <div role="alert" class="aberturas__err">
             <p>{err}</p>
-            <Button variant="secondary" onClick={() => setRetry((n) => n + 1)}>Tentar de novo</Button>
+            <div class="actions">
+              <Button variant="secondary" onClick={() => setRetry((n) => n + 1)}>Tentar de novo</Button>
+              <Button onClick={() => { window.location.hash = '#/train?aba=escola'; }}>Aprender na Escola (sem internet)</Button>
+            </div>
+            {book.length > 0 ? (
+              <>
+                <p class="muted">Livro offline da Escola: lances das lições a partir desta posição.</p>
+                <ul class="aberturas__moves" aria-label="Lances do livro da Escola">
+                  {book.map((m) => (
+                    <li key={m.uci}>
+                      <button type="button" class="aberturas__move" onClick={() => play(m.uci)} aria-label={`Jogar ${m.san}, de ${m.linhas.join(', ')}`}>
+                        <strong class="aberturas__san">{m.san}</strong>
+                        <span class="aberturas__n">{m.linhas.slice(0, 3).join(' · ')}{m.linhas.length > 3 ? '…' : ''}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : <p class="muted">Esta posição não está no livro offline da Escola.</p>}
           </div>
         )}
         {!loading && !err && data && (

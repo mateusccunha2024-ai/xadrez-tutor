@@ -292,6 +292,24 @@ scenario('7. Navegação pela barra inferior', async () => {
   } finally { await ctx.close(); }
 });
 
+scenario('8. Escola: lista, aprender e praticar', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/train?aba=escola');
+    await page.getByRole('tab', { name: 'Escola', selected: true }).waitFor();
+    await page.getByText('Escola do Clever Hans').waitFor();
+    await page.getByRole('searchbox', { name: 'Buscar lição' }).fill('london');
+    await page.locator('.escola__card').first().click();
+    await page.getByRole('heading', { name: 'Sistema London' }).waitFor();
+    await btn(page, /Avançar/).click();
+    await page.getByText(/1\. d4/).waitFor();
+    await page.getByRole('tab', { name: /Praticar/ }).click();
+    await page.getByText(/Sua vez/).waitFor();
+    await page.getByRole('tab', { name: /Jogar/ }).click();
+    await btn(page, 'Desistir').waitFor();
+  } finally { await ctx.close(); }
+});
+
 /* ---------- execução ---------- */
 (async () => {
   let server, failed = [];
