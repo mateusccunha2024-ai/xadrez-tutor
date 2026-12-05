@@ -3,6 +3,7 @@ import { BottomNav, IconChesscom, IconHome, IconPlay, IconProfile, IconTrain } f
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
 import { UpdateNotice } from './UpdateNotice';
+import { UnlockWatcher } from './UnlockWatcher';
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
   home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, profile: <IconProfile />,
@@ -26,6 +27,7 @@ export function App() {
         <Screen />
       </main>
       <UpdateNotice />
+      <UnlockWatcher />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
     </div>
   );

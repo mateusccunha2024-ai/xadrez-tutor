@@ -16,6 +16,8 @@ export interface GameSummary {
   color: 'w' | 'b';
   moves?: number;
   accuracy?: number;
+  /** Quem foi o adversário: `sf1`..`sf5` ou `maia1100`/`maia1500`/`maia1900` (usado nos desbloqueios). */
+  opponentKey?: string;
   /** Se false, não altera o rating (ex.: partida com dica ilimitada). Padrão true. */
   rated?: boolean;
 }

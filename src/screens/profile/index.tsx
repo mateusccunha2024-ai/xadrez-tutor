@@ -14,6 +14,8 @@ import {
   currentPlan, type Availability, type MetaMin, type Snapshot,
 } from '../../platform';
 import Achievements from './Achievements';
+import Collection from './Collection';
+import Stats from './Stats';
 import './profile.css';
 
 interface Data { snap: Snapshot; fracos: string[] }
@@ -68,6 +70,9 @@ export default function Profile() {
       <Card title="Seu rating">
         <RatingChart snap={snap} />
       </Card>
+
+      <Stats snap={snap} />
+      <Collection games={snap.games} />
 
       <PremiumCard setAviso={setAviso} />
       <Settings onChange={reload} />
@@ -134,6 +139,7 @@ function PremiumCard({ setAviso }: { setAviso: (a: Aviso) => void }) {
           <li>Professor com IA: o {COACH_NAME} explica seus lances com mais profundidade</li>
           <li>Voz do professor em português</li>
           <li>Análise de partidas sem limite</li>
+          <li>Compartilhável com a família (até 6 pessoas)</li>
         </ul>
         {!av && <Skeleton height="44px" />}
         {av?.kind === 'ready' && plano !== 'premium' && (
@@ -271,7 +277,7 @@ function Updates() {
 /* ---------------- backup ---------------- */
 // O IndexedDB vai pelo Progress; rating de puzzles, lições e preferências ficam no localStorage e vão junto em `local`.
 const LOCAL_KEYS = ['xt.puzzles', 'xt.lessons'] as const;
-const PREFS = ['metaMin', 'som', 'voz', 'tema'] as const;
+const PREFS = ['metaMin', 'som', 'voz', 'tema', 'tabuleiro', 'pecas', 'somLance', 'vistos'] as const;
 
 function withLocalData(json: string): string {
   const j = JSON.parse(json) as Record<string, unknown>;
@@ -295,7 +301,7 @@ function restoreLocalData(txt: string): void {
       // passa pelo mesmo saneamento das configurações salvas
       const cur = getSettings().get();
       const clean = parseSettings(JSON.stringify({ ...cur, ...(prefs as object), installId: cur.installId, compra: cur.compra }));
-      getSettings().update({ metaMin: clean.metaMin, som: clean.som, voz: clean.voz, tema: clean.tema });
+      getSettings().update({ metaMin: clean.metaMin, som: clean.som, voz: clean.voz, tema: clean.tema, tabuleiro: clean.tabuleiro, pecas: clean.pecas, somLance: clean.somLance, vistos: clean.vistos });
     }
   } catch { /* backup antigo ou parte ruim: mantém o que já está no aparelho */ }
 }

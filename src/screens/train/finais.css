@@ -1,0 +1,5 @@
+.finais__title { flex: 1; font-weight: 700; }
+.stars { display: inline-flex; gap: 2px; font-size: var(--fs-md); }
+.stars__on { color: var(--accent); }
+.stars__off { color: var(--border); }
+.finais__result { display: flex; justify-content: center; font-size: var(--fs-xl, 2rem); }

@@ -13,6 +13,14 @@ export interface AnalyzeOptions {
   depth?: number;
   movetimeMs?: number;
   skill?: number;
+  /** Quantas linhas candidatas devolver (MultiPV). Padrão 1. */
+  multiPv?: number;
+}
+
+export interface EngineLine {
+  uci: string;
+  scoreCp: number | null;
+  mate: number | null;
 }
 
 export interface AnalysisResult {
@@ -21,6 +29,8 @@ export interface AnalysisResult {
   scoreCp: number | null;
   mate: number | null;
   pv: string[];
+  /** Só quando multiPv > 1: linhas candidatas, melhor primeiro. */
+  lines?: EngineLine[];
 }
 
 interface Job {
@@ -48,6 +58,8 @@ export class Engine {
   private queue: Job[] = [];
   private last: Omit<AnalysisResult, 'bestMove'> = { scoreCp: null, mate: null, pv: [] };
   private skill: number | null = null;
+  private multiPv = 1;
+  private lines = new Map<number, EngineLine>();
   private readyWaiters: Array<{ token: string; resolve: () => void; reject: (e: unknown) => void }> = [];
   private destroyed = false;
 
@@ -117,7 +129,13 @@ export class Engine {
     if (!job || !this.worker) return;
     this.current = job;
     this.last = { scoreCp: null, mate: null, pv: [] };
+    this.lines = new Map();
     const { fen, opts } = job;
+    const mpv = Math.max(1, Math.round(opts.multiPv ?? 1));
+    if (mpv !== this.multiPv) {
+      this.multiPv = mpv;
+      this.worker.postMessage(`setoption name MultiPV value ${mpv}`);
+    }
     const skill = opts.skill ?? DEFAULT_SKILL; // sem skill informado = força máxima (não herda a análise anterior)
     if (skill !== this.skill) {
       this.skill = skill;
@@ -143,7 +161,9 @@ export class Engine {
     if (line.startsWith('info')) {
       const info = parseInfo(line);
       if (info && this.current) {
-        this.last = { scoreCp: info.scoreCp, mate: info.mate, pv: info.pv };
+        const idx = info.multipv ?? 1;
+        if (idx === 1) this.last = { scoreCp: info.scoreCp, mate: info.mate, pv: info.pv };
+        if (info.pv[0]) this.lines.set(idx, { uci: info.pv[0], scoreCp: info.scoreCp, mate: info.mate });
       }
       return;
     }
@@ -151,7 +171,11 @@ export class Engine {
       const bm = parseBestMove(line);
       const job = this.current;
       this.current = null;
-      if (job && bm) job.resolve({ bestMove: bm.bestMove, ...this.last });
+      if (job && bm) {
+        const res: AnalysisResult = { bestMove: bm.bestMove, ...this.last };
+        if ((job.opts.multiPv ?? 1) > 1) res.lines = [...this.lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
+        job.resolve(res);
+      }
       this.startNext();
     }
   }

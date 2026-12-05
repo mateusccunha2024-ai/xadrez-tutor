@@ -13,10 +13,10 @@ export function DesignPage() {
     <>
       <TopBar title="Design system" backHref="#/" />
       <div class="stack">
-        <h2 class="ds-sec">Mascote — Mestre Bispo</h2>
+        <h2 class="ds-sec">Mascote — Clever Hans</h2>
         <div class="row">
           {EXPRESSIONS.map((e) => (<figure key={e} style={{ margin: 0, textAlign: 'center' }}><Mascot expression={e} size={80} /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>{e}</figcaption></figure>))}
-          <figure style={{ margin: 0, textAlign: 'center' }}><img src={`${import.meta.env.BASE_URL}brand/icon.svg`} width={48} height={48} alt="Ícone do app" /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>ícone 48px</figcaption></figure>
+          <figure style={{ margin: 0, textAlign: 'center' }}><img src={`${import.meta.env.BASE_URL}brand/icon-192.png`} width={48} height={48} alt="Ícone do app" /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>ícone 48px</figcaption></figure>
         </div>
 
         <h2 class="ds-sec">Botões</h2>

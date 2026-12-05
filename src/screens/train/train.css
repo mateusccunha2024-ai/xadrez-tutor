@@ -1,6 +1,7 @@
 .train { display: flex; flex-direction: column; gap: var(--s-4); }
-.tabs { display: flex; gap: var(--s-1); background: var(--surface); padding: var(--s-1); border-radius: var(--r-pill); border: 1px solid var(--border); }
-.tabs__tab { flex: 1; min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
+.tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: var(--s-1); background: var(--surface); padding: var(--s-1); border-radius: var(--r-pill); border: 1px solid var(--border); }
+.tabs__tab { flex: 1 0 auto; padding: 0 var(--s-3); white-space: nowrap; min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs__tab[aria-selected='true'] { background: var(--accent); color: var(--text-on-accent); }
 .chips { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: var(--s-1); scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
@@ -38,3 +39,6 @@
 .vision__sq--show { outline: 3px solid var(--accent); outline-offset: -3px; background: var(--accent-soft); }
 .vision__ask { text-align: center; font-size: var(--fs-xl, 2rem); font-weight: 800; color: var(--text); }
 .vision__ask strong { color: var(--accent); font-size: 2.2em; letter-spacing: .05em; }
+.rush__score { display: flex; justify-content: space-around; gap: var(--s-3); font-size: var(--fs-md); color: var(--text-muted); }
+.rush__score strong { color: var(--accent); font-size: var(--fs-lg, var(--fs-md)); }
+.lesson-listen { display: flex; gap: var(--s-2); align-items: center; }

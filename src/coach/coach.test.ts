@@ -43,7 +43,7 @@ describe('coach (offline)', () => {
 
   describe('persona', () => {
     it('nome do professor e frases curtas', () => {
-      expect(COACH_NAME).toBe('Mestre Bispo');
+      expect(COACH_NAME).toBe('Clever Hans');
       for (const lista of Object.values(FRASES)) for (const f of lista) for (const s of frases(f)) expect(palavras(s)).toBeLessThanOrEqual(20);
     });
   });

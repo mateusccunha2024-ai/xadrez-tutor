@@ -9,6 +9,7 @@ import {
   mistakeTheme, moveArrows, pairLabel, pct, resultText, reviewMistakes, trainingMistakes, type ReviewInput,
 } from './state';
 import { onlineComment } from './online';
+import { KeyMoments } from './KeyMoments';
 import '../play/play.css';
 import './review.css';
 
@@ -179,6 +180,8 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
         <h2 id="adv-h" class="sec-title">Quem estava melhor</h2>
         <AdvantageChart curve={resumo.curvaVantagem} selected={sel + 1} onSelect={(i) => setSel(Math.max(0, i - 1))} student={student} />
       </section>
+
+      <KeyMoments moments={resumo.momentosChave} />
 
       <section aria-labelledby="mv-h" class="stack">
         <h2 id="mv-h" class="sec-title">Lance a lance</h2>

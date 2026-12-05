@@ -1,7 +1,7 @@
 import type { Color, PieceSymbol } from 'chess.js';
 
 /** Nome do professor (mascote original). Troque aqui. */
-export const COACH_NAME = 'Mestre Bispo';
+export const COACH_NAME = 'Clever Hans';
 
 /** Hash simples e determinístico (mulberry-ish) para escolher frases por semente. */
 function hash(n: number): number {

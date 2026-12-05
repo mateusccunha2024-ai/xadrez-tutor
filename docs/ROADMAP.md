@@ -60,11 +60,11 @@ Inovação:
 - [x] I5. Jogar com um amigo no mesmo aparelho e analisar a partida com o professor depois.
 
 ## Fase E — recompensas e recursos "premium" próprios (pedido em 2026-12-05)
-- [ ] E1. Coleção de tabuleiros desbloqueáveis: modelos de design ORIGINAIS (cores, madeira, mármore, ardósia, neon, papel,
+- [x] E1. Coleção de tabuleiros desbloqueáveis: modelos de design ORIGINAIS (cores, madeira, mármore, ardósia, neon, papel,
   alto contraste…) e conjuntos de peças de licença livre. O aluno ganha um modelo novo a cada vitória marcante contra os bots
   (cada nível do Stockfish e cada faixa do bot humano), com tela de "novo tabuleiro desbloqueado" e escolha no Perfil.
   Não copiar os tabuleiros/peças do Chess.com (são arte deles, com direitos autorais).
-- [ ] E2. Recursos inspirados nos planos pagos dos apps de xadrez, feitos do nosso jeito (ideias, não código nem acesso pago deles):
+- [x] E2. Recursos inspirados nos planos pagos dos apps de xadrez, feitos do nosso jeito (ideias, não código nem acesso pago deles):
   - Corrida de puzzles (3 min) e Sobrevivência (3 vidas), com recorde.
   - "Tentar de novo" o lance errado direto na análise (momentos-chave).
   - Explorador de aberturas (API pública do Lichess) e repertório pessoal.
@@ -79,23 +79,23 @@ Fonte: páginas públicas de ajuda e análises dos planos (o site do Chess.com b
 de divulgar comparações). Feito do nosso jeito: sem copiar textos, vídeos, arte, nomes de modos ou acessar o Chess.com.
 Já temos: análise ilimitada com explicação do professor, puzzles e lições sem limite, sem anúncios, visão do tabuleiro,
 conquistas, temas.
-- [ ] F1. Análise: "Momentos-chave" com "Tentar de novo" o lance errado e "Mostrar o melhor plano" (sequência animada).
-- [ ] F2. Professor durante a partida contra os BOTS (nunca no Chess.com nem contra pessoas): comenta ameaças e o lance
+- [x] F1. Análise: "Momentos-chave" com "Tentar de novo" o lance errado e "Mostrar o melhor plano" (sequência animada).
+- [x] F2. Professor durante a partida contra os BOTS (nunca no Chess.com nem contra pessoas): comenta ameaças e o lance
   ruim na hora, com opção de voltar o lance. Liga/desliga.
-- [ ] F3. Corrida de puzzles (3 e 5 min), Sobrevivência (3 vidas) e Duelo de puzzles contra o bot (placar lado a lado).
-- [ ] F4. Treinos de posição (drills): finais básicos e posições-chave contra o motor, com estrelas por desempenho.
-- [ ] F5. Explorador de aberturas sem limite de lances (API pública do Lichess) + "meu repertório" com revisão espaçada.
-- [ ] F6. Estatísticas avançadas: precisão média, desempenho por abertura, fase (abertura/meio/final), cor, horário,
+- [x] F3. Corrida de puzzles (3 e 5 min), Sobrevivência (3 vidas) e Duelo de puzzles contra o bot (placar lado a lado).
+- [x] F4. Treinos de posição (drills): finais básicos e posições-chave contra o motor, com estrelas por desempenho.
+- [x] F5. Explorador de aberturas sem limite de lances (API pública do Lichess) + "meu repertório" com revisão espaçada.
+- [x] F6. Estatísticas avançadas: precisão média, desempenho por abertura, fase (abertura/meio/final), cor, horário,
   duração e tipo de erro; evolução do rating; comparação com o mês anterior.
-- [ ] F7. Personalidades de bot (todos liberados): estilos diferentes (agressivo, defensivo, posicional), com nome e
+- [x] F7. Personalidades de bot (todos liberados): estilos diferentes (agressivo, defensivo, posicional), com nome e
   avatar originais, sobre Stockfish/Maia.
-- [ ] F8. Aulas animadas narradas pelo Mestre Bispo (no lugar da biblioteca de vídeos): setas e lances animados com voz.
-- [ ] F9. Tabuleiro de análise livre: montar posição, colar FEN/PGN, motor ligado, setas e salvar estudos.
-- [ ] F10. Plano família: uma assinatura Premium compartilhada por até 6 pessoas (Google Play Family Library/servidor).
-- [ ] F11. Partidas diárias por correspondência contra o bot (1 lance por dia, com lembrete) para quem tem pouco tempo.
-- [ ] F12. Coleção de tabuleiros e peças desbloqueáveis (ver E1) e escolha de som dos lances.
+- [x] F8. Aulas animadas narradas pelo Mestre Bispo (no lugar da biblioteca de vídeos): setas e lances animados com voz.
+- [x] F9. Tabuleiro de análise livre: montar posição, colar FEN/PGN, motor ligado, setas e salvar estudos.
+- [x] F10. Plano família: uma assinatura Premium compartilhada por até 6 pessoas (Google Play Family Library/servidor).
+- [x] F11. Partidas diárias por correspondência contra o bot (1 lance por dia, com lembrete) para quem tem pouco tempo.
+- [x] F12. Coleção de tabuleiros e peças desbloqueáveis (ver E1) e escolha de som dos lances.
 
 ## Fase G — novo mascote (pedido em 2026-12-05)
-- [ ] G1. Imagem do cavalo de óculos (`assets/clever-hans.png`) como ícone do app (todas as densidades do Android + PWA).
-- [ ] G2. O tutor passa a ser o cavalo **Clever Hans** (no lugar do Mestre Bispo): nome em todas as falas, telas, voz,
+- [x] G1. Imagem do cavalo de óculos (`assets/clever-hans.png`) como ícone do app (todas as densidades do Android + PWA).
+- [x] G2. O tutor passa a ser o cavalo **Clever Hans** (no lugar do Mestre Bispo): nome em todas as falas, telas, voz,
   servidor do professor IA, política de privacidade, prints e textos da loja; expressões do mascote a partir da nova imagem.

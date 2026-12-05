@@ -5,13 +5,19 @@ import PuzzlesTab from './PuzzlesTab';
 import MistakesTab from './MistakesTab';
 import LessonsTab from './LessonsTab';
 import VisionTab from './VisionTab';
+import FinaisTab from './FinaisTab';
+import AberturasTab from './AberturasTab';
+import RushTab from './RushTab';
 
-type Tab = 'puzzles' | 'erros' | 'licoes' | 'visao';
+type Tab = 'puzzles' | 'corrida' | 'erros' | 'licoes' | 'visao' | 'finais' | 'aberturas';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'puzzles', label: 'Puzzles' },
+  { id: 'corrida', label: 'Corrida' },
   { id: 'erros', label: 'Meus erros' },
   { id: 'licoes', label: 'Lições' },
   { id: 'visao', label: 'Visão' },
+  { id: 'finais', label: 'Finais' },
+  { id: 'aberturas', label: 'Aberturas' },
 ];
 
 export default function Screen() {
@@ -31,8 +37,11 @@ export default function Screen() {
       </div>
       <div id="train-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} class="stack">
         {tab === 'puzzles' && <PuzzlesTab key={`${query.tema ?? ''}|${query.id ?? ''}`} initialTheme={query.tema} puzzleId={query.id} challenge={query.desafio === '1'} />}
+        {tab === 'corrida' && <RushTab />}
         {tab === 'erros' && <MistakesTab />}
         {tab === 'visao' && <VisionTab />}
+        {tab === 'finais' && <FinaisTab />}
+        {tab === 'aberturas' && <AberturasTab />}
         {tab === 'licoes' && <LessonsTab key={query.id ?? ''} lessonId={query.id} />}
       </div>
     </div>

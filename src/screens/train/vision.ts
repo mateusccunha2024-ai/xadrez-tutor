@@ -50,7 +50,7 @@ export function saveRecords(rec: VisionRecords): void {
   try { localStorage.setItem(VISION_KEY, JSON.stringify(rec)); } catch { /* sem armazenamento */ }
 }
 
-/** Fala do Mestre Bispo no fim da partida. */
+/** Fala do Clever Hans no fim da partida. */
 export function endMessage(score: number, misses: number, isRecord: boolean): string {
   if (score === 0) return 'Nenhum acerto desta vez, tudo bem! Olhe as letras embaixo e os números ao lado e tente de novo.';
   if (isRecord) return `Novo recorde: ${score} ${score === 1 ? 'casa' : 'casas'}! Seus olhos já enxergam o tabuleiro.`;

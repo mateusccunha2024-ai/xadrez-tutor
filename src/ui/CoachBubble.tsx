@@ -14,7 +14,7 @@ export interface CoachBubbleProps {
 }
 
 /** Balão do professor: mascote + fala + opções clicáveis. Região viva (leitor de tela anuncia a fala). */
-export function CoachBubble({ text, mood = 'neutro', thinking, options, onPick, name = 'Mestre Bispo' }: CoachBubbleProps) {
+export function CoachBubble({ text, mood = 'neutro', thinking, options, onPick, name = 'Clever Hans' }: CoachBubbleProps) {
   return (
     <div class="coach">
       <Mascot expression={thinking ? 'pensando' : mood} size={56} decorative />

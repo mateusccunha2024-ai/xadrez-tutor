@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import type { Lembrete } from './settings';
 
 export const REMINDER_ID = 4101;
-export const REMINDER_TITLE = 'Mestre Bispo';
+export const REMINDER_TITLE = 'Clever Hans';
 
 export const FRASES = [
   'Seu puzzle do dia está esperando ♟',
@@ -12,6 +12,7 @@ export const FRASES = [
   'O tabuleiro está montado. Bora jogar?',
   'Um lance por dia deixa o cérebro afiado.',
   'Hora de treinar uma tática nova.',
+  'Sua partida diária espera por um lance ♟',
   'Seu rei sente sua falta. Vamos treinar?',
   'Pequenos treinos, grandes avanços no xadrez.',
 ];

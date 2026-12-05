@@ -2,6 +2,7 @@ import type { ComponentType } from 'preact';
 import Home from '../screens/home';
 import Play from '../screens/play';
 import Review from '../screens/review';
+import AnalysisBoard from '../screens/analysis-board';
 import Train from '../screens/train';
 import Chesscom from '../screens/chesscom';
 import Profile from '../screens/profile';
@@ -23,6 +24,7 @@ export const routes: Route[] = [
   { path: '/', title: 'Início', component: Home, nav: 'home' },
   { path: '/play', title: 'Jogar', component: Play, nav: 'play' },
   { path: '/review', title: 'Análise', component: Review, nav: 'play' },
+  { path: '/analise-livre', title: 'Tabuleiro de análise', component: AnalysisBoard, nav: 'play' },
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },

@@ -26,7 +26,7 @@ describe('lembrete', () => {
     expect(await aplicarCom(f.api, L, true)).toBe('ativo');
     const n = f.sched().notifications[0];
     expect(n.id).toBe(REMINDER_ID);
-    expect(n.title).toBe('Mestre Bispo');
+    expect(n.title).toBe('Clever Hans');
     expect(n.schedule.on).toEqual({ hour: 8, minute: 30 });
     expect(n.schedule.every).toBe('day');
   });

@@ -134,6 +134,20 @@ describe('compra (A9)', () => {
   const active = (extra: object = {}) =>
     jsonRes({ subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', lineItems: [{ productId: 'premium_mensal', expiryTime: '2027-01-05T00:00:00Z' }], ...extra });
 
+  it('compra de membro da família (token próprio, mesma assinatura) é aceita; linkedPurchaseToken invalida a compra antiga', async () => {
+    const OLD = 'old-purchase-token-ABCDEFGHIJ.0123456789';
+    let linked: string | undefined;
+    const { env, deps } = await setup(() => active(linked ? { linkedPurchaseToken: linked } : {}));
+    const old = (await (await handle(post('/v1/purchase/verify', { purchaseToken: OLD, productId: 'premium_mensal', installId: INSTALL }), env, deps)).json()) as any;
+    expect(old).toMatchObject({ ativo: true, plan: 'premium' });
+    linked = OLD;
+    const novo = await handle(post('/v1/purchase/verify', { purchaseToken: TOKEN, productId: 'premium_mensal', installId: INSTALL }), env, deps);
+    expect(((await novo.json()) as any).ativo).toBe(true);
+    const recs = [...(env.KV as MemKV).m.entries()].filter(([k]) => k.startsWith('purchase:')).map(([, v]) => JSON.parse(v));
+    expect(recs.filter((r) => r.active)).toHaveLength(1);
+    expect(recs.find((r) => r.active).installs).toEqual([INSTALL]);
+  });
+
   it('verifica na Google com JWT RS256 válido, grava no KV e emite token premium', async () => {
     const { env, deps, calls, publicKey } = await setup(() => active());
     const r = await handle(post('/v1/purchase/verify', { purchaseToken: TOKEN, productId: 'premium_mensal', installId: INSTALL }), env, deps);

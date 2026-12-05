@@ -7,6 +7,8 @@ import type { Key } from 'chessground/types';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from './Button';
 import { Modal } from './Modal';
+import { getSettings } from '../platform/settings';
+import { playMoveSound, soundFor } from '../platform/sound';
 import { PROMO_CHOICES, isPromotion, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
@@ -39,6 +41,8 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
   fenRef.current = fen;
+  const prevFen = useRef<string | null>(null);
+  const prevLast = useRef<string | undefined>(undefined);
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
 
   useEffect(() => {
@@ -66,6 +70,14 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   }, []);
 
   useEffect(() => {
+    // som do lance: só quando o último lance muda junto com a posição
+    const lm = lastMove ? lastMove.join('') : undefined;
+    if (lm && lm !== prevLast.current) {
+      const k = soundFor(prevFen.current, fen, !!check);
+      if (k) { const st = getSettings().get(); playMoveSound(k, st.somLance, st.som); }
+    }
+    prevFen.current = fen;
+    prevLast.current = lm;
     cg.current?.set({
       fen,
       orientation,

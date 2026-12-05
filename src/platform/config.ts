@@ -10,4 +10,4 @@ export const PREMIUM_PRODUCT_ID = 'premium_mensal';
 export const PREMIUM_BASE_PLAN_ID = 'mensal';
 
 /** Nome fixo do professor (mascote). */
-export const TEACHER_NAME = 'Mestre Bispo';
+export const TEACHER_NAME = 'Clever Hans';

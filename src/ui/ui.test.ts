@@ -42,8 +42,8 @@ describe('tabuleiro', () => {
 describe('mascote', () => {
   it('cada expressão tem SVG em public/brand', () => {
     for (const e of EXPRESSIONS) {
-      expect(fs.existsSync(`public/brand/mestre-bispo-${e}.svg`)).toBe(true);
-      expect(mascotSrc(e, './')).toBe(`./brand/mestre-bispo-${e}.svg`);
+      expect(fs.existsSync('public/brand/clever-hans.png')).toBe(true);
+      expect(mascotSrc(e, './')).toBe('./brand/clever-hans.png');
     }
     expect(fs.existsSync('public/brand/icon.svg')).toBe(true);
   });

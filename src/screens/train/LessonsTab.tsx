@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing } from '../../ui';
 import type { Expression } from '../../ui';
 import { TRAIL, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
 import { getProgress } from '../../services';
+import { speak, stopSpeaking } from '../../platform/voice';
 import { applyUciFen, kv, legalDests, loadLessonsDone, markLessonDone, minutesSince, moduleProgress, toUci, turnColor } from './logic';
 
 export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
@@ -72,8 +73,43 @@ function LessonView({ lesson, onExit, onFinish, onNext }: ViewProps) {
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState<{ text: string; mood: Expression }>({ text: '', mood: 'neutro' });
   const start = useRef(Date.now());
+  // Aula narrada: parágrafo i é lido com a posição/lance do exercício i (se houver) animado no tabuleiro.
+  const [narr, setNarr] = useState<{ fen: string; arrow?: [string, string]; last?: [string, string] } | null>(null);
+  const [listening, setListening] = useState(false);
+  const narrId = useRef(0);
+  const narrTimers = useRef<number[]>([]);
+
+  function stopNarration() {
+    narrId.current += 1;
+    narrTimers.current.forEach(clearTimeout); narrTimers.current = [];
+    stopSpeaking(); setListening(false); setNarr(null);
+  }
+  useEffect(() => stopNarration, []);
+
+  function listen() {
+    if (listening) { stopNarration(); return; }
+    const id = ++narrId.current;
+    setListening(true);
+    const at = (fn: () => void, ms: number) => { narrTimers.current.push(window.setTimeout(() => { if (narrId.current === id) fn(); }, ms)); };
+    const playPara = (i: number) => {
+      if (narrId.current !== id) return;
+      if (i >= lesson.paragraphs.length) { stopNarration(); return; }
+      const demo = lesson.exercises[i];
+      const move = demo?.expected[0];
+      if (demo && move) {
+        const mv: [string, string] = [move.slice(0, 2), move.slice(2, 4)];
+        setNarr({ fen: demo.fen, arrow: mv });
+        at(() => { const f = applyUciFen(demo.fen, move); if (f) setNarr({ fen: f, last: mv }); }, 2500);
+      } else setNarr(null);
+      let advanced = false;
+      const adv = () => { if (advanced || narrId.current !== id) return; advanced = true; at(() => playPara(i + 1), 500); };
+      void speak(lesson.paragraphs[i], { force: true, onEnd: adv }).then((ok) => { if (!ok) at(adv, 3000 + lesson.paragraphs[i].length * 45); });
+    };
+    playPara(0);
+  }
 
   function goto(i: number) {
+    stopNarration();
     setStage(i); setSolved(false); setHint(false);
     if (i >= 0 && i < n) {
       setFen(lesson.exercises[i].fen);
@@ -105,13 +141,15 @@ function LessonView({ lesson, onExit, onFinish, onNext }: ViewProps) {
   if (stage === -1) {
     return (
       <>
-        <div class="actions"><Button variant="ghost" onClick={onExit}>← Lições</Button></div>
+        <div class="actions"><Button variant="ghost" onClick={() => { stopNarration(); onExit(); }}>← Lições</Button></div>
         <Card title={mod?.title}>
           <h2 class="module__title">{lesson.title}</h2>
           <div class="paras" style={{ marginTop: 'var(--s-3)' }}>
             {lesson.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
           </div>
         </Card>
+        {narr && <Board fen={narr.fen} lastMove={narr.last} arrows={narr.arrow ? [{ from: narr.arrow[0], to: narr.arrow[1], tone: 'green' as const }] : undefined} label="Exemplo da aula" />}
+        <Button full variant="secondary" onClick={listen} aria-pressed={listening}>{listening ? 'Parar a aula' : 'Ouvir a aula'}</Button>
         <Button full onClick={() => goto(0)}>Praticar ({n} exercícios)</Button>
       </>
     );

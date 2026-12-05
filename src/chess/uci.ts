@@ -3,6 +3,8 @@ export interface UciInfo {
   scoreCp: number | null;
   mate: number | null;
   pv: string[];
+  /** Índice da linha (MultiPV), só quando a linha traz `multipv`. */
+  multipv?: number;
 }
 
 export interface UciBestMove {
@@ -19,10 +21,13 @@ export function parseInfo(line: string): UciInfo | null {
   let mate: number | null = null;
   let hasScore = false;
   const pv: string[] = [];
+  let multipv: number | undefined;
   for (let i = 1; i < t.length; i++) {
     const w = t[i];
     if (w === 'depth') {
       depth = parseInt(t[++i], 10) || 0;
+    } else if (w === 'multipv') {
+      multipv = parseInt(t[++i], 10) || 1;
     } else if (w === 'score') {
       const kind = t[++i];
       const val = parseInt(t[++i], 10);
@@ -39,7 +44,7 @@ export function parseInfo(line: string): UciInfo | null {
     }
   }
   if (!hasScore) return null;
-  return { depth, scoreCp, mate, pv };
+  return multipv === undefined || multipv === 1 ? { depth, scoreCp, mate, pv } : { depth, scoreCp, mate, pv, multipv };
 }
 
 /** Interpreta "bestmove e2e4 [ponder e7e5]". "(none)" vira bestMove null. */

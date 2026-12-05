@@ -143,3 +143,25 @@ describe('partida entre amigos', () => {
     expect(r.outcome()).toMatchObject({ over: true, result: 1, reason: 'desistencia' });
   });
 });
+
+import { liveClassify, liveVerdict, liveWarning } from './state';
+
+describe('professor ao vivo (F2)', () => {
+  it('avisa de peça pendurada e de mate em 1', () => {
+    // brancas: dama em h5 ameaça Qxf7#; vez das pretas = aluno preto
+    const mate = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 5 4';
+    expect(liveWarning(mate, 'b')).toMatch(/xeque-mate/);
+    expect(liveWarning('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'w')).toBeNull();
+    const pendurada = '4k3/8/8/8/3q4/8/8/R3K3 w - - 0 1'; // dama preta em d4 ataca a torre solta em a1
+    expect(liveWarning(pendurada, 'w')).toMatch(/Atenção|Cuidado/);
+  });
+
+  it('classifica e fala só em erro/capivarada', () => {
+    // antes +50 (brancas), depois -300 (vez das pretas ve +300 → placar do pretas = +300)
+    const r = liveClassify({ scoreCp: 50, mate: null }, { scoreCp: 300, mate: null }, 'w');
+    expect(r.cls).toBe('capivarada');
+    expect(liveVerdict(r.cls, 'Nf3')).toMatch(/capivarada/);
+    expect(liveVerdict('bom')).toBeNull();
+    expect(liveClassify({ scoreCp: 50, mate: null }, { scoreCp: -45, mate: null }, 'w').cls).toBe('otimo');
+  });
+});

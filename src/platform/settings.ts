@@ -1,6 +1,8 @@
 // Configurações do aparelho (localStorage). Nada sai do aparelho.
 import type { CompraPlay } from '../coachclient';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/themes';
+import { DEFAULT_BOARD, isBoardId } from '../ui/boards';
+import { DEFAULT_PIECES, isPieceSetId, isSomLance, REWARDS, type SomLance } from '../ui/collection';
 
 export type MetaMin = 5 | 10 | 15;
 export const METAS: MetaMin[] = [5, 10, 15];
@@ -13,6 +15,13 @@ export interface Settings {
   voz: boolean;
   /** Tema de cores escolhido no Perfil. */
   tema: ThemeId;
+  /** Tabuleiro e conjunto de peças escolhidos (precisam estar desbloqueados). */
+  tabuleiro: string;
+  pecas: string;
+  /** Estilo do som de lance. */
+  somLance: SomLance;
+  /** Ids de recompensas já anunciadas (modal "Novo tabuleiro desbloqueado!"). */
+  vistos: string[];
   /** Identificador anônimo do aparelho para o servidor (16-64 chars [A-Za-z0-9_-]). */
   installId: string;
   /** Última compra Play conhecida (para renovar a sessão do servidor). */
@@ -50,7 +59,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 } };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'classico', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 } };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -72,6 +81,10 @@ export function parseSettings(raw: string | null): Settings {
       som: j.som !== false,
       voz: j.voz === true,
       tema: isThemeId(j.tema) ? j.tema : d.tema,
+      tabuleiro: isBoardId(j.tabuleiro) ? j.tabuleiro : d.tabuleiro,
+      pecas: isPieceSetId(j.pecas) ? j.pecas : d.pecas,
+      somLance: isSomLance(j.somLance) ? j.somLance : d.somLance,
+      vistos: Array.isArray(j.vistos) ? j.vistos.filter((x): x is string => typeof x === 'string' && REWARDS.some((r) => r.id === x)) : [],
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
       lembrete: parseLembrete(j.lembrete),
       compra:

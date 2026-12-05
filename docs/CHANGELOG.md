@@ -1,5 +1,17 @@
 # Changelog
 
+## Fase G e F (2026-12-05) · Clever Hans, análise, treinos e bots
+- Novo tutor: o cavalo de óculos **Clever Hans** (no lugar do Mestre Bispo), em falas, telas, lembrete e ícone do app (Android em todas as densidades, ícone adaptativo e PWA).
+- Análise: "Momentos-chave" com "Tentar de novo" e "Mostrar o melhor plano"; novo **Tabuleiro de análise** livre (montar posição, FEN/PGN, motor, estudos salvos).
+- Treinar: abas **Corrida** (3/5 min, sobrevivência), **Finais** (15 treinos com estrelas) e **Aberturas** (explorador do Lichess + meu repertório com revisão espaçada); lições narradas.
+- Jogar: professor ao vivo contra bots (não vale rating), 6 bots com personalidade e partidas diárias.
+
+## Fase E/F (2026-12-05) · Coleção, som, estatísticas e plano família
+- Novo: **Tabuleiro e peças** no Perfil: 10 tabuleiros originais (madeira, mármore, ardósia, papel, neon, oceano, floresta, areia, alto contraste) e 4 conjuntos de peças de licença livre. Começa com 2 tabuleiros e 1 conjunto; a primeira vitória contra cada nível do computador e cada bot humano libera um tabuleiro, e 5/15/30 vitórias liberam peças (aviso "Novo tabuleiro desbloqueado!").
+- Novo: **som dos lances** (clássico, madeira, suave ou desligado), gerado no aparelho, em lance, captura e xeque.
+- Novo: **Estatísticas** no Perfil: precisão média, V/E/D por cor, nível do adversário e horário, rating desde o início, mês atual x anterior e temas mais fracos.
+- Premium: compartilhável com a família (Biblioteca da família do Google Play, até 6 pessoas); servidor trata `linkedPurchaseToken`. Passo a passo em `docs/PREMIUM.md`.
+
 ## Correção (2026-12-05) · Tabuleiro desalinhado
 - Em alguns aparelhos (ex.: tablet) as casas "escorregavam" em relação às peças e sobrava uma faixa à direita/embaixo.
 - Casas agora são uma imagem única do tamanho exato do tabuleiro, e o tabuleiro ocupa a área toda; conferido em 5 tamanhos de tela.

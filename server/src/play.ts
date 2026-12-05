@@ -98,6 +98,8 @@ export async function verifyWithGoogle(
 
   const j = (await res.json()) as {
     subscriptionState?: string;
+    /** Presente quando esta compra substitui outra (reassinatura/upgrade; também em membros da Biblioteca da família). */
+    linkedPurchaseToken?: string;
     lineItems?: { productId?: string; expiryTime?: string }[];
   };
   const item = (j.lineItems ?? []).find((li) => li.productId === productId);
@@ -114,6 +116,15 @@ export async function verifyWithGoogle(
   const key = await purchaseKey(purchaseToken);
   const prev = await readRecord(env, key);
   const installs = prev?.installs ?? [];
+  // Reassinatura/upgrade: a compra anterior deixa de valer; herda os aparelhos e o token antigo não dá mais premium.
+  if (typeof j.linkedPurchaseToken === 'string' && j.linkedPurchaseToken && j.linkedPurchaseToken !== purchaseToken) {
+    const oldKey = await purchaseKey(j.linkedPurchaseToken);
+    const old = await readRecord(env, oldKey);
+    if (old) {
+      for (const i of old.installs) if (!installs.includes(i) && installs.length < MAX_INSTALLS) installs.push(i);
+      await env.KV.put(oldKey, JSON.stringify({ ...old, active: false, checkedAt: now }), { expirationTtl: 60 * 60 * 24 * 400 });
+    }
+  }
   if (installId && !installs.includes(installId)) {
     if (installs.length >= MAX_INSTALLS) return { ok: false, status: 403, erro: 'compra_em_muitos_aparelhos' };
     installs.push(installId);

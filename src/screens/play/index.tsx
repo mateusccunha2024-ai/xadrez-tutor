@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, Skeleton, Toast } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
@@ -6,15 +7,23 @@ import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
 import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval';
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
+import { PERSONALIDADES, descreverCandidatos, escolherLance, personalidadePorId } from '../../bots/personalities';
+import {
+  MAX_DIARIAS, STATUS_TEXTO, atualizarDiaria, diaKey, diariaParaJogo, loadDiarias, novaDiaria, removerDiaria, saveDiarias, statusDiaria,
+  type Diaria,
+} from './diarias';
 import { useLocation } from '../../app/router';
 import './play.css';
 import {
-  MAIA_RATINGS, PlayGame, hintAdvance, hintView, nextSeed, opponentName, opponentRating, parseOpponent,
+  MAIA_RATINGS, PlayGame, hintAdvance, hintView, liveClassify, liveVerdict, liveWarning, nextSeed, opponentKey, opponentName, opponentRating, parseOpponent,
   type HintStep, type HintView, type Opponent, type Side,
 } from './state';
 
 const OPP_KEY = 'xt.opp';
 const COLOR_KEY = 'xt.color';
+const LIVE_KEY = 'xt.live';
+/** Profundidade rápida do professor ao vivo. */
+const LIVE_DEPTH = 8;
 
 type Phase = 'setup' | 'loading' | 'playing' | 'error';
 
@@ -48,6 +57,9 @@ export default function Play() {
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const [flipped, setFlipped] = useState(false);
+  const [liveOn, setLiveOn] = useState(() => localStorage.getItem(LIVE_KEY) === '1');
+  const [teacher, setTeacher] = useState<{ text: string; options?: { id: string; label: string }[] } | null>(null);
+  const [diarias, setDiarias] = useState<Diaria[]>(() => loadDiarias(localStorage));
 
   const game = session?.game ?? null;
 
@@ -66,6 +78,57 @@ export default function Play() {
     } catch { /* a barra só fica desatualizada */ }
   }
 
+  /** Partida diária: guarda os lances (e o dia, quando o aluno acabou de jogar). */
+  function persistDaily(g: PlayGame, studentMoved: boolean) {
+    if (!g.daily) return;
+    const next = atualizarDiaria(loadDiarias(localStorage), g, studentMoved ? diaKey() : null);
+    saveDiarias(localStorage, next);
+    setDiarias(next);
+  }
+
+  /** Professor ao vivo: analisa o lance que o aluno acabou de fazer, ANTES de o bot responder. */
+  async function teach(g: PlayGame, before: string) {
+    const myGen = g.gen;
+    const after = g.fen;
+    setThinking(true);
+    let verdict: string | null = null;
+    try {
+      const engine = await getEngine();
+      const a = await engine.analyze(before, { depth: LIVE_DEPTH, skill: 20 });
+      const b = await engine.analyze(after, { depth: LIVE_DEPTH, skill: 20 });
+      if (!alive.current || myGen !== g.gen || after !== g.fen) return;
+      const { cls } = liveClassify(a, b, g.player);
+      let bestSan: string | undefined;
+      if (a.bestMove) {
+        try { bestSan = new Chess(before).move({ from: a.bestMove.slice(0, 2), to: a.bestMove.slice(2, 4), promotion: a.bestMove[4] }).san; } catch { /* sem SAN */ }
+      }
+      verdict = liveVerdict(cls, bestSan);
+    } catch { /* sem análise: segue o jogo normalmente */ }
+    if (!alive.current || myGen !== g.gen) return;
+    setThinking(false);
+    if (verdict) {
+      setHint(null);
+      setTeacher({ text: verdict, options: [{ id: 'voltar', label: 'Voltar o lance' }, { id: 'manter', label: 'Manter o lance' }] });
+      refresh();
+      return;
+    }
+    afterMove(g);
+  }
+
+  function pickTeacher(id: string) {
+    const g = game;
+    if (!g) return;
+    if (id === 'voltar' && g.takeBack()) {
+      setTeacher(null);
+      setEv(EVEN);
+      persistDaily(g, false);
+      afterMove(g, true);
+      return;
+    }
+    setTeacher(null);
+    afterMove(g);
+  }
+
   async function botTurn(g: PlayGame) {
     if (!g.botTurn) return;
     const myGen = g.gen;
@@ -77,6 +140,12 @@ export default function Play() {
       if (g.opponent.kind === 'maia') {
         const bot = await getMaia(g.opponent.rating);
         uci = (await bot.pickMove(g.fenHistory())).uci;
+      } else if (g.opponent.kind === 'persona') {
+        const pers = personalidadePorId(g.opponent.id) ?? PERSONALIDADES[0];
+        const engine = await getEngine();
+        const r = await engine.analyze(fen, { depth: pers.depth, movetimeMs: pers.movetimeMs, skill: pers.skill, multiPv: pers.multiPv });
+        const lines = r.lines ?? (r.bestMove ? [{ uci: r.bestMove, scoreCp: r.scoreCp, mate: r.mate }] : []);
+        uci = escolherLance(descreverCandidatos(fen, lines), pers) ?? r.bestMove;
       } else {
         const lv = LEVELS.find((l) => l.id === (g.opponent as { level: number }).level) ?? LEVELS[0];
         const engine = await getEngine();
@@ -92,11 +161,16 @@ export default function Play() {
     }
     if (!alive.current || myGen !== g.gen) return;
     refresh();
-    if (moved) afterMove(g);
+    if (moved) { persistDaily(g, false); afterMove(g); }
   }
 
-  function afterMove(g: PlayGame) {
+  function afterMove(g: PlayGame, skipWarning = false) {
     setHint(null);
+    setTeacher(null);
+    if (g.live && g.isPlayerTurn && !skipWarning && g.plies > 0) {
+      const w = liveWarning(g.fen, g.player);
+      if (w) setTeacher({ text: w });
+    }
     refresh();
     if (g.outcome().over) { void finish(g); return; }
     // O motor é um só: enquanto o bot pensa não avaliamos; a barra atualiza na vez do aluno.
@@ -111,17 +185,20 @@ export default function Play() {
     const out = g.outcome();
     if (!out.over) return Promise.resolve('');
     const p = (async () => {
+      if (g.daily) { const rest = removerDiaria(loadDiarias(localStorage), g.daily); saveDiarias(localStorage, rest); setDiarias(rest); }
       if (g.friend) return `amigo-${g.startedAt}`; // entre amigos: sem rating e sem resumo de partida
       try {
         const progress = getProgress();
         const saved = await progress.saveGameSummary({
           result: out.result,
           opponentRating: opponentRating(g.opponent),
+          opponentKey: opponentKey(g.opponent),
           color: g.player,
           moves: Math.ceil(g.plies / 2),
           rated: g.rated,
         });
         await progress.registerActivity(new Date(), g.minutes());
+        window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
       } catch {
         return `local-${g.startedAt}`;
@@ -145,10 +222,13 @@ export default function Play() {
   }
 
   // ---------- início / ações ----------
-  async function start(chosen: Opponent = opp) {
-    const side: Side = colorPref === 'r' ? nextSeed() : colorPref;
-    localStorage.setItem(OPP_KEY, JSON.stringify(chosen));
-    localStorage.setItem(COLOR_KEY, colorPref);
+  async function start(chosen: Opponent = opp, daily: Diaria | null = null) {
+    const side: Side = daily ? daily.player : colorPref === 'r' ? nextSeed() : colorPref;
+    if (!daily) {
+      localStorage.setItem(OPP_KEY, JSON.stringify(chosen));
+      localStorage.setItem(COLOR_KEY, colorPref);
+      localStorage.setItem(LIVE_KEY, liveOn ? '1' : '0');
+    }
     setOpp(chosen);
     setErrorMsg('');
     setPhase('loading');
@@ -162,11 +242,13 @@ export default function Play() {
       return;
     }
     if (!alive.current) return;
-    const g = new PlayGame(side, chosen);
+    const g = daily ? diariaParaJogo(daily) : new PlayGame(side, chosen);
+    g.live = !daily && liveOn && chosen.kind !== 'amigo';
     session = { game: g, saved: null };
     evalToken.current++;
     setEv(EVEN);
     setHint(null);
+    setTeacher(null);
     setThinking(false);
     setConfirmResign(false);
     setFlipped(false);
@@ -174,9 +256,24 @@ export default function Play() {
     afterMove(g);
   }
 
+  async function startDaily(d: Diaria) {
+    await start(d.opp, d);
+  }
+
+  function newDaily() {
+    if (opp.kind === 'amigo' || diarias.length >= MAX_DIARIAS) return;
+    const side: Side = colorPref === 'r' ? nextSeed() : colorPref;
+    const d = novaDiaria(opp, side);
+    const list = [...loadDiarias(localStorage), d];
+    saveDiarias(localStorage, list);
+    setDiarias(list);
+    void startDaily(d);
+  }
+
   function leaveGame() {
     if (session) session.game.gen++;
     session = null;
+    setTeacher(null);
     evalToken.current++;
     setHint(null);
     setThinking(false);
@@ -186,8 +283,12 @@ export default function Play() {
 
   function onPlayerMove(from: string, to: string, promo?: PromoPiece) {
     const g = game;
-    if (!g || !g.playerMove(from, to, promo)) { refresh(); return; }
+    if (!g || dailyLocked) { refresh(); return; }
+    const before = g.fen;
+    if (!g.playerMove(from, to, promo)) { refresh(); return; }
     evalToken.current++;
+    persistDaily(g, true);
+    if (g.live && !g.outcome().over) { setTeacher(null); setHint(null); refresh(); void teach(g, before); return; }
     afterMove(g);
   }
 
@@ -251,11 +352,14 @@ export default function Play() {
     return () => { alive.current = false; evalToken.current++; };
   }, []);
 
+  const hoje = diaKey();
+  const dailyRec = game?.daily ? diarias.find((d) => d.id === game.daily) : undefined;
+  const dailyLocked = !!dailyRec && statusDiaria(dailyRec, hoje) === 'amanha';
   const outcome = game?.outcome();
   const over = !!outcome?.over;
   const arrows = useMemo(() => (hint?.view.arrow ? [{ from: hint.view.arrow.from, to: hint.view.arrow.to, tone: 'green' as const }] : []), [hint?.view.arrow?.from, hint?.view.arrow?.to]);
   const highlights = useMemo(() => (hint?.view.highlight ? [{ square: hint.view.highlight, tone: 'yellow' as const }] : []), [hint?.view.highlight]);
-  const dests = game && !thinking ? game.dests() : undefined;
+  const dests = game && !thinking && !dailyLocked ? game.dests() : undefined;
 
   // ---------- telas ----------
   if (phase === 'loading') {
@@ -300,10 +404,24 @@ export default function Play() {
           <div class="seg" role="radiogroup" aria-label="Tipo de adversário">
             <button type="button" role="radio" aria-checked={opp.kind === 'stockfish'} class="seg__btn" onClick={() => setOpp({ kind: 'stockfish', level: opp.kind === 'stockfish' ? opp.level : 1 })}>Computador</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'maia'} class="seg__btn" onClick={() => setOpp({ kind: 'maia', rating: opp.kind === 'maia' ? opp.rating : 1100 })}>Bot humano</button>
+            <button type="button" role="radio" aria-checked={opp.kind === 'persona'} class="seg__btn" onClick={() => setOpp({ kind: 'persona', id: opp.kind === 'persona' ? opp.id : PERSONALIDADES[0].id })}>Personagens</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'amigo'} class="seg__btn" onClick={() => setOpp({ kind: 'amigo' })}>Amigo</button>
           </div>
           {opp.kind === 'amigo' ? (
             <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida.</p>
+          ) : opp.kind === 'persona' ? (
+            <>
+              <div class="persona-grid" role="radiogroup" aria-label="Personagem">
+                {PERSONALIDADES.map((p) => (
+                  <button key={p.id} type="button" role="radio" aria-checked={opp.id === p.id} class="persona" onClick={() => setOpp({ kind: 'persona', id: p.id })}>
+                    <span class="persona__avatar" aria-hidden="true">{p.avatar}</span>
+                    <span class="persona__nome">{p.nome}</span>
+                    <span class="persona__sub">{p.rating} · {p.estilo}</span>
+                  </button>
+                ))}
+              </div>
+              <p class="muted">{personalidadePorId(opp.id)?.descricao}</p>
+            </>
           ) : opp.kind === 'stockfish' ? (
             <div class="opts" role="radiogroup" aria-label="Nível do computador">
               {LEVELS.map((l) => (
@@ -335,7 +453,37 @@ export default function Play() {
             ))}
           </div>
         </section>}
+        {opp.kind !== 'amigo' && (
+          <section class="stack" aria-labelledby="live-h">
+            <h2 id="live-h" class="sec-title">Professor ao vivo</h2>
+            <button type="button" role="switch" aria-checked={liveOn} class="opt" onClick={() => setLiveOn((v) => !v)}>
+              <span class="opt__main">{liveOn ? 'Ligado' : 'Desligado'}</span>
+              <span class="opt__sub">avisa de ameaças e lances ruins</span>
+            </button>
+            {liveOn && <p class="muted">O Clever Hans comenta durante a partida e deixa você voltar um lance ruim. Essa partida não vale rating.</p>}
+          </section>
+        )}
         <Button size="lg" full onClick={() => void start()}>Começar a partida</Button>
+        <section class="stack" aria-labelledby="daily-h">
+          <h2 id="daily-h" class="sec-title">Partidas diárias</h2>
+          <p class="muted">Um lance por dia contra o bot, no seu ritmo. Até {MAX_DIARIAS} partidas ao mesmo tempo.</p>
+          {diarias.length > 0 && (
+            <ul class="daily-list">
+              {diarias.map((d) => {
+                const st = statusDiaria(d, diaKey());
+                return (
+                  <li key={d.id} class="daily-item">
+                    <span class="daily-item__main">{opponentName(d.opp)}</span>
+                    <span class="chip">{STATUS_TEXTO[st]}</span>
+                    <Button size="sm" variant="secondary" onClick={() => void startDaily(d)}>Abrir</Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Button variant="secondary" full onClick={newDaily} disabled={opp.kind === 'amigo' || diarias.length >= MAX_DIARIAS}>Nova partida diária</Button>
+        </section>
+        <Button variant="ghost" full href="#/analise-livre">Tabuleiro de análise</Button>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
       </div>
     );
@@ -350,14 +498,18 @@ export default function Play() {
     ? outcome!.text
     : thinking
       ? undefined
-      : hint
+      : dailyLocked
+        ? 'Lance enviado! O próximo lance é amanhã. Volte então.'
+        : teacher
+          ? teacher.text
+          : hint
         ? hint.view.text
         : friend
           ? `${game.chess.inCheck() ? 'Xeque! ' : ''}Vez das ${sideName}.`
           : game.isPlayerTurn
           ? game.chess.inCheck() ? 'Você está em xeque! Proteja o rei.' : game.plies === 0 ? 'Sua vez. Boa sorte!' : 'Sua vez.'
           : '';
-  const mood = over ? ((outcome as { result: number }).result === 1 ? 'feliz' : 'neutro') : hint ? 'pensando' : 'neutro';
+  const mood = over ? ((outcome as { result: number }).result === 1 ? 'feliz' : 'neutro') : hint ? 'pensando' : teacher ? 'alerta' : 'neutro';
 
   return (
     <div class="stack play">
@@ -382,16 +534,16 @@ export default function Play() {
         text={coachText}
         mood={mood}
         thinking={thinking && !over}
-        options={hint && !over ? hint.view.options : undefined}
-        onPick={pickHint}
+        options={!over ? (teacher ? teacher.options : hint?.view.options) : undefined}
+        onPick={teacher ? pickTeacher : pickHint}
       />
-      {!thinking && !over && !game.isPlayerTurn && <p class="muted">Aguardando o adversário…</p>}
+      {!thinking && !over && !teacher && !game.isPlayerTurn && <p class="muted">Aguardando o adversário…</p>}
 
       {over ? (
         <Card tone="accent" title="Fim da partida">
           <div class="stack">
             <p>{Math.ceil(game.plies / 2)} lances jogados{friend ? ' entre amigos. Esta partida não mexe no seu rating.' : ` contra ${opponentName(game.opponent)}.`}</p>
-            {!rated && !friend && <p class="muted">Você usou dica, então a partida não mexe no seu rating.</p>}
+            {!rated && !friend && <p class="muted">{game.live ? 'Você jogou com o professor ao vivo, então a partida não mexe no seu rating.' : 'Você usou dica, então a partida não mexe no seu rating.'}</p>}
             <Button size="lg" full onClick={() => void analyze()} disabled={busy}>Analisar com o professor</Button>
             <Button variant="secondary" full onClick={leaveGame}>Nova partida</Button>
           </div>
@@ -401,7 +553,9 @@ export default function Play() {
           <div class="play__controls">
             {friend
               ? <Button variant="secondary" onClick={() => setFlipped((f) => !f)}>Girar tabuleiro</Button>
-              : <Button variant="secondary" onClick={() => void askHint()} disabled={!game.isPlayerTurn || thinking || hintLoading}>{hintLoading ? 'Pensando…' : hint ? 'Fechar dica' : 'Dica'}</Button>}
+              : game.daily
+                ? <Button variant="secondary" onClick={leaveGame}>Guardar e sair</Button>
+                : <Button variant="secondary" onClick={() => void askHint()} disabled={!game.isPlayerTurn || thinking || hintLoading}>{hintLoading ? 'Pensando…' : hint ? 'Fechar dica' : 'Dica'}</Button>}
             <Button variant="secondary" onClick={undo} disabled={!game.canUndo || thinking}>Desfazer</Button>
             <Button variant="ghost" onClick={() => setConfirmResign(true)}>{friend ? `Desistir (${sideName})` : 'Desistir'}</Button>
           </div>

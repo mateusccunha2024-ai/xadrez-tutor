@@ -91,3 +91,36 @@ describe('Engine', () => {
     await expect(e.analyze('a')).rejects.toThrow();
   });
 });
+
+describe('Engine MultiPV', () => {
+  it('pede MultiPV e devolve as linhas candidatas em ordem', async () => {
+    const sent: string[] = [];
+    let w: { onmessage: ((e: { data: unknown }) => void) | null } | null = null;
+    const factory = () => {
+      const worker = {
+        onmessage: null as ((e: { data: unknown }) => void) | null,
+        terminate() {},
+        postMessage(m: string) {
+          sent.push(m);
+          const say = (l: string) => queueMicrotask(() => worker.onmessage?.({ data: l }));
+          if (m === 'uci') say('uciok');
+          else if (m === 'isready') say('readyok');
+          else if (m.startsWith('go')) {
+            say('info depth 8 multipv 1 score cp 30 pv e2e4 e7e5');
+            say('info depth 8 multipv 2 score cp 10 pv d2d4 d7d5');
+            say('bestmove e2e4');
+          }
+        },
+      };
+      w = worker;
+      return worker;
+    };
+    const e = new Engine('x', factory as never);
+    await e.init();
+    const r = await e.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { depth: 8, multiPv: 2 });
+    expect(sent).toContain('setoption name MultiPV value 2');
+    expect(r.scoreCp).toBe(30);
+    expect(r.lines?.map((l) => l.uci)).toEqual(['e2e4', 'd2d4']);
+    expect(w).not.toBeNull();
+  });
+});

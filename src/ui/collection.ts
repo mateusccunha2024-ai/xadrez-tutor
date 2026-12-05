@@ -1,0 +1,104 @@
+// Coleção desbloqueável: tabuleiros (boards.ts), conjuntos de peças e prêmios por vitória.
+import { BOARDS, boardCss } from './boards';
+
+export interface PieceSetDef { id: string; nome: string; autor: string; licenca: string }
+/** `cburnett` é o conjunto padrão do chessground (já embutido); os demais ficam em public/pieces/<id>/. */
+export const PIECE_SETS: PieceSetDef[] = [
+  { id: 'cburnett', nome: 'Clássico', autor: 'Colin M.L. Burnett', licenca: 'GPLv2+' },
+  { id: 'chessnut', nome: 'Castanha', autor: 'Alexis Luengas', licenca: 'Apache 2.0' },
+  { id: 'rhosgfx', nome: 'Gráfico', autor: 'RhosGFX', licenca: 'CC0 1.0' },
+  { id: 'fantasy', nome: 'Fantasia', autor: 'Maurizio Monge', licenca: 'MIT' },
+];
+export const DEFAULT_PIECES = 'cburnett';
+export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
+
+export type SomLance = 'classico' | 'madeira' | 'suave' | 'off';
+export const SONS_LANCE: { id: SomLance; nome: string }[] = [
+  { id: 'classico', nome: 'Clássico' }, { id: 'madeira', nome: 'Madeira' }, { id: 'suave', nome: 'Suave' }, { id: 'off', nome: 'Desligado' },
+];
+export const isSomLance = (v: unknown): v is SomLance => SONS_LANCE.some((s) => s.id === v);
+
+/* ---------- prêmios ---------- */
+export type Prize = { kind: 'board' | 'pieces'; id: string };
+export interface Reward { id: string; prize: Prize; /** Texto de como ganhar. */ como: string; ok: (s: WinStats) => boolean }
+export interface WinStats { keys: Set<string>; total: number }
+export interface GameLite { result: number; opponentRating: number; rated?: boolean; opponentKey?: string }
+
+/** Chave do adversário: `sf1`..`sf5` (Stockfish) ou `maia1100`/`maia1500`/`maia1900` (bot humano). */
+const SF_BY_RATING: Record<number, string[]> = { 500: ['sf1'], 800: ['sf2'], 1100: ['sf3', 'maia1100'], 1300: ['sf4'], 1500: ['sf5', 'maia1500'], 1900: ['maia1900'] };
+
+export function winStats(games: GameLite[]): WinStats {
+  const keys = new Set<string>();
+  let total = 0;
+  for (const g of games) {
+    if (g.result !== 1 || !(g.opponentRating > 0) || g.rated === false) continue;
+    total++;
+    if (g.opponentKey) keys.add(g.opponentKey);
+    else for (const k of SF_BY_RATING[g.opponentRating] ?? []) keys.add(k); // partidas antigas, sem chave
+  }
+  return { keys, total };
+}
+
+const win = (key: string) => (s: WinStats) => s.keys.has(key);
+const wins = (n: number) => (s: WinStats) => s.total >= n;
+
+export const REWARDS: Reward[] = [
+  { id: 'sf1', prize: { kind: 'board', id: 'marmore' }, como: 'Vença o Computador nível 1', ok: win('sf1') },
+  { id: 'sf2', prize: { kind: 'board', id: 'papel' }, como: 'Vença o Computador nível 2', ok: win('sf2') },
+  { id: 'sf3', prize: { kind: 'board', id: 'floresta' }, como: 'Vença o Computador nível 3', ok: win('sf3') },
+  { id: 'sf4', prize: { kind: 'board', id: 'oceano' }, como: 'Vença o Computador nível 4', ok: win('sf4') },
+  { id: 'sf5', prize: { kind: 'board', id: 'neon' }, como: 'Vença o Computador nível 5', ok: win('sf5') },
+  { id: 'maia1100', prize: { kind: 'board', id: 'areia' }, como: 'Vença o Bot humano 1100', ok: win('maia1100') },
+  { id: 'maia1500', prize: { kind: 'board', id: 'ardosia' }, como: 'Vença o Bot humano 1500', ok: win('maia1500') },
+  { id: 'maia1900', prize: { kind: 'board', id: 'contraste' }, como: 'Vença o Bot humano 1900', ok: win('maia1900') },
+  { id: 'vit5', prize: { kind: 'pieces', id: 'chessnut' }, como: 'Some 5 vitórias contra bots', ok: wins(5) },
+  { id: 'vit15', prize: { kind: 'pieces', id: 'rhosgfx' }, como: 'Some 15 vitórias contra bots', ok: wins(15) },
+  { id: 'vit30', prize: { kind: 'pieces', id: 'fantasy' }, como: 'Some 30 vitórias contra bots', ok: wins(30) },
+];
+
+/** Liberados desde o começo. */
+export const FREE_BOARDS = ['tema', 'madeira'];
+export const FREE_PIECES = ['cburnett'];
+
+/** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
+export function earnedPrizes(games: GameLite[]): string[] {
+  const s = winStats(games);
+  return REWARDS.filter((r) => r.ok(s)).map((r) => `${r.prize.kind}:${r.prize.id}`);
+}
+export function unlockedBoards(earned: string[]): string[] {
+  return BOARDS.filter((b) => FREE_BOARDS.includes(b.id) || earned.includes(`board:${b.id}`)).map((b) => b.id);
+}
+export function unlockedPieces(earned: string[]): string[] {
+  return PIECE_SETS.filter((p) => FREE_PIECES.includes(p.id) || earned.includes(`pieces:${p.id}`)).map((p) => p.id);
+}
+/** Prêmios ganhos que o aluno ainda não viu (`vistos` guarda ids de recompensa já anunciados). */
+export function newRewards(games: GameLite[], vistos: string[]): Reward[] {
+  const s = winStats(games);
+  return REWARDS.filter((r) => r.ok(s) && !vistos.includes(r.id));
+}
+export function prizeName(p: Prize): string {
+  return p.kind === 'board' ? (BOARDS.find((b) => b.id === p.id)?.nome ?? p.id) : (PIECE_SETS.find((x) => x.id === p.id)?.nome ?? p.id);
+}
+
+/* ---------- aplicação na página ---------- */
+const PIECE_FILES: [string, string][] = [['pawn', 'P'], ['knight', 'N'], ['bishop', 'B'], ['rook', 'R'], ['queen', 'Q'], ['king', 'K']];
+
+export function piecesCss(id: string, base = './'): string {
+  if (id === DEFAULT_PIECES || !isPieceSetId(id)) return '';
+  let css = '';
+  for (const [name, letter] of PIECE_FILES)
+    for (const [color, c] of [['white', 'w'], ['black', 'b']]) css += `.cg-wrap piece.${name}.${color}{background-image:url("${base}pieces/${id}/${c}${letter}.svg")}`;
+  return css;
+}
+
+export function applyCollection(opts: { tabuleiro: string; pecas: string }, doc: Document = document): void {
+  const root = doc.documentElement;
+  const css = boardCss(opts.tabuleiro);
+  if (css) root.style.setProperty('--board-image', css); // "tema" mantém o que applyTheme definiu
+  let el = doc.getElementById('xt-pieces') as HTMLStyleElement | null;
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
+  const rules = piecesCss(opts.pecas, base);
+  if (!rules) { el?.remove(); return; }
+  if (!el) { el = doc.createElement('style'); el.id = 'xt-pieces'; doc.head.appendChild(el); }
+  el.textContent = rules;
+}
