@@ -27,6 +27,11 @@ export interface BoardProps {
 }
 
 /** Wrapper do chessground (Preact). Setas/destaques/orientação vêm de props. */
+/** De quem é a vez, lido da FEN (o chessground não deduz sozinho). */
+function turnOf(fen: string): 'white' | 'black' {
+  return fen.split(' ')[1] === 'b' ? 'black' : 'white';
+}
+
 export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez' }: BoardProps) {
   const host = useRef<HTMLDivElement>(null);
   const cg = useRef<Api | null>(null);
@@ -41,6 +46,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     cg.current = Chessground(host.current!, {
       fen,
       orientation,
+      turnColor: turnOf(fen),
       coordinates: true,
       animation: { enabled: !reduced, duration: 180 },
       highlight: { lastMove: true, check: true },
@@ -63,6 +69,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     cg.current?.set({
       fen,
       orientation,
+      turnColor: turnOf(fen),
       lastMove: lastMove as Key[] | undefined,
       check: check || false,
       movable: { color: movable, dests: (dests ?? new Map()) as Map<Key, Key[]> },

@@ -5,6 +5,7 @@ import Review from '../screens/review';
 import Train from '../screens/train';
 import Chesscom from '../screens/chesscom';
 import Profile from '../screens/profile';
+import Onboarding from '../screens/onboarding';
 import { DesignPage } from '../ui/DesignPage';
 
 export type NavKey = 'home' | 'play' | 'train' | 'chesscom' | 'profile';
@@ -25,6 +26,7 @@ export const routes: Route[] = [
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
+  { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },
   { path: '/design', title: 'Design system', component: DesignPage, nav: null },
 ];
 

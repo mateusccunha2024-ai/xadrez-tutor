@@ -1,0 +1,46 @@
+// Leitura agregada do progresso (usa só a API pública de Progress: exportJson).
+import type { Progress, Profile, GameSummary } from '../progress';
+import { dayKey } from '../progress/habit';
+
+export interface Snapshot {
+  profile: Profile;
+  games: GameSummary[];
+  streak: number;
+  /** Minutos estudados hoje. */
+  hojeMin: number;
+  /** IDs de lições concluídas (chaves da coleção 'lessons'). */
+  licoesConcluidas: string[];
+}
+
+type Bag = Record<string, Record<string, unknown> | undefined>;
+
+export function parseBackup(json: string): Bag {
+  try {
+    const j = JSON.parse(json) as { data?: Bag };
+    return j.data ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export function minutesOn(daily: Record<string, unknown> | undefined, key: string): number {
+  const r = daily?.[key] as { minutes?: number } | undefined;
+  return typeof r?.minutes === 'number' ? r.minutes : 0;
+}
+
+export async function loadSnapshot(progress: Progress, now: Date = new Date()): Promise<Snapshot> {
+  const [profile, games, streak, json] = await Promise.all([
+    progress.getProfile(),
+    progress.listGames(),
+    progress.streak(now),
+    progress.exportJson(),
+  ]);
+  const bag = parseBackup(json);
+  return {
+    profile,
+    games,
+    streak,
+    hojeMin: minutesOn(bag.daily, dayKey(now)),
+    licoesConcluidas: Object.keys(bag.lessons ?? {}),
+  };
+}

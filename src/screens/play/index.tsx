@@ -6,6 +6,7 @@ import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
 import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval';
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
+import { useLocation } from '../../app/router';
 import './play.css';
 import {
   MAIA_RATINGS, PlayGame, hintAdvance, hintView, nextSeed, opponentName, opponentRating, parseOpponent,
@@ -30,7 +31,12 @@ export default function Play() {
   const alive = useRef(true);
   const evalToken = useRef(0);
 
-  const [opp, setOpp] = useState<Opponent>(() => parseOpponent(localStorage.getItem(OPP_KEY)));
+  const { query } = useLocation();
+  const [opp, setOpp] = useState<Opponent>(() => {
+    const n = Number(query.nivel);
+    if (LEVELS.some((l) => l.id === n)) return { kind: 'stockfish', level: n };
+    return parseOpponent(localStorage.getItem(OPP_KEY));
+  });
   const [colorPref, setColorPref] = useState<Side | 'r'>(() => (localStorage.getItem(COLOR_KEY) as Side | 'r') || 'w');
   const [phase, setPhase] = useState<Phase>(session ? 'playing' : 'setup');
   const [errorMsg, setErrorMsg] = useState('');

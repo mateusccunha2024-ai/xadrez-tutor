@@ -1,0 +1,19 @@
+body.is-onboarding .bnav { display: none; }
+body.is-onboarding .shell__main { padding-bottom: calc(var(--s-6) + var(--safe-bottom)); }
+.ob { display: flex; flex-direction: column; gap: var(--s-4); }
+.ob__steps { display: flex; gap: 6px; }
+.ob__dot { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-3); }
+.ob__dot--on { background: var(--accent); }
+.ob__field { display: flex; flex-direction: column; gap: var(--s-2); }
+.ob__label { font-weight: 700; }
+.ob__input { min-height: 48px; padding: 0 var(--s-4); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); color: var(--text); }
+.ob__hint { color: var(--text-muted); font-size: var(--fs-sm); }
+.ob__prog { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+.ob__q { color: var(--text-muted); font-size: var(--fs-sm); }
+.ob__result { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.ob__big { font-size: var(--fs-2xl); font-weight: 800; color: var(--accent); }
+.ob__chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+.chip { min-height: 56px; border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.chip small { font-weight: 600; color: var(--text-muted); font-size: var(--fs-xs); }
+.chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ob__levels { display: flex; flex-direction: column; gap: var(--s-2); }

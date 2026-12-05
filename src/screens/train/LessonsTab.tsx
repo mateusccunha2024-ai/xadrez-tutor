@@ -1,0 +1,148 @@
+import { useMemo, useRef, useState } from 'preact/hooks';
+import { Board, Button, Card, CoachBubble, ProgressRing } from '../../ui';
+import type { Expression } from '../../ui';
+import { TRAIL, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
+import { getProgress } from '../../services';
+import { applyUciFen, kv, legalDests, loadLessonsDone, markLessonDone, minutesSince, moduleProgress, toUci, turnColor } from './logic';
+
+export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
+  const [done, setDone] = useState<string[]>(() => loadLessonsDone(kv()));
+  const [open, setOpen] = useState<Lesson | null>(() => (lessonId ? TRAIL.flatMap((m) => m.lessons).find((l) => l.id === lessonId) ?? null : null));
+
+  if (open) {
+    return (
+      <LessonView
+        lesson={open}
+        onExit={() => setOpen(null)}
+        onFinish={(id) => setDone(markLessonDone(kv(), id))}
+        onNext={(l) => setOpen(l)}
+      />
+    );
+  }
+
+  const nextId = TRAIL.flatMap((m) => m.lessons).find((l) => !done.includes(l.id))?.id;
+  const total = TRAIL.reduce((n, m) => n + m.lessons.length, 0);
+  return (
+    <>
+      <div class="stats"><span>Concluídas: <strong>{done.length}</strong> de {total} lições</span></div>
+      {TRAIL.map((m, i) => {
+        const pct = moduleProgress(m.lessons.map((l) => l.id), done);
+        return (
+          <Card key={m.id}>
+            <div class="module">
+              <ProgressRing value={pct} size={64} stroke={7} label={`Progresso do módulo ${i + 1}`} />
+              <div class="module__info">
+                <div class="module__sub">Módulo {i + 1}</div>
+                <div class="module__title">{m.title}</div>
+                <div class="module__sub">{m.lessons.filter((l) => done.includes(l.id)).length}/{m.lessons.length} lições</div>
+              </div>
+            </div>
+            <ul class="lesson-list">
+              {m.lessons.map((l) => {
+                const d = done.includes(l.id);
+                return (
+                  <li key={l.id}>
+                    <button type="button" class={`lesson-row${d ? ' lesson-row--done' : ''}${l.id === nextId ? ' lesson-row--next' : ''}`} onClick={() => setOpen(l)}>
+                      <span class="lesson-row__mark" aria-hidden="true">{d ? '✓' : ''}</span>
+                      <span>{l.title}</span>
+                      <span class="sr-only">{d ? ' (concluída)' : l.id === nextId ? ' (próxima)' : ''}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        );
+      })}
+    </>
+  );
+}
+
+interface ViewProps { lesson: Lesson; onExit: () => void; onFinish: (id: string) => void; onNext: (l: Lesson) => void }
+
+function LessonView({ lesson, onExit, onFinish, onNext }: ViewProps) {
+  // etapa -1 = texto; 0..n-1 = exercícios; n = concluída
+  const [stage, setStage] = useState(-1);
+  const n = lesson.exercises.length;
+  const ex = stage >= 0 && stage < n ? lesson.exercises[stage] : null;
+  const [fen, setFen] = useState('');
+  const [solved, setSolved] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [msg, setMsg] = useState<{ text: string; mood: Expression }>({ text: '', mood: 'neutro' });
+  const start = useRef(Date.now());
+
+  function goto(i: number) {
+    setStage(i); setSolved(false); setHint(false);
+    if (i >= 0 && i < n) {
+      setFen(lesson.exercises[i].fen);
+      setMsg({ text: lesson.exercises[i].prompt, mood: 'neutro' });
+    }
+    if (i === n) {
+      onFinish(lesson.id);
+      void getProgress().registerActivity(new Date(), minutesSince(start.current), n).catch(() => {});
+    }
+  }
+
+  function onMove(from: string, to: string, promo?: string) {
+    if (!ex || solved) return;
+    const uci = toUci(from, to, promo);
+    if (checkExercise(ex, uci)) {
+      setFen(applyUciFen(ex.fen, uci) ?? ex.fen);
+      setSolved(true); setHint(false);
+      setMsg({ text: ex.success, mood: 'feliz' });
+    } else {
+      setMsg({ text: ex.failure, mood: 'alerta' });
+      setTick((t) => t + 1);
+    }
+  }
+
+  const dests = useMemo(() => (ex && !solved ? legalDests(fen) : new Map<string, string[]>()), [fen, solved, ex, tick]);
+  const mod = getModuleOf(lesson.id);
+  const upcoming = nextLesson(lesson.id);
+
+  if (stage === -1) {
+    return (
+      <>
+        <div class="actions"><Button variant="ghost" onClick={onExit}>← Lições</Button></div>
+        <Card title={mod?.title}>
+          <h2 class="module__title">{lesson.title}</h2>
+          <div class="paras" style={{ marginTop: 'var(--s-3)' }}>
+            {lesson.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+          </div>
+        </Card>
+        <Button full onClick={() => goto(0)}>Praticar ({n} exercícios)</Button>
+      </>
+    );
+  }
+
+  if (!ex) {
+    return (
+      <>
+        <CoachBubble text={`Lição "${lesson.title}" concluída! Muito bem!`} mood="feliz" />
+        <div class="actions">
+          <Button variant="secondary" onClick={onExit}>Voltar à trilha</Button>
+          {upcoming && <Button onClick={() => { start.current = Date.now(); onNext(upcoming); }}>Próxima lição</Button>}
+        </div>
+      </>
+    );
+  }
+
+  const turn = turnColor(ex.fen);
+  const highlights = hint && !solved ? [{ square: ex.expected[0].slice(0, 2), tone: 'yellow' as const }] : undefined;
+  return (
+    <>
+      <div class="stats">
+        <Button variant="ghost" size="sm" onClick={onExit}>← Sair</Button>
+        <span class="step">Exercício {stage + 1} de {n}</span>
+      </div>
+      <Board fen={fen} orientation={turn} movable={solved ? undefined : turn} dests={dests} onMove={onMove} highlights={highlights} label="Exercício da lição" />
+      <CoachBubble text={msg.text} mood={msg.mood} />
+      {solved ? (
+        <Button full onClick={() => goto(stage + 1)}>{stage + 1 < n ? 'Próximo exercício' : 'Concluir lição'}</Button>
+      ) : (
+        <Button variant="secondary" full onClick={() => { setHint(true); setMsg({ text: ex.hint, mood: 'neutro' }); }}>Dica</Button>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,103 @@
+// Configurações do aparelho (localStorage). Nada sai do aparelho.
+import type { CompraPlay } from '../coachclient';
+
+export type MetaMin = 5 | 10 | 15;
+export const METAS: MetaMin[] = [5, 10, 15];
+
+export interface Settings {
+  /** Já fez a apresentação / teste de nível. */
+  onboarded: boolean;
+  metaMin: MetaMin;
+  som: boolean;
+  voz: boolean;
+  /** Identificador anônimo do aparelho para o servidor (16-64 chars [A-Za-z0-9_-]). */
+  installId: string;
+  /** Última compra Play conhecida (para renovar a sessão do servidor). */
+  compra: CompraPlay | null;
+}
+
+export interface KV {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+}
+
+const KEY = 'xt.settings';
+
+function memoryKV(): KV {
+  const m = new Map<string, string>();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
+}
+
+function defaultKV(): KV {
+  try {
+    if (typeof localStorage !== 'undefined') return localStorage;
+  } catch { /* acesso negado */ }
+  return memoryKV();
+}
+
+export function newInstallId(rand: () => number = Math.random): string {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s = 'xt';
+  for (let i = 0; i < 26; i++) s += abc[Math.floor(rand() * abc.length)];
+  return s;
+}
+
+export function defaultSettings(): Settings {
+  return { onboarded: false, metaMin: 10, som: true, voz: false, installId: '', compra: null };
+}
+
+/** Lê e sanitiza (valores inválidos voltam ao padrão). */
+export function parseSettings(raw: string | null): Settings {
+  const d = defaultSettings();
+  if (!raw) return d;
+  try {
+    const j = JSON.parse(raw) as Partial<Settings>;
+    return {
+      onboarded: j.onboarded === true,
+      metaMin: METAS.includes(j.metaMin as MetaMin) ? (j.metaMin as MetaMin) : d.metaMin,
+      som: j.som !== false,
+      voz: j.voz === true,
+      installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
+      compra:
+        j.compra && typeof j.compra.purchaseToken === 'string' && typeof j.compra.productId === 'string'
+          ? { purchaseToken: j.compra.purchaseToken, productId: j.compra.productId }
+          : null,
+    };
+  } catch {
+    return d;
+  }
+}
+
+export class SettingsStore {
+  private cur: Settings;
+  private subs = new Set<() => void>();
+  constructor(private readonly kv: KV = defaultKV(), private readonly rand: () => number = Math.random) {
+    this.cur = parseSettings(this.kv.getItem(KEY));
+    if (!this.cur.installId) {
+      this.cur = { ...this.cur, installId: newInstallId(this.rand) };
+      this.persist();
+    }
+  }
+  get(): Settings {
+    return this.cur;
+  }
+  update(patch: Partial<Settings>): Settings {
+    this.cur = { ...this.cur, ...patch };
+    this.persist();
+    this.subs.forEach((f) => f());
+    return this.cur;
+  }
+  subscribe(f: () => void): () => void {
+    this.subs.add(f);
+    return () => this.subs.delete(f);
+  }
+  private persist() {
+    try { this.kv.setItem(KEY, JSON.stringify(this.cur)); } catch { /* cota cheia: segue em memória */ }
+  }
+}
+
+let shared: SettingsStore | null = null;
+/** Configurações únicas do app. */
+export function getSettings(): SettingsStore {
+  return (shared ??= new SettingsStore());
+}

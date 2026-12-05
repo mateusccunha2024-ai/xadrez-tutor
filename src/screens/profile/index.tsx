@@ -1,6 +1,253 @@
-import { EmptyState } from '../../ui';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { COACH_NAME } from '../../coach';
+import { themeName } from '../../content/puzzles';
+import { getProgress } from '../../services';
+import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
+import {
+  buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, manage, METAS, nivelNome, ratingSeries, restore,
+  currentPlan, type Availability, type MetaMin, type Snapshot,
+} from '../../platform';
+import './profile.css';
 
-/** Placeholder — a tela real será preenchida depois. */
-export default function Screen() {
-  return <EmptyState title="Perfil e Premium" text="Progresso, conta e Premium." />;
+interface Data { snap: Snapshot; fracos: string[] }
+type Aviso = { msg: string; tone: 'ok' | 'warn' | 'error' } | null;
+
+async function load(): Promise<Data> {
+  const p = getProgress();
+  const [snap, fracos] = await Promise.all([loadSnapshot(p), p.weakestThemes(4)]);
+  return { snap, fracos };
+}
+
+export default function Profile() {
+  const [data, setData] = useState<Data | null>(null);
+  const [erro, setErro] = useState(false);
+  const [aviso, setAviso] = useState<Aviso>(null);
+  const reload = () => load().then(setData).catch(() => setErro(true));
+
+  useEffect(() => { void reload(); }, []);
+
+  if (erro) return <div class="pf-note" role="alert">Não consegui ler seu progresso. Tente recarregar o app.</div>;
+  if (!data) return <div class="stack" aria-busy="true"><Skeleton height="84px" label="Carregando perfil" /><Skeleton height="120px" /><Skeleton height="160px" /></div>;
+
+  const { snap, fracos } = data;
+  const p = snap.profile;
+  return (
+    <div class="stack">
+      <h1 class="screen-title">Perfil</h1>
+      <div class="pf-head">
+        <Mascot expression="feliz" size={72} decorative />
+        <div>
+          <div class="pf-name">{p.nome}</div>
+          <div class="pf-sub">Rating estimado <b style={{ color: 'var(--text)' }}>{p.ratingEstimado}</b> · {nivelNome(p.ratingEstimado)}</div>
+        </div>
+      </div>
+
+      <div class="pf-stats">
+        <Stat v={p.partidas} k="partidas" />
+        <Stat v={snap.streak} k={snap.streak === 1 ? 'dia seguido' : 'dias seguidos'} />
+        <Stat v={p.nivelInicial} k="nível inicial" />
+      </div>
+
+      <Card title="Temas para melhorar">
+        {fracos.length ? (
+          <div class="pf-tags">
+            {fracos.map((t) => <a key={t} class="pf-tag" href={`#/train?aba=puzzles&tema=${encodeURIComponent(t)}`}>{themeName(t)}</a>)}
+          </div>
+        ) : <p class="pf-muted">Ainda não tenho dados. Resolva alguns puzzles e eu mostro onde você mais erra.</p>}
+      </Card>
+
+      <Card title="Seu rating">
+        <RatingChart snap={snap} />
+      </Card>
+
+      <PremiumCard setAviso={setAviso} />
+      <Settings onChange={reload} />
+      <Backup setAviso={setAviso} onImported={reload} />
+
+      {aviso && <Toast message={aviso.msg} tone={aviso.tone} onClose={() => setAviso(null)} autoCloseMs={6000} />}
+    </div>
+  );
+}
+
+function Stat({ v, k }: { v: number; k: string }) {
+  return <div class="pf-stat"><div class="pf-stat__v">{v}</div><div class="pf-stat__k">{k}</div></div>;
+}
+
+/* ---------------- gráfico ---------------- */
+function RatingChart({ snap }: { snap: Snapshot }) {
+  const series = ratingSeries(snap.profile.nivelInicial, snap.games, snap.profile.criadoEm);
+  if (series.length < 2) {
+    return <p class="pf-muted">O gráfico aparece depois da sua primeira partida valendo rating. Você começa em {snap.profile.nivelInicial}.</p>;
+  }
+  const W = 320, H = 130;
+  const pts = chartPoints(series, W, H, 12);
+  const rs = series.map((s) => s.rating);
+  const d = pts.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' ');
+  const last = series[series.length - 1].rating;
+  return (
+    <svg class="pf-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Rating de ${series[0].rating} para ${last} em ${series.length - 1} partidas. Mínimo ${Math.min(...rs)}, máximo ${Math.max(...rs)}.`}>
+      <line class="pf-chart__grid" x1="0" x2={W} y1={H - 1} y2={H - 1} />
+      <path class="pf-chart__line" d={d} />
+      {pts.length <= 40 && pts.map((q, i) => <circle key={i} class="pf-chart__dot" cx={q.x} cy={q.y} r="3" />)}
+      <text class="pf-chart__txt" x="4" y="12">{Math.max(...rs)}</text>
+      <text class="pf-chart__txt" x="4" y={H - 6}>{Math.min(...rs)}</text>
+    </svg>
+  );
+}
+
+/* ---------------- Premium ---------------- */
+function PremiumCard({ setAviso }: { setAviso: (a: Aviso) => void }) {
+  const [av, setAv] = useState<Availability | null>(null);
+  const [plano, setPlano] = useState<'free' | 'premium' | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    getAvailability().then((a) => { if (vivo) setAv(a); });
+    currentPlan().then((pl) => { if (vivo) setPlano(pl); });
+    return () => { vivo = false; };
+  }, []);
+
+  async function run(fn: typeof buy) {
+    setBusy(true);
+    const r = await fn();
+    setBusy(false);
+    setAviso({ msg: r.message, tone: r.ok ? (r.premium === false ? 'warn' : 'ok') : 'warn' });
+    if (r.premium) setPlano('premium');
+  }
+
+  return (
+    <Card title="Premium" tone="accent">
+      <div class="stack" style={{ gap: 'var(--s-3)' }}>
+        {plano === 'premium' && <span class="pf-badge">ATIVO</span>}
+        <ul class="pf-list">
+          <li>Professor com IA: o {COACH_NAME} explica seus lances com mais profundidade</li>
+          <li>Voz do professor em português</li>
+          <li>Análise de partidas sem limite</li>
+        </ul>
+        {!av && <Skeleton height="44px" />}
+        {av?.kind === 'ready' && plano !== 'premium' && (
+          <>
+            <div class="pf-price">{av.priceString}<span class="pf-muted"> / mês</span></div>
+            <Button size="lg" full disabled={busy} onClick={() => run(buy)}>Assinar Premium</Button>
+          </>
+        )}
+        {av?.kind === 'ready' && plano === 'premium' && <Button variant="secondary" full onClick={() => manage()}>Gerenciar assinatura</Button>}
+        {av && av.kind !== 'ready' && <div class="pf-note" role="status">{describeUnavailable(av)}</div>}
+        {av && (av.kind === 'ready') && plano !== 'premium' && <Button variant="ghost" disabled={busy} onClick={() => run(restore)}>Restaurar compra</Button>}
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------- configurações ---------------- */
+function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div class="pf-row">
+      <span id={`sw-${label}`}>{label}</span>
+      <button type="button" role="switch" class="pf-switch" aria-checked={checked} aria-labelledby={`sw-${label}`} onClick={() => onChange(!checked)} />
+    </div>
+  );
+}
+
+function Settings({ onChange }: { onChange: () => void }) {
+  const store = getSettings();
+  const [s, setS] = useState(store.get());
+  useEffect(() => store.subscribe(() => setS(store.get())), []);
+
+  async function setMeta(m: MetaMin) {
+    store.update({ metaMin: m });
+    await getProgress().setDailyGoal({ minutes: m, exercises: 0 });
+    onChange();
+  }
+
+  return (
+    <Card title="Configurações">
+      <div class="stack" style={{ gap: 'var(--s-2)' }}>
+        <div class="stack" style={{ gap: 'var(--s-2)' }}>
+          <span id="meta-l">Meta diária</span>
+          <div class="ob__chips" role="group" aria-labelledby="meta-l">
+            {METAS.map((m) => (
+              <button key={m} type="button" class="chip" style={{ minHeight: '44px' }} aria-pressed={s.metaMin === m} onClick={() => setMeta(m)}>{m} min</button>
+            ))}
+          </div>
+        </div>
+        <Switch label="Som" checked={s.som} onChange={(v) => store.update({ som: v })} />
+        <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
+        <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------- backup ---------------- */
+function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImported: () => void }) {
+  const [pendente, setPendente] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  async function exportar() {
+    try {
+      const json = await getProgress().exportJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `xadrez-tutor-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setAviso({ msg: 'Backup exportado.', tone: 'ok' });
+    } catch {
+      setAviso({ msg: 'Não consegui exportar o backup.', tone: 'error' });
+    }
+  }
+
+  async function escolher(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try {
+      const txt = await f.text();
+      const j = JSON.parse(txt) as { version?: unknown; data?: unknown };
+      if (!j || typeof j !== 'object' || j.version === undefined || !j.data) throw new Error('inválido');
+      setPendente(txt);
+    } catch {
+      setAviso({ msg: 'Esse arquivo não é um backup válido.', tone: 'error' });
+    }
+  }
+
+  async function confirmar() {
+    const txt = pendente!;
+    setPendente(null);
+    try {
+      await getProgress().importJson(txt);
+      getSettings().update({ onboarded: true });
+      setAviso({ msg: 'Backup restaurado.', tone: 'ok' });
+      onImported();
+    } catch (e) {
+      setAviso({ msg: `Não foi possível importar: ${(e as Error).message}`, tone: 'error' });
+    }
+  }
+
+  return (
+    <Card title="Backup">
+      <p class="pf-muted" style={{ marginBottom: 'var(--s-3)' }}>Seus dados ficam só neste aparelho. Guarde uma cópia para não perder nada.</p>
+      <div class="pf-actions">
+        <Button variant="secondary" onClick={exportar}>Exportar backup</Button>
+        <Button variant="secondary" onClick={() => file.current?.click()}>Importar backup</Button>
+        <input ref={file} class="pf-file" type="file" accept="application/json,.json" aria-label="Escolher arquivo de backup" tabIndex={-1} onChange={escolher} />
+      </div>
+      {pendente && (
+        <Modal
+          title="Substituir seus dados?"
+          onClose={() => setPendente(null)}
+          actions={<><Button variant="ghost" onClick={() => setPendente(null)}>Cancelar</Button><Button onClick={confirmar}>Substituir</Button></>}
+        >
+          <p>Importar apaga o progresso atual (partidas, erros, sequência) e coloca o do arquivo no lugar. Isso não pode ser desfeito.</p>
+        </Modal>
+      )}
+    </Card>
+  );
 }

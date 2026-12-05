@@ -1,3 +1,4 @@
+import { SERVER_URL } from '../../platform/config';
 // Professor online opcional: só ativo se VITE_COACH_URL estiver definido. Qualquer falha = null (fica o offline).
 import { criarCoachClient, type CoachClient } from '../../coachclient';
 import type { MoveReview } from '../../analysis';
@@ -21,7 +22,7 @@ function installId(): string {
 
 function getClient(): CoachClient | null {
   if (client === undefined) {
-    const url = (import.meta.env?.VITE_COACH_URL as string | undefined) || '';
+    const url = SERVER_URL;
     client = url ? criarCoachClient({ baseUrl: url, installId: installId() }) : null;
   }
   return client;
