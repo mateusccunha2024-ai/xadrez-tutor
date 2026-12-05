@@ -1,0 +1,22 @@
+.muted { color: var(--text-muted); font-size: var(--fs-sm); margin: 0; }
+.sec-title { font-size: var(--fs-md); font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin: 0; }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); }
+.seg__btn { flex: 1; min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font-weight: 700; font-size: var(--fs-md); cursor: pointer; font-family: inherit; }
+.seg__btn[aria-checked='true'] { background: var(--accent); color: var(--text-on-accent); }
+.opts { display: flex; flex-direction: column; gap: var(--s-2); }
+.opt { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-md); font-family: inherit; cursor: pointer; text-align: left; }
+.opt[aria-checked='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.opt__main { font-weight: 700; }
+.opt__sub { color: var(--text-muted); font-size: var(--fs-sm); }
+.chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--s-3); border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border); font-size: var(--fs-sm); font-weight: 700; }
+.play { gap: var(--s-3); }
+.play__head { justify-content: space-between; flex-wrap: nowrap; }
+.play__title { margin: 0; }
+.play__controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-2); }
+.play__controls .btn { padding: 0 var(--s-2); }
+.play-actions { width: 100%; }
+.textmoves { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
+.textmoves summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.movelist { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chipbtn { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: var(--fs-md); font-family: inherit; cursor: pointer; }
+.chipbtn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
