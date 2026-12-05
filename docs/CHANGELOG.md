@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase J (2026-12-05) · Amigos, chat, grupos, ligação e moderação
+- Nova aba Amigos: adicionar por código/convite, pedidos, bloquear, desafiar para partida.
+- Chat 1:1 e grupos (até 30) só entre amigos: texto com filtro, foto, áudio (60 s), apagar para todos, limpar chat, mensagens temporárias (24 h/7 d/90 d), denunciar.
+- Ligação de voz e vídeo entre amigos (WebRTC). Menores de 13 anos ficam só com frases prontas.
+- Moderação escondida no Perfil (7 toques na versão): denúncias com a conversa copiada e suspensão de contas.
+
 ## Fases H e I (2026-12-05) · Escola até mestre e jogo online
 - Escola: currículo em 8 níveis (Peão a Grande Mestre) com provas, plano diário, visualização, "jogue como o mestre", radar por área e bots de treino por nível.
 - Jogar online (#/online): fila por ritmo e rating, desafio por código, relógio, empate, revanche, frases prontas, denunciar/bloquear; motor e professor desligados durante a partida (Fair Play). Ativa quando o servidor for publicado (docs/ONLINE.md).

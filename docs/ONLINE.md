@@ -1,13 +1,14 @@
-# Jogo online — publicar o servidor (Fase I)
+# Jogo online + Social — publicar o servidor (Fases I e J)
 
-O servidor online mora no MESMO Worker do professor (`server/`). Se você já publicou o professor, só faltam os passos 4 e 5.
+O servidor online mora no MESMO Worker do professor (`server/`). Se você já publicou o professor, só faltam os passos 4 e 5. O social (Fase J: amigos, chat, ligação, moderação) usa o mesmo Worker; ao publicar de novo a migração `v3` cria a classe `Chat` sozinha.
 Cada passo tem o link direto da tela; é só copiar e colar.
 
 ## O que existe
 - `POST /online/conta` · `GET /online/me` · `POST|DELETE /online/fila` · `POST /online/desafio` · `GET|POST /online/desafio/:codigo`
 - `POST /online/bloquear` · `POST /online/desbloquear` · `POST /online/denuncia` · `GET /online/jogo/:id?token=...` (WebSocket)
 - `GET /online/admin/revisao` (só com `ADMIN_SECRET`): lista marcações de Fair Play e denúncias.
-- Durable Objects: `Conta` (1 por apelido), `Game` (1 por partida), `Fila` (1 só). Protocolo em `server/src/online/protocol.ts`.
+- Durable Objects: `Conta` (1 por apelido), `Game` (1 por partida), `Fila` (1 só), `Chat` (1 por conversa, Fase J). Protocolos em `server/src/online/protocol.ts` e `server/src/social/protocol.ts` (cópia idêntica em `src/social/protocol.ts`).
+- Social e moderação: ver a seção "Social (Fase J)" abaixo.
 
 ## Passo a passo
 1. Entrar na Cloudflare (conta grátis): https://dash.cloudflare.com/sign-up
@@ -34,7 +35,7 @@ Cada passo tem o link direto da tela; é só copiar e colar.
    ```
    ALLOWED_ORIGINS = "capacitor://localhost,https://localhost,https://SEU-USUARIO.github.io"
    ```
-6. Publicar (cria as classes `Conta`, `Game` e `Fila` pela migração `v2`):
+6. Publicar (cria `Conta`, `Game` e `Fila` pela migração `v2` e `Chat` pela `v3`):
    ```
    npx wrangler deploy
    ```
@@ -65,8 +66,49 @@ o registro dos lances com tempos fica no objeto da partida por 30 dias para voc�
 ## Regras que o servidor impõe
 - Lances validados com chess.js; relógio no servidor (começa quando os dois entram); desconexão por mais de 60 s = abandono; menos de 2 lances = partida abortada (sem rating).
 - Rating Glicko-2 próprio (começa em 1500, RD 350), só em partida "valendo"; fila casa o mesmo ritmo e modo por faixa de rating (±100, +50 a cada 10 s, até ±500).
-- Sem chat livre: só as frases prontas. Quem foi bloqueado não recebe frases nem é pareado nem aceita desafio.
+- Durante a partida só há frases prontas; o chat livre é do social (Fase J), só entre amigos. Quem foi bloqueado não recebe frases nem é pareado nem aceita desafio.
 - Fair Play: o app desliga o Clever Hans, motor, dicas e análise durante a partida online; o servidor só marca para revisão.
+
+## Social (Fase J)
+Tudo exige o token da conta (`Authorization: Bearer <token>`; nos WebSockets e no GET de mídia pode ir `?token=`). Erros: `{ erro, codigo }`. Tipos em `server/src/social/protocol.ts`.
+
+**Idade** — `POST /online/social/idade {maior13, confirmar?}`. Sem resposta (`maior13: null`) nada do social funciona, só `/estado` e `/idade`.
+"Sim" nunca volta a "não"; de "não" para "sim" exige `confirmar: true`. Menor de 13: só amigos, frases prontas e desafio (sem texto, imagem, áudio, ligação nem grupos).
+Se qualquer um dos dois de uma conversa 1:1 for menor, a conversa inteira fica restrita a frases/desafio (`restrita: true`).
+
+**Amigos** (só entre amigos aceitos)
+- `GET /estado` (amigos com `online`/`jogoId`, pedidos recebidos/enviados, código) · `POST /codigo` (código curto `#ABC234`, vale 7 dias; o link de convite é `?amigo=<código ou apelido>`)
+- `POST /amigos/pedir {codigo}` (apelido ou `#código`) · `/amigos/aceitar|recusar|remover {id}` · `POST /bloquear|desbloquear {id}` (bloquear desfaz a amizade e fecha o 1:1; quem foi bloqueado pede amizade e "dá certo", mas nada chega; o `/online/bloquear` antigo faz o mesmo)
+- `POST /amigos/desafiar {id, ritmo, valendo?}` cria o desafio da Fase I e manda um convite (mensagem `desafio`) no 1:1; o amigo aceita com `POST /online/desafio/:codigo`.
+- Presença: online = visto há menos de 90 s. Limites: 100 amigos, 50 pedidos pendentes, 30 pedidos/dia.
+
+**Chat** (um Durable Object `Chat` por conversa; mensagens e mídia no SQLite dele)
+- `GET /conversas` · `POST /conversas/dm {id}` · `POST /grupos {nome, membros[ids de amigos]}`
+- `GET /conversa/:id/ws` (WebSocket, hibernação) · `GET /conversa/:id/mensagens?antes=&limite=` (paginado) · `POST /conversa/:id/mensagem {texto}|{frase}`
+- `POST /conversa/:id/midia?tipo=imagem|audio[&dur=s]` (corpo = arquivo; JPEG/PNG/WebP ou webm/ogg/mp4; confere o conteúdo; ≤ 1 MB; áudio ≤ 60 s) · `GET /conversa/:id/midia/:midiaId` (só membros, com token)
+- `POST /conversa/:id/lido {ate}` · `/apagar {id}` (só o autor, até 1 h depois) · `/limpar` (só para mim) · `/temporarias {opcao: off|24h|7d|90d}` (apaga no servidor pelo `alarm` do objeto)
+- Grupos: até 30 membros, só amigos do criador, só maiores de 13; admin: `/membros {id}`, `/remover {id}`, `/admin {id}`, `/nome {nome}`; qualquer um: `/sair` (se o último admin sair, o mais antigo vira admin; grupo vazio some).
+- Texto: ≤ 2000 caracteres, palavrões viram `****` (mesmo dicionário dos apelidos), 8 mensagens/10 s por pessoa por conversa, 100 mídias/dia por conta.
+- Mensagens WebSocket (cliente→servidor): `msg`, `frase`, `digitando`, `lido`, `apagar`, `chamar`, `aceitar`, `recusar`, `desligar`, `oferta`, `resposta`, `ice`. Servidor→cliente: `oi`, `msg`, `apagada`, `expirou`, `digitando`, `lido`, `resumo`, `chamada`, `aceitou`, `recusou`, `desligou`, `oferta`, `resposta`, `ice`, `erro`, `expulso`.
+
+**Ligação (voz/vídeo, só 1:1 entre amigos adultos)** — WebRTC ponto a ponto; o servidor só repassa a sinalização pelo WebSocket do chat: `chamar` → o outro recebe `chamada` → `aceitar` → quem chamou manda `oferta` → `resposta` → `ice` dos dois lados → `desligar`. Sem resposta em 45 s vira "perdida". O fim vira uma mensagem `ligacao` (duração/perdida). STUN `stun:stun.cloudflare.com:3478`; **sem TURN**, então algumas redes não conectam (o app mostra aviso). Só toca se o amigo estiver com o chat aberto (sem push com o app fechado).
+
+**Denúncia** — `POST /denunciar {conversa, motivo: assedio|ofensivo|conteudo_improprio|spam|menor|outro, msgId?, texto?}` guarda no KV (`repsoc:<id>`, 30 dias) cópia das últimas 30 mensagens (texto + ids de mídia, mesmo as temporárias) e preserva as mídias dessas mensagens por 30 dias no objeto da conversa. Limite 10/dia por conta.
+
+**Moderação** (todas com `Authorization: Bearer SEU_ADMIN_SECRET`; sem o segredo respondem 404)
+```
+BASE=https://xadrez-tutor-server.SEU-SUBDOMINIO.workers.dev
+curl -H "Authorization: Bearer SEU_ADMIN_SECRET" "$BASE/online/admin/denuncias"                    # abertas (?estado=todas)
+curl -H "Authorization: Bearer SEU_ADMIN_SECRET" "$BASE/online/admin/denuncias/ID"                 # com as 30 mensagens
+curl -H "Authorization: Bearer SEU_ADMIN_SECRET" "$BASE/online/admin/denuncias/ID/midia/MIDIA_ID" -o midia.bin
+curl -X POST -H "Authorization: Bearer SEU_ADMIN_SECRET" -d '{"nota":"ok"}' "$BASE/online/admin/denuncias/ID/resolver"
+curl -X POST -H "Authorization: Bearer SEU_ADMIN_SECRET" -d '{"apelido":"Fulano","duracao":"7d"}' "$BASE/online/admin/suspender"   # 1d | 7d | permanente
+curl -X POST -H "Authorization: Bearer SEU_ADMIN_SECRET" -d '{"apelido":"Fulano"}' "$BASE/online/admin/suspensao/remover"
+curl -H "Authorization: Bearer SEU_ADMIN_SECRET" "$BASE/online/admin/conta?apelido=Fulano"
+```
+Conta suspensa recebe 403 `conta_suspensa` (com `ate`) em tudo, menos `GET /online/me`: não entra na fila, no chat nem em ligação; suspender também sai da fila e derruba os chats abertos. A suspensão de 1 ou 7 dias termina sozinha.
+
+**Custo (grátis):** cada mensagem é 1 requisição de WebSocket (conta 1 para cada 20) e 1 gravação no SQLite do objeto; mídia ≤ 1 MB fica no objeto até expirar. Pouco uso de KV (só denúncias e códigos de convite). Sem R2.
 
 ## Texto para docs/PRIVACIDADE.md (copiar e colar)
 > **Jogo online.** Ao jogar online você escolhe um apelido (único, sem dados pessoais) e o aparelho recebe um código aleatório. O servidor guarda: apelido,

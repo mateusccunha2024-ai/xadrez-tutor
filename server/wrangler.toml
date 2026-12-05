@@ -27,6 +27,11 @@ class_name = "Game"
 name = "FILA"
 class_name = "Fila"
 
+# Social (Fase J): uma conversa (1:1 ou grupo) por Durable Object, com mensagens e mídia no SQLite dele. Ver docs/ONLINE.md.
+[[durable_objects.bindings]]
+name = "CHATS"
+class_name = "Chat"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Counter"]
@@ -34,6 +39,10 @@ new_sqlite_classes = ["Counter"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Conta", "Game", "Fila"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Chat"]
 
 # OPCIONAL: Rate Limiting nativo da Cloudflare na frente do DO (barato, sem estado seu). Descomente para usar.
 # [[ratelimits]]

@@ -1,13 +1,14 @@
 import { useEffect } from 'preact/hooks';
-import { BottomNav, IconChesscom, IconHome, IconPlay, IconProfile, IconTrain } from '../ui';
+import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, IconTrain } from '../ui';
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
 import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
+import { SocialWatcher } from '../screens/social/Watcher';
 import { autoBackup } from '../platform/backup';
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
-  home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, profile: <IconProfile />,
+  home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, amigos: <IconPeople />, profile: <IconProfile />,
 };
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
       </main>
       <UpdateNotice />
       <UnlockWatcher />
+      <SocialWatcher />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
     </div>
   );

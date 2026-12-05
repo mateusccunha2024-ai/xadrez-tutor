@@ -104,3 +104,7 @@ conquistas, temas.
 - [x] H1–H4. Escola até nível mestre: 8 níveis, provas, plano diário, visualização, "jogue como o mestre", radar, bots por nível.
 - [x] I1–I7. Jogo online: servidor (Durable Objects, Glicko-2, fila, desafio, fair play, frases prontas, denúncia) e tela #/online.
 - [ ] I8. Publicar o servidor: o CI publica sozinho quando existir o secret CLOUDFLARE_API_TOKEN.
+
+## Fase J (2026-12-05) — docs/FASE_J.md
+- [x] J1–J7. Amigos, chat, grupos, mídia, temporárias, ligação, idade, moderação.
+- [ ] Push com app fechado (Firebase) e TURN para ligações em redes restritas.

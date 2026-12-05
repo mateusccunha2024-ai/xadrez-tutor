@@ -5,7 +5,7 @@ const FORMATO = /^[\p{L}\p{N}][\p{L}\p{N}_.-]{2,15}$/u;
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i' };
 
 /** minúsculas, sem acento, símbolos "leet" trocados por letras, só letras/números. */
-function normalizar(s: string): string {
+export function normalizar(s: string): string {
   const base = s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   let out = '';
   for (const ch of base) out += LEET[ch] ?? ch;

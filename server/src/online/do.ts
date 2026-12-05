@@ -6,6 +6,8 @@ export interface DOStorage2 {
   deleteAll(): Promise<void>;
   setAlarm(ms: number): Promise<void>;
   deleteAlarm(): Promise<void>;
+  /** Opcional (os Durable Objects reais têm): lista por prefixo, em ordem de chave. */
+  list?<T>(opts?: { prefix?: string; limit?: number; reverse?: boolean; start?: string; end?: string; startAfter?: string }): Promise<Map<string, T>>;
 }
 export interface WsLike {
   send(data: string): void;

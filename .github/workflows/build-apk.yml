@@ -27,6 +27,7 @@ jobs:
       - name: Publicar servidor online na Cloudflare (se configurado)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Sem CLOUDFLARE_API_TOKEN: online fica desligado."; exit 0; fi
           cd server
@@ -40,6 +41,7 @@ jobs:
           if ! OUT=$(npx wrangler deploy 2>&1); then echo "$OUT" | tail -20; echo "::warning::Publicação do servidor falhou (veja acima). Se pedir subdomínio workers.dev, abra o painel de Workers uma vez."; exit 0; fi
           URL=$(echo "$OUT" | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' | head -1)
           npx wrangler secret list 2>/dev/null | grep -q JWT_SECRET || openssl rand -hex 32 | npx wrangler secret put JWT_SECRET
+          if [ -n "$ADMIN_SECRET" ]; then printf '%s' "$ADMIN_SECRET" | npx wrangler secret put ADMIN_SECRET; fi
           echo "Servidor online: $URL"
           echo "ONLINE_URL=$URL" >> "$GITHUB_ENV"
 

@@ -32,6 +32,23 @@ e não vende dados.
   IP só para isso.
 - **Google Play:** compras e verificação de integridade do app são feitas pelo Google, conforme a política do Google.
 
+## Amigos, mensagens e ligações (Fase J)
+- **Só entre amigos aceitos.** Não há mensagem, mídia nem ligação com desconhecidos. Bloquear desfaz a amizade e fecha a conversa.
+- **Idade:** na primeira vez, o app pergunta "Você tem 13 anos ou mais?". Guardamos só sim/não, no aparelho e na conta. Quem tem
+  menos de 13 anos usa só amigos, frases prontas e desafios: sem texto livre, áudio, imagem, ligação nem grupos com maiores.
+  Só dá para mudar de "não" para "sim", com confirmação.
+- **O que o servidor guarda:** lista de amigos, pedidos, bloqueios, conversas e mensagens (texto até 2000 caracteres), imagens
+  (JPEG, até 1 MB) e áudios (até 60 s, 1 MB). Mídia fica protegida por token e é apagada junto com a mensagem.
+- **Mensagens temporárias:** por conversa, você escolhe desligado, 24 horas, 7 dias ou 90 dias. O servidor apaga ao expirar.
+- **Apagar:** "Limpar chat" esconde só para você (no aparelho). "Apagar para todos" vale até 1 hora depois de enviar.
+- **Ligações de voz e vídeo:** são diretas entre os dois aparelhos (WebRTC); o servidor só repassa a sinalização e não grava
+  áudio nem vídeo. Usamos o STUN público da Cloudflare; o IP pode ser visto pelo outro lado da chamada. O app pede
+  microfone e câmera só quando você usa o recurso.
+- **Denúncia:** ao denunciar, o servidor guarda uma cópia das últimas 30 mensagens (texto e mídia) por 30 dias, mesmo que
+  sejam temporárias, só para a moderação analisar. A moderação pode resolver a denúncia e suspender a conta (1 dia, 7 dias ou
+  permanente). Conta suspensa não entra na fila, no chat nem em ligação.
+- **Avisos:** a notificação de mensagem nova aparece só com o app aberto (não há push com o app fechado).
+
 ## Notificações
 O lembrete diário é uma notificação local, agendada no próprio aparelho. Você pode desligar em Perfil.
 

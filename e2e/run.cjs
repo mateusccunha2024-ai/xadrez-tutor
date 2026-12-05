@@ -420,6 +420,129 @@ scenario('H. Escola: currículo até mestre (uma lição de cada nível) e méto
   } finally { await ctx.close(); }
 });
 
+
+/* Servidor falso do social (Fase J). */
+const fakeSocial = (sent, opt = {}) => async (ctx) => {
+  const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  let maior13 = opt.maior13 ?? null;
+  const pedidos = [{ id: 'u3', apelido: 'Carla', em: Date.now() }];
+  const amigos = [{ id: 'u2', apelido: 'Beto', online: true, rating: 1400 }];
+  const conv = () => ({ id: 'a'.repeat(24), tipo: 'dm', membros: [{ id: 'u1', apelido: 'Tester', admin: true }, { id: 'u2', apelido: 'Beto', admin: false }], criador: 'u1', temporarias: 'off', restrita: maior13 === false, fechada: false, naoLidas: 0, lidos: {} });
+  const msgs = [{ id: 1, de: 'u2', apelido: 'Beto', tipo: 'texto', texto: 'Bora jogar?', em: Date.now() - 5000 }];
+  await ctx.route('https://fake.online.test/online/**', (r) => {
+    const q = r.request(); const u = new URL(q.url());
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(o) });
+    const body = () => { try { return JSON.parse(q.postData() || '{}'); } catch { return {}; } };
+    const p = u.pathname;
+    if (p === '/online/social/estado') return json({ maior13, amigos, recebidos: pedidos, enviados: [] });
+    if (p === '/online/social/idade') { maior13 = body().maior13; sent.push('idade:' + maior13); return json({ maior13 }); }
+    if (p === '/online/social/conversas') return json({ conversas: [{ ...conv(), ultima: msgs[msgs.length - 1] }] });
+    if (p === '/online/social/conversas/dm') return json({ conversa: conv() });
+    if (p === '/online/social/amigos/aceitar') { sent.push('aceitar:' + body().id); pedidos.length = 0; return json({ ok: true }); }
+    if (p === '/online/social/amigos/pedir') { sent.push('pedir:' + body().codigo); return json({ estado: 'enviado' }); }
+    if (p.endsWith('/mensagens')) return json({ mensagens: msgs, fim: true });
+    if (p.endsWith('/mensagem')) { const b = body(); sent.push('msg:' + (b.texto ?? b.frase)); const m = { id: msgs.length + 1, de: 'u1', apelido: 'Tester', tipo: b.texto ? 'texto' : 'frase', texto: b.texto, frase: b.frase, em: Date.now() }; msgs.push(m); return json(m); }
+    if (p === '/online/social/denunciar') { sent.push('denunciar:' + body().motivo); return json({ ok: true, id: 'd1' }); }
+    if (p === '/online/admin/denuncias') { sent.push('admin-auth:' + q.headers()['authorization']); return q.headers()['authorization'] === 'Bearer segredo' ? json({ denuncias: [{ id: 'd1', em: Date.now(), de: 'Tester', contra: 'Beto', conversa: 'c', conversaTipo: 'dm', motivo: 'ofensivo', resolvida: false, mensagens: [] }] }) : json({ erro: 'Não autorizado.', codigo: 'nao_autorizado' }, 401); }
+    if (p === '/online/admin/denuncias/d1') return json({ id: 'd1', em: Date.now(), de: 'Tester', contra: 'Beto', conversa: 'c', conversaTipo: 'dm', motivo: 'ofensivo', resolvida: false, mensagens: msgs });
+    if (p === '/online/admin/suspender') { sent.push('suspender:' + body().apelido + ':' + body().duracao); return json({ ok: true }); }
+    return json({ erro: 'não encontrado', codigo: 'nao_encontrado' }, 404);
+  });
+  await ctx.routeWebSocket(/fake\.online\.test\/online\/social\/conversa\/.*\/ws/, (ws) => {
+    ws.send(JSON.stringify({ t: 'oi', resumo: conv(), stun: 'stun:stun.cloudflare.com:3478' }));
+    ws.onMessage((raw) => { const m = JSON.parse(String(raw)); sent.push('ws:' + m.t); });
+  });
+};
+const contaFake = (c) => c.addInitScript(() => {
+  localStorage.setItem('xt.online.url', 'https://fake.online.test');
+  localStorage.setItem('xt.online.conta', JSON.stringify({ id: 'u1', token: 'tok1', apelido: 'Tester', rating: 1500 }));
+});
+
+scenario('J1. Social: idade, amigos, pedido, chat, frases e denúncia (servidor falso)', async () => {
+  const sent = [];
+  const { ctx, page } = await newCtx({ routes: async (c) => { await contaFake(c); await fakeSocial(sent)(c); } });
+  try {
+    await go(page, '/amigos');
+    await page.getByText('Você tem 13 anos ou mais?').waitFor();
+    await btn(page, /^Sim, tenho 13 anos/).click();
+    await page.getByRole('heading', { name: 'Amigos' }).waitFor();
+    await page.getByRole('list', { name: 'Lista de amigos' }).getByText('Beto').waitFor();
+    assert(sent.includes('idade:true'), 'idade não enviada');
+    await page.getByLabel('Apelido ou código do amigo').fill('Maria');
+    await btn(page, 'Enviar pedido').click();
+    await page.getByText('Pedido enviado.').waitFor();
+    await page.getByRole('tab', { name: /^Pedidos/ }).click();
+    await btn(page, 'Aceitar').click();
+    await page.waitForFunction(() => true);
+    assert(sent.includes('aceitar:u3'), 'aceitar não enviado');
+    await page.getByRole('tab', { name: 'Amigos' }).click();
+    await page.getByRole('list', { name: 'Lista de amigos' }).getByText('Beto').click();
+    await page.getByText('Bora jogar?').waitFor();
+    await page.getByLabel('Mensagem', { exact: true }).fill('Oi Beto');
+    await btn(page, 'Enviar').click();
+    await page.getByText('Oi Beto').waitFor();
+    await page.getByRole('button', { name: 'Boa sorte!' }).click();
+    await page.getByText('Boa sorte!', { exact: true }).last().waitFor();
+    assert(sent.includes('msg:Oi Beto') && sent.includes('msg:boa-sorte'), 'mensagens não enviadas: ' + sent.join(','));
+    await page.getByRole('button', { name: 'Denunciar mensagem' }).first().click();
+    await btn(page, 'Ofensivo').click();
+    await page.getByText(/Denúncia enviada/).waitFor();
+    assert(sent.includes('denunciar:ofensivo'), 'denúncia não enviada');
+    // limpar chat é só local
+    await btn(page, 'Mais opções').click();
+    await btn(page, /^Limpar chat/).click();
+    await page.getByText('Nenhuma mensagem ainda. Diga oi!').waitFor();
+  } finally { await ctx.close(); }
+});
+
+scenario('J2. Social: menor de 13 só vê frases prontas', async () => {
+  const sent = [];
+  const { ctx, page } = await newCtx({ routes: async (c) => { await contaFake(c); await fakeSocial(sent)(c); } });
+  try {
+    await go(page, '/amigos');
+    await btn(page, /^Não, tenho menos de 13/).click();
+    await page.getByRole('list', { name: 'Lista de amigos' }).getByText('Beto').click();
+    await page.getByText(/frases prontas: não há texto livre/).waitFor();
+    assert(await page.getByLabel('Mensagem', { exact: true }).count() === 0, 'menor viu campo de texto');
+    assert(await page.getByRole('button', { name: 'Ligação de voz' }).count() === 0, 'menor viu ligação');
+    assert(await page.getByLabel('Enviar imagem').count() === 0, 'menor viu imagem');
+    await page.getByRole('button', { name: 'Oi!' }).click();
+    await page.getByText('Oi!', { exact: true }).last().waitFor();
+    assert(sent.includes('msg:oi'), 'frase não enviada');
+  } finally { await ctx.close(); }
+});
+
+scenario('J3. Moderação escondida: 7 toques na versão, senha só na memória, suspender', async () => {
+  const sent = [];
+  const { ctx, page } = await newCtx({ routes: async (c) => { await contaFake(c); await fakeSocial(sent)(c); } });
+  try {
+    await go(page, '/profile');
+    const ver = page.locator('.pf-row', { hasText: 'Versão instalada' });
+    await ver.waitFor();
+    for (let i = 0; i < 7; i++) await ver.click();
+    await expectHash(page, /^#\/moderacao$/, '7 toques');
+    await page.getByLabel('Senha de moderação').fill('segredo');
+    await btn(page, 'Entrar').click();
+    await btn(page, 'Ver conversa').click();
+    await page.getByText('Bora jogar?').waitFor();
+    await btn(page, /^Suspender Beto/).click();
+    await btn(page, '7 dias').click();
+    await page.getByText(/Beto suspenso/).waitFor();
+    assert(sent.includes('suspender:Beto:7d'), 'suspensão não enviada');
+    const guardou = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    assert(!guardou.includes('segredo'), 'senha foi gravada em disco');
+  } finally { await ctx.close(); }
+});
+
+scenario('J4. Social sem servidor configurado explica que não foi ativado', async () => {
+  const { ctx, page } = await newCtx();
+  try {
+    await go(page, '/amigos');
+    await page.getByText('O social ainda não foi ativado').waitFor();
+  } finally { await ctx.close(); }
+});
+
 /* ---------- execução ---------- */
 (async () => {
   let server, failed = [];

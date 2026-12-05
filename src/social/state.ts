@@ -1,0 +1,118 @@
+// Lógica pura do social: idade, limpar chat local, rótulos, convite, mensagens. Sem rede.
+import { MAX_TEXTO, SOCIAL_FRASES, type Mensagem, type ResumoConversa } from './protocol';
+
+const IDADE_KEY = 'xt.social.maior13';
+const LIMPO_KEY = 'xt.social.limpo';
+
+type R = Pick<Storage, 'getItem'>;
+type W = Pick<Storage, 'setItem'>;
+
+/** Idade guardada no aparelho (só o booleano). null = ainda não respondeu. */
+export function lerIdade(s: R = localStorage): boolean | null {
+  try { const v = s.getItem(IDADE_KEY); return v === '1' ? true : v === '0' ? false : null; } catch { return null; }
+}
+export function salvarIdade(v: boolean, s: W = localStorage): void {
+  try { s.setItem(IDADE_KEY, v ? '1' : '0'); } catch { /* sem storage */ }
+}
+/** Mudar de "não" para "sim" exige confirmação; "sim" nunca volta a "não". */
+export function podeMudarIdade(atual: boolean | null, novo: boolean): 'ok' | 'confirmar' | 'negado' {
+  if (atual === true && !novo) return 'negado';
+  if (atual === false && novo) return 'confirmar';
+  return 'ok';
+}
+
+/** "Limpar chat (só para mim)": guarda o último id visível por conversa. */
+export function lerLimpos(s: R = localStorage): Record<string, number> {
+  try { const o = JSON.parse(s.getItem(LIMPO_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; }
+}
+export function limparLocal(conv: string, ate: number, s: R & W = localStorage): void {
+  try { s.setItem(LIMPO_KEY, JSON.stringify({ ...lerLimpos(s), [conv]: ate })); } catch { /* sem storage */ }
+}
+export function visiveis(msgs: Mensagem[], limpoAte: number): Mensagem[] { return msgs.filter((m) => m.id > limpoAte); }
+
+/** Junta listas de mensagens sem duplicar, em ordem crescente de id. */
+export function mesclar(a: Mensagem[], b: Mensagem[]): Mensagem[] {
+  const m = new Map<number, Mensagem>();
+  for (const x of a) m.set(x.id, x);
+  for (const x of b) m.set(x.id, { ...m.get(x.id), ...x });
+  return [...m.values()].sort((x, y) => x.id - y.id);
+}
+
+export const fraseTexto = (id?: string): string => SOCIAL_FRASES.find((f) => f.id === id)?.texto ?? '';
+
+/** Texto de uma mensagem para a lista de conversas e para notificação. */
+export function resumoMsg(m?: Mensagem): string {
+  if (!m) return 'Sem mensagens ainda';
+  if (m.apagada) return 'Mensagem apagada';
+  switch (m.tipo) {
+    case 'texto': case 'sistema': return m.texto ?? '';
+    case 'frase': return m.texto || fraseTexto(m.frase);
+    case 'imagem': return 'Imagem';
+    case 'audio': return 'Áudio';
+    case 'desafio': return `Desafio de partida (${m.desafio?.ritmo ?? ''})`;
+    case 'ligacao': return m.ligacao?.perdida ? 'Ligação perdida' : m.ligacao?.video ? 'Chamada de vídeo' : 'Chamada de voz';
+  }
+}
+
+export function nomeConversa(c: ResumoConversa, meuId: string): string {
+  if (c.tipo === 'grupo') return c.nome || 'Grupo';
+  return c.membros.find((m) => m.id !== meuId)?.apelido ?? 'Conversa';
+}
+
+export function outroMembro(c: ResumoConversa, meuId: string) { return c.membros.find((m) => m.id !== meuId); }
+
+export function ordenarConversas(l: ResumoConversa[]): ResumoConversa[] {
+  return [...l].sort((a, b) => (b.ultima?.em ?? 0) - (a.ultima?.em ?? 0));
+}
+export function totalNaoLidas(l: ResumoConversa[]): number { return l.reduce((s, c) => s + (c.naoLidas || 0), 0); }
+
+/** Texto livre válido: não vazio e até 2000 caracteres. */
+export function textoValido(t: string): boolean { const x = t.trim(); return x.length > 0 && x.length <= MAX_TEXTO; }
+
+export function horaCurta(ms: number, agora = Date.now()): string {
+  const d = new Date(ms), h = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const hoje = new Date(agora);
+  if (d.toDateString() === hoje.toDateString()) return h;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${h}`;
+}
+
+export function duracaoTexto(s: number): string {
+  const t = Math.max(0, Math.round(s));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+/** Link de convite: `<app>#/amigos?amigo=<apelido ou #CODIGO>`. */
+export function linkConvite(origem: string, codigo: string): string {
+  return `${origem.replace(/[#?].*$/, '')}#/amigos?amigo=${encodeURIComponent(codigo)}`;
+}
+/** Aceita apelido ou código curto (#ABC234); devolve null se não parecer válido. */
+export function normalizarCodigo(t: string): string | null {
+  const x = t.trim();
+  if (/^#[A-Za-z0-9]{6}$/.test(x)) return x.toUpperCase();
+  if (/^[\p{L}\p{N}_-]{3,16}$/u.test(x)) return x;
+  return null;
+}
+
+/** Mensagem de erro amigável a partir do código do servidor. */
+export function erroAmigavel(codigo: string | undefined, padrao: string): string {
+  const t: Record<string, string> = {
+    idade_nao_informada: 'Antes, responda se você tem 13 anos ou mais.',
+    menor_restrito: 'Para menores de 13 anos só há frases prontas e desafios.',
+    menor_em_grupo: 'Menores de 13 anos não entram em grupos com maiores.',
+    so_amigos: 'Só dá para falar com amigos aceitos.',
+    usuario_inexistente: 'Não achei essa pessoa. Confira o apelido ou código.',
+    ja_amigos: 'Vocês já são amigos.',
+    proprio_usuario: 'Esse é o seu próprio código.',
+    limite_amigos: 'Você chegou ao limite de amigos.',
+    limite_pedidos: 'Há pedidos demais pendentes.',
+    grupo_cheio: 'O grupo já tem 30 membros.',
+    prazo_apagar: 'Só dá para apagar até 1 hora depois de enviar.',
+    midia_grande: 'O arquivo é grande demais (máx. 1 MB).',
+    texto_invalido: 'Essa mensagem não pode ser enviada.',
+    conta_suspensa: 'Sua conta está suspensa pela moderação.',
+    conversa_fechada: 'Essa conversa foi encerrada.',
+    social_desativado: 'O social está indisponível no servidor por enquanto.',
+    muitas_requisicoes: 'Calma! Muitas mensagens seguidas, espere um pouco.',
+  };
+  return (codigo && t[codigo]) || padrao;
+}

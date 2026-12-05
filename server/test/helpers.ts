@@ -5,6 +5,7 @@ import type { DOState2 } from '../src/online/do';
 import { Conta } from '../src/online/conta';
 import { Fila } from '../src/online/fila';
 import { Game } from '../src/online/game';
+import { Chat } from '../src/social/chat';
 
 export class MemKV implements KV {
   m = new Map<string, string>();
@@ -48,6 +49,14 @@ export class MemDO implements DONamespace {
           deleteAll: async () => { st.store.clear(); },
           setAlarm: async (ms) => { st.alarme = ms; },
           deleteAlarm: async () => { st.alarme = null; },
+          list: async <T>(o: { prefix?: string; limit?: number; reverse?: boolean; start?: string; end?: string; startAfter?: string } = {}) => {
+            let ks = [...st.store.keys()].filter((k) => k.startsWith(o.prefix ?? '')).sort();
+            if (o.start !== undefined) ks = ks.filter((k) => k >= o.start!);
+            if (o.startAfter !== undefined) ks = ks.filter((k) => k > o.startAfter!);
+            if (o.end !== undefined) ks = ks.filter((k) => k < o.end!);
+            if (o.reverse) ks.reverse();
+            return new Map(ks.slice(0, o.limit ?? ks.length).map((k) => [k, structuredClone(st.store.get(k)) as T]));
+          },
         },
         blockConcurrencyWhile: (fn) => fn(),
         acceptWebSocket: (ws: any, tags = []) => { st.sockets.push(ws); st.tags.set(ws, tags); },
@@ -99,7 +108,8 @@ export function mkEnvOnline(over: Partial<Env> = {}) {
   env.CONTAS = new MemDO((s) => new Conta(s, env));
   env.GAMES = new MemDO((s) => new Game(s, env));
   env.FILA = new MemDO((s) => new Fila(s, env));
-  return { env, t, contas: env.CONTAS as MemDO, games: env.GAMES as MemDO, fila: env.FILA as MemDO };
+  env.CHATS = new MemDO((s) => new Chat(s, env));
+  return { env, t, contas: env.CONTAS as MemDO, games: env.GAMES as MemDO, fila: env.FILA as MemDO, chats: env.CHATS as MemDO };
 }
 
 export function mkEnv(over: Partial<Env> = {}): Env {

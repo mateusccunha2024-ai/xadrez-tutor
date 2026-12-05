@@ -6,11 +6,13 @@ import AnalysisBoard from '../screens/analysis-board';
 import Train from '../screens/train';
 import Chesscom from '../screens/chesscom';
 import Online from '../screens/online';
+import Social from '../screens/social';
+import Moderacao from '../screens/social/Moderacao';
 import Profile from '../screens/profile';
 import Onboarding from '../screens/onboarding';
 import { DesignPage } from '../ui/DesignPage';
 
-export type NavKey = 'home' | 'play' | 'train' | 'chesscom' | 'profile';
+export type NavKey = 'home' | 'play' | 'train' | 'chesscom' | 'amigos' | 'profile';
 
 export interface Route {
   path: string;
@@ -29,6 +31,8 @@ export const routes: Route[] = [
   { path: '/online', title: 'Jogar online', component: Online, nav: 'play' },
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
+  { path: '/amigos', title: 'Amigos', component: Social, nav: 'amigos' },
+  { path: '/moderacao', title: 'Moderação', component: Moderacao, nav: 'profile' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
   { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },
   { path: '/design', title: 'Design system', component: DesignPage, nav: null },
@@ -39,5 +43,6 @@ export const navItems: { key: NavKey; label: string; href: string }[] = [
   { key: 'play', label: 'Jogar', href: '#/play' },
   { key: 'train', label: 'Treinar', href: '#/train' },
   { key: 'chesscom', label: 'Chess.com', href: '#/chesscom' },
+  { key: 'amigos', label: 'Amigos', href: '#/amigos' },
   { key: 'profile', label: 'Perfil', href: '#/profile' },
 ];

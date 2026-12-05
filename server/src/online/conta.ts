@@ -4,6 +4,7 @@ import { agora } from './config';
 import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
 import type { HistoricoItem, Ritmo } from './protocol';
+import { socFetch } from '../social/soc';
 
 export interface Bloqueado {
   id: string;
@@ -29,6 +30,10 @@ export interface ContaRec {
   denunciantes: string[];
   marcas: Marca[];
   criadoEm: number;
+  /** Fase J: suspensão pela moderação (ate = null: permanente). */
+  suspensao?: { ate: number | null; em: number; motivo?: string };
+  /** Fase J: última vez que a conta apareceu (presença online). */
+  visto?: number;
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes'>;
@@ -83,13 +88,28 @@ export class Conta {
     }
     if (!c) return jsonRes({ codigo: 'conta_inexistente' }, 404);
 
+    if (path.startsWith('/soc/')) return socFetch(this.state, path.slice(5), b, c.bloqueados.map((x) => x.id), agora(this.env));
     switch (path) {
+      case '/suspender': {
+        // moderação: {ate:number|null, motivo?} suspende; {remover:true} tira a suspensão
+        if (b.remover === true) delete c.suspensao;
+        else c.suspensao = { ate: typeof b.ate === 'number' ? b.ate : null, em: agora(this.env), motivo: typeof b.motivo === 'string' ? b.motivo.slice(0, 200) : undefined };
+        await this.gravar(c);
+        return jsonRes({ suspensao: c.suspensao ?? null });
+      }
       case '/auth': {
         if (typeof b.segredo !== 'string' || !(await safeEqual(await sha256Hex(b.segredo), c.tokenHash))) return jsonRes({ codigo: 'nao_autorizado' }, 401);
-        if (c.ativo && c.ativo.ate < agora(this.env)) {
+        const t = agora(this.env);
+        let mudou = false;
+        if (c.ativo && c.ativo.ate < t) {
           delete c.ativo;
-          await this.gravar(c);
+          mudou = true;
         }
+        if (!c.visto || t - c.visto > 30_000) {
+          c.visto = t;
+          mudou = true;
+        }
+        if (mudou) await this.gravar(c);
         return jsonRes(publico(c));
       }
       case '/dados':

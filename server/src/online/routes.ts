@@ -5,6 +5,8 @@ import type { ContaInfo } from './conta';
 import { contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
 import { isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
+import { handleAdminSocial } from '../social/admin';
+import { handleSocial, limparRelacao, suspensa } from '../social/routes';
 
 type Cors = Record<string, string>;
 
@@ -32,6 +34,7 @@ const MSGS: Record<string, string> = {
   usuario_inexistente: 'Jogador não encontrado.',
   motivo_invalido: 'Motivo inválido.',
   nao_encontrado: 'Não encontrado.',
+  conta_suspensa: 'Sua conta está suspensa pela moderação.',
   ja_em_partida: 'Você já está em uma partida.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
@@ -61,7 +64,7 @@ async function autenticar(request: Request, url: URL, env: Env): Promise<ContaIn
   let token = '';
   const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
   if (m) token = m[1];
-  else if (url.pathname.startsWith('/online/jogo/')) token = url.searchParams.get('token') ?? '';
+  else if (url.pathname.startsWith('/online/jogo/') || /^\/online\/social\/conversa\/[a-f0-9]{24}\/(ws|midia)/.test(url.pathname)) token = url.searchParams.get('token') ?? '';
   const ponto = token.indexOf('.');
   if (ponto < 8 || ponto > 40 || token.length > 100) return null;
   const id = token.slice(0, ponto);
@@ -95,6 +98,10 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp({ marcacoes: await listar('fp:'), denuncias: await listar('rep:') }, 200, cors);
   }
 
+  // ---- moderação social (Fase J): denúncias, suspensão ----
+  const adm = await handleAdminSocial(request, env, cors, now);
+  if (adm) return adm;
+
   // ---- criar conta (sem token) ----
   if (path === '/online/conta' && metodo === 'POST') {
     const b = await corpo(request);
@@ -121,6 +128,12 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
+  // conta suspensa: só consegue ver o próprio perfil (não entra na fila, no chat nem em ligação)
+  if (suspensa(eu, now) && !(path === '/online/me' && metodo === 'GET')) {
+    return resp({ erro: MSGS.conta_suspensa, codigo: 'conta_suspensa', ate: eu.suspensao!.ate }, 403, cors);
+  }
+  if (path.startsWith('/online/social/')) return handleSocial(request, env, deps, cors, eu);
+
   if (path === '/online/me' && metodo === 'GET') {
     // quem espera na fila só consulta /me até aparecer jogoId: isto mantém a entrada viva na fila
     if (!eu.ativo) await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
@@ -128,6 +141,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       {
         id: eu.id, apelido: eu.apelido, rating: Math.round(eu.rating), rd: Math.round(eu.rd), partidas: eu.partidas,
         historico: eu.historico, bloqueados: eu.bloqueados.map((x) => x.apelido), jogoId: eu.ativo?.jogoId,
+        suspensao: suspensa(eu, now) ? eu.suspensao : undefined,
       },
       200,
       cors,
@@ -206,6 +220,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         method: 'POST',
         body: JSON.stringify({ id: alvo.id, apelido: alvo.apelido, bloquear: path === '/online/bloquear' }),
       });
+      if (path === '/online/bloquear') await limparRelacao(env, eu.id, alvo.id); // bloqueado não é mais amigo
       return resp(await r.json(), r.status, cors);
     }
     if (typeof b.motivo !== 'string' || !MOTIVOS.includes(b.motivo)) return falha('motivo_invalido', 400, cors);

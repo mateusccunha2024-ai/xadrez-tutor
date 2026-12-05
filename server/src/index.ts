@@ -21,6 +21,7 @@ export { Counter } from './counter';
 export { Conta } from './online/conta';
 export { Game } from './online/game';
 export { Fila } from './online/fila';
+export { Chat } from './social/chat';
 
 const defaultDeps: Deps = { fetch: (...a) => fetch(...a), now: () => Date.now() };
 
