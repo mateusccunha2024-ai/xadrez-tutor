@@ -38,6 +38,8 @@ const defaultFactory: WorkerFactory = (url) => new Worker(url) as unknown as Wor
  * com outra em andamento, envia `stop`; a anterior resolve com o resultado parcial
  * (o bestmove que o motor devolve ao parar) e a nova começa em seguida.
  */
+const INIT_TIMEOUT_MS = 20000;
+
 export class Engine {
   private worker: WorkerLike | null = null;
   private readonly factory: WorkerFactory;
@@ -45,7 +47,7 @@ export class Engine {
   private queue: Job[] = [];
   private last: Omit<AnalysisResult, 'bestMove'> = { scoreCp: null, mate: null, pv: [] };
   private skill: number | null = null;
-  private readyWaiters: Array<{ token: string; resolve: () => void }> = [];
+  private readyWaiters: Array<{ token: string; resolve: () => void; reject: (e: unknown) => void }> = [];
   private destroyed = false;
 
   constructor(private readonly workerUrl: string, factory: WorkerFactory = defaultFactory) {
@@ -57,9 +59,23 @@ export class Engine {
     if (!this.worker) {
       this.worker = this.factory(this.workerUrl);
       this.worker.onmessage = (e) => this.onLine(e.data);
+      this.worker.onerror = () => this.fail(new Error('Falha no motor de xadrez'));
     }
-    await this.waitFor('uci', 'uciok');
-    await this.waitFor('isready', 'readyok');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Motor demorou demais para iniciar')), INIT_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([
+        (async () => {
+          await this.waitFor('uci', 'uciok');
+          await this.waitFor('isready', 'readyok');
+        })(),
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   analyze(fen: string, opts: AnalyzeOptions = {}): Promise<AnalysisResult> {
@@ -72,19 +88,25 @@ export class Engine {
   }
 
   destroy(): void {
+    this.fail(new Error('Engine destruído'));
+  }
+
+  /** Rejeita tudo que está pendente e desliga o worker (erro ou destroy). */
+  private fail(err: Error): void {
     this.destroyed = true;
-    const err = new Error('Engine destruído');
     this.current?.reject(err);
     this.queue.forEach((j) => j.reject(err));
+    this.readyWaiters.forEach((w) => w.reject(err));
     this.current = null;
     this.queue = [];
+    this.readyWaiters = [];
     this.worker?.terminate();
     this.worker = null;
   }
 
   private waitFor(cmd: string, token: string): Promise<void> {
-    return new Promise((resolve) => {
-      this.readyWaiters.push({ token, resolve });
+    return new Promise((resolve, reject) => {
+      this.readyWaiters.push({ token, resolve, reject });
       this.worker!.postMessage(cmd);
     });
   }

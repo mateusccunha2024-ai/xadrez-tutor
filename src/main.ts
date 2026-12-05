@@ -42,6 +42,8 @@ let player: Color = colorSel.value === 'b' ? 'b' : 'w';
 let busy = false;
 let lastAnalysis: { fen: string; result: Analysis } | null = null;
 let engineReady = false;
+let engineFailed = false;
+let gen = 0; // muda a cada nova partida/desfazer; descarta respostas antigas do motor
 
 const engine = new Engine(new URL('engine/stockfish-19-lite-single.js', document.baseURI).href);
 
@@ -100,6 +102,7 @@ function gameOverText(): string | null {
 function setStatus() {
   const over = gameOverText();
   if (over) statusEl.textContent = over;
+  else if (engineFailed) statusEl.textContent = 'O motor de xadrez parou. Feche e abra o app de novo.';
   else if (!engineReady) statusEl.textContent = 'Carregando o motor…';
   else if (game.turn() === player) statusEl.textContent = game.inCheck() ? 'Sua vez — você está em xeque!' : 'Sua vez.';
   else statusEl.textContent = 'O computador está pensando…';
@@ -114,8 +117,13 @@ function showEval(a: Analysis, fenTurn: Color) {
 
 async function evaluate() {
   const fen = game.fen();
-  if (game.isGameOver()) return;
-  const result = await engine.analyze(fen, { depth: EVAL_DEPTH, skill: 20 });
+  if (game.isGameOver() || !engineReady) return;
+  let result: Analysis;
+  try {
+    result = await engine.analyze(fen, { depth: EVAL_DEPTH, skill: 20 });
+  } catch {
+    return engineError();
+  }
   if (fen !== game.fen()) return; // posição mudou durante a análise
   lastAnalysis = { fen, result };
   showEval(result, fen.split(' ')[1] as Color);
@@ -130,16 +138,37 @@ function applyUci(uci: string): boolean {
   }
 }
 
+function engineError() {
+  engineFailed = true;
+  engineReady = false;
+  busy = false;
+  syncBoard();
+  statusEl.textContent = 'O motor de xadrez parou. Feche e abra o app de novo.';
+}
+
 async function botMove() {
-  if (game.isGameOver() || game.turn() === player) return;
+  if (game.isGameOver() || game.turn() === player || !engineReady) return;
+  const myGen = gen;
   busy = true;
   setStatus();
   syncBoard();
   const lv = currentLevel();
   const fen = game.fen();
-  const r = await engine.analyze(fen, { depth: lv.depth, movetimeMs: lv.movetimeMs, skill: lv.skill });
-  if (fen === game.fen() && r.bestMove) applyUci(r.bestMove);
+  let moved = false;
+  try {
+    const r = await engine.analyze(fen, { depth: lv.depth, movetimeMs: lv.movetimeMs, skill: lv.skill });
+    if (myGen !== gen) return; // partida mudou: ignora a resposta antiga
+    if (fen === game.fen() && r.bestMove) moved = applyUci(r.bestMove);
+  } catch {
+    if (myGen === gen) engineError();
+    return;
+  }
   busy = false;
+  if (!moved) {
+    syncBoard();
+    statusEl.textContent = 'O computador não encontrou um lance. Comece uma nova partida.';
+    return;
+  }
   afterMove();
 }
 
@@ -184,6 +213,9 @@ async function showHint() {
 }
 
 function newGame() {
+  if (!engineReady) return;
+  gen++;
+  busy = false;
   player = colorSel.value === 'b' ? 'b' : 'w';
   localStorage.setItem(COLOR_KEY, player);
   game.reset();
@@ -194,7 +226,8 @@ function newGame() {
 }
 
 function undo() {
-  if (busy) return;
+  if (busy || !engineReady) return;
+  gen++;
   // Volta o lance do computador e o seu.
   game.undo();
   if (game.turn() !== player) game.undo();
@@ -214,5 +247,6 @@ engine
     afterMove();
   })
   .catch(() => {
+    engineFailed = true;
     statusEl.textContent = 'Não foi possível carregar o motor de xadrez.';
   });

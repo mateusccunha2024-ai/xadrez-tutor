@@ -71,4 +71,13 @@ describe('Engine', () => {
     expect(w.terminated).toBe(true);
     await expect(e.analyze('a')).rejects.toThrow();
   });
+
+  it('rejeita init quando o worker falha ao carregar', async () => {
+    const silent: WorkerLike = { onmessage: null, onerror: null, postMessage() {}, terminate() {} };
+    const e = new Engine('x', () => silent);
+    const p = e.init();
+    silent.onerror?.(new Error('404'));
+    await expect(p).rejects.toThrow('Falha no motor');
+    await expect(e.analyze('a')).rejects.toThrow();
+  });
 });
