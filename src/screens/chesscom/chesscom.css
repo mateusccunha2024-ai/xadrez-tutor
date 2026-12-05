@@ -1,0 +1,20 @@
+.cc { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); }
+.cc__p { margin: 0 0 var(--s-3); font-size: var(--fs-sm); line-height: 1.45; }
+.cc__form { display: flex; flex-direction: column; gap: var(--s-3); }
+.cc__label { font-size: var(--fs-sm); color: var(--text-muted); }
+.cc__input { min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.cc__error { color: var(--danger); font-size: var(--fs-sm); margin: var(--s-3) 0 0; }
+.cc__skel { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); }
+.cc__list, .cc__guides { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.cc__game { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); border-left: 4px solid var(--border); }
+.cc__game--win { border-left-color: var(--accent); }
+.cc__game--loss { border-left-color: var(--danger); }
+.cc__game--draw { border-left-color: var(--mv-imprecisao); }
+.cc__meta, .cc__note, .cc__stepn { font-size: var(--fs-xs); color: var(--text-muted); }
+.cc__note { margin: var(--s-3) 0 0; }
+.cc__paused { margin: var(--s-3) 0 0; padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-3); border: 1px solid var(--mv-erro); font-size: var(--fs-sm); }
+.cc__step { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--accent-soft); }
+.cc__stepn { color: var(--accent); font-weight: 700; margin-bottom: var(--s-1); }
+.cc__row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.cc__ok { color: var(--accent); font-size: var(--fs-sm); margin: var(--s-3) 0 0; }
+.cc__h { font-size: var(--fs-md); margin: var(--s-4) 0 0; }
