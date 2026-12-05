@@ -1,5 +1,10 @@
 # Changelog
 
+## C2 (2026-12-05) · Atualização automática
+- O app procura versão nova sozinho (a cada 12 h) e avisa com as novidades; "Baixar e instalar" abre o APK no navegador.
+- Puzzles novos chegam sem reinstalar: baixados, conferidos e guardados no aparelho.
+- Perfil → "Atualização": versão instalada e botão "Procurar atualização".
+
 ## C1 (2026-12-05) · Temas de cores
 - Perfil → "Cores do app": Escuro, Claro, Madeira, Azul e Alto contraste; trocam o app e as casas do tabuleiro na hora.
 - Escolha salva no aparelho; barra do sistema acompanha o tema.

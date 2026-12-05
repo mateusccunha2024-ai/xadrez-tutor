@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { THEMES } from '../../ui/themes';
+import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
+import { UpdateDialog } from '../../app/UpdateNotice';
+import { resetPuzzles } from '../../services';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
@@ -63,6 +66,7 @@ export default function Profile() {
 
       <PremiumCard setAviso={setAviso} />
       <Settings onChange={reload} />
+      <Updates />
       <Backup setAviso={setAviso} onImported={reload} />
 
       {aviso && <Toast message={aviso.msg} tone={aviso.tone} onClose={() => setAviso(null)} autoCloseMs={6000} />}
@@ -191,6 +195,33 @@ function Settings({ onChange }: { onChange: () => void }) {
         <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
+    </Card>
+  );
+}
+
+/* ---------------- atualização ---------------- */
+function Updates() {
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [m, setM] = useState<Manifest | null>(null);
+  async function procurar() {
+    setBusy(true); setStatus('Procurando…');
+    const r = await checkForUpdates(localStorage, { force: true });
+    setBusy(false);
+    if (r.contentUpdated) resetPuzzles();
+    if (r.error) setStatus('Não deu para verificar agora. Confira a internet e tente de novo.');
+    else if (r.notify && r.manifest) { setStatus(`Versão ${r.manifest.versionName} disponível.`); setM(r.manifest); }
+    else setStatus(r.contentUpdated ? 'Puzzles novos baixados. O app já está na versão mais nova.' : 'O app já está na versão mais nova.');
+  }
+  return (
+    <Card title="Atualização">
+      <div class="stack" style={{ gap: 'var(--s-2)' }}>
+        <div class="pf-row"><span>Versão instalada</span><b>{APP_VERSION_NAME}</b></div>
+        <p class="pf-muted">O app procura versões novas sozinho e baixa puzzles novos sem precisar reinstalar.</p>
+        <Button variant="secondary" full disabled={busy} onClick={() => void procurar()}>Procurar atualização</Button>
+        {status && <p class="pf-muted" role="status">{status}</p>}
+      </div>
+      {m && <UpdateDialog manifest={m} onClose={() => setM(null)} />}
     </Card>
   );
 }

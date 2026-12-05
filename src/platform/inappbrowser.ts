@@ -73,3 +73,10 @@ export function openBrowser(url: string, ev: BrowserEvents = {}): BrowserHandle 
     close: () => ref.close(),
   };
 }
+
+/** Abre fora do app (navegador do sistema). Usado para baixar o APK de atualização. */
+export function openExternal(url: string): void {
+  const iab = typeof window !== 'undefined' ? w().cordova?.InAppBrowser : undefined;
+  if (iab) iab.open(url, '_system', '');
+  else window.open(url, '_blank', 'noopener,noreferrer');
+}

@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { BottomNav, IconChesscom, IconHome, IconPlay, IconProfile, IconTrain } from '../ui';
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
+import { UpdateNotice } from './UpdateNotice';
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
   home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, profile: <IconProfile />,
@@ -24,6 +25,7 @@ export function App() {
       <main id="main" class="shell__main" tabIndex={-1} style={{ outline: 'none' }}>
         <Screen />
       </main>
+      <UpdateNotice />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
     </div>
   );

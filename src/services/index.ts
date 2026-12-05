@@ -3,7 +3,8 @@
 import { Engine } from '../chess/engine';
 import { IndexedDbStore, MemoryStore, Progress } from '../progress';
 import { MaiaBot, maiaModelUrl } from '../bots';
-import { loadPuzzles } from '../content/puzzles';
+import { clearPuzzleCache, loadPuzzles, type Puzzle } from '../content/puzzles';
+import { cachedPuzzlesUrl } from '../platform/update';
 
 let engine: Engine | null = null;
 let engineReady: Promise<Engine> | null = null;
@@ -45,7 +46,26 @@ export function getMaia(level: 1100 | 1500 | 1900): Promise<MaiaBot> {
   return p;
 }
 
-/** Puzzles do Lichess (carregados uma vez). */
-export function getPuzzles() {
-  return loadPuzzles(undefined, new URL('data/puzzles.json', document.baseURI).href);
+let puzzles: Promise<Puzzle[]> | null = null;
+
+/** Puzzles do Lichess (carregados uma vez). Usa os baixados pela atualização, se houver; senão os do APK. */
+export function getPuzzles(): Promise<Puzzle[]> {
+  if (!puzzles) {
+    const bundled = new URL('data/puzzles.json', document.baseURI).href;
+    puzzles = (async () => {
+      const cached = await cachedPuzzlesUrl();
+      if (cached) {
+        try { return await loadPuzzles(undefined, cached); } catch { /* arquivo ruim: usa o do APK */ } finally { URL.revokeObjectURL(cached); }
+      }
+      return loadPuzzles(undefined, bundled);
+    })();
+    puzzles.catch(() => { puzzles = null; });
+  }
+  return puzzles;
+}
+
+/** Chamado quando a atualização baixou puzzles novos. */
+export function resetPuzzles(): void {
+  puzzles = null;
+  clearPuzzleCache();
 }

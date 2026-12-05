@@ -25,10 +25,14 @@ jobs:
           java-version: 21
 
       - name: Testes e build web
+        env:
+          VITE_VERSION_CODE: ${{ github.run_number }}
+          VITE_VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
           npm ci
           node scripts/fetch-maia.mjs
           npm test
+          export VITE_PUZZLES_ID=$(node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}")
           npm run build
           npx cap sync android
 
@@ -64,6 +68,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk \
+          cp public/data/puzzles.json dist-update/puzzles.json
+          gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
             --title "Xadrez Tutor 0.1.${{ github.run_number }}" \
             --notes "APK para Android 6.0 ou mais novo. Baixe e instale (permita apps de fontes desconhecidas)."

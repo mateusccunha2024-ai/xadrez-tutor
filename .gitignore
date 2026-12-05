@@ -8,3 +8,4 @@ android/local.properties
 *.keystore
 *.jks
 public/models/*.onnx
+dist-update/
