@@ -59,7 +59,7 @@ export default function PickerFigurinhas({ onEscolher, onFechar }: Props) {
         </span>
       </div>
       {lista.length === 0
-        ? <p class="fg__dica">Você ainda não tem figurinhas. Adicione imagens do aparelho: elas são recortadas em quadrado e guardadas só aqui.</p>
+        ? <p class="fg__dica">Você ainda não tem figurinhas. Adicione fotos ou vídeos do aparelho (vídeo vira figurinha animada de até 3 s). Elas ficam guardadas só aqui.</p>
         : (
           <ul class="fg__grade">
             {lista.map((f) => (
@@ -73,9 +73,9 @@ export default function PickerFigurinhas({ onEscolher, onFechar }: Props) {
             ))}
           </ul>
         )}
-      <input ref={arq} type="file" accept="image/*,.webp" multiple hidden onChange={importar} />
+      <input ref={arq} type="file" accept="image/*,video/*,.webp,.gif" multiple hidden onChange={importar} />
       <Button size="sm" variant="secondary" disabled={busy || lista.length >= MAX_COLECAO} onClick={() => arq.current?.click()}>
-        <Icone de="image" size={16} /> {busy ? 'Processando…' : 'Adicionar do aparelho'}
+        <Icone de="image" size={16} /> {busy ? 'Processando…' : 'Foto ou vídeo do aparelho'}
       </Button>
       {msg && <p class="fg__dica" role="status">{msg}</p>}
       <details class="fg__ajuda">
@@ -83,7 +83,7 @@ export default function PickerFigurinhas({ onEscolher, onFechar }: Props) {
         <p>O app não lê a pasta do WhatsApp sozinho: você escolhe ou compartilha. Dois jeitos:</p>
         <ul>
           <li>No WhatsApp, abra a figurinha ou imagem, toque em compartilhar e escolha Metchess. Aí é só tocar em salvar.</li>
-          <li>Ou toque em "Adicionar do aparelho" e escolha arquivos .webp. As figurinhas do WhatsApp ficam em Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers (o Android pode esconder essa pasta; nesse caso use o jeito acima).</li>
+          <li>Ou toque em "Foto ou vídeo do aparelho" e escolha arquivos .webp (as animadas continuam animadas). As figurinhas do WhatsApp ficam em Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers (o Android pode esconder essa pasta; nesse caso use o jeito acima).</li>
         </ul>
         <p>Só envie figurinhas que você pode usar. Elas só vão para amigos (13+), nunca para desconhecidos.</p>
       </details>

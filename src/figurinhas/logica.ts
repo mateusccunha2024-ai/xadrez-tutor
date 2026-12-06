@@ -1,10 +1,11 @@
-// Figurinhas feitas de imagens: lógica pura (recorte, validação, coleção local). Sem DOM, testável.
+// Figurinhas feitas de imagens e vídeos (GIF animado): lógica pura (recorte, validação, coleção local). Sem DOM, testável.
 export const LADO_FIGURINHA = 256;
-export const MAX_FIGURINHA_BYTES = 60 * 1024;
+/** Figurinha: até 200 KB (cabe figurinha animada do WhatsApp e GIF feito de vídeo). */
+export const MAX_FIGURINHA_BYTES = 200 * 1024;
 export const MAX_COLECAO = 80;
 /** Orçamento do localStorage para a coleção (caracteres base64), para não estourar a cota de ~5 MB do WebView. */
 export const ORCAMENTO_B64 = 3_800_000;
-export type MimeFigurinha = 'image/webp' | 'image/png';
+export type MimeFigurinha = 'image/webp' | 'image/png' | 'image/gif';
 export interface Figurinha { id: string; mime: MimeFigurinha; b64: string; em: number }
 
 /** Recorte quadrado centralizado: retângulo de origem dentro da imagem w×h. */
@@ -14,10 +15,11 @@ export function recorteQuadrado(w: number, h: number): { sx: number; sy: number;
 }
 
 const asc = (b: Uint8Array, i: number, s: string) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
-/** Tipo pelos bytes (não pela extensão): só PNG e WebP servem de figurinha. */
+/** Tipo pelos bytes (não pela extensão): PNG, WebP (também animado) e GIF servem de figurinha. */
 export function tipoPelosBytes(b: Uint8Array): MimeFigurinha | null {
   if (b.length >= 16 && b[0] === 0x89 && asc(b, 1, 'PNG')) return 'image/png';
   if (b.length >= 16 && asc(b, 0, 'RIFF') && asc(b, 8, 'WEBP')) return 'image/webp';
+  if (b.length >= 16 && (asc(b, 0, 'GIF87a') || asc(b, 0, 'GIF89a'))) return 'image/gif';
   return null;
 }
 /** Qualquer imagem que o app sabe abrir (JPEG, PNG, WebP, GIF): para importar do aparelho. */
@@ -34,7 +36,7 @@ export function base64ParaBytes(b64: unknown): Uint8Array | null {
   if (typeof b64 !== 'string' || !b64 || b64.length > Math.ceil((MAX_FIGURINHA_BYTES * 4) / 3) + 8 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
   try { const s = atob(b64); const o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; } catch { return null; }
 }
-/** O mime de uma figurinha em base64 válida (≤ 60 KB, PNG/WebP) ou null. */
+/** O mime de uma figurinha em base64 válida (≤ 200 KB, PNG/WebP/GIF) ou null. */
 export function validarFigurinha(b64: unknown): MimeFigurinha | null {
   const b = base64ParaBytes(b64);
   return b && b.length <= MAX_FIGURINHA_BYTES ? tipoPelosBytes(b) : null;
@@ -79,4 +81,11 @@ export function lerColecao(s: R | null = typeof localStorage === 'undefined' ? n
 /** false se não coube (cota do aparelho). */
 export function salvarColecao(lista: Figurinha[], s: W | null = typeof localStorage === 'undefined' ? null : localStorage): boolean {
   try { s?.setItem(CHAVE, JSON.stringify(lista)); return true; } catch { return false; }
+}
+
+/** Guarda na coleção uma figurinha que já está pronta (ex.: a que alguém mandou). Devolve o erro ('' = ok). */
+export function guardarFigurinha(b64: string, s: (R & W) | null = typeof localStorage === 'undefined' ? null : localStorage): string {
+  const r = adicionar(lerColecao(s), b64);
+  if (!r.ok) return textoMotivo(r.motivo);
+  return salvarColecao(r.lista, s) ? '' : 'Sem espaço no aparelho para guardar a figurinha.';
 }

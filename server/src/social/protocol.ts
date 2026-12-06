@@ -6,7 +6,7 @@
 
 // ---------- Constantes ----------
 export const MAX_TEXTO = 2000; // caracteres
-export const MAX_FIGURINHA_BYTES = 60 * 1024; // figurinha: 60 KB
+export const MAX_FIGURINHA_BYTES = 200 * 1024; // figurinha (também animada): 200 KB
 export const MAX_MIDIA_BYTES = 1024 * 1024; // imagem ou áudio: 1 MB
 export const MAX_AUDIO_S = 60;
 export const MAX_IMAGEM_PX = 1280; // o app comprime antes (JPEG ~0.7)

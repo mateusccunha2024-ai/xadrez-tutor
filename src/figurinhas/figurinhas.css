@@ -10,3 +10,5 @@
 .fg__ajuda summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; }
 .fg__ajuda ul { margin: 0; padding-left: var(--s-4); }
 .fig-msg { display: block; width: 120px; height: 120px; object-fit: contain; }
+.fig-msg__wrap { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.fig-msg__salvar { font: inherit; font-size: .8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }

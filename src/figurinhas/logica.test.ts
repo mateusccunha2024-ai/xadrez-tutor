@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { guardarFigurinha,
   adicionar, base64ParaBytes, bytesParaBase64, ehImagem, idFigurinha, lerColecao, MAX_COLECAO, MAX_FIGURINHA_BYTES, recorteQuadrado, remover, salvarColecao,
   tipoPelosBytes, validarFigurinha, type Figurinha,
 } from './logica';
@@ -66,5 +66,17 @@ describe('coleção local', () => {
   it('id é estável e muda com o conteúdo', () => {
     expect(idFigurinha('abc')).toBe(idFigurinha('abc'));
     expect(idFigurinha('abc')).not.toBe(idFigurinha('abd'));
+  });
+});
+
+describe('figurinha animada e salvar a recebida', () => {
+  it('GIF serve de figurinha e a recebida vai para a coleção (sem repetir)', () => {
+    const gif = new Uint8Array(40); gif.set([...'GIF89a'].map((c) => c.charCodeAt(0)));
+    const b64 = Buffer.from(gif).toString('base64');
+    const mem = new Map<string, string>();
+    const s = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    expect(guardarFigurinha(b64, s)).toBe('');
+    expect(lerColecao(s)[0].mime).toBe('image/gif');
+    expect(guardarFigurinha(b64, s)).toMatch(/já tem/);
   });
 });

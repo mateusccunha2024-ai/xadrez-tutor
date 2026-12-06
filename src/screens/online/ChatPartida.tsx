@@ -3,7 +3,7 @@ import { Button, Icone } from '../../ui';
 import { MAX_TEXTO } from '../../online/protocol';
 import type { MsgChat } from '../../online/chatJogo';
 import type { ModoChat } from '../../online/prefsChat';
-import type { Figurinha } from '../../figurinhas/logica';
+import { guardarFigurinha, type Figurinha } from '../../figurinhas/logica';
 import PickerFigurinhas from '../../figurinhas/Picker';
 
 interface Props {
@@ -20,6 +20,7 @@ interface Props {
 export default function ChatPartida({ msgs, modo, idade = null, onIdade, onTexto, onFigurinha }: Props) {
   const [t, setT] = useState('');
   const [painel, setPainel] = useState<'fig' | null>(null);
+  const [salvas, setSalvas] = useState<Record<number, string>>({});
   const lista = useRef<HTMLOListElement>(null);
   useEffect(() => { const el = lista.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length]);
 
@@ -67,6 +68,9 @@ export default function ChatPartida({ msgs, modo, idade = null, onIdade, onTexto
           <li key={i} class={`on__chatmsg${m.meu ? ' on__chatmsg--meu' : ''}`}>
             <b>{m.meu ? 'Você' : m.quem}</b>{' '}
             {m.img ? <img class="on__sticker" src={m.img} alt="Figurinha" width={120} height={120} loading="lazy" /> : m.texto}
+            {m.img && !m.meu && (salvas[i] !== undefined
+              ? <span class="on__note">{salvas[i] || 'Figurinha salva!'}</span>
+              : <Button size="sm" variant="ghost" onClick={() => setSalvas((s) => ({ ...s, [i]: guardarFigurinha(m.img!.split(',')[1] ?? '') }))}>Salvar figurinha</Button>)}
           </li>
         ))}
       </ol>

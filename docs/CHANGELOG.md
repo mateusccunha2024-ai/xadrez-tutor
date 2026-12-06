@@ -1,5 +1,16 @@
 # Changelog
 
+## Início animado, figurinhas de vídeo e áudio corrigido (2026-12-06)
+- Tela inicial com movimento:
+  - peças de xadrez subindo devagar no fundo;
+  - cartão "Jogar online" com aurora colorida, um mini tabuleiro em perspectiva com um cavalo pulando em L e um ponto "ao vivo";
+  - brilho passando no botão, entrada em cascata dos blocos, ícones que pulam no toque e chama da sequência piscando.
+  - Tudo desliga com "Animações" off ou "menos movimento" no sistema.
+- Figurinhas de vídeo: escolha um vídeo e o app cria uma figurinha animada (GIF quadrado, até 3 s, em loop). Figurinhas animadas do WhatsApp (.webp) continuam animadas.
+- Salvar figurinha recebida: botão "Salvar figurinha" nas que os outros mandam, no chat da partida e nas conversas.
+- Limite da figurinha passou de 60 KB para 200 KB (app e servidor); GIF aceito.
+- Áudio: corrigido o envio. Ao soltar o botão, o app lia a gravação antes de o Android entregar os dados; o áudio saía vazio e era descartado. Agora o app espera o fim da gravação.
+
 ## Chat da partida: pergunta de idade ao entrar, sem frases prontas (2026-12-06)
 - Ao entrar na partida aparece "Você tem 13 anos ou mais?". Quem responde Sim ganha o chat escrito normal, e a mensagem chega exatamente como foi escrita.
 - Quem responde Não joga normalmente, sem chat nenhum. As frases prontas foram removidas do chat da partida.

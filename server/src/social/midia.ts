@@ -8,6 +8,7 @@ export function detectarMime(b: Uint8Array, tipo: 'imagem' | 'audio'): string | 
     if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
     if (b[0] === 0x89 && asc(b, 1, 'PNG')) return 'image/png';
     if (asc(b, 0, 'RIFF') && asc(b, 8, 'WEBP')) return 'image/webp';
+    if (asc(b, 0, 'GIF87a') || asc(b, 0, 'GIF89a')) return 'image/gif';
     return null;
   }
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
@@ -16,12 +17,12 @@ export function detectarMime(b: Uint8Array, tipo: 'imagem' | 'audio'): string | 
   return null;
 }
 
-/** Figurinha: só PNG ou WebP (pelos bytes), até 60 KB. */
+/** Figurinha: PNG, WebP (também animado) ou GIF (pelos bytes), até 200 KB. */
 export function figurinhaValida(b: Uint8Array): { ok: true; mime: string } | { ok: false; codigo: 'midia_invalida' | 'midia_grande' } {
   if (b.byteLength > MAX_FIGURINHA_BYTES) return { ok: false, codigo: 'midia_grande' };
   if (b.byteLength < 16) return { ok: false, codigo: 'midia_invalida' };
   const mime = detectarMime(b, 'imagem');
-  if (mime !== 'image/png' && mime !== 'image/webp') return { ok: false, codigo: 'midia_invalida' };
+  if (mime !== 'image/png' && mime !== 'image/webp' && mime !== 'image/gif') return { ok: false, codigo: 'midia_invalida' };
   return { ok: true, mime };
 }
 

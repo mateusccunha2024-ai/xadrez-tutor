@@ -33,6 +33,7 @@
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1",
     "cordova-plugin-inappbrowser": "^7.0.0",
+    "gifenc": "^1.0.3",
     "onnxruntime-web": "^1.31.1",
     "preact": "^11.2.0",
     "stockfish": "^19.0.1"

@@ -59,6 +59,12 @@ export default function Home() {
   return <HomeScreen />;
 }
 
+/** Peças que sobem devagar no fundo: [glifo, posição x %, atraso s, duração s]. Decorativo. */
+const FUNDO: [string, number, number, number][] = [
+  ['♟', 6, 0, 22], ['♞', 22, 6, 26], ['♝', 38, 12, 24], ['♜', 55, 3, 28], ['♛', 71, 9, 25], ['♚', 88, 15, 30],
+  ['♙', 14, 18, 27], ['♘', 47, 21, 23], ['♗', 80, 24, 29],
+];
+
 function HomeScreen() {
   const [data, setData] = useState<Data | null>(null);
   const [erro, setErro] = useState(false);
@@ -86,7 +92,10 @@ function HomeScreen() {
   const cumpriu = snap.hojeMin >= meta;
 
   return (
-    <div class="stack">
+    <div class="stack home-vivo">
+      <div class="home-fundo" aria-hidden="true">
+        {FUNDO.map(([g, x, d, t], i) => <span key={i} style={{ '--x': `${x}%`, '--d': `${d}s`, '--t': `${t}s` }}>{g}</span>)}
+      </div>
       <h1 class="sr-only">Início</h1>
       <NewMedalToast snap={snap} />
       <div class="home-head">
@@ -94,12 +103,14 @@ function HomeScreen() {
         <SpeakButton text={g.text} />
       </div>
 
-      <section class="hub-hero" aria-labelledby="h-online">
+      <section class="hub-hero hero-vivo entra" style={{ '--i': 0 }} aria-labelledby="h-online">
+        <span class="hero-aurora" aria-hidden="true"><i /><i /><i /></span>
+        <span class="hero-tab" aria-hidden="true"><span class="hero-tab__peca">♞</span><span class="hero-tab__alvo" /></span>
         <div class="hub-hero__top">
           <span class="hub-hero__ico" aria-hidden="true"><Icone de="globe" /></span>
           <div>
             <h2 id="h-online" class="hub-hero__t">Jogar online</h2>
-            <p class="hub-hero__s">Escolha um ritmo e entre na fila.</p>
+            <p class="hub-hero__s"><span class="vivo-dot" aria-hidden="true" /> Escolha um ritmo e entre na fila.</p>
           </div>
         </div>
         <div class="hub-hero__row" role="group" aria-label="Ritmo rápido">
@@ -109,12 +120,12 @@ function HomeScreen() {
           <a class="hub-chip hub-chip--mais" href="#/online" aria-label="Todos os ritmos, de 1 minuto a 3 dias">Mais<small>&nbsp;ritmos</small></a>
         </div>
         <div class="hub-hero__actions">
-          <a class="hub-hero__btn" href="#/online">Jogar online</a>
+          <a class="hub-hero__btn hero-brilho" href="#/online">Jogar online</a>
           <a class="hub-hero__btn hub-hero__btn--alt" href="#/online">Desafiar amigo</a>
         </div>
       </section>
 
-      <section class="hub-sec" aria-labelledby="h-pc">
+      <section class="hub-sec entra" style={{ '--i': 1 }} aria-labelledby="h-pc">
         <h2 id="h-pc" class="hub-sec__h">Jogar contra o computador</h2>
         <ul class="hub-grid">
           {LEVELS.map((l) => (
@@ -124,7 +135,7 @@ function HomeScreen() {
         </ul>
       </section>
 
-      <section class="hub-sec" aria-labelledby="h-more">
+      <section class="hub-sec entra" style={{ '--i': 2 }} aria-labelledby="h-more">
         <h2 id="h-more" class="hub-sec__h">Mais formas de jogar</h2>
         <ul class="hub-grid">
           <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" /></span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>
@@ -133,7 +144,7 @@ function HomeScreen() {
         </ul>
       </section>
 
-      <section class="hub-sec" aria-labelledby="h-treino">
+      <section class="hub-sec entra" style={{ '--i': 3 }} aria-labelledby="h-treino">
         <h2 id="h-treino" class="hub-sec__h">Seu treino</h2>
         <div class="hub-stats">
           <Card href={prox ? `#/train?aba=escola&sub=curriculo&nivel=${prox.nivel}&licao=${encodeURIComponent(prox.id)}` : '#/train?aba=escola'}>

@@ -310,7 +310,7 @@ export class GameCore {
   }
 
   async mensagem(cor: Cor, raw: string, now: number) {
-    if (raw.length > (raw.startsWith('{"t":"figurinha"') ? 90_000 : 512)) return this.erro(cor, 'mensagem_grande');
+    if (raw.length > (raw.startsWith('{"t":"figurinha"') ? 290_000 : 512)) return this.erro(cor, 'mensagem_grande');
     // chat (frases, texto, figurinha) é ilimitado; o limite de ritmo vale só para lances e ações da partida
     const ehChat = /^\{"t":"(msg|texto|figurinha)"/.test(raw);
     if (!ehChat && this.limite(cor, now)) return this.erro(cor, 'devagar');

@@ -301,7 +301,7 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.ultimo('p', 'texto')).toEqual({ t: 'texto', de: 'b', texto: 'Que abertura é essa? 😄' });
   });
 
-  it('figurinha: só amigos 13+, só WebP/PNG até 60 KB, sem limite', async () => {
+  it('figurinha: só amigos 13+, só WebP/PNG/GIF até 200 KB, sem limite', async () => {
     const png = (n: number) => { const u = new Uint8Array(n); u.set([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]); return Buffer.from(u).toString('base64'); };
     const g = mk();
     await iniciar(g);
@@ -315,7 +315,7 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.ultimo('p', 'figurinha')).toMatchObject({ t: 'figurinha', de: 'b' });
     for (let i = 0; i < 50; i++) await g.enviar('b', { t: 'figurinha', img: png(100) }); // sem limite
     expect(g.msgs.p.filter((m) => m.t === 'figurinha')).toHaveLength(51);
-    await g.enviar('b', { t: 'figurinha', img: png(61 * 1024) }, 9000);
+    await g.enviar('b', { t: 'figurinha', img: png(201 * 1024) }, 9000);
     expect(g.ultimo('b', 'erro').msg).toBe('figurinha_invalida');
     await g.enviar('b', { t: 'figurinha', img: Buffer.from(new Uint8Array(100).fill(1)).toString('base64') }, 9000);
     expect(g.ultimo('b', 'erro').msg).toBe('figurinha_invalida'); // não é imagem

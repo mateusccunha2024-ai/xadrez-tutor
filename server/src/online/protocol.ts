@@ -63,7 +63,7 @@ export const FRASES: { id: string; texto: string }[] = [
 /** Tamanho máximo de uma mensagem livre no chat da partida. */
 export const MAX_TEXTO = 200;
 /** Figurinha: tamanho máximo da imagem em bytes e lado em pixels. */
-export const MAX_FIGURINHA_BYTES = 60 * 1024;
+export const MAX_FIGURINHA_BYTES = 200 * 1024;
 export const LADO_FIGURINHA = 256;
 
 // ---------- HTTP ----------

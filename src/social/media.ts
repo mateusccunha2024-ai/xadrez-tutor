@@ -40,7 +40,9 @@ export async function gravarAudio(aoLimite?: () => void, aoNivel?: (n: number) =
   const t0 = Date.now();
   rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
   rec.start();
-  let fim: (() => void) | null = null;
+  // stop() muda o estado para "inactive" na hora, mas os dados chegam depois (dataavailable → stop): espera o evento
+  let fim: () => void = () => {};
+  const parou = new Promise<void>((r) => { fim = r; });
   // nível ao vivo do microfone para a onda animada (opcional)
   let parar_ = () => {};
   if (aoNivel) {
@@ -58,15 +60,17 @@ export async function gravarAudio(aoLimite?: () => void, aoNivel?: (n: number) =
   }
   const soltar = () => { parar_(); stream.getTracks().forEach((t) => t.stop()); };
   const timer = setTimeout(() => { aoLimite?.(); if (rec.state !== 'inactive') rec.stop(); }, MAX_AUDIO_S * 1000);
-  rec.onstop = () => { clearTimeout(timer); soltar(); fim?.(); };
-  const esperar = () => new Promise<void>((r) => { if (rec.state === 'inactive') r(); else { fim = r; } });
+  rec.onstop = () => { clearTimeout(timer); soltar(); fim(); };
+  rec.onerror = () => { clearTimeout(timer); soltar(); fim(); };
+  const esperar = () => Promise.race([parou, new Promise<void>((r) => setTimeout(r, 3000))]);
   return {
     async parar() {
       if (rec.state !== 'inactive') rec.stop();
       await esperar();
       const blob = new Blob(partes, { type: rec.mimeType || 'audio/webm' });
       const dur = Math.min(MAX_AUDIO_S, (Date.now() - t0) / 1000);
-      if (!blob.size || dur < 0.5) return null;
+      if (!blob.size) throw new Error('O áudio saiu vazio. Tente de novo segurando um pouco mais.');
+      if (dur < 0.5) return null;
       if (blob.size > MAX_MIDIA_BYTES) throw new Error('O áudio ficou grande demais.');
       return { blob, dur };
     },

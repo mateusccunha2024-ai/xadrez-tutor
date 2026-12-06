@@ -275,7 +275,7 @@ describe('menor de 13 anos', () => {
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50, ...new Array(40).fill(7)]);
 
 describe('figurinha (chat social)', () => {
-  it('aceita WebP/PNG até 60 KB; recusa JPEG, grande demais e menor de 13', async () => {
+  it('aceita WebP/PNG/GIF até 200 KB; recusa JPEG, grande demais e menor de 13', async () => {
     const s = setup();
     const a = await s.conta('Alfa2');
     const b = await s.conta('Beta2');
@@ -286,7 +286,7 @@ describe('figurinha (chat social)', () => {
     expect(ok.status).toBe(201);
     expect(((await ok.json()) as any).tipo).toBe('figurinha');
     expect((await up(JPEG)).status).toBe(400);
-    const grande = new Uint8Array(61 * 1024);
+    const grande = new Uint8Array(201 * 1024);
     grande.set(WEBP);
     expect((await up(grande)).status).toBe(413);
   });

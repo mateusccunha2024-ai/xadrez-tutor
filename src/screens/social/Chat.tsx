@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Icone, Modal, Toast } from '../../ui';
 import PickerFigurinhas from '../../figurinhas/Picker';
-import { base64ParaBytes, type Figurinha } from '../../figurinhas/logica';
+import { base64ParaBytes, bytesParaBase64, guardarFigurinha, type Figurinha } from '../../figurinhas/logica';
 import type { ContaLocal } from '../../online/api';
 import { social } from '../../social/api';
 import { abrirConversa, type CanalSocial } from '../../social/chat';
@@ -425,7 +425,7 @@ function Corpo({ m, convId, meu, onAceitar }: { m: Mensagem; convId: string; meu
   if (m.tipo === 'texto') return <p class="so__txt">{m.texto}</p>;
   if (m.tipo === 'frase') return <p class="so__txt">{m.texto || fraseTexto(m.frase)}</p>;
   if (m.tipo === 'imagem' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="imagem" seed={m.id} />;
-  if (m.tipo === 'figurinha' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="figurinha" seed={m.id} />;
+  if (m.tipo === 'figurinha' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="figurinha" seed={m.id} meu={meu} />;
   if (m.tipo === 'audio' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="audio" dur={m.midia.dur} seed={m.id} />;
   if (m.tipo === 'desafio' && m.desafio) {
     return (
@@ -439,17 +439,29 @@ function Corpo({ m, convId, meu, onAceitar }: { m: Mensagem; convId: string; meu
   return <p class="so__txt">{resumoMsg(m)}</p>;
 }
 
-function Midia({ convId, id, tipo, dur, seed }: { convId: string; id: string; tipo: 'imagem' | 'audio' | 'figurinha'; dur?: number; seed: number }) {
+function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: string; tipo: 'imagem' | 'audio' | 'figurinha'; dur?: number; seed: number; meu?: boolean }) {
   const [url, setUrl] = useState('');
   const [falhou, setFalhou] = useState(false);
+  const [salva, setSalva] = useState<string | null>(null);
+  const blob = useRef<Blob | null>(null);
   useEffect(() => {
     let u = '', vivo = true;
-    social.midia(convId, id).then((b) => { if (vivo) { u = URL.createObjectURL(b); setUrl(u); } }).catch(() => vivo && setFalhou(true));
+    social.midia(convId, id).then((b) => { if (vivo) { blob.current = b; u = URL.createObjectURL(b); setUrl(u); } }).catch(() => vivo && setFalhou(true));
     return () => { vivo = false; if (u) URL.revokeObjectURL(u); };
   }, [convId, id]);
   if (falhou) return <i class="so__sub">Mídia indisponível (pode ter expirado).</i>;
   if (!url) return <span class="so__sub" aria-busy="true">Carregando…</span>;
-  if (tipo === 'figurinha') return <img class="fig-msg" src={url} alt="Figurinha" width={120} height={120} loading="lazy" />;
+  if (tipo === 'figurinha') {
+    const salvar = async () => { const b = blob.current; if (b) setSalva(guardarFigurinha(bytesParaBase64(new Uint8Array(await b.arrayBuffer())))); };
+    return (
+      <span class="fig-msg__wrap">
+        <img class="fig-msg" src={url} alt="Figurinha" width={120} height={120} loading="lazy" />
+        {!meu && (salva !== null
+          ? <span class="so__sub" role="status">{salva || 'Figurinha salva!'}</span>
+          : <button type="button" class="fig-msg__salvar" onClick={() => void salvar()}>Salvar figurinha</button>)}
+      </span>
+    );
+  }
   return tipo === 'imagem'
     ? <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
     : <AudioPilula url={url} dur={dur ?? 0} seed={seed} />;
