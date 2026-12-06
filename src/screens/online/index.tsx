@@ -373,7 +373,9 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   useEffect(() => {
     if (conexao !== 'conectado' || !est || est.textoLivre || idade !== true || chatConferido.current) return;
     chatConferido.current = true;
-    void social.idade(true).catch(() => undefined).then(() => canal.current?.enviar({ t: 'chat' }));
+    void social.idade(true).catch(() => undefined).then(() => {
+      if (canal.current) canal.current.enviar({ t: 'chat' }); else chatConferido.current = false;
+    });
   }, [conexao, idade, !!est, !!est?.textoLivre]);
 
   if (!est) {

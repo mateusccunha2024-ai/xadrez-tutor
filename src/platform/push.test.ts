@@ -39,7 +39,7 @@ describe('permissão de push', () => {
     salvarEstado({ ativo: true, token: 'T1' }, s);
     await desativarCom(sv, s);
     expect(sv.c).toEqual(['-T1']);
-    expect(lerEstado(s)).toMatchObject({ ativo: false, token: undefined });
+    expect(lerEstado(s)).toMatchObject({ ativo: false, token: undefined, desligou: true });
   });
   it('pergunta só uma vez, só no nativo e com conta', () => {
     expect(devePerguntar(true, true, { perguntou: false, ativo: false })).toBe(true);

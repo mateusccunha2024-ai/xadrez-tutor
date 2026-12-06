@@ -457,9 +457,8 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
     return (
       <span class="fig-msg__wrap">
         <img class="fig-msg" src={url} alt="Figurinha" width={120} height={120} loading="lazy" />
-        {!meu && (salva !== null
-          ? <span class="so__sub" role="status">{salva || 'Figurinha salva!'}</span>
-          : <button type="button" class="fig-msg__salvar" onClick={() => void salvar()}>Salvar figurinha</button>)}
+        {!meu && salva === null && <button type="button" class="fig-msg__salvar" onClick={() => void salvar()}>Salvar figurinha</button>}
+        {!meu && <span class="so__sub" role="status">{salva === null ? '' : salva || 'Figurinha salva!'}</span>}
       </span>
     );
   }
@@ -475,8 +474,8 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
       <span class="so__imgwrap">
         <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
         <span class="so__imgacoes">
-          <button type="button" class="so__baixar" aria-label="Baixar foto" onClick={() => void baixar()} disabled={salva === '…'}>⬇ Baixar</button>
-          {salva && salva !== '…' && <span class="so__sub" role="status">{salva}</span>}
+          <button type="button" class="so__baixar" onClick={() => void baixar()} disabled={salva === '…'}><span aria-hidden="true">⬇ </span>Baixar foto</button>
+          <span class="so__sub" role="status">{salva && salva !== '…' ? salva : ''}</span>
         </span>
       </span>
     );

@@ -13,6 +13,8 @@ export interface EstadoPush {
   token?: string;
   /** FCM não configurado neste build (register falhou). */
   indisponivel?: boolean;
+  /** O usuário desligou os avisos instantâneos no app: não religar sozinho ao abrir. */
+  desligou?: boolean;
 }
 /** servidor = o aparelho registrou no Firebase, mas o servidor não aceitou o token (sem conta, sem internet). */
 export type ResultadoPush = 'ativo' | 'negado' | 'indisponivel' | 'servidor';
@@ -23,7 +25,7 @@ const kv = (): KV | null => { try { return globalThis.localStorage ?? null; } ca
 export function lerEstado(s: KV | null = kv()): EstadoPush {
   try {
     const j = JSON.parse(s?.getItem(KEY) || 'null');
-    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, indisponivel: j?.indisponivel === true };
+    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, indisponivel: j?.indisponivel === true, desligou: j?.desligou === true };
   } catch { return { perguntou: false, ativo: false }; }
 }
 export function salvarEstado(e: Partial<EstadoPush>, s: KV | null = kv()): EstadoPush {
@@ -60,7 +62,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
     });
     if (!token) { salvarEstado({ ativo: false, indisponivel: true }, s); return 'indisponivel'; }
     try { await srv.registrar(token); } catch { salvarEstado({ ativo: false }, s); return 'servidor'; }
-    salvarEstado({ ativo: true, token, indisponivel: false }, s);
+    salvarEstado({ ativo: true, token, indisponivel: false, desligou: false }, s);
     return 'ativo';
   } catch {
     salvarEstado({ ativo: false }, s);
@@ -72,7 +74,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
 
 export async function desativarCom(srv: PushServidor, s: KV | null = kv()): Promise<void> {
   const { token } = lerEstado(s);
-  salvarEstado({ ativo: false, token: undefined }, s);
+  salvarEstado({ ativo: false, token: undefined, desligou: true }, s);
   if (token) { try { await srv.remover(token); } catch { /* sem rede: o servidor limpa token morto sozinho */ } }
 }
 
@@ -129,6 +131,7 @@ export async function iniciarPush(srv: PushServidor): Promise<void> {
     // Permissão dada = push ligado, sem depender do cartão "Permitir" (que só aparece uma vez) nem de uma marca
     // "indisponível" antiga (APK de antes do Firebase). O token vai ao servidor a cada abertura (idempotente).
     if ((await api.checkPermissions()).receive !== 'granted') { salvarEstado({ ativo: false }); return; }
+    if (lerEstado().desligou) return;
     await api.addListener('registration', (x) => {
       if (typeof x?.value !== 'string') return;
       void srv.registrar(x.value).then(() => salvarEstado({ ativo: true, token: x.value, indisponivel: false, perguntou: true })).catch(() => {});

@@ -69,7 +69,7 @@ export default function ChatPartida({ msgs, modo, idade = null, onIdade, onTexto
             <b>{m.meu ? 'Você' : m.quem}</b>{' '}
             {m.img ? <img class="on__sticker" src={m.img} alt="Figurinha" width={120} height={120} loading="lazy" /> : m.texto}
             {m.img && !m.meu && (salvas[i] !== undefined
-              ? <span class="on__note">{salvas[i] || 'Figurinha salva!'}</span>
+              ? <span class="on__note" role="status">{salvas[i] || 'Figurinha salva!'}</span>
               : <Button size="sm" variant="ghost" onClick={() => setSalvas((s) => ({ ...s, [i]: guardarFigurinha(m.img!.split(',')[1] ?? '') }))}>Salvar figurinha</Button>)}
           </li>
         ))}

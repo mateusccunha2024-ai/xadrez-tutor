@@ -1,5 +1,13 @@
 # Changelog
 
+## Bateria de testes ECC e correções (2026-12-06)
+- Testes: 854 do app, 201 do servidor e 16 cenários E2E passaram 2 vezes cada (sem instáveis). Revisões de segurança, código e acessibilidade com os agentes ECC.
+- Avisos: se você desligar os avisos instantâneos, eles não religam sozinhos ao abrir o app. Testar notificação: 1 a cada 30 s.
+- Chat da partida: se a conexão cair na hora da conferência 13+, ela é refeita (antes o chat podia ficar fechado).
+- Servidor: mensagens continuam sem limite para uso normal, só barra enxurrada de robô (300 por minuto por IP).
+- Acessibilidade: botões Baixar foto, Salvar figurinha e filtros dos títulos com área de toque de 44 px; avisos lidos pelo leitor de tela; barra de progresso e botões Equipar com rótulo; texto dos títulos bloqueados com contraste melhor.
+- Android: ao baixar foto, só salva como PNG, WebP, GIF ou JPEG.
+
 ## Baixar fotos nas conversas + correção dos avisos com app fechado (2026-12-06)
 - Conversas: toda foto (enviada ou recebida) ganha o botão **⬇ Baixar**; no Android salva na Galeria (Imagens/Metchess), na web baixa o arquivo.
 - Notificações: ao ligar os avisos instantâneos, o app diz exatamente o que falhou (sem conta, permissão negada, servidor fora, Firebase sem resposta) em vez de só não ligar. Botão "Ligar avisos instantâneos" para tentar de novo; o serviço reserva continua cobrindo enquanto isso.

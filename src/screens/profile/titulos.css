@@ -3,10 +3,11 @@
 .tt-eq__vazio { font-weight: 700; color: var(--text-muted); }
 .tt-dica { margin: var(--s-2) 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .tt-filtros { display: flex; gap: var(--s-1); margin-bottom: var(--s-2); flex-wrap: wrap; }
-.tt-f { font: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.tt-f { font: inherit; font-size: var(--fs-sm); font-weight: 700; min-height: var(--tap, 44px); padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .tt-f--on { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
 .tt-lista { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
-.tt-item { --tt: #9aa4b2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); opacity: .72; }
+.tt-item { --tt: #9aa4b2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); }
+.tt-item:not(.tt-item--on) .tt-item__ico { opacity: .55; filter: grayscale(.6); }
 .tt-item--on { opacity: 1; border-color: var(--tt); box-shadow: inset 3px 0 0 var(--tt); }
 .tt-item__ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.4rem; border-radius: 50%; background: color-mix(in srgb, var(--tt) 22%, transparent); }
 .tt-item__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }

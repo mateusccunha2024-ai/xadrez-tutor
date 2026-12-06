@@ -41,12 +41,12 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
       <div class="tt-eq">
         <span class="tt-eq__k">Seu título</span>
         {eq ? <SeloTitulo id={eq} /> : <span class="tt-eq__vazio">Nenhum equipado</span>}
-        {eq && <Button size="sm" variant="ghost" onClick={() => equipar(null)}>Tirar</Button>}
+        {eq && <Button size="sm" variant="ghost" aria-label="Tirar título equipado" onClick={() => equipar(null)}>Tirar</Button>}
       </div>
       <p class="tt-dica">O título equipado aparece embaixo do seu nome nas partidas online. Ganhe títulos na Escola, nos puzzles e vencendo os bots e o Stockfish.</p>
-      <div class="tt-filtros" role="tablist" aria-label="Filtrar títulos">
+      <div class="tt-filtros" role="group" aria-label="Filtrar títulos">
         {(['ganhos', 'faltam', 'todos'] as Filtro[]).map((f) => (
-          <button key={f} type="button" role="tab" aria-selected={filtro === f} class={`tt-f${filtro === f ? ' tt-f--on' : ''}`} onClick={() => setFiltro(f)}>
+          <button key={f} type="button" aria-pressed={filtro === f} class={`tt-f${filtro === f ? ' tt-f--on' : ''}`} onClick={() => setFiltro(f)}>
             {f === 'ganhos' ? `Ganhos (${ganhos})` : f === 'faltam' ? `A ganhar (${lista.length - ganhos})` : 'Todos'}
           </button>
         ))}
@@ -60,9 +60,9 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
               <b>{t.nome}</b>
               <small>{RARIDADE_NOME[t.raridade]} · {t.grupo}</small>
               <small class="tt-item__como">{t.como}</small>
-              {!ganho && meta > 1 && <span class="tt-barra" aria-label={`${atual} de ${meta}`}><i style={{ width: `${(atual / meta) * 100}%` }} /></span>}
+              {!ganho && meta > 1 && <span class="tt-barra" role="progressbar" aria-valuemin={0} aria-valuenow={atual} aria-valuemax={meta} aria-label={`${atual} de ${meta}`}><i style={{ width: `${(atual / meta) * 100}%` }} /></span>}
             </span>
-            {ganho ? (eq === t.id ? <span class="tt-usando">Equipado</span> : <Button size="sm" onClick={() => equipar(t.id)}>Equipar</Button>)
+            {ganho ? (eq === t.id ? <span class="tt-usando">Equipado</span> : <Button size="sm" aria-label={`Equipar ${t.nome}`} onClick={() => equipar(t.id)}>Equipar</Button>)
               : <span class="tt-prog">{meta > 1 ? `${atual}/${meta}` : '🔒'}</span>}
           </li>
         ))}

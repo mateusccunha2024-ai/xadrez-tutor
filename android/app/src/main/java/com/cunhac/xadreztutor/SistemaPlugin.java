@@ -216,6 +216,7 @@ public class SistemaPlugin extends Plugin {
         String nome = call.getString("nome", "metchess");
         if (b64 == null || b64.isEmpty() || b64.length() > 14_000_000 || mime == null || !mime.startsWith("image/")) { call.reject("Imagem inválida"); return; }
         String ext = "image/png".equals(mime) ? "png" : "image/webp".equals(mime) ? "webp" : "image/gif".equals(mime) ? "gif" : "jpg";
+        if ("jpg".equals(ext)) mime = "image/jpeg"; // só png/webp/gif/jpeg (nunca svg)
         String arquivo = (nome == null ? "metchess" : nome).replaceAll("[^A-Za-z0-9_-]", "_") + "." + ext;
         try {
             byte[] dados = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
