@@ -18,6 +18,11 @@ export interface LimiteEvento { porChamada: number; porDia: number; /** Interval
 export const EVENTOS_SERVIDOR: readonly TipoEvento[] = ['partida', 'vitoria'];
 export interface EventoGlobal { nome: string; multiplicador: number; de?: number; ate: number }
 export interface CurvaNivel { base: number; passo: number }
+export const RARIDADES = ['comum', 'boa', 'rara', 'lendaria'] as const;
+export type Raridade = (typeof RARIDADES)[number];
+/** Faixa do baú: sorteada com probabilidade proporcional a `peso`; paga um valor entre `min` e `max` moedas. */
+export interface FaixaBau { peso: number; min: number; max: number; raridade: Raridade }
+export interface BauDef { xp: number; faixas: FaixaBau[] }
 
 export interface Economia {
   itens: ItemLoja[];
@@ -32,6 +37,8 @@ export interface Economia {
   tetoMoedasDia: number;
   nivel: CurvaNivel;
   evento: EventoGlobal | null;
+  /** Baú diário grátis: 1 por dia, recompensa variável (não conta no teto de missões nem no evento "dobro"). */
+  bau: BauDef;
 }
 
 export const CHAVE_ECONOMIA = 'economia:v1';
@@ -86,6 +93,15 @@ export const PADRAO: Economia = {
   tetoMoedasDia: 600,
   nivel: { base: 100, passo: 50 },
   evento: null,
+  bau: {
+    xp: 20,
+    faixas: [
+      { peso: 60, min: 10, max: 20, raridade: 'comum' },
+      { peso: 30, min: 25, max: 40, raridade: 'boa' },
+      { peso: 9, min: 60, max: 60, raridade: 'rara' },
+      { peso: 1, min: 100, max: 100, raridade: 'lendaria' },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------- validação
@@ -155,6 +171,33 @@ function limites(v: unknown, erros: string[]): Record<TipoEvento, LimiteEvento> 
   return out;
 }
 
+function bau(v: unknown, erros: string[]): BauDef | null {
+  if (!ehObj(v) || !inteiro(v.xp, 0, 100_000) || !Array.isArray(v.faixas) || v.faixas.length < 1 || v.faixas.length > 10) return (erros.push('bau inválido'), null);
+  const faixas: FaixaBau[] = [];
+  for (const [i, f] of v.faixas.entries()) {
+    if (!ehObj(f) || !inteiro(f.peso, 1, 1_000_000) || !inteiro(f.min, 1, 100_000) || !inteiro(f.max, 1, 100_000) || (f.max as number) < (f.min as number)
+      || !(RARIDADES as readonly string[]).includes(f.raridade as string)) {
+      erros.push(`bau.faixas[${i}] inválida`);
+      return null;
+    }
+    faixas.push({ peso: f.peso as number, min: f.min as number, max: f.max as number, raridade: f.raridade as Raridade });
+  }
+  return { xp: v.xp as number, faixas };
+}
+
+/** Sorteia a recompensa do baú. `r1`/`r2` ∈ [0,1): escolhem a faixa (por peso) e o valor dentro dela. Puro e testável. */
+export function sortearBau(b: BauDef, r1: number, r2: number): { moedas: number; xp: number; raridade: Raridade } {
+  const total = b.faixas.reduce((t, f) => t + f.peso, 0);
+  let alvo = Math.min(Math.max(r1, 0), 0.999999999) * total;
+  let faixa = b.faixas[b.faixas.length - 1];
+  for (const f of b.faixas) {
+    if (alvo < f.peso) { faixa = f; break; }
+    alvo -= f.peso;
+  }
+  const moedas = faixa.min + Math.floor(Math.min(Math.max(r2, 0), 0.999999999) * (faixa.max - faixa.min + 1));
+  return { moedas, xp: b.xp, raridade: faixa.raridade };
+}
+
 export type ResultadoEconomia = { ok: true; economia: Economia } | { ok: false; erros: string[] };
 
 /** Valida um JSON de sobrescrita (qualquer subconjunto das seções) e o junta ao padrão. */
@@ -162,7 +205,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   const erros: string[] = [];
   if (!ehObj(raw)) return { ok: false, erros: ['economia: objeto esperado'] };
   const e: Economia = structuredClone(PADRAO);
-  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento']);
+  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau']);
   for (const k of Object.keys(raw)) if (!conhecidas.has(k)) erros.push(`campo desconhecido: ${k}`);
   if (raw.itens !== undefined) e.itens = itens(raw.itens, erros) ?? e.itens;
   if (raw.pacotes !== undefined) e.pacotes = pacotes(raw.pacotes, erros) ?? e.pacotes;
@@ -183,6 +226,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
     if (ehObj(n) && inteiro(n.base, 1, 100_000) && inteiro(n.passo, 0, 100_000)) e.nivel = { base: n.base as number, passo: n.passo as number };
     else erros.push('nivel inválido');
   }
+  if (raw.bau !== undefined) e.bau = bau(raw.bau, erros) ?? e.bau;
   if (raw.evento !== undefined) {
     const v = raw.evento;
     if (v === null) e.evento = null;
@@ -230,6 +274,12 @@ export function multiplicadorMoedas(e: Economia, now: number): number {
 }
 export function eventoAtivo(e: Economia, now: number): EventoGlobal | null {
   return multiplicadorMoedas(e, now) > 1 ? e.evento : null;
+}
+
+/** Início (ms UTC) do próximo dia de Brasília, em ISO. */
+export function proximoDiaBR(now: number): string {
+  const [a, m, d] = diaBR(now).split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + 1) + BR_OFFSET_MS).toISOString();
 }
 
 const BR_OFFSET_MS = 3 * 3600_000;

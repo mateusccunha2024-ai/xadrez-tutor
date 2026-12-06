@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aplicarProgresso, ajustar, comprarItem, creditar, creditarCompra, debitar, mesclarPermissoes, permissoesEfetivas, resgatarMissao, type EcoCampos } from '../src/economia/carteira';
 import {
-  CHAVE_ECONOMIA, PADRAO, carregarEconomia, diaBR, escolherMissoes, eventoAtivo, multiplicadorMoedas, nivelPorXp, semanaBR, validarEconomia, xpParaNivel,
+  CHAVE_ECONOMIA, PADRAO, carregarEconomia, diaBR, escolherMissoes, eventoAtivo, multiplicadorMoedas, nivelPorXp, proximoDiaBR, semanaBR, sortearBau, validarEconomia, xpParaNivel,
 } from '../src/economia/catalogo';
 import { INSTALL, START, handle, jsonRes, mkDeps, mkEnv, mkEnvOnline, modelReply, saJson, type MemKV } from './helpers';
 
@@ -498,5 +498,82 @@ describe('permissões da conta no professor de IA', () => {
     const s = await setup();
     const j = await sessao(s, 'aaaaaaaaaaaaaaaa.segredo-errado');
     expect(j).toMatchObject({ plan: 'free', limiteDia: 2 });
+  });
+});
+
+describe('economia: baú diário grátis', () => {
+  it('sorteio respeita a tabela de pesos (random injetável)', () => {
+    const b = PADRAO.bau;
+    expect(sortearBau(b, 0, 0)).toEqual({ moedas: 10, xp: 20, raridade: 'comum' });
+    expect(sortearBau(b, 0.5999, 0.9999)).toEqual({ moedas: 20, xp: 20, raridade: 'comum' });
+    expect(sortearBau(b, 0.6, 0)).toMatchObject({ moedas: 25, raridade: 'boa' });
+    expect(sortearBau(b, 0.8999, 0.9999)).toMatchObject({ moedas: 40, raridade: 'boa' });
+    expect(sortearBau(b, 0.9, 0.5)).toMatchObject({ moedas: 60, raridade: 'rara' });
+    expect(sortearBau(b, 0.99, 0.5)).toMatchObject({ moedas: 100, raridade: 'lendaria' });
+    // distribuição: varre r1 uniformemente
+    const cont: Record<string, number> = {};
+    for (let i = 0; i < 1000; i++) { const g = sortearBau(b, (i + 0.5) / 1000, 0.5); cont[g.raridade] = (cont[g.raridade] ?? 0) + 1; }
+    expect(cont).toEqual({ comum: 600, boa: 300, rara: 90, lendaria: 10 });
+    for (let i = 0; i < 200; i++) { const g = sortearBau(b, Math.random(), Math.random()); expect(g.moedas).toBeGreaterThanOrEqual(10); expect(g.moedas).toBeLessThanOrEqual(100); }
+  });
+
+  it('tabela do baú é validada; inválida cai no padrão', () => {
+    expect(validarEconomia({ bau: { xp: 5, faixas: [{ peso: 1, min: 3, max: 4, raridade: 'rara' }] } }).ok).toBe(true);
+    for (const ruim of [{ bau: null }, { bau: { xp: 5, faixas: [] } }, { bau: { xp: 5, faixas: [{ peso: 0, min: 1, max: 2, raridade: 'comum' }] } },
+      { bau: { xp: 5, faixas: [{ peso: 1, min: 5, max: 2, raridade: 'comum' }] } }, { bau: { xp: 5, faixas: [{ peso: 1, min: 1, max: 2, raridade: 'mitica' }] } }, { bau: { xp: -1, faixas: PADRAO.bau.faixas } }]) {
+      expect(validarEconomia(ruim).ok, JSON.stringify(ruim)).toBe(false);
+    }
+  });
+
+  it('proximoDiaBR é a meia-noite de Brasília seguinte', () => {
+    expect(proximoDiaBR(NOW)).toBe('2026-12-06T03:00:00.000Z');
+    expect(proximoDiaBR(Date.UTC(2026, 11, 6, 2, 59))).toBe('2026-12-06T03:00:00.000Z');
+  });
+
+  it('exige conta; abre uma vez, segunda vez 409; vira o dia e abre de novo; histórico e carteira', async () => {
+    const s = await setup();
+    expect((await s.req('POST', '/online/bau', {})).status).toBe(401);
+    const seq = [0.7, 0.5]; // faixa "boa", meio da faixa (25..40 -> 33)
+    let i = 0;
+    s.deps.random = () => seq[i++ % seq.length];
+    const a = await s.conta('Ana_A');
+    expect((await s.req('GET', '/online/carteira', undefined, a.token)).j.bau).toEqual({ abertoHoje: false, proximoEm: proximoDiaBR(s.t.now) });
+    const r = await s.req('POST', '/online/bau', undefined, a.token);
+    expect(r.status).toBe(200);
+    expect(r.j).toMatchObject({ ok: true, ganhou: { moedas: 33, xp: 20, raridade: 'boa' }, saldo: 33, xp: 20, nivel: { nivel: 1 }, proximoEm: proximoDiaBR(s.t.now) });
+    const c = (await s.req('GET', '/online/carteira', undefined, a.token)).j;
+    expect(c.bau.abertoHoje).toBe(true);
+    expect(c.moedas).toBe(33);
+    expect(c.historicoMoedas[0]).toMatchObject({ delta: 33, motivo: 'Baú diário' });
+    const r2 = await s.req('POST', '/online/bau', undefined, a.token);
+    expect(r2).toMatchObject({ status: 409, j: { codigo: 'ja_aberto', proximoEm: proximoDiaBR(s.t.now) } });
+    expect((await s.req('GET', '/online/carteira', undefined, a.token)).j.moedas).toBe(33);
+    s.t.now += 86_400_000;
+    expect((await s.req('GET', '/online/carteira', undefined, a.token)).j.bau.abertoHoje).toBe(false);
+    const r3 = await s.req('POST', '/online/bau', undefined, a.token);
+    expect(r3.status).toBe(200);
+    expect(r3.j.saldo).toBe(66);
+  });
+
+  it('não conta no teto de missões e ignora o evento "dobro"', async () => {
+    const s = await setup();
+    (s.env.KV as MemKV).m.set(CHAVE_ECONOMIA, JSON.stringify({ tetoMoedasDia: 0, evento: { nome: 'Dobro', multiplicador: 2, ate: s.t.now + 3600_000 } }));
+    s.deps.random = () => 0; // 10 moedas
+    const a = await s.conta('Ana_A');
+    const r = await s.req('POST', '/online/bau', undefined, a.token);
+    expect(r.j).toMatchObject({ ok: true, ganhou: { moedas: 10, xp: 20, raridade: 'comum' }, saldo: 10 });
+  });
+
+  it('concorrência: duas aberturas em paralelo creditam só uma vez', async () => {
+    const s = await setup();
+    s.deps.random = () => 0;
+    const a = await s.conta('Ana_A');
+    const rs = await Promise.all(Array.from({ length: 6 }, () => s.req('POST', '/online/bau', undefined, a.token)));
+    expect(rs.filter((x) => x.status === 200)).toHaveLength(1);
+    expect(rs.filter((x) => x.status === 409)).toHaveLength(5);
+    const c = (await s.req('GET', '/online/carteira', undefined, a.token)).j;
+    expect(c.moedas).toBe(10);
+    expect(c.xp).toBe(20);
+    expect(c.historicoMoedas.filter((h: any) => h.motivo === 'Baú diário')).toHaveLength(1);
   });
 });

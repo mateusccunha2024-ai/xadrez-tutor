@@ -73,6 +73,8 @@ export interface Env {
 export interface Deps {
   fetch: typeof fetch;
   now: () => number;
+  /** Aleatório em [0,1) (injetável nos testes); padrão: crypto. */
+  random?: () => number;
 }
 
 export type Plan = 'free' | 'premium';

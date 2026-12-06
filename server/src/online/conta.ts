@@ -7,7 +7,7 @@ import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
-import { absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
+import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, TIPOS_EVENTO } from '../economia/catalogo';
 
 export interface Bloqueado {
@@ -227,7 +227,7 @@ export class Conta {
         const defs = defsDe(b);
         const m = absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
         await this.gravar(c);
-        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs) });
+        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia) });
       }
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
@@ -294,6 +294,16 @@ export class Conta {
         await this.gravar(c);
         return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, xp: r.xpTotal, missoes: visaoMissoes(c.missoes!, defs) });
       }
+      case '/eco/bau': {
+        // {dia, moedas, xp}: sorteio feito no Worker; aqui só a trava de 1/dia + crédito, sem await entre ler e gravar
+        if (typeof b.dia !== 'string' || typeof b.moedas !== 'number' || typeof b.xp !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = abrirBau(c, b.dia, b.moedas, b.xp, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ saldo: r.saldo, xp: r.xpTotal });
+      }
+      case '/eco/bau/estado':
+        return jsonRes({ aberto: c.bauDia === String(b.dia) });
       case '/eco/compra-moedas': {
         if (typeof b.hash !== 'string' || !/^[a-f0-9]{32}$/.test(b.hash) || typeof b.qtd !== 'number' || typeof b.productId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const r = creditarCompra(c, b.hash, b.qtd, b.productId, agora(this.env));

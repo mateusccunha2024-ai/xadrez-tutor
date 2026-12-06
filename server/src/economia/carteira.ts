@@ -37,6 +37,8 @@ export interface EcoCampos {
   compras?: string[];
   /** Partida/vitória contadas pelo servidor no fim de partida online; entram nas missões na próxima leitura. */
   pendentes?: { partida?: number; vitoria?: number };
+  /** Dia (Brasília, AAAA-MM-DD) em que o baú diário foi aberto pela última vez. */
+  bauDia?: string;
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;
@@ -261,4 +263,17 @@ export function creditarCompra(c: EcoCampos, hash: string, qtd: number, productI
   if (!r.ok) return r;
   c.compras = [hash, ...(c.compras ?? [])].slice(0, MAX_COMPRAS);
   return { ok: true, creditado: true, saldo: r.saldo };
+}
+
+// ---------------------------------------------------------------- baú diário grátis
+
+/** Abre o baú do dia (uma vez só por dia de Brasília): moedas + XP já sorteados pelo Worker. Não passa pelo teto de missões nem pelo evento. */
+export function abrirBau(c: EcoCampos, dia: string, moedas: number, xp: number, now: number): { ok: true; saldo: number; xpTotal: number } | Falha {
+  if (c.bauDia === dia) return falha('ja_aberto', 409);
+  if (!Number.isInteger(moedas) || moedas <= 0 || moedas > MAX_MOEDAS || !Number.isInteger(xp) || xp < 0 || xp > 10_000_000) return falha('quantia_invalida', 400);
+  const r = creditar(c, moedas, 'Baú diário', now);
+  if (!r.ok) return r;
+  c.bauDia = dia;
+  c.xp = (c.xp ?? 0) + xp;
+  return { ok: true, saldo: r.saldo, xpTotal: c.xp };
 }
