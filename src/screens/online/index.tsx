@@ -281,8 +281,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const [agora, setAgora] = useState(Date.now());
   const [conexao, setConexao] = useState<'conectado' | 'reconectando' | 'caiu'>('reconectando');
   const [aviso, setAviso] = useState('');
-  const [frase, setFrase] = useState<{ texto: string } | null>(null);
   const [chat, setChat] = useState<MsgChat[]>(() => lerChat(jogo.id));
+  const [seguranca, setSeguranca] = useState(false);
   const chatRef = useRef(chat);
   const novaMsg = (m: MsgChat) => { chatRef.current = addChat(chatRef.current, m, jogo.id); setChat(chatRef.current); };
   const [bloqueados, setBloqueados] = useState<string[]>(() => lerBloqueados());
@@ -326,7 +326,6 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           }
           const texto = m.t === 'texto' ? m.texto : FRASES.find((x) => x.id === m.id)?.texto;
           if (!texto) return;
-          setFrase({ texto: `${quem}: ${texto}` });
           novaMsg({ quem, meu: false, texto, ts: Date.now() });
         }
       },
@@ -406,11 +405,10 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           label="Tabuleiro da partida online"
         />
         {cartao(cor, conta.apelido, true)}
-        <ListaLances san={san} />
       </div>
       <div class="on__lado">
       <div class="on__status">
-        <p class="on__turn" role="status">{est.fim ? 'Partida encerrada' : minhaVez ? 'Sua vez' : `Vez de ${op}`}</p>
+        <p class={`on__turn${minhaVez ? ' on__turn--sua' : ''}`} role="status">{est.fim ? 'Partida encerrada' : minhaVez ? 'Sua vez' : `Vez de ${op}`}</p>
         <div class="on__sinal" aria-label={rtt === null ? 'Sem medição de latência' : `Latência ${Math.round(rtt)} ms`} title={rtt === null ? '' : `${Math.round(rtt)} ms`}>
           <span class={`on__bars on__bars--${qualidadeRtt(rtt)}`}><Icone de="signal" size={16} /></span>
           {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
@@ -418,7 +416,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       </div>
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
-      {frase && <p class="on__frase" role="status">{frase.texto}</p>}
+      <ListaLances san={san} />
 
       {est.fim ? (
         <Card>
@@ -432,11 +430,12 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         </Card>
       ) : (
         <div class="on__acoes" role="group" aria-label="Ações da partida">
-          <Button variant={est.empate && est.empate !== cor ? 'primary' : 'secondary'} onClick={() => enviar({ t: 'empate' })}>
+          <Button size="sm" variant={est.empate && est.empate !== cor ? 'primary' : 'secondary'} onClick={() => enviar({ t: 'empate' })}>
             <Icone de="handshake" size={18} /> {est.empate && est.empate !== cor ? 'Aceitar empate' : est.empate === cor ? 'Empate oferecido' : 'Empate'}
           </Button>
-          <Button variant="secondary" onClick={() => setConfirma('desistir')}><Icone de="close" size={18} /> Desistir</Button>
-          {diaria && <Button variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Sair</Button>}
+          <Button size="sm" variant="secondary" onClick={() => setConfirma('desistir')}><Icone de="close" size={18} /> Desistir</Button>
+          {diaria && <Button size="sm" variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Sair</Button>}
+          <Button size="sm" variant="secondary" aria-expanded={seguranca} aria-label="Segurança" onClick={() => setSeguranca(!seguranca)}><Icone de="shield" size={18} /></Button>
         </div>
       )}
       {confirma === 'desistir' && (
@@ -456,7 +455,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         onTexto={(texto) => { enviar({ t: 'texto', texto }); novaMsg({ quem: conta.apelido, meu: true, texto, ts: Date.now() }); }}
         onFigurinha={(f: Figurinha) => { enviar({ t: 'figurinha', img: f.b64 }); novaMsg({ quem: conta.apelido, meu: true, texto: 'Figurinha', ts: Date.now(), img: dataUrl(f) }); }}
       />
-      <section class="on__sec" aria-label="Segurança">
+      {(seguranca || !!est.fim) && <section class="on__sec on__seg" aria-label="Segurança">
         <div class="on__row">
           <Button size="sm" variant="ghost" onClick={() => setConfirma('denunciar')}>Denunciar</Button>
           <Button size="sm" variant="ghost" disabled={bloqueados.includes(op)} onClick={() => { setBloqueados(bloquear(op)); api.bloquear(conta.token, jogo.id).catch(() => {}); setAviso(`${op} bloqueado: você não vê mais as mensagens dele.`); }}>
@@ -477,7 +476,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
             </div>
           </Card>
         )}
-      </section>
+      </section>}
       <p class="on__note">Fair play: motor, dicas e Clever Hans desligados até o fim da partida.</p>
       </div>
     </div>

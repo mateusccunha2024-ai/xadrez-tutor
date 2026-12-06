@@ -385,6 +385,7 @@ scenario('9b. Online: conta, fila, partida com relógio, frases, desistir e aná
     await page.getByRole('button', { name: 'Frases prontas' }).click();
     await btn(page, 'Boa sorte!').click();
     await page.locator('.on__chatmsg', { hasText: 'Bot' }).filter({ hasText: 'Boa sorte!' }).first().waitFor();
+    await page.getByRole('button', { name: 'Segurança', exact: true }).click();
     await btn(page, 'Bloquear').click();
     await btn(page, 'Denunciar').click();
     await btn(page, 'Suspeita de trapaça').click();

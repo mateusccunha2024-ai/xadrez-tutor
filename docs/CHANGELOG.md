@@ -1,5 +1,8 @@
 # Changelog
 
+## Partida online: novo layout (2026-12-06)
+- Tabuleiro grande em celular e tablet em pé (duas colunas só em tela larga deitada), barras de jogador compactas com avatar e relógio (o relógio de quem está na vez fica verde; laranja com pouco tempo; vermelho piscando no fim), lista de lances, Empate/Desistir numa linha e Denunciar/Bloquear no escudo. Relógios conferidos: só o lado da vez perde tempo.
+
 ## Amigos ao vivo, partida nova, chat e figurinhas (2026-12-06)
 - Amigos: a lista mostra o que cada amigo está fazendo ("Jogando contra X (3+2)" ou "Treinando na Escola: Nível N — lição") e o botão "Assistir" para ver a partida ao vivo, com 1 lance de atraso (fair play) e sem falar com os jogadores. Dá para esconder sua atividade em "Mostrar para amigos o que estou fazendo".
 - Partida online com visual novo: cartões com avatar, apelido e rating, relógios grandes com alerta de pouco tempo, peças capturadas e saldo de material, lista de lances e botões com ícones; duas colunas em telas largas.
