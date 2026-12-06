@@ -15,7 +15,7 @@ export function baseUrl(): string {
 }
 export function onlineConfigurado(): boolean { return baseUrl() !== ''; }
 
-export interface ContaLocal { id: string; token: string; apelido: string; rating: number }
+export interface ContaLocal { id: string; token: string; apelido: string; rating: number; admin?: 'dono' | 'extra' | null; temSenha?: boolean }
 
 export function lerConta(s: Pick<Storage, 'getItem'> = localStorage): ContaLocal | null {
   try {
@@ -52,8 +52,27 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token
   return j as T;
 }
 
+export interface UsuarioAdm {
+  id: string; apelido: string; visto: number | null; jogoId: string | null; atividade: { nivel: number; licao: string } | null;
+  rating: number; partidas: number; suspensao: { ate: number | null } | null; titulo: string | null; dados: string[];
+  admin: 'dono' | 'extra' | null; criadoEm: number; temSenha: boolean; progEm: number | null; denuncias: number;
+}
+/** Painel de administrador: a conta precisa ser ADM (o servidor confere sempre). */
+export const adm = {
+  virar: (token: string, codigo: string) => chamar<{ admin: string }>('POST', '/online/admin/virar', { codigo }, token),
+  usuarios: (token: string, q = '') => chamar<{ total: number; usuarios: UsuarioAdm[] }>('GET', `/online/admin/usuarios?q=${encodeURIComponent(q)}`, undefined, token),
+  dar: (token: string, apelido: string, item: string, dar = true) => chamar<{ dados: string[] }>('POST', '/online/admin/dar', { apelido, item, dar }, token),
+  email: (token: string, apelido: string) => chamar<{ email: string | null }>('POST', '/online/admin/email', { apelido }, token),
+  senha: (token: string, apelido: string, senha: string) => chamar<{ ok: true }>('POST', '/online/admin/senha', { apelido, senha }, token),
+  promover: (token: string, apelido: string, tirar = false) => chamar<{ ok: true }>('POST', '/online/admin/promover', { apelido, tirar }, token),
+};
+
 export const api = {
-  criarConta: (apelido: string) => chamar<ContaResp>('POST', '/online/conta', { apelido }),
+  criarConta: (apelido: string, senha?: string, email?: string) => chamar<ContaResp>('POST', '/online/conta', senha ? { apelido, senha, email } : { apelido }),
+  login: (apelido: string, senha: string) => chamar<ContaResp>('POST', '/online/login', { apelido, senha }),
+  senha: (token: string, senha: string, email?: string, atual?: string) => chamar<{ ok: true }>('POST', '/online/senha', { senha, email, atual }, token),
+  progresso: (token: string) => chamar<{ dados: string | null; em?: number | null }>('GET', '/online/progresso', undefined, token),
+  salvarProgresso: (token: string, dados: Record<string, string>) => chamar<{ ok: true; em: number }>('POST', '/online/progresso', dados, token),
   me: (token: string) => chamar<MeResp>('GET', '/online/me', undefined, token),
   entrarFila: (token: string, ritmo: Ritmo, valendo: boolean) => chamar<FilaResp>('POST', '/online/fila', { ritmo, valendo }, token),
   sairFila: (token: string) => chamar<unknown>('DELETE', '/online/fila', undefined, token),

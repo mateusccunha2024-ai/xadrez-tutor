@@ -1,3 +1,4 @@
+import { sincronizarConta } from './platform/contaProgresso';
 import { render } from 'preact';
 import './ui/tokens.css';
 import './ui/ui.css';
@@ -28,3 +29,4 @@ void reagendarLembrete(settings.get().lembrete);
 // Toque no widget do puzzle do dia (Android): abre a rota enviada pelo widget.
 void ouvirAberturaWidget((rota) => { window.location.hash = rota; });
 void iniciarPush(pushServidor);
+void sincronizarConta();

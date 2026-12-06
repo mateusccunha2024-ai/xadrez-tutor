@@ -1,3 +1,4 @@
+import { lerDadosAdm } from '../../platform/contaProgresso';
 import { useEffect, useState } from 'preact/hooks';
 import { Card, Icone, Toast } from '../../ui';
 import { evaluateMedals, statsFrom, takeNewMedals } from '../../platform/achievements';
@@ -6,7 +7,8 @@ import type { Snapshot } from '../../platform';
 
 /** Grade de medalhas. Também avisa (Toast) as conquistas novas ainda não vistas. */
 export default function Achievements({ snap, avisar = true }: { snap: Snapshot; avisar?: boolean }) {
-  const lista = evaluateMedals(statsFrom(snap, kv()));
+  const dados = lerDadosAdm();
+  const lista = evaluateMedals(statsFrom(snap, kv())).map((x) => (!x.ganha && dados.includes(`m:${x.medal.id}`) ? { ...x, ganha: true, atual: x.meta } : x));
   const ganhas = lista.filter((m) => m.ganha).length;
   return (
     <Card title={`Conquistas · ${ganhas}/${lista.length}`}>

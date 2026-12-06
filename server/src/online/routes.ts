@@ -2,7 +2,7 @@ import { lerConfig, notificarConta } from '../push';
 import { counterOp, ipRateLimit } from '../limits';
 import type { Deps, Env } from '../types';
 import { intVar, safeEqual } from '../util';
-import { MAX_DIARIAS, ratingDoPool, type ContaInfo } from './conta';
+import { emailValido, MAX_DIARIAS, ratingDoPool, senhaValida, type ContaInfo } from './conta';
 import { ehDiaria, POOLS } from './protocol';
 import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
 import { DESAFIO_INTERVALO_MS, isRitmo } from './config';
@@ -46,6 +46,9 @@ const MSGS: Record<string, string> = {
   usuario_inexistente: 'Jogador não encontrado.',
   motivo_invalido: 'Motivo inválido.',
   nao_encontrado: 'Não encontrado.',
+  senha_invalida: 'A senha precisa ter de 6 a 100 caracteres e o e-mail precisa ser válido.',
+  senha_atual: 'A senha atual não confere.',
+  login_invalido: 'Usuário ou senha incorretos.',
   conta_suspensa: 'Sua conta está suspensa pela moderação.',
   ja_em_partida: 'Você já está em uma partida.',
   renomear_cedo: 'Você trocou de apelido há pouco. Dá para trocar de novo 7 dias depois da última troca.',
@@ -112,7 +115,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- admin: lista marcações de fair play e denúncias (precisa do segredo) ----
   if (path === '/online/admin/revisao' && metodo === 'GET') {
     const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
-    if (!env.ADMIN_SECRET || !m || !(await safeEqual(m[1], env.ADMIN_SECRET))) return falha('nao_encontrado', 404, cors);
+    const okSeg = !!env.ADMIN_SECRET && !!m && (await safeEqual(m[1], env.ADMIN_SECRET));
+    if (!okSeg && !(await autenticar(request, url, env))?.admin) return falha('nao_encontrado', 404, cors);
     const listar = async (prefix: string) => {
       const l = (await env.KV.list?.({ prefix, limit: 100 })) ?? { keys: [] };
       return Promise.all(l.keys.map(async (k) => JSON.parse((await env.KV.get(k.name)) ?? 'null')));
@@ -121,7 +125,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
 
   // ---- moderação social (Fase J): denúncias, suspensão ----
-  const adm = await handleAdminSocial(request, env, cors, now);
+  const adm = await handleAdminSocial(request, env, cors, now, async () => !!(await autenticar(request, url, env))?.admin);
   if (adm) return adm;
 
   // ---- criar conta (sem token) ----
@@ -130,6 +134,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if (!b) return falha('corpo_invalido', 400, cors);
     const v = validarApelido(b.apelido);
     if (!v.ok) return falha(v.codigo, 400, cors);
+    if ((b.senha !== undefined && !senhaValida(b.senha)) || (b.email !== undefined && !emailValido(b.email))) return falha('senha_invalida', 400, cors);
     const lim = intVar(env.ONLINE_CONTAS_POR_HORA, 5, 1, 1000);
     const r = await counterOp(env, `conta:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: lim, ttl: 7200 });
     if (!r.ok) return falha('muitas_contas', 429, cors);
@@ -139,7 +144,21 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       await counterOp(env, `conta:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'decr' });
       return falha('apelido_em_uso', 409, cors);
     }
+    if (typeof b.senha === 'string') await contaStub(env, id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b.senha, email: b.email }) });
+    await env.KV.put(`ativ:${id}`, v.apelido);
     return resp(await res.json(), 201, cors);
+  }
+
+  // ---- entrar com usuário e senha (outro aparelho ou depois de reinstalar) ----
+  if (path === '/online/login' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.apelido !== 'string' || typeof b.senha !== 'string' || b.senha.length > 100) return falha('corpo_invalido', 400, cors);
+    if (!(await counterOp(env, `login:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 20, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    const info = b.apelido.length >= 3 && b.apelido.length <= 40 ? await contaPorApelido(env, b.apelido) : null;
+    if (!info) return falha('login_invalido', 401, cors);
+    const r = await contaStub(env, info.id).fetch('https://conta/login', { method: 'POST', body: JSON.stringify({ senha: b.senha }) });
+    if (r.status !== 200) return falha('login_invalido', 401, cors);
+    return resp(await r.json(), 200, cors);
   }
 
   // ---- tudo abaixo exige token ----
@@ -155,6 +174,71 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp({ erro: MSGS.conta_suspensa, codigo: 'conta_suspensa', ate: eu.suspensao!.ate }, 403, cors);
   }
   if (path.startsWith('/online/social/')) return handleSocial(request, env, deps, cors, eu);
+
+  // ---- senha e e-mail da conta; progresso do app guardado na conta ----
+  if (path === '/online/senha' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b) return falha('corpo_invalido', 400, cors);
+    const r = await contaStub(env, eu.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b.senha, email: b.email, atual: b.atual }) });
+    return r.status === 200 ? resp({ ok: true }, 200, cors) : falha(r.status === 403 ? 'senha_atual' : 'senha_invalida', r.status, cors);
+  }
+  if (path === '/online/progresso') {
+    if (metodo === 'GET') return resp(await (await contaStub(env, eu.id).fetch('https://conta/prog', { method: 'POST', body: '{}' })).json(), 200, cors);
+    if (metodo === 'POST') {
+      const r = await contaStub(env, eu.id).fetch('https://conta/prog/set', { method: 'POST', body: await request.text() });
+      return resp(await r.json(), r.status, cors);
+    }
+  }
+
+  // ---- administração pela própria conta (dono entra com o código ADMIN_SECRET uma vez) ----
+  if (path === '/online/admin/virar' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!(await counterOp(env, `admvirar:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 5, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    if (!env.ADMIN_SECRET || typeof b?.codigo !== 'string' || !(await safeEqual(b.codigo, env.ADMIN_SECRET))) return falha('nao_encontrado', 404, cors);
+    await contaStub(env, eu.id).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: 'dono' }) });
+    return resp({ admin: 'dono' }, 200, cors);
+  }
+  if (path.startsWith('/online/admin/')) {
+    if (!eu.admin) return falha('nao_encontrado', 404, cors);
+    if (path === '/online/admin/usuarios' && metodo === 'GET') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      const l = (await env.KV.list?.({ prefix: 'ativ:', limit: 1000 })) ?? { keys: [] };
+      const ids = l.keys.map((k) => k.name.slice(5)).slice(0, 300);
+      const todos = await Promise.all(ids.map(async (id) => {
+        const r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+        return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+      }));
+      const lista = todos.filter((c): c is ContaInfo => !!c && (!q || c.apelido.toLowerCase().includes(q)))
+        .sort((a, b2) => (b2.visto ?? 0) - (a.visto ?? 0)).slice(0, 150)
+        .map((c) => ({ id: c.id, apelido: c.apelido, visto: c.visto ?? null, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : null,
+          atividade: c.atividade && c.atividade.ate > now ? c.atividade : null, rating: Math.round(c.rating), partidas: c.partidas,
+          suspensao: suspensa(c, now) ? c.suspensao : null, titulo: c.titulo ?? null, dados: c.dados ?? [], admin: c.admin ?? null,
+          criadoEm: c.criadoEm, temSenha: !!c.temSenha, progEm: c.progEm ?? null, denuncias: c.denuncias }));
+      return resp({ total: ids.length, usuarios: lista }, 200, cors);
+    }
+    const b = metodo === 'POST' ? await corpo(request) : null;
+    const alvo = b && typeof b.apelido === 'string' && b.apelido.length >= 3 && b.apelido.length <= 40 ? await contaPorApelido(env, b.apelido) : null;
+    if (metodo === 'POST' && !alvo) return falha('usuario_inexistente', 404, cors);
+    if (alvo && path === '/online/admin/dar') {
+      const r = await contaStub(env, alvo.id).fetch('https://conta/dar', { method: 'POST', body: JSON.stringify({ item: b!.item, dar: b!.dar !== false }) });
+      return resp(await r.json(), r.status, cors);
+    }
+    if (alvo && path === '/online/admin/email') return resp(await (await contaStub(env, alvo.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json(), 200, cors);
+    if (alvo && path === '/online/admin/senha') {
+      const r = await contaStub(env, alvo.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b!.senha, forcar: true }) });
+      return r.status === 200 ? resp({ ok: true }, 200, cors) : falha('senha_invalida', 400, cors);
+    }
+    if (alvo && path === '/online/admin/promover') {
+      if (eu.admin !== 'dono' || alvo.id === eu.id) return falha('nao_autorizado', 403, cors);
+      const ant = await env.KV.get('admin:extra');
+      if (ant && ant !== alvo.id) await contaStub(env, ant).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: null }) });
+      const tirar = b!.tirar === true;
+      await contaStub(env, alvo.id).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: tirar ? null : 'extra' }) });
+      if (tirar) await env.KV.delete('admin:extra'); else await env.KV.put('admin:extra', alvo.id);
+      return resp({ ok: true }, 200, cors);
+    }
+    return falha('nao_encontrado', 404, cors);
+  }
 
   if (path === '/online/push' && (metodo === 'POST' || metodo === 'DELETE')) {
     const b = await corpo(request);
@@ -257,6 +341,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
 
   if (path === '/online/me' && metodo === 'GET') {
+    if ((await env.KV.get(`ativ:${eu.id}`)) !== eu.apelido) await env.KV.put(`ativ:${eu.id}`, eu.apelido); // índice do painel ADM
     // quem espera na fila só consulta /me até aparecer jogoId: isto mantém a entrada viva na fila
     if (!eu.ativo) await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
     return resp(
@@ -267,6 +352,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
         diarias: eu.diarias ?? [],
         avatar: eu.avatar, renomeadoEm: eu.renomeadoEm,
+        temSenha: !!eu.temSenha, admin: eu.admin ?? null, dados: eu.dados ?? [], progEm: eu.progEm ?? null,
       },
       200,
       cors,

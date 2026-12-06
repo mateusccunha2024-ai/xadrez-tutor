@@ -1,3 +1,4 @@
+import { lerDadosAdm } from '../../platform/contaProgresso';
 import { useMemo, useState } from 'preact/hooks';
 import { Button, Card, Toast } from '../../ui';
 import { avaliarTitulos, lerEquipado, novosTitulos, RARIDADE_NOME, salvarEquipado, tituloPorId, type StatusTitulo } from '../../progress/titulos';
@@ -14,7 +15,8 @@ export function sincronizarTitulo(id: string | null = lerEquipado()): void {
 }
 
 export function statusTitulos(snap: Snapshot): StatusTitulo[] {
-  return avaliarTitulos(statsTitulos(snap, kv(), lerConta()?.rating ?? 0));
+  const dados = lerDadosAdm();
+  return avaliarTitulos(statsTitulos(snap, kv(), lerConta()?.rating ?? 0)).map((x) => (!x.ganho && dados.includes(`t:${x.t.id}`) ? { ...x, ganho: true, atual: x.meta } : x));
 }
 
 /** Etiqueta do título (no cartão do jogador e no Perfil). */

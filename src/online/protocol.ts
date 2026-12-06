@@ -75,6 +75,11 @@ export interface HistoricoItem {
 }
 /** jogoId = partida em andamento (para voltar a ela). */
 export interface MeResp {
+  /** Conta com senha (entra em outro aparelho); admin; títulos/conquistas dados pela administração; quando o progresso foi guardado. */
+  temSenha?: boolean;
+  admin?: 'dono' | 'extra' | null;
+  dados?: string[];
+  progEm?: number | null;
   id: string; apelido: string; rating: number; jogoId?: string;
   rd?: number; partidas?: number; historico?: HistoricoItem[]; bloqueados?: string[];
   /** Rating por pool (bullet/blitz/rapida/diaria); `rating` continua sendo o de blitz (compatível). */

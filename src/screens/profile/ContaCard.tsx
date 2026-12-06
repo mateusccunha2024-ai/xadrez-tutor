@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Button, Card } from '../../ui';
+import { api, lerConta, salvarConta, type ContaLocal } from '../../online/api';
+import { baixarProgresso, enviarProgresso, sincronizarConta } from '../../platform/contaProgresso';
+
+const msgErro = (x: unknown) => (x as Error)?.message || 'Algo deu errado.';
+
+function Campo({ id, rotulo, tipo = 'text', valor, mudar, auto }: { id: string; rotulo: string; tipo?: 'text' | 'password' | 'email'; valor: string; mudar(v: string): void; auto?: string }) {
+  return (
+    <label class="pf-campo" for={id}>
+      <span>{rotulo}</span>
+      <input id={id} class="so__input" type={tipo as "text"} value={valor} autoComplete={auto} onInput={(e) => mudar((e.target as HTMLInputElement).value)} />
+    </label>
+  );
+}
+
+/** Conta: criar com usuário, senha e e-mail; entrar em outro aparelho; passar o progresso deste aparelho para a conta. */
+export default function ContaCard() {
+  const [conta, setConta] = useState<ContaLocal | null>(() => lerConta());
+  const [modo, setModo] = useState<'entrar' | 'criar'>('criar');
+  const [usuario, setUsuario] = useState('');
+  const [senha, setSenha] = useState('');
+  const [email, setEmail] = useState('');
+  const [passar, setPassar] = useState(true);
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => { void sincronizarConta().then(() => setConta(lerConta())); }, []);
+
+  async function fazer(f: () => Promise<string>) {
+    setAviso(''); setOcupado(true);
+    try { setAviso(await f()); } catch (x) { setAviso(msgErro(x)); } finally { setOcupado(false); setConta(lerConta()); }
+  }
+  const okSenha = senha.length >= 6;
+  const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+
+  if (!conta) {
+    return (
+      <Card title="Conta">
+        <div class="tt-filtros" role="group" aria-label="Entrar ou criar conta">
+          <button type="button" class={`tt-f${modo === 'criar' ? ' tt-f--on' : ''}`} aria-pressed={modo === 'criar'} onClick={() => setModo('criar')}>Criar conta</button>
+          <button type="button" class={`tt-f${modo === 'entrar' ? ' tt-f--on' : ''}`} aria-pressed={modo === 'entrar'} onClick={() => setModo('entrar')}>Já tenho conta</button>
+        </div>
+        <Campo id="ct-u" rotulo="Nome de usuário" valor={usuario} mudar={setUsuario} auto="username" />
+        <Campo id="ct-s" rotulo="Senha (mínimo 6)" tipo="password" valor={senha} mudar={setSenha} auto={modo === 'criar' ? 'new-password' : 'current-password'} />
+        {modo === 'criar' && <Campo id="ct-e" rotulo="E-mail (seu ou de um responsável)" tipo="email" valor={email} mudar={setEmail} auto="email" />}
+        {modo === 'criar' && (
+          <label class="pf-check"><input type="checkbox" checked={passar} onChange={(e) => setPassar((e.target as HTMLInputElement).checked)} /> Passar o progresso deste aparelho (Escola, títulos, conquistas, partidas) para a conta</label>
+        )}
+        <Button full disabled={ocupado || usuario.trim().length < 3 || !okSenha || (modo === 'criar' && !okEmail)} onClick={() => void fazer(async () => {
+          if (modo === 'criar') {
+            const c = await api.criarConta(usuario.trim(), senha, email.trim());
+            salvarConta({ ...c, temSenha: true });
+            if (passar) await enviarProgresso(c);
+            return passar ? 'Conta criada e progresso guardado nela.' : 'Conta criada.';
+          }
+          const c = await api.login(usuario.trim(), senha);
+          salvarConta({ ...c, temSenha: true });
+          if (await baixarProgresso(c)) { setTimeout(() => location.reload(), 900); return 'Entrou! Trazendo seu progresso…'; }
+          await enviarProgresso(c);
+          return 'Entrou! O progresso deste aparelho foi guardado na conta.';
+        })}>{modo === 'criar' ? 'Criar conta' : 'Entrar'}</Button>
+        {aviso && <p class="pf-note" role="status">{aviso}</p>}
+      </Card>
+    );
+  }
+
+  return (
+    <Card title={`Conta · ${conta.apelido}`}>
+      {!conta.temSenha ? (
+        <>
+          <p class="pf-note">Sua conta ainda não tem senha. Crie uma para entrar em outro aparelho sem perder nada.</p>
+          <Campo id="ct-s2" rotulo="Senha (mínimo 6)" tipo="password" valor={senha} mudar={setSenha} auto="new-password" />
+          <Campo id="ct-e2" rotulo="E-mail (seu ou de um responsável)" tipo="email" valor={email} mudar={setEmail} auto="email" />
+          <label class="pf-check"><input type="checkbox" checked={passar} onChange={(e) => setPassar((e.target as HTMLInputElement).checked)} /> Passar o progresso deste aparelho para a conta</label>
+          <Button full disabled={ocupado || !okSenha || !okEmail} onClick={() => void fazer(async () => {
+            await api.senha(conta.token, senha, email.trim());
+            salvarConta({ ...conta, temSenha: true });
+            if (passar) await enviarProgresso(conta);
+            return 'Pronto: conta protegida com senha' + (passar ? ' e progresso guardado.' : '.');
+          })}>Salvar senha</Button>
+        </>
+      ) : (
+        <>
+          <p class="pf-note">Protegida com senha. Em outro aparelho, use "Já tenho conta". O progresso vai para a conta sozinho a cada 6 h.</p>
+          <Button full variant="secondary" disabled={ocupado} onClick={() => void fazer(async () => { await enviarProgresso(conta); return 'Progresso guardado na conta.'; })}>Guardar progresso agora</Button>
+          <Button full variant="ghost" disabled={ocupado} onClick={() => void fazer(async () => {
+            if (!confirm('Trazer o progresso da conta? Ele substitui o deste aparelho.')) return '';
+            if (!(await baixarProgresso(conta))) return 'A conta ainda não tem progresso guardado.';
+            setTimeout(() => location.reload(), 900);
+            return 'Progresso trazido. Reabrindo…';
+          })}>Trazer progresso da conta</Button>
+          <Button full variant="ghost" disabled={ocupado} onClick={() => {
+            if (!confirm('Sair desta conta neste aparelho? Para voltar, entre com usuário e senha.')) return;
+            localStorage.removeItem('xt.online.conta'); location.reload();
+          }}>Sair da conta</Button>
+        </>
+      )}
+      {conta.admin && <Button full onClick={() => { location.hash = '#/admin'; }}>Painel de administrador</Button>}
+      {aviso && <p class="pf-note" role="status">{aviso}</p>}
+    </Card>
+  );
+}

@@ -1,0 +1,9 @@
+.adm { display: flex; flex-direction: column; gap: var(--s-3); }
+.adm-busca, .adm-linha { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; margin: 0 0 var(--s-2); }
+.adm-busca .so__input, .adm-linha .so__input { flex: 1; }
+.adm-lista, .adm-dados { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.adm-u { width: 100%; min-height: var(--tap); text-align: left; display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.adm-u small { color: var(--text-muted); }
+.adm-u--on { border-color: var(--accent); }
+.adm-dados li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
+.adm select.so__input { width: 100%; margin: 0 0 var(--s-2); }

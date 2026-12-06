@@ -27,12 +27,13 @@ async function contaPorApelido(env: Env, apelido: unknown): Promise<ContaInfo | 
 }
 
 /** Moderação social (Bearer ADMIN_SECRET). Devolve null se não for rota admin social; segredo errado = 404 (não revela que existe). */
-export async function handleAdminSocial(request: Request, env: Env, cors: Cors, now: number): Promise<Response | null> {
+export async function handleAdminSocial(request: Request, env: Env, cors: Cors, now: number, contaAdm?: () => Promise<boolean>): Promise<Response | null> {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!/^\/online\/admin\/(denuncias|suspender|suspensao|conta)/.test(path)) return null;
   const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
-  if (!env.ADMIN_SECRET || !m || !(await safeEqual(m[1], env.ADMIN_SECRET))) return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
+  const okSegredo = !!env.ADMIN_SECRET && !!m && (await safeEqual(m[1], env.ADMIN_SECRET));
+  if (!okSegredo && !(contaAdm && (await contaAdm()))) return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
   const metodo = request.method;
   const ler = async (id: string) => {
     const raw = await env.KV.get(`repsoc:${id}`);

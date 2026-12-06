@@ -1,3 +1,4 @@
+import { lerConta } from '../../online/api';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Card, Modal } from '../../ui';
 import { onlineConfigurado } from '../../online/api';
@@ -9,7 +10,7 @@ import './social.css';
 
 /** Tela escondida (Perfil → 7 toques na versão). A senha fica só em memória (estado do componente), nunca em disco. */
 export default function Moderacao() {
-  const [senha, setSenha] = useState('');
+  const [senha, setSenha] = useState(() => (lerConta()?.admin ? lerConta()!.token : ''));
   const [entrada, setEntrada] = useState('');
   const [lista, setLista] = useState<DenunciaSocialRec[]>([]);
   const [det, setDet] = useState<DenunciaSocialRec | null>(null);

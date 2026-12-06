@@ -452,6 +452,7 @@ const fakeSocial = (sent, opt = {}) => async (ctx) => {
     const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(o) });
     const body = () => { try { return JSON.parse(q.postData() || '{}'); } catch { return {}; } };
     const p = u.pathname;
+    if (p === '/online/me') return json({ id: 'eu1', apelido: 'Eu', rating: 1500, partidas: 0, historico: [], bloqueados: [], temSenha: false, admin: null, dados: [] });
     if (p === '/online/social/estado') return json({ maior13, amigos, recebidos: pedidos, enviados: [] });
     if (p === '/online/social/idade') { maior13 = body().maior13; sent.push('idade:' + maior13); return json({ maior13 }); }
     if (p === '/online/social/conversas') return json({ conversas: [{ ...conv(), ultima: msgs[msgs.length - 1] }] });

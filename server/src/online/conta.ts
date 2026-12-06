@@ -53,9 +53,21 @@ export interface ContaRec {
   push?: { token: string; plataforma: string; em: number }[];
   /** Categorias de push desligadas pela pessoa (Perfil → Notificações). */
   pushOff?: string[];
+  /** Login com senha: "sal$hash" (PBKDF2-SHA256). Nunca sai do Durable Object. */
+  senha?: string;
+  /** E-mail (só a própria pessoa e a administração veem). */
+  email?: string;
+  /** Tokens extras de outros aparelhos (login com senha), só o hash; até 5. */
+  tokens2?: string[];
+  /** Administração: 'dono' (entrou com o código) ou 'extra' (escolhido pelo dono, só 1). */
+  admin?: 'dono' | 'extra';
+  /** Títulos (t:id) e conquistas (m:id) dados pela administração. */
+  dados?: string[];
+  /** Quando o progresso do app foi guardado na conta. */
+  progEm?: number;
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
-export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push'>;
+export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2'> & { temSenha?: boolean };
 
 const MAX_HISTORICO = 30;
 const MAX_BLOQUEADOS = 100;
@@ -69,12 +81,31 @@ export function ratingDoPool(c: Pick<ContaRec, 'rating' | 'rd' | 'vol' | 'pools'
 }
 
 function publico(c: ContaRec): ContaInfo {
-  const { tokenHash: _t, denunciantes: _d, push: _p, ...resto } = c;
+  const { tokenHash: _t, denunciantes: _d, push: _p, senha, email: _e, tokens2: _x, ...resto } = c;
   void _t;
   void _d;
   void _p;
-  return resto;
+  void _e;
+  void _x;
+  return { ...resto, temSenha: !!senha };
 }
+
+/** PBKDF2-SHA256 (100 mil voltas, o máximo do Workers). Devolve "sal$hash". */
+export async function hashSenha(senha: string, sal?: string): Promise<string> {
+  const s = sal ?? b64urlEncode(crypto.getRandomValues(new Uint8Array(16)));
+  const te = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', te.encode(senha), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(s), iterations: 100_000 }, k, 256);
+  return `${s}$${b64urlEncode(new Uint8Array(bits))}`;
+}
+async function confereSenha(senha: unknown, guardada: string | undefined): Promise<boolean> {
+  if (typeof senha !== 'string' || !guardada) return false;
+  return safeEqual(await hashSenha(senha, guardada.split('$')[0]), guardada);
+}
+export const senhaValida = (s: unknown): s is string => typeof s === 'string' && s.length >= 6 && s.length <= 100;
+export const emailValido = (s: unknown): s is string => typeof s === 'string' && s.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+const PROG_PEDACO = 100_000;
+const PROG_MAX = 1_500_000;
 
 /** Durable Object: uma conta por apelido (id derivado do apelido => unicidade garantida e rating sem corrida). */
 export class Conta {
@@ -89,6 +120,19 @@ export class Conta {
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // progresso do app (grande: vai em pedaços, cada valor do storage tem limite de 128 KiB)
+    if (path === '/prog/set') {
+      const c0 = await this.ler();
+      if (!c0) return jsonRes({ codigo: 'conta_inexistente' }, 404);
+      const t = await request.text();
+      if (t.length > PROG_MAX) return jsonRes({ codigo: 'progresso_grande' }, 413);
+      const n = Math.ceil(t.length / PROG_PEDACO);
+      for (let i = 0; i < n; i++) await this.state.storage.put(`prog:${i}`, t.slice(i * PROG_PEDACO, (i + 1) * PROG_PEDACO));
+      await this.state.storage.put('prog:n', String(n));
+      c0.progEm = agora(this.env);
+      await this.gravar(c0);
+      return jsonRes({ ok: true, em: c0.progEm });
+    }
     const b = request.method === 'POST' ? await lerJson(request) : {};
     if (b === null) return jsonRes({ codigo: 'corpo_invalido' }, 400);
     const c = await this.ler();
@@ -139,7 +183,11 @@ export class Conta {
         return jsonRes({ suspensao: c.suspensao ?? null });
       }
       case '/auth': {
-        if (typeof b.segredo !== 'string' || !(await safeEqual(await sha256Hex(b.segredo), c.tokenHash))) return jsonRes({ codigo: 'nao_autorizado' }, 401);
+        if (typeof b.segredo !== 'string') return jsonRes({ codigo: 'nao_autorizado' }, 401);
+        const h = await sha256Hex(b.segredo);
+        let okTok = await safeEqual(h, c.tokenHash);
+        for (const x of c.tokens2 ?? []) if (!okTok && (await safeEqual(h, x))) okTok = true;
+        if (!okTok) return jsonRes({ codigo: 'nao_autorizado' }, 401);
         const t = agora(this.env);
         let mudou = false;
         if (c.ativo && c.ativo.ate < t) {
@@ -155,6 +203,43 @@ export class Conta {
       }
       case '/dados':
         return jsonRes(publico(c));
+      case '/senha': {
+        // {senha, email, atual?}: cria ou troca a senha (trocar exige a atual); admin: {senha, forcar:true}
+        if (!senhaValida(b.senha) || (b.email !== undefined && !emailValido(b.email))) return jsonRes({ codigo: 'senha_invalida' }, 400);
+        if (c.senha && b.forcar !== true && !(await confereSenha(b.atual, c.senha))) return jsonRes({ codigo: 'senha_atual' }, 403);
+        c.senha = await hashSenha(b.senha);
+        if (typeof b.email === 'string') c.email = b.email.trim().toLowerCase();
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
+      case '/login': {
+        if (!(await confereSenha(b.senha, c.senha))) return jsonRes({ codigo: 'login_invalido' }, 401);
+        const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+        c.tokens2 = [await sha256Hex(segredo), ...(c.tokens2 ?? [])].slice(0, 5);
+        await this.gravar(c);
+        return jsonRes({ id: c.id, token: `${c.id}.${segredo}`, apelido: c.apelido, rating: Math.round(c.rating) });
+      }
+      case '/prog': {
+        const n = Number((await this.state.storage.get<string>('prog:n')) ?? 0);
+        if (!n) return jsonRes({ dados: null });
+        let t = '';
+        for (let i = 0; i < n; i++) t += (await this.state.storage.get<string>(`prog:${i}`)) ?? '';
+        return jsonRes({ dados: t, em: c.progEm ?? null });
+      }
+      case '/admin': {
+        if (b.nivel === 'dono' || b.nivel === 'extra') c.admin = b.nivel; else delete c.admin;
+        await this.gravar(c);
+        return jsonRes({ admin: c.admin ?? null });
+      }
+      case '/dar': {
+        if (typeof b.item !== 'string' || !/^[tm]:[a-z0-9_-]{1,40}$/i.test(b.item)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const l = (c.dados ?? []).filter((x) => x !== b.item);
+        c.dados = b.dar === false ? l : [...l, b.item].slice(-300);
+        await this.gravar(c);
+        return jsonRes({ dados: c.dados });
+      }
+      case '/email':
+        return jsonRes({ email: c.email ?? null });
       case '/renomear': {
         if (typeof b.apelido !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
         c.apelido = b.apelido;

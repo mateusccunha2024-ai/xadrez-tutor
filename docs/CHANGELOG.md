@@ -1,5 +1,11 @@
 # Changelog
 
+## Conta com senha + painel de administrador (2026-12-06)
+- Perfil → Conta: criar conta com usuário, senha e e-mail; "Já tenho conta" entra em outro aparelho. Contas antigas podem pôr senha.
+- "Passar o progresso deste aparelho para a conta": Escola, títulos, conquistas, partidas e ajustes vão para a conta (e de novo sozinho a cada 6 h). Ao entrar em outro aparelho, o progresso volta.
+- Administrador: no Painel (Perfil → Conta), digite uma vez o código ADMIN_SECRET; a conta vira ADM. O ADM vê todos os usuários (online agora, em partida, lição da Escola, rating, denúncias), dá ou tira qualquer título ou conquista, suspende, vê e-mail, redefine senha e escolhe 1 ADM extra (o anterior perde o acesso). A moderação de denúncias aceita a conta ADM sem digitar senha.
+- Segurança: senha com PBKDF2 (nunca sai do servidor), e-mail não aparece para outros jogadores, login limitado a 20 tentativas por hora por IP.
+
 ## Bateria de testes ECC e correções (2026-12-06)
 - Testes: 854 do app, 201 do servidor e 16 cenários E2E passaram 2 vezes cada (sem instáveis). Revisões de segurança, código e acessibilidade com os agentes ECC.
 - Avisos: se você desligar os avisos instantâneos, eles não religam sozinhos ao abrir o app. Testar notificação: 1 a cada 30 s.
