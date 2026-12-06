@@ -30,16 +30,22 @@ export interface Settings {
   lembrete: Lembrete;
   /** Animações e movimentos suaves (padrão: ligado). */
   animacoes: boolean;
-  /** Tamanho do texto e da interface. */
-  tamanho: Tamanho;
+  /** Tamanho da letra em % (80–140, padrão 100). */
+  fonte: number;
+  /** Tamanho do layout (botões, espaços, área de toque) em % (85–130, padrão 100). */
+  layout: number;
 }
 
-export type Tamanho = 'normal' | 'grande' | 'maior';
-export const TAMANHOS: { id: Tamanho; nome: string }[] = [
-  { id: 'normal', nome: 'Normal' }, { id: 'grande', nome: 'Grande' }, { id: 'maior', nome: 'Maior' },
-];
-export function tamanhoDe(v: unknown): Tamanho {
-  return v === 'grande' || v === 'maior' ? v : 'normal';
+export const FONTE = { min: 80, max: 140, passo: 5 } as const;
+export const LAYOUT = { min: 85, max: 130, passo: 5 } as const;
+/** Arredonda para o passo e limita à faixa; valor inválido vira 100. */
+export function escalaDe(v: unknown, f: { min: number; max: number; passo: number }): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 100;
+  return Math.min(f.max, Math.max(f.min, Math.round(v / f.passo) * f.passo));
+}
+/** Versão anterior guardava `tamanho: 'normal' | 'grande' | 'maior'`. */
+function escalaAntiga(t: unknown): number {
+  return t === 'grande' ? 110 : t === 'maior' ? 125 : 100;
 }
 
 export interface Lembrete { ativo: boolean; hora: number; minuto: number }
@@ -71,7 +77,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, tamanho: 'normal' };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, fonte: 100, layout: 100 };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -100,7 +106,8 @@ export function parseSettings(raw: string | null): Settings {
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
       lembrete: parseLembrete(j.lembrete),
       animacoes: j.animacoes !== false,
-      tamanho: tamanhoDe(j.tamanho),
+      fonte: j.fonte === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.fonte, FONTE),
+      layout: j.layout === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.layout, LAYOUT),
       compra:
         j.compra && typeof j.compra.purchaseToken === 'string' && typeof j.compra.productId === 'string'
           ? { purchaseToken: j.compra.purchaseToken, productId: j.compra.productId }

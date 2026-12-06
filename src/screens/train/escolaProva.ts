@@ -35,3 +35,10 @@ export function notaProva(r: Resposta[], total: number = r.length): NotaProva {
 export const segundosRestantes = (inicio: number, agora: number, limiteSeg: number): number => Math.max(0, Math.ceil(limiteSeg - (agora - inicio) / 1000));
 export const tempoEsgotado = (inicio: number, agora: number, limiteSeg: number): boolean => segundosRestantes(inicio, agora, limiteSeg) <= 0;
 export const formatarTempo = (seg: number): string => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+
+/** Temas que mais apareceram nos erros da prova (mais errado primeiro, até `n`). */
+export function temasErrados(res: { tema: string; ok: boolean }[], n = 3): string[] {
+  const cont = new Map<string, number>();
+  for (const r of res) if (!r.ok) cont.set(r.tema, (cont.get(r.tema) ?? 0) + 1);
+  return [...cont.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([t]) => t);
+}

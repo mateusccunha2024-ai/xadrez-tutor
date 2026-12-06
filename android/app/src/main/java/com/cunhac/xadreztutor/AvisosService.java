@@ -109,9 +109,21 @@ public class AvisosService extends Service {
             // Linha de base por seção: se uma consulta falhar (servidor fora, 401), a próxima não pode
             // tratar tudo o que já existia como novidade e disparar uma enxurrada de avisos repetidos.
             SharedPreferences.Editor ed = p.edit();
-            if (conversas(url, token, eu, p, ed, !p.getBoolean("base_c", false))) ed.putBoolean("base_c", true);
-            if (amizades(url, token, p, ed, !p.getBoolean("base_a", false))) ed.putBoolean("base_a", true);
-            if (diarias(url, token, eu, p, ed, !p.getBoolean("base_d", false))) ed.putBoolean("base_d", true);
+            // Um pedido só (/online/avisos) traz conversas, amizades e partidas diárias; servidor antigo: 3 pedidos.
+            JSONObject tudo = get(url + "/online/avisos", token);
+            JSONObject rc, ra, rd;
+            if (tudo != null) {
+                rc = tudo.optJSONObject("conversas");
+                ra = tudo.optJSONObject("estado");
+                rd = tudo.optJSONObject("me");
+            } else {
+                rc = get(url + "/online/social/conversas", token);
+                ra = get(url + "/online/social/estado", token);
+                rd = get(url + "/online/me", token);
+            }
+            if (conversas(rc, eu, p, ed, !p.getBoolean("base_c", false))) ed.putBoolean("base_c", true);
+            if (amizades(ra, p, ed, !p.getBoolean("base_a", false))) ed.putBoolean("base_a", true);
+            if (diarias(rd, p, ed, !p.getBoolean("base_d", false))) ed.putBoolean("base_d", true);
             ed.apply();
         } catch (Throwable ignorada) {
             // (Throwable: uma falha inesperada não pode matar o agendador para sempre)
@@ -119,8 +131,7 @@ public class AvisosService extends Service {
         }
     }
 
-    private boolean conversas(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
-        JSONObject r = get(url + "/online/social/conversas", token);
+    private boolean conversas(JSONObject r, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
         if (r == null) return false;
         JSONArray cs = r.optJSONArray("conversas");
         if (cs == null) return false;
@@ -147,8 +158,7 @@ public class AvisosService extends Service {
         return true;
     }
 
-    private boolean amizades(String url, String token, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
-        JSONObject r = get(url + "/online/social/estado", token);
+    private boolean amizades(JSONObject r, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
         if (r == null) return false;
         Set<String> pedAntes = p.getStringSet("pedidos", new HashSet<>());
         Set<String> amiAntes = p.getStringSet("amigos", new HashSet<>());
@@ -171,8 +181,7 @@ public class AvisosService extends Service {
         return true;
     }
 
-    private boolean diarias(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
-        JSONObject r = get(url + "/online/me", token);
+    private boolean diarias(JSONObject r, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
         if (r == null) return false;
         JSONArray ds = r.optJSONArray("diarias");
         JSONObject antes = new JSONObject(p.getString("vez", "{}"));

@@ -12,8 +12,18 @@ export function animacoesAtivas(ligado: boolean): boolean {
   return ligado && !reduzido;
 }
 
-/** Tamanho do texto/interface: classe `tam-grande` ou `tam-maior` no <html> (tokens em motion.css). */
-export function aplicarTamanho(t: string, root: { classList: { toggle(c: string, f?: boolean): boolean } } = document.documentElement): void {
-  root.classList.toggle('tam-grande', t === 'grande');
-  root.classList.toggle('tam-maior', t === 'maior');
+/** Classes de ajuste fino de layout conforme a escala (rótulos da barra, trilho do tablet, altura do tabuleiro). */
+export function classesEscala(fonte: number, layout: number): { grande: boolean; maior: boolean } {
+  const m = Math.max(fonte, layout);
+  return { grande: m >= 108 && m < 120, maior: m >= 120 };
+}
+
+interface RaizEscala { classList: { toggle(c: string, f?: boolean): boolean }; style: { setProperty(k: string, v: string): void } }
+/** Fonte e layout em %: variáveis --fs-k e --ui no <html> (usadas em motion.css). */
+export function aplicarEscala(fonte: number, layout: number, root: RaizEscala = document.documentElement): void {
+  root.style.setProperty('--fs-k', String(fonte / 100));
+  root.style.setProperty('--ui', String(layout / 100));
+  const c = classesEscala(fonte, layout);
+  root.classList.toggle('tam-grande', c.grande);
+  root.classList.toggle('tam-maior', c.maior);
 }

@@ -18,6 +18,8 @@ export const isRitmo = (v: unknown): v is Ritmo => typeof v === 'string' && (RIT
 export const CONECTAR_MS = 60_000; // tempo para os dois entrarem na partida nova
 export const ABANDONO_MS = 60_000; // desconectado por mais que isso = abandono
 export const LIMPEZA_MS = 30 * 24 * 3600_000; // partida terminada some do servidor depois de 30 dias
+export const REENVIO_MS = 60_000; // resultado que não chegou à conta: tenta de novo a cada 1 min
+export const REENVIO_MAX = 60; // ... por até ~1 h
 export const MAX_FRASES = 20;
 export const FRASE_INTERVALO_MS = 2_000;
 export const MAX_OFERTAS_EMPATE = 3;

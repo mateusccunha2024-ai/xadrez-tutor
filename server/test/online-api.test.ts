@@ -164,6 +164,32 @@ describe('fila e desafio', () => {
     expect((await s.req('POST', '/online/social/bloquear', { id: 'zz' }, a.token)).j.codigo).toBe('corpo_invalido');
   });
 
+  it('GET /online/avisos junta conversas, amizades e diárias num pedido só', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    await s.req('POST', '/online/desafio', { ritmo: '1d' }, a.token);
+    const sem = await s.req('GET', '/online/avisos', undefined, a.token);
+    expect(sem.status).toBe(200);
+    expect(sem.j.me.id).toBe(a.id);
+    expect(Array.isArray(sem.j.me.diarias)).toBe(true);
+    await s.req('POST', '/online/social/idade', { maior13: true }, a.token);
+    const com = await s.req('GET', '/online/avisos', undefined, a.token);
+    expect(Array.isArray(com.j.conversas.conversas)).toBe(true);
+    expect(Array.isArray(com.j.estado.amigos)).toBe(true);
+    expect((await s.req('GET', '/online/avisos')).status).toBe(401);
+  });
+
+  it('com partida ao vivo em andamento, entrar na fila devolve a mesma partida', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    await s.req('POST', '/online/fila', { ritmo: '3+2', valendo: false }, a.token);
+    const j = (await s.req('POST', '/online/fila', { ritmo: '3+2', valendo: false }, b.token)).j.jogoId;
+    expect(j).toBeDefined();
+    const de_novo = await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, a.token);
+    expect(de_novo.j).toMatchObject({ jogoId: j, jaEmPartida: true });
+  });
+
   it('DELETE /online/fila cancela também o desafio pendente', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');
@@ -265,6 +291,34 @@ describe('partida completa pelo servidor (2 clientes simulados)', () => {
     expect(fim).toEqual({ resultado: '1-0', motivo: 'desistencia' });
     expect((await s.req('GET', '/online/me', undefined, a.token)).j.rating).toBe(1500);
     expect((await s.req('GET', '/online/me', undefined, a.token)).j.partidas).toBe(1);
+  });
+
+  it('resultado que falhou para uma conta é reenviado pelo alarme, sem contar duas vezes', async () => {
+    const { s, a, b, jogoId } = await partida(true);
+    const orig = s.contas.get.bind(s.contas);
+    let falhar = true;
+    (s.contas as any).get = (id: string) => {
+      const st = orig(id);
+      if (id !== a.id) return st;
+      return { fetch: async (u: any, i?: any) => { if (falhar && String(typeof u === 'string' ? u : u.url).includes('/resultado')) throw new Error('fora'); return st.fetch(u, i); } };
+    };
+    const { jogadores } = await s.ligar(jogoId, a, b);
+    s.t.now += 1000;
+    await jogadores.find((j) => j.cor === 'b')!.enviar({ t: 'lance', uci: 'e2e4' });
+    s.t.now += 1000;
+    await jogadores.find((j) => j.cor === 'p')!.enviar({ t: 'lance', uci: 'e7e5' });
+    await jogadores.find((j) => j.cor === 'p')!.enviar({ t: 'desistir' });
+    expect(s.games.estado(jogoId).store.get('pend')).toBeDefined();
+    const st = s.games.estado(jogoId);
+    expect(st.alarme! - s.t.now).toBeLessThanOrEqual(60_000);
+    const pa = (await s.req('GET', '/online/me', undefined, a.token)).j.partidas;
+    const pb = (await s.req('GET', '/online/me', undefined, b.token)).j.partidas;
+    falhar = false;
+    await s.games.obj(jogoId).alarm();
+    await s.games.obj(jogoId).alarm(); // repetido: não conta de novo
+    expect(s.games.estado(jogoId).store.get('pend')).toBeUndefined();
+    expect((await s.req('GET', '/online/me', undefined, a.token)).j.partidas).toBe(pa + 1);
+    expect((await s.req('GET', '/online/me', undefined, b.token)).j.partidas).toBe(pb);
   });
 
   it('só os dois jogadores entram; um terceiro é recusado', async () => {

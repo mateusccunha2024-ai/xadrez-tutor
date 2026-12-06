@@ -20,7 +20,7 @@ import {
   currentPlan, type Availability, type MetaMin, type Snapshot,
 } from '../../platform';
 import { importBackup, saveBackupFile } from '../../platform/backup';
-import { TAMANHOS } from '../../platform/settings';
+import { FONTE, LAYOUT } from '../../platform/settings';
 import Achievements from './Achievements';
 import Collection from './Collection';
 import Stats from './Stats';
@@ -324,19 +324,38 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
             ))}
           </div>
         </div>
-        <div class="stack" style={{ gap: 'var(--s-2)' }}>
-          <span id="tam-l">Tamanho do texto e da tela</span>
-          <div class="ob__chips" role="radiogroup" aria-labelledby="tam-l">
-            {TAMANHOS.map((t) => (
-              <button key={t.id} type="button" role="radio" class="chip pf-tam" style={{ minHeight: '44px' }} aria-checked={s.tamanho === t.id} aria-pressed={s.tamanho === t.id} onClick={() => store.update({ tamanho: t.id })}>{t.nome}</button>
-            ))}
-          </div>
+        <Escala titulo="Tamanho da letra" valor={s.fonte} faixa={FONTE} onChange={(v) => store.update({ fonte: v })} />
+        <Escala titulo="Tamanho do layout" dica="Botões, espaços e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
+        <div class="pf-escala__previa" aria-hidden="true">
+          <b>Prévia</b>
+          <span>Clever Hans: “Boa! Esse lance controla o centro.”</span>
+          <span class="chip">Botão</span>
         </div>
+        {(s.fonte !== 100 || s.layout !== 100) && (
+          <button type="button" class="btn btn--ghost btn--sm" onClick={() => store.update({ fonte: 100, layout: 100 })}>Voltar ao padrão</button>
+        )}
         <Switch label="Animações" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
         <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Movimentos suaves nas telas e no tabuleiro</small>
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>
+  );
+}
+
+/** Controle de escala em %: botões − / + e controle deslizante; muda o app na hora. */
+function Escala({ titulo, dica, valor, faixa, onChange }: { titulo: string; dica?: string; valor: number; faixa: { min: number; max: number; passo: number }; onChange: (v: number) => void }) {
+  const id = `esc-${titulo.replace(/\W+/g, '-')}`;
+  const mudar = (v: number) => onChange(Math.min(faixa.max, Math.max(faixa.min, v)));
+  return (
+    <div class="pf-escala">
+      <div class="pf-row"><label for={id}>{titulo}</label><b>{valor}%</b></div>
+      {dica && <small style={{ color: 'var(--text-muted)' }}>{dica}</small>}
+      <div class="pf-escala__ctl">
+        <button type="button" class="chipbtn" aria-label={`Diminuir ${titulo.toLowerCase()}`} disabled={valor <= faixa.min} onClick={() => mudar(valor - faixa.passo)}>A−</button>
+        <input id={id} type="range" min={faixa.min} max={faixa.max} step={faixa.passo} value={valor} onInput={(e) => mudar(Number((e.target as HTMLInputElement).value))} />
+        <button type="button" class="chipbtn" aria-label={`Aumentar ${titulo.toLowerCase()}`} disabled={valor >= faixa.max} onClick={() => mudar(valor + faixa.passo)}>A+</button>
+      </div>
+    </div>
   );
 }
 

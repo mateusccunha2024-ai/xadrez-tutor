@@ -1,5 +1,5 @@
 import type { Env } from '../types';
-import { agora, CONECTAR_MS, LIMPEZA_MS, TEMPO } from './config';
+import { agora, CONECTAR_MS, LIMPEZA_MS, REENVIO_MAX, REENVIO_MS, TEMPO } from './config';
 import { jsonRes, lerJson, type DOState2, type WsLike } from './do';
 import { analisarCor } from './fair';
 import { GameCore, novoEstado, type Cor, type GameInit, type GameState, type Hooks } from './game-core';
@@ -42,7 +42,11 @@ export class Game {
       salvar: (s) => this.state.storage.put('s', s),
       agendar: async (quando) => {
         // sem prazo = partida terminada: o alarme vira a limpeza final (30 dias)
-        if (quando === null) await this.state.storage.setAlarm(agora(env) + LIMPEZA_MS);
+        if (quando === null) {
+          // resultado que não chegou a alguma conta: tenta de novo em 1 min (alarm); senão, limpeza final
+          const pend = await this.state.storage.get<Cor[]>('pend');
+          await this.state.storage.setAlarm(agora(env) + (pend?.length ? REENVIO_MS : LIMPEZA_MS));
+        }
         else await this.state.storage.setAlarm(Math.max(quando, agora(env) + 1));
       },
       aoTerminar: (s) => this.aoTerminar(s),
@@ -86,20 +90,12 @@ export class Game {
     const env = this.env;
     const fim = s.fim as Fim;
     const abortada = fim.motivo === 'abortada';
-    const score = (cor: Cor) => (fim.resultado === '1/2-1/2' ? 0.5 : (fim.resultado === '1-0') === (cor === 'b') ? 1 : 0);
     const out: Partial<Record<Cor, { rating: number; delta: number }>> = {};
+    const pend: Cor[] = [];
     for (const cor of ['b', 'p'] as Cor[]) {
-      const eu = cor === 'b' ? s.brancas : s.pretas;
-      const op = cor === 'b' ? s.pretas : s.brancas;
-      const r = await contaStub(env, eu.id).fetch('https://conta/resultado', {
-        method: 'POST',
-        body: JSON.stringify({
-          jogoId: s.id, abortada, valendo: s.valendo, score: score(cor), cor, oponente: op.apelido,
-          opRating: op.rating, opRd: op.rd, resultado: fim.resultado, motivo: fim.motivo, ritmo: s.ritmo,
-        }),
-      });
-      out[cor] = (await r.json()) as { rating: number; delta: number };
+      try { out[cor] = await this.enviarResultado(s, cor); } catch { pend.push(cor); }
     }
+    if (pend.length) await this.state.storage.put('pend', pend);
     // Fair Play: só marca para revisão
     if (!abortada && !(TEMPO[s.ritmo]?.dias)) {
       const tempos = s.lances.map((l, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: l.ms, legais: l.legais }));
@@ -111,7 +107,38 @@ export class Game {
         await env.KV.put(`fp:${agora(env)}:${s.id}:${cor}`, JSON.stringify({ jogoId: s.id, apelido: eu.apelido, cor, ...a, precisao: null }), { expirationTtl: 180 * 86400 });
       }
     }
-    return s.valendo && !abortada ? { b: out.b!, p: out.p! } : undefined;
+    return s.valendo && !abortada && out.b && out.p ? { b: out.b, p: out.p } : undefined;
+  }
+
+  /** Manda o resultado à conta de uma cor (a conta ignora repetição do mesmo jogo). Lança se falhar. */
+  private async enviarResultado(s: GameState, cor: Cor): Promise<{ rating: number; delta: number }> {
+    const fim = s.fim as Fim;
+    const abortada = fim.motivo === 'abortada';
+    const score = fim.resultado === '1/2-1/2' ? 0.5 : (fim.resultado === '1-0') === (cor === 'b') ? 1 : 0;
+    const eu = cor === 'b' ? s.brancas : s.pretas;
+    const op = cor === 'b' ? s.pretas : s.brancas;
+    const r = await contaStub(this.env, eu.id).fetch('https://conta/resultado', {
+      method: 'POST',
+      body: JSON.stringify({
+        jogoId: s.id, abortada, valendo: s.valendo, score, cor, oponente: op.apelido,
+        opRating: op.rating, opRd: op.rd, resultado: fim.resultado, motivo: fim.motivo, ritmo: s.ritmo,
+      }),
+    });
+    if (r.status !== 200) throw new Error(`resultado ${r.status}`);
+    return (await r.json()) as { rating: number; delta: number };
+  }
+
+  /** Reenvia resultados pendentes; devolve quantos ainda faltam. */
+  private async reenviarPendentes(s: GameState): Promise<number> {
+    const pend = (await this.state.storage.get<Cor[]>('pend')) ?? [];
+    const falta: Cor[] = [];
+    for (const cor of pend) {
+      try { await this.enviarResultado(s, cor); } catch { falta.push(cor); }
+    }
+    const n = ((await this.state.storage.get<number>('pendN')) ?? 0) + 1;
+    if (falta.length && n < REENVIO_MAX) { await this.state.storage.put('pend', falta); await this.state.storage.put('pendN', n); }
+    else { await this.state.storage.delete('pend'); await this.state.storage.delete('pendN'); }
+    return falta.length && n < REENVIO_MAX ? falta.length : 0;
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -195,6 +222,11 @@ export class Game {
     const core = await this.carregar();
     if (!core) return;
     if (core.s.fim) {
+      if ((await this.state.storage.get<Cor[]>('pend'))?.length) {
+        const falta = await this.reenviarPendentes(core.s);
+        await this.state.storage.setAlarm(agora(this.env) + (falta ? REENVIO_MS : LIMPEZA_MS));
+        return;
+      }
       // partida velha: apaga tudo
       if (agora(this.env) - (core.s.criadoEm) > LIMPEZA_MS - 1000) {
         await this.state.storage.deleteAll();

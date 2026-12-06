@@ -100,6 +100,17 @@ export function agendarErro(src: { id: string; fen: string; bestMove: string; th
 export const dominada = (e: MetodoEstado, id: string): boolean => (e.seq[id] ?? 0) >= DOMINADO_SEQ;
 export const contarDominadas = (e: MetodoEstado): number => e.srs.filter((i) => dominada(e, i.id)).length;
 /** Posições da fila que vencem hoje (inclui atrasadas). */
+/** Marcador de item da fila que é uma lição de cálculo (não um lance no tabuleiro). */
+export const CALC_MARCA = 'calc';
+/** Ids das lições de cálculo com revisão vencida. */
+export const calculosVencidos = (e: MetodoEstado, now: number): string[] =>
+  dueItems(e.srs.filter((i) => i.bestMove === CALC_MARCA), now, 20).map((i) => i.id.replace(/^calc-/, ''));
+/** Posições do nível que entraram na revisão e quantas já estão dominadas. */
+export function dominadasDoNivel(e: MetodoEstado, nivel: NivelCurriculo): { dominadas: number; total: number } {
+  const ids = new Set(nivel.licoes.flatMap((l) => l.exercicios.map((x) => x.id)));
+  const itens = e.srs.filter((i) => ids.has(i.id));
+  return { dominadas: itens.filter((i) => dominada(e, i.id)).length, total: itens.length };
+}
 export const revisoesDeHoje = (e: MetodoEstado, now: number): number => dueItems(e.srs, now).length;
 export const feitosHoje = (e: MetodoEstado, now: number): number => (e.hoje.d === dayIndex(now) ? e.hoje.n : 0);
 
@@ -109,7 +120,10 @@ export function registrarResultado(e: MetodoEstado, ex: Exercicio, correto: bool
   const idx = e.srs.findIndex((i) => i.id === ex.id);
   let srs = e.srs;
   if (idx >= 0) srs = e.srs.map((i, k) => (k === idx ? review(i, correto, now) : i));
-  else if (!correto) {
+  else if (!correto && ex.id.startsWith('calc-')) {
+    // lição de cálculo: a resposta vem depois da linha, então guarda um marcador e a revisão abre a lição de novo
+    srs = [...srs, agendarErro({ id: ex.id, fen: ex.fen, bestMove: CALC_MARCA, theme: ex.tema }, now)];
+  } else if (!correto) {
     const uci = sanParaUci(ex.fen, ex.solucao[0]);
     if (uci) srs = [...srs, agendarErro({ id: ex.id, fen: ex.fen, bestMove: uci, theme: ex.tema }, now)];
   }

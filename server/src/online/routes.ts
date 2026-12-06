@@ -143,6 +143,18 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp(await r.json(), r.status, cors);
   }
 
+  // um pedido só para o serviço de avisos do Android (conversas + amizades + partidas diárias), a cada 30 s
+  if (path === '/online/avisos' && metodo === 'GET') {
+    const sub = async (p: string): Promise<unknown> => {
+      try {
+        const r = await handleSocial(new Request(new URL(p, url).toString(), { headers: request.headers }), env, deps, cors, eu);
+        return r.status === 200 ? await r.json() : null;
+      } catch { return null; }
+    };
+    const [conversas, estado] = await Promise.all([sub('/online/social/conversas'), sub('/online/social/estado')]);
+    return resp({ conversas, estado, me: { id: eu.id, diarias: eu.diarias ?? [] } }, 200, cors);
+  }
+
   if (path === '/online/me' && metodo === 'GET') {
     // quem espera na fila só consulta /me até aparecer jogoId: isto mantém a entrada viva na fila
     if (!eu.ativo) await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
@@ -176,6 +188,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       const b = await corpo(request);
       if (!b || !isRitmo(b.ritmo) || typeof b.valendo !== 'boolean') return falha(b && !isRitmo(b.ritmo) ? 'ritmo_invalido' : 'corpo_invalido', 400, cors);
       if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
+      // já tem partida ao vivo: não entra na fila de novo, volta para ela (quem acabou de ser pareado também recebe o jogoId assim)
+      if (!ehDiaria(b.ritmo) && eu.ativo && eu.ativo.ate > now) return resp({ jogoId: eu.ativo.jogoId, jaEmPartida: true }, 200, cors);
       const r = await fila.fetch('https://fila/entrar', {
         method: 'POST',
         body: JSON.stringify({ jogador: jogadorDe(eu, b.ritmo), bloqueados: eu.bloqueados.map((x) => x.id), ritmo: b.ritmo, valendo: b.valendo }),

@@ -190,7 +190,7 @@ a.card, button.card { cursor: pointer; text-align: left; width: 100%; min-height
 .pf-live img { position: absolute; width: 12.5%; height: 12.5%; }
 
 /* ---------- Tablet (classe `tablet` no <html>, ver platform/device.ts) ---------- */
-html.tablet { --tap: 52px; --nav-h: 72px; }
+html.tablet { --tap: calc(52px * var(--ui, 1)); --nav-h: calc(72px * var(--ui, 1)); }
 html.tablet .shell__main { max-width: 760px; }
 html.tablet .btn { font-size: 1.0625rem; }
 html.tablet .bnav__item { font-size: var(--fs-sm); }

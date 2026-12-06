@@ -79,17 +79,14 @@ html.sem-animacao .board piece.xt-pousou, html.sem-animacao .board piece.fading,
   }
 }
 
-/* ---------- Tamanho do texto e da interface (Perfil → Geral) ---------- */
-html.tam-grande, html.tam-grande body { font-size: 18px; }
-html.tam-grande {
-  --tap: 50px; --nav-h: 70px;
-  --s-1: 5px; --s-2: 9px; --s-3: 14px; --s-4: 18px; --s-5: 22px; --s-6: 27px; --s-8: 36px; --s-10: 45px;
+/* ---------- Fonte e layout (Perfil → Geral): --fs-k e --ui vêm de aplicarEscala ---------- */
+html:root, html:root body { font-size: calc(16px * var(--fs-k, 1)); }
+html:root {
+  --s-1: calc(4px * var(--ui, 1)); --s-2: calc(8px * var(--ui, 1)); --s-3: calc(12px * var(--ui, 1)); --s-4: calc(16px * var(--ui, 1));
+  --s-5: calc(20px * var(--ui, 1)); --s-6: calc(24px * var(--ui, 1)); --s-8: calc(32px * var(--ui, 1)); --s-10: calc(40px * var(--ui, 1));
+  --tap: max(40px, calc(44px * var(--ui, 1))); --nav-h: calc(64px * var(--ui, 1));
 }
-html.tam-maior, html.tam-maior body { font-size: 20px; }
-html.tam-maior {
-  --tap: 56px; --nav-h: 76px;
-  --s-1: 5px; --s-2: 10px; --s-3: 15px; --s-4: 20px; --s-5: 25px; --s-6: 30px; --s-8: 40px; --s-10: 50px;
-}
+html.tablet:root { --tap: calc(52px * var(--ui, 1)); --nav-h: calc(72px * var(--ui, 1)); }
 /* 6 itens em 390 px: rótulo em px fixo (rem cresceria junto e as palavras se encavalavam) */
 html.tam-grande .bnav__item, html.tam-maior .bnav__item { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.tablet.tam-grande .bnav__item, html.tablet.tam-maior .bnav__item { font-size: 13px; }

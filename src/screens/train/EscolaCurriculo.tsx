@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { Button, Card, CoachBubble, Icone } from '../../ui';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
-import { lerTempoProva, notaProva, PROVA_N, salvarTempoProva, selecionarProva, TEMPOS_PROVA } from './escolaProva';
+import { lerTempoProva, notaProva, PROVA_N, salvarTempoProva, selecionarProva, temasErrados, TEMPOS_PROVA } from './escolaProva';
 import { calculoDoNivel } from '../../content/escola';
 import Calculo from './EscolaCalculo';
 import { calculoComoExercicio } from './escolaVisual';
@@ -11,7 +11,7 @@ import { AREAS, NIVEIS, type Exercicio, type LicaoNivel, type NivelCurriculo } f
 import { botDoNivel } from '../../bots/treino';
 import { Chess } from 'chess.js';
 import { kv } from './logic';
-import { loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
+import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
 import { TrilhaNiveis } from './EscolaInicio';
 import Exercicios from './EscolaExercicios';
 import PartidaBot from './EscolaPartida';
@@ -164,6 +164,18 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
   const [rodada, setRodada] = useState(0);
   const [comecou, setComecou] = useState(false);
   const lista = useMemo(() => selecionarProva(nivel, PROVA_N, rodada), [nivel, rodada]);
+  const respostas = useRef<{ tema: string; ok: boolean }[]>([]);
+  const [treino, setTreino] = useState<string | null>(null);
+  const anotar = (ex: Exercicio, ok: boolean) => { respostas.current.push({ tema: ex.tema, ok }); registrar(ex, ok); };
+  const exs = useMemo(() => (treino ? exerciciosDoTema(treino, nivel.n, 5, Date.now() % 997) : []), [treino, nivel.n]);
+  if (treino) {
+    return (
+      <div class="curr">
+        <div class="escola-lesson__head"><button type="button" class="escola__back" onClick={() => setTreino(null)}>← Resultado da prova</button><h2 class="escola-lesson__title">Treino: {nomeTema(treino)}</h2></div>
+        <Exercicios lista={exs} onResultado={registrar} onFim={() => setTreino(null)} onSair={() => setTreino(null)} rotuloFim="Voltar ao resultado" />
+      </div>
+    );
+  }
   if (res) {
     const nota = notaProva(Array.from({ length: res.total }, (_, i) => (i < res.acertos ? 'certo' : 'errado')), res.total);
     const ok = nota.aprovado;
@@ -172,8 +184,16 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
       <Card title={ok ? 'Aprovado!' : 'Quase lá'} tone={ok ? 'accent' : undefined}>
         <Confete ativo={ok} />
         <p>Você acertou {res.acertos} de {res.total} de primeira ({Math.round(nota.pct)}%){res.tempo ? `, com ${res.tempo} por tempo esgotado` : ''}. {ok ? (prox ? `Nível ${prox.n} (${prox.nome}) liberado!` : 'Nível final concluído!') : `Precisa de ${Math.round(PROVA_MIN * 100)}%. Revise as lições e tente de novo.`}</p>
+        {!ok && temasErrados(respostas.current).length > 0 && (
+          <div class="stack" style={{ gap: 'var(--s-2)' }}>
+            <p><b>Onde você errou:</b> treine estes temas antes de tentar de novo.</p>
+            <div class="chips">
+              {temasErrados(respostas.current).map((t) => <button key={t} type="button" class="chip" onClick={() => setTreino(t)}>Treinar {nomeTema(t).toLowerCase()}</button>)}
+            </div>
+          </div>
+        )}
         <div class="actions">
-          {!ok && <Button onClick={() => { setRes(null); setComecou(false); setRodada((r) => r + 1); }}>Tentar de novo</Button>}
+          {!ok && <Button onClick={() => { respostas.current = []; setRes(null); setComecou(false); setRodada((r) => r + 1); }}>Tentar de novo</Button>}
           <Button variant={ok ? 'primary' : 'ghost'} onClick={onExit}>Voltar ao nível</Button>
         </div>
       </Card>
@@ -196,7 +216,7 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
   return (
     <div class="curr">
       <div class="escola-lesson__head"><button type="button" class="escola__back" onClick={onExit}>← Nível {nivel.n}</button><h2 class="escola-lesson__title">Prova do nível {nivel.n} · {nivel.nome}</h2></div>
-      <Exercicios key={rodada} lista={lista} tempoSeg={seg} onResultado={registrar} onFim={(r) => { salvar((r.acertos / r.total) * 100); setRes(r); }} rotuloFim="Ver resultado" />
+      <Exercicios key={rodada} lista={lista} tempoSeg={seg} onResultado={anotar} onFim={(r) => { salvar((r.acertos / r.total) * 100); setRes(r); }} rotuloFim="Ver resultado" />
     </div>
   );
 }

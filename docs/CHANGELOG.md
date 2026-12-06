@@ -1,5 +1,11 @@
 # Changelog
 
+## Fonte e layout ajustáveis e melhorias sugeridas (2026-12-06)
+- Configurações → Geral: "Tamanho da letra" (80–140%) e "Tamanho do layout" (85–130%, botões, espaços e área de toque) separados, com A−/A+, controle deslizante, prévia ao vivo e "Voltar ao padrão". Quem tinha escolhido Grande/Maior continua com o mesmo tamanho.
+- Escola: prova reprovada mostra os temas errados com botão para treinar cada um; o mapa mostra quantas posições de cada nível estão dominadas; lições de cálculo erradas entram na revisão espaçada.
+- Avisos com o app fechado: 1 consulta a cada 30 s em vez de 3 (menos bateria e dados).
+- Online: se o resultado da partida não chegar a uma conta, o servidor tenta de novo a cada minuto (sem contar duas vezes); quem já está numa partida ao vivo e tenta entrar na fila volta para a própria partida.
+
 ## Escola nova, animações suaves e texto maior (2026-12-06)
 - Escola: revisão espaçada (erros voltam em 1, 3, 7 e 21 dias; 3 acertos seguidos = "dominado"), prova do nível com tempo (80% para passar; quem já tinha passado mantém), lições de cálculo/visualização, trilha de finais essenciais (rei e peão, oposição, Lucena, Philidor, mates de dama, torre e bispo+cavalo), aberturas por ideias (3 planos, 2 armadilhas e partida contra o bot na linha), pergunta "Por que esse lance?".
 - Design da Escola: mapa de trilha, barra Aprender → Exercícios → Partida com confete, casas atacadas e setas animadas, card "Hoje", professor reage e faz som de acerto/erro, modo foco para tablet.

@@ -112,7 +112,7 @@ conquistas, temas.
 ## Afazeres guardados (2026-12-06)
 - [ ] Voz de mordomo gravada no Voice Studio (PC do Mateus via Remote Control): escolher modelo com licença comercial, amostra de 3 falas, gerar as 928 falas de public/voz/falas.json (npm run voz:falas) como public/voz/<id>.mp3 e listar os ids em public/voz/index.json.
 - [ ] Notificações fora do app: Mateus cria o projeto Firebase e os secrets GOOGLE_SERVICES_JSON e FCM_SERVICE_ACCOUNT.
-- [ ] Ajuste separado de fonte e de layout: controles para aumentar ou diminuir a fonte e, à parte, aumentar ou diminuir o layout (botões, espaços, tabuleiro), indo além do "Tamanho do texto e da tela" atual (Normal/Grande/Maior), por exemplo um controle deslizante com prévia ao vivo e opção menor que o Normal.
+- [x] Ajuste separado de fonte e de layout: controles para aumentar ou diminuir a fonte e, à parte, aumentar ou diminuir o layout (botões, espaços, tabuleiro), indo além do "Tamanho do texto e da tela" atual (Normal/Grande/Maior), por exemplo um controle deslizante com prévia ao vivo e opção menor que o Normal.
 
 ## Fase K (2026-12-06) — design, social estilo Instagram, tablet, ritmos e ping
 - [x] K1. Tabuleiro: peças, cores, coordenadas, animações fluidas; layout de tablet automático.

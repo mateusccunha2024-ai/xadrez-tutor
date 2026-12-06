@@ -174,6 +174,12 @@ export class Conta {
         if (c.diarias?.some((x) => x.jogoId === b.jogoId)) c.diarias = c.diarias.filter((x) => x.jogoId !== b.jogoId);
         const pool = poolDoRitmo(String(b.ritmo));
         let delta = 0;
+        // idempotente: a partida pode reenviar o resultado se a primeira resposta se perdeu
+        const ja = c.historico.find((h) => h.jogoId === String(b.jogoId));
+        if (ja) {
+          await this.gravar(c);
+          return jsonRes({ rating: Math.round(ratingDoPool(c, pool).rating), delta: ja.delta });
+        }
         if (b.abortada !== true) {
           const score = b.score === 1 || b.score === 0.5 || b.score === 0 ? (b.score as number) : 0.5;
           if (b.valendo === true) {

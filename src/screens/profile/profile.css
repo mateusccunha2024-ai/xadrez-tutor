@@ -107,3 +107,12 @@
   .cfg__nav, .cfg__conteudo, .cfg__item::before, .pf-gear { transition: none; }
 }
 @media (min-width: 720px) { .cfg__nav .cfg__x { display: none; } }
+
+/* Tamanho da letra / do layout */
+.pf-escala { display: flex; flex-direction: column; gap: var(--s-1); }
+.pf-escala__ctl { display: flex; align-items: center; gap: var(--s-2); }
+.pf-escala__ctl input[type=range] { flex: 1; min-width: 0; height: var(--tap); accent-color: var(--accent); }
+.pf-escala__ctl .chipbtn { min-width: var(--tap); min-height: var(--tap); font-weight: 800; }
+.pf-escala__ctl .chipbtn:disabled { opacity: .4; }
+.pf-escala__previa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3); border: 1px dashed var(--border); border-radius: var(--r-md); background: var(--surface-2); }
+.pf-escala__previa span:not(.chip) { flex: 1 1 100%; }

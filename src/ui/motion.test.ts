@@ -29,19 +29,31 @@ describe('animações', () => {
   });
 });
 
-import { aplicarTamanho } from './motion';
-import { tamanhoDe } from '../platform/settings';
-describe('tamanho do texto', () => {
-  it('valida o valor salvo (padrão normal)', () => {
-    expect(tamanhoDe(undefined)).toBe('normal');
-    expect(tamanhoDe('xx')).toBe('normal');
-    expect(tamanhoDe('maior')).toBe('maior');
+import { aplicarEscala, classesEscala } from './motion';
+import { escalaDe, FONTE, LAYOUT } from '../platform/settings';
+describe('fonte e layout', () => {
+  it('limita e arredonda ao passo; inválido vira 100', () => {
+    expect(escalaDe(undefined, FONTE)).toBe(100);
+    expect(escalaDe('x', FONTE)).toBe(100);
+    expect(escalaDe(200, FONTE)).toBe(140);
+    expect(escalaDe(50, LAYOUT)).toBe(85);
+    expect(escalaDe(112, FONTE)).toBe(110);
   });
-  it('troca as classes no html', () => {
+  it('migra o tamanho antigo (Normal/Grande/Maior)', () => {
+    const kv = (o: object) => ({ getItem: () => JSON.stringify(o), setItem: () => {} });
+    expect(new SettingsStore(kv({ tamanho: 'maior' })).get()).toMatchObject({ fonte: 125, layout: 125 });
+    expect(new SettingsStore(kv({ tamanho: 'grande' })).get()).toMatchObject({ fonte: 110, layout: 110 });
+    expect(new SettingsStore(kv({})).get()).toMatchObject({ fonte: 100, layout: 100 });
+    expect(new SettingsStore(kv({ fonte: 90, layout: 120, tamanho: 'maior' })).get()).toMatchObject({ fonte: 90, layout: 120 });
+  });
+  it('aplica variáveis e classes no html', () => {
+    const props: Record<string, string> = {};
     const cls = new Set<string>();
-    const root = { classList: { toggle: (c: string, f?: boolean) => { if (f) cls.add(c); else cls.delete(c); return !!f; } } };
-    aplicarTamanho('grande', root); expect([...cls]).toEqual(['tam-grande']);
-    aplicarTamanho('maior', root); expect([...cls]).toEqual(['tam-maior']);
-    aplicarTamanho('normal', root); expect(cls.size).toBe(0);
+    const root = { style: { setProperty: (k: string, v: string) => { props[k] = v; } }, classList: { toggle: (c: string, f?: boolean) => { if (f) cls.add(c); else cls.delete(c); return !!f; } } };
+    aplicarEscala(120, 90, root);
+    expect(props).toEqual({ '--fs-k': '1.2', '--ui': '0.9' });
+    expect([...cls]).toEqual(['tam-maior']);
+    expect(classesEscala(110, 100)).toEqual({ grande: true, maior: false });
+    expect(classesEscala(85, 90)).toEqual({ grande: false, maior: false });
   });
 });

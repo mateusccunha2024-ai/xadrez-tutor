@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
-import { PARTIDAS_MESTRE, type Exercicio, type PartidaMestre } from '../../content/escola';
+import { CALCULO, PARTIDAS_MESTRE, type Exercicio, type LicaoCalculo, type PartidaMestre } from '../../content/escola';
+import Calculo from './EscolaCalculo';
+import { calculoComoExercicio } from './escolaVisual';
 import { kv, legalDests } from './logic';
 import {
+  calculosVencidos,
   conferirLanceTexto, contarDominadas, dayIndex, dominada, revisoesDeHoje, escolherVisualizacao, exerciciosDoTema, loadMetodo, mediaPontos, nivelAtual, notaMestre, nomeTema, passosDeLances,
   planoDiario, pontosProximidade, radarAreas, radarPoligono, registrarResultado, revisoesVencidas, saveMetodo, VIS_SEGUNDOS, type MetodoEstado, type PlanoItem,
 } from './escolaMetodo';
@@ -86,6 +89,7 @@ function Revisao({ estado, registrar }: { estado: MetodoEstado; registrar: (ex: 
   const total = estado.srs.length;
   const hoje = revisoesDeHoje(estado, Date.now());
   const dom = contarDominadas(estado);
+  const calcs = useMemo(() => calculosVencidos(estado, Date.now()).map((id) => CALCULO.find((c) => c.id === id)).filter((c): c is LicaoCalculo => !!c), []);
   if (rodando) return <Exercicios lista={lista} onResultado={registrar} onFim={() => setRodando(false)} onSair={() => setRodando(false)} rotuloFim="Concluir revisão" />;
   return (
     <Card title="Repetição espaçada">
@@ -98,6 +102,12 @@ function Revisao({ estado, registrar }: { estado: MetodoEstado; registrar: (ex: 
         </ul>
       )}
       <Button onClick={() => setRodando(true)} disabled={lista.length === 0}>Revisar agora</Button>
+      {calcs.length > 0 && (
+        <div class="stack" style={{ gap: 'var(--s-3)', marginTop: 'var(--s-4)' }}>
+          <h3 class="curr__h">Cálculo para revisar</h3>
+          {calcs.map((c) => <Calculo key={c.id} licao={c} onFeito={(ok) => registrar(calculoComoExercicio(c), ok)} />)}
+        </div>
+      )}
     </Card>
   );
 }
