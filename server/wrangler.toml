@@ -44,11 +44,11 @@ new_sqlite_classes = ["Conta", "Game", "Fila"]
 tag = "v3"
 new_sqlite_classes = ["Chat"]
 
-# OPCIONAL: Rate Limiting nativo da Cloudflare na frente do DO (barato, sem estado seu). Descomente para usar.
-# [[ratelimits]]
-# name = "RATE_LIMITER"
-# namespace_id = "1001"
-# simple = { limit = 60, period = 60 }
+# Rate Limiting nativo da Cloudflare: não conta no limite diário de Durable Objects (o contador em DO custava 2 chamadas por pedido).
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
 
 [vars]
 # Origens permitidas no CORS (separadas por vírgula). Adicione o domínio do GitHub Pages.

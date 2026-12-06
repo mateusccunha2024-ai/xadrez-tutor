@@ -35,7 +35,7 @@ public class AvisosService extends Service {
     /** "avisos2": o canal antigo foi criado sem tela de bloqueio/vibração e o Android não deixa mudar isso depois. */
     static final String CH_AVISOS = "avisos2";
     static final String CH_SERVICO = "servico";
-    private static final long INTERVALO_S = 30;
+    private static final long INTERVALO_S = 300; // 5 min: o Firebase avisa na hora; isto é só a reserva (poupa o limite do servidor)
     /** O app está na tela? Então quem avisa é o próprio app (toast); aqui só atualiza o que já foi visto. */
     static volatile boolean primeiroPlano = false;
 

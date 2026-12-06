@@ -1,5 +1,10 @@
 # Changelog
 
+## Servidor gasta menos (limite do plano grátis da Cloudflare) (2026-12-06)
+- O limite que estourou foi o de **Durable Objects: 100 mil chamadas por dia** (em 06/12 foram 114 mil; os pedidos ao Worker, 22 mil, estavam longe do limite).
+- Os limites anti-abuso agora usam o Rate Limiting nativo da Cloudflare (não conta no limite) em vez de um contador em Durable Object, que custava 2 chamadas a cada pedido.
+- Serviço reserva de avisos (app fechado sem Firebase) consulta a cada 5 min em vez de 30 s.
+
 ## Conta com senha + painel de administrador (2026-12-06)
 - Perfil → Conta: criar conta com usuário, senha e e-mail; "Já tenho conta" entra em outro aparelho. Contas antigas podem pôr senha.
 - "Passar o progresso deste aparelho para a conta": Escola, títulos, conquistas, partidas e ajustes vão para a conta (e de novo sozinho a cada 6 h). Ao entrar em outro aparelho, o progresso volta.

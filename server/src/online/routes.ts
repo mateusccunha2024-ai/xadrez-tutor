@@ -108,7 +108,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
   // sem limite para quem conversa normalmente; só barra robô/enxurrada (300 por minuto por IP)
-  if (ehMensagem && !(await counterOp(env, `ip:msg:${ip}:${Math.floor(now / 60_000)}`, { op: 'incr', limit: 300, ttl: 180 })).ok) {
+  if (ehMensagem && !(await ipRateLimit(env, ip, 'msg', 300, now))) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
@@ -165,7 +165,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   const eu = await autenticar(request, url, env);
   if (!eu) return falha('nao_autorizado', 401, cors);
   // limite por conta: 90 pedidos/min (a fila pergunta a cada ~3 s)
-  if (!ehMensagem && !(await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok) {
+  if (!ehMensagem && !(env.RATE_LIMITER ? (await env.RATE_LIMITER.limit({ key: `acc:${eu.id}` })).success : (await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok)) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 

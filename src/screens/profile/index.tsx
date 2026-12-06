@@ -313,7 +313,7 @@ function Notificacoes() {
     setAviso(r === 'ativo' ? 'Pronto: avisos instantâneos ligados.'
       : r === 'negado' ? 'O Android negou a permissão. Toque em "Ajustes do Android" e ligue as notificações.'
       : r === 'servidor' ? 'Não consegui falar com o servidor agora. Confira a internet e tente de novo.'
-      : 'O Firebase não respondeu neste aparelho. O serviço reserva continua avisando (a cada 30 s).');
+      : 'O Firebase não respondeu neste aparelho. O serviço reserva continua avisando (a cada 5 min).');
   }
   const tudoLigado = off.length === 0;
   return (
@@ -323,7 +323,7 @@ function Notificacoes() {
         {perm && perm !== 'sim' && <Button size="sm" onClick={() => void ativarPermissao()}>Ativar</Button>}
       </div>
       <div class="pf-note">
-        Entrega: <strong>{FCM_CONFIGURADO && e.ativo ? 'instantânea (Firebase)' : fechado ? 'pelo serviço do app (a cada 30 s)' : 'desligada com o app fechado'}</strong>
+        Entrega: <strong>{FCM_CONFIGURADO && e.ativo ? 'instantânea (Firebase)' : fechado ? 'pelo serviço do app (a cada 5 min)' : 'desligada com o app fechado'}</strong>
         {!lerConta() && '. Crie sua conta em Jogar online para receber avisos de amigos.'}
       </div>
       <h3 class="pf-sub">O que notificar</h3>
@@ -344,7 +344,7 @@ function Notificacoes() {
         <Button size="sm" variant="secondary" onClick={() => void religar()}>Ligar avisos instantâneos</Button>
       )}
       <Switch label="Serviço reserva com o app fechado" checked={fechado} onChange={(v) => { salvarAvisosFechado(v); setFechado(v); void sincronizarAvisos(FCM_CONFIGURADO && lerEstado().ativo ? null : lerConta(), baseUrl()); }} />
-      <div class="pf-note">Usado quando o Firebase não está disponível no aparelho: consulta o servidor a cada 30 s e deixa uma notificação fixa discreta.</div>
+      <div class="pf-note">Usado quando o Firebase não está disponível no aparelho: consulta o servidor a cada 5 min e deixa uma notificação fixa discreta.</div>
       {aviso && <div class="pf-note" role="status">{aviso}</div>}
     </>
   );
