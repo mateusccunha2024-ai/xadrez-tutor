@@ -193,7 +193,7 @@ function Amigos({ est, conta, maior13, onMudou, onAviso, onErro }: {
                 <Avatar nome={a.apelido} tam={46} online={a.online} avatar={a.avatar} contaId={a.id} />
                 <button type="button" class="so__who" onClick={() => void conversar(a)}>
                   <b>{a.apelido}</b>
-                  <span class="so__sub">{a.jogoId ? 'em partida' : a.online ? 'online agora' : 'offline'} · rating {a.rating}</span>
+                  <span class="so__sub">{a.emPartida || a.jogoId ? 'em partida' : a.online ? 'online agora' : 'offline'} · rating {a.rating}</span>
                   {a.atividade && <span class="so__sub" data-testid="atividade">{textoAtividade(a.atividade)}</span>}
                 </button>
                 {podeAssistir(a) && <Button size="sm" aria-label={`Assistir a partida de ${a.apelido}`} onClick={() => { location.hash = `#/assistir?j=${podeAssistir(a)}`; }}>Assistir</Button>}
@@ -229,11 +229,20 @@ function OpcoesAmigo({ amigo, onClose, onMudou, onAviso, onErro, onConversar }: 
     <Modal title={amigo.apelido} onClose={onClose} actions={<Button variant="secondary" onClick={onClose}>Fechar</Button>}>
       <div class="so__form">
         <Button full onClick={() => { onClose(); onConversar(); }}>Conversar</Button>
-        <label class="so__label" for="so-rit">Desafiar para uma partida (ritmo)</label>
-        <select id="so-rit" class="so__input" value={ritmo} onChange={(e) => setRitmo((e.target as HTMLSelectElement).value)}>
-          {RITMOS.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
-        <Button full variant="secondary" onClick={() => void rodar(async () => { const r = await social.desafiar(amigo.id, ritmo); if (r?.codigo) addPendente({ codigo: r.codigo, ritmo, valendo: false, em: Date.now() }); }, 'Desafio enviado! Quando seu amigo aceitar, a partida abre sozinha.')}>Desafiar para partida</Button>
+        {amigo.emPartida || amigo.jogoId ? (
+          <>
+            <p class="so__sub" role="status">{amigo.apelido} já está em uma partida agora. Dá para desafiar quando terminar.</p>
+            {podeAssistir(amigo) && <Button full onClick={() => { onClose(); location.hash = `#/assistir?j=${podeAssistir(amigo)}`; }}>Assistir partida</Button>}
+          </>
+        ) : (
+          <>
+            <label class="so__label" for="so-rit">Desafiar para uma partida (ritmo)</label>
+            <select id="so-rit" class="so__input" value={ritmo} onChange={(e) => setRitmo((e.target as HTMLSelectElement).value)}>
+              {RITMOS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <Button full variant="secondary" onClick={() => void rodar(async () => { const r = await social.desafiar(amigo.id, ritmo); if (r?.codigo) addPendente({ codigo: r.codigo, ritmo, valendo: false, em: Date.now() }); }, 'Desafio enviado! Quando seu amigo aceitar, a partida abre sozinha.')}>Desafiar para partida</Button>
+          </>
+        )}
         <Button full variant="ghost" onClick={() => setConf('remover')}>Desfazer amizade</Button>
         <Button full variant="ghost" onClick={() => setConf('bloquear')}>Bloquear</Button>
       </div>

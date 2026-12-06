@@ -1,5 +1,9 @@
 # Changelog
 
+## Em partida: não pode ser desafiado (2026-12-06)
+- Quem está numa partida ao vivo aparece como "em partida" para os amigos; o botão Desafiar some e fica só "Assistir partida" (se a pessoa compartilha a atividade).
+- O servidor recusa desafios para quem está jogando e bloqueia aceitar link de desafio enquanto você ou quem desafiou está em outra partida.
+
 ## Mensagens sem limite e desafios a cada 5 s (2026-12-06)
 - Chat sem limite de quantidade: mensagens, frases, figurinhas, áudios e fotos podem ser mandados seguidos, quantos quiser (na partida e nas conversas). Continuam valendo o tamanho máximo, o filtro de palavrões e o bloqueio.
 - Desafios: em vez de no máximo 10 por hora, agora é 1 a cada 5 segundos. Desafios para amigos diferentes continuam todos valendo (o novo não cancela o anterior).

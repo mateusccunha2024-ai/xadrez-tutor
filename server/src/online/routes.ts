@@ -38,6 +38,8 @@ const MSGS: Record<string, string> = {
   desafio_inexistente: 'Desafio não encontrado ou expirado.',
   desafio_usado: 'Esse desafio já foi aceito.',
   desafio_espere: 'Espere 5 segundos para mandar outro desafio.',
+  em_partida: 'Quem te desafiou já está em outra partida agora.',
+  voce_em_partida: 'Você já está em uma partida. Termine-a antes de aceitar outro desafio.',
   proprio_desafio: 'Você não pode aceitar o próprio desafio.',
   partida_inexistente: 'Partida não encontrada.',
   usuario_inexistente: 'Jogador não encontrado.',
@@ -300,6 +302,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       if (rc.status !== 200) return falha('desafio_inexistente', 404, cors);
       const criador = (await rc.json()) as ContaInfo;
       if (criador.bloqueados.some((x) => x.id === eu.id)) return falha('desafio_inexistente', 404, cors);
+      if (criador.ativo && criador.ativo.ate > now) return falha('em_partida', 409, cors);
+      if (eu.ativo && eu.ativo.ate > now) return falha('voce_em_partida', 409, cors);
       // só um aceita: contador atômico
       if (!(await counterOp(env, `desafio:uso:${codigo}`, { op: 'incr', limit: 1, ttl: 7200 })).ok) return falha('desafio_usado', 409, cors);
       const jogoId = await criarJogo(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);

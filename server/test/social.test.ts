@@ -469,6 +469,15 @@ describe('desafiar amigo', () => {
     const ac = await s.req('POST', `/online/desafio/${msg.desafio.codigo}`, {}, b.token);
     expect(ac.status).toBe(200);
     expect(ac.j.jogoId).toBeTruthy();
+    // em partida: ninguém te desafia; amigos veem "em partida"
+    expect((await a.api('POST', '/amigos/desafiar', { id: b.id, ritmo: '5+0' })).j.codigo).toBe('em_partida');
+    await s.amigos(c, b);
+    const ec = await c.api('GET', '/estado');
+    expect(ec.j.amigos.find((x: { id: string }) => x.id === b.id).emPartida).toBe(true);
+    expect((await c.api('POST', '/amigos/desafiar', { id: b.id, ritmo: '5+0' })).j.codigo).toBe('em_partida');
+    // aceitar link de desafio estando em partida também é bloqueado
+    const cod = (await s.req('POST', '/online/desafio', { ritmo: '5+0' }, c.token)).j.codigo;
+    expect((await s.req('POST', `/online/desafio/${cod}`, {}, b.token)).j.codigo).toBe('voce_em_partida');
   });
 });
 

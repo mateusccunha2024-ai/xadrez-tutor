@@ -46,7 +46,7 @@ export const SOCIAL_FRASES: { id: string; texto: string }[] = [
 
 // ---------- Códigos de erro (campo `codigo`) ----------
 export type CodigoErroSocial =
-  | 'nao_autorizado' | 'corpo_invalido' | 'muitas_requisicoes' | 'desafio_espere' | 'nao_encontrado' | 'usuario_inexistente'
+  | 'nao_autorizado' | 'corpo_invalido' | 'muitas_requisicoes' | 'desafio_espere' | 'em_partida' | 'nao_encontrado' | 'usuario_inexistente'
   | 'social_desativado' // 503: servidor sem o Durable Object de chat
   | 'conta_suspensa' // 403: conta suspensa pela moderação (campo extra `ate`: ms ou null = permanente)
   | 'idade_nao_informada' // 403: responda POST /idade antes
@@ -70,6 +70,8 @@ export interface AmigoInfo {
   avatar?: string;
   /** em partida agora (jogoId) — para "assistir"/status. */
   jogoId?: string;
+  /** Está numa partida ao vivo agora (mesmo com a atividade escondida): não pode ser desafiado. */
+  emPartida?: boolean;
   rating: number;
   /** O que o amigo faz agora (opcional/compatível). Ausente = nada a mostrar ou ele desligou a opção. */
   atividade?: AtividadeAmigo;

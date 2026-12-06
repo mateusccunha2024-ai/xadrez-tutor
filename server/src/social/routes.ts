@@ -55,6 +55,7 @@ const MSGS: Partial<Record<CodigoErroSocial, string>> = {
   menor_restrito: 'Para menores de 13 anos só há frases prontas e desafios entre amigos.',
   so_amigos: 'Isso só é possível entre amigos.',
   desafio_espere: 'Espere 5 segundos para mandar outro desafio.',
+  em_partida: 'Essa pessoa já está em uma partida agora. Você pode assistir.',
   ja_amigos: 'Vocês já são amigos.',
   proprio_usuario: 'Você não pode fazer isso com você mesmo.',
   bloqueado: 'Você bloqueou este jogador. Desbloqueie antes.',
@@ -205,6 +206,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
           const atividade = await atividadeDoAmigo(env, eu.id, c, now);
           const info: AmigoInfo = { id: c.id, apelido: c.apelido, avatar: c.avatar, online: now - (c.visto ?? 0) < PRESENCA_MS, jogoId: c.mostrarAtividade !== false && c.ativo && c.ativo.ate > now ? c.ativo.jogoId : undefined, rating: Math.round(c.rating) };
           if (atividade) info.atividade = atividade;
+          if (c.ativo && c.ativo.ate > now) info.emPartida = true;
           return info;
         }),
       )
@@ -331,6 +333,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
     const outro = await dados(env, b.id);
     if (!outro) return falha('usuario_inexistente', 404, cors);
+    if (outro.ativo && outro.ativo.ate > now) return falha('em_partida', 409, cors);
     if (!(await counterOp(env, `desafio:cd:${eu.id}:${Math.floor(now / DESAFIO_INTERVALO_MS)}`, { op: 'incr', limit: 1, ttl: 60 })).ok) return falha('desafio_espere', 429, cors);
     const codigo = codigoAleatorio();
     const valendo = b.valendo === true;
