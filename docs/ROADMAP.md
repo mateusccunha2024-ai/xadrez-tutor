@@ -118,3 +118,25 @@ conquistas, temas.
 - [x] K1. Tabuleiro: peças, cores, coordenadas, animações fluidas; layout de tablet automático.
 - [x] K2. Mensagens e ligações com visual inspirado no Instagram, ícones de gravação, sons de envio/recebimento, letra "k" liberada no chat, pedido de notificação quando estiver desligada.
 - [x] K3. Ritmos de 1 minuto a 3 dias por lance; menos atraso nas partidas online.
+
+## Fase L — sugestões mais inovadoras (2026-12-06) — lista completa em docs/SUGESTOES_100.md
+Design visual
+- [ ] L1. Peças com sombra e leve 3D que acompanham a inclinação do celular (giroscópio), com opção de desligar.
+- [ ] L2. Mapa de calor das casas onde você mais erra, sobreposto ao tabuleiro.
+- [ ] L3. Clever Hans com acessórios desbloqueáveis por conquistas.
+- [ ] L4. Widget Android com o puzzle do dia.
+- [ ] L5. Cartão de compartilhar gerado (posição + frase) para status/stories.
+- [ ] L6. Mapa da Escola com cenário diferente por nível.
+- [ ] L7. Peças que reagem (rei treme em xeque, cavalo empina no garfo).
+Interface e mecanismos
+- [ ] L8. Jogar falando os lances, sem internet.
+- [ ] L9. Fotografar um tabuleiro físico e reconhecer a posição.
+- [ ] L10. Duelo de puzzles assíncrono com amigos.
+- [ ] L11. Bot que imita o seu próprio estilo.
+- [ ] L12. "Pensar alto": áudio explicando o lance e o coach comenta.
+- [ ] L13. Montar uma posição e achar puzzles e lições parecidos.
+- [ ] L14. Detector de "tilt" que sugere pausa ou treino leve.
+- [ ] L15. Lembrete inteligente que aprende o melhor horário.
+- [ ] L16. "Lance da turma": amigos votam no lance contra o bot.
+- [ ] L17. Puzzles novos gerados a partir dos seus erros.
+- [ ] L18. Espelhar o tabuleiro na TV (modo aula).
