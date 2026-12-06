@@ -35,7 +35,7 @@ export default function Online() {
         <h1 class="on__h1">Jogar online</h1>
         <EmptyState
           title="O online ainda não foi ativado"
-          text="Para jogar contra outras pessoas, o servidor do Xadrez Tutor precisa estar publicado. Enquanto isso, jogue contra o Computador ou contra um amigo no mesmo aparelho."
+          text="Para jogar contra outras pessoas, o servidor do Metchess precisa estar publicado. Enquanto isso, jogue contra o Computador ou contra um amigo no mesmo aparelho."
           action={<Button href="#/play">Voltar para Jogar</Button>}
         />
       </div>

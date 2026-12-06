@@ -13,9 +13,9 @@ Só entraram conjuntos que permitem uso comercial (o app tem plano Premium); con
 `cburnett` é o conjunto padrão do chessground (já embutido no CSS); os SVGs aqui servem só de prévia no Perfil.
 Os tabuleiros e os sons de lance do app são originais (SVG/WebAudio gerados em código).
 
-## Conjuntos originais do Xadrez Tutor
+## Conjuntos originais do Metchess
 
 | Pasta | Autor | Licença |
 |---|---|---|
-| `lume/` | Xadrez Tutor (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
-| `cristal/` | Xadrez Tutor (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
+| `lume/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
+| `cristal/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |

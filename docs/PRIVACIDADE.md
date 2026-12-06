@@ -1,8 +1,8 @@
-# Política de privacidade — Xadrez Tutor
+# Política de privacidade — Metchess
 
 Última atualização: 5 de dezembro de 2026.
 
-O Xadrez Tutor foi feito para funcionar no seu aparelho. Não tem anúncios, não usa ferramentas de análise de uso
+O Metchess foi feito para funcionar no seu aparelho. Não tem anúncios, não usa ferramentas de análise de uso
 e não vende dados.
 
 ## O que fica só no seu aparelho

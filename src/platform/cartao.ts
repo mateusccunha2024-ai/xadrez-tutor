@@ -8,7 +8,7 @@ export const FRASES_CARTAO = [
   'Xadrez é treino: um lance de cada vez.',
   'Qual é o plano aqui?',
 ];
-export const NOME_APP = 'Xadrez Tutor';
+export const NOME_APP = 'Metchess';
 
 /** Glifos cheios (♚♛…) para as duas cores; a cor vem do preenchimento. */
 const GLIFOS: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };

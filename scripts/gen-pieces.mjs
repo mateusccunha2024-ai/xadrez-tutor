@@ -1,4 +1,4 @@
-// Gera os conjuntos de peças ORIGINAIS do Xadrez Tutor (lume, cristal) em public/pieces/<set>/.
+// Gera os conjuntos de peças ORIGINAIS do Metchess (lume, cristal) em public/pieces/<set>/.
 // Silhuetas desenhadas do zero com formas simples (sem copiar arte de terceiros).
 // Uso: node scripts/gen-pieces.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';

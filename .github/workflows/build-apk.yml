@@ -124,12 +124,12 @@ jobs:
           cp public/data/puzzles.json dist-update/puzzles.json
           if [ -n "${KEYSTORE_FILE:-}" ]; then
             gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
-              --title "Xadrez Tutor 0.1.${{ github.run_number }}" \
+              --title "Metchess 0.1.${{ github.run_number }}" \
               --notes "APK para Android 6.0 ou mais novo. Baixe e instale (permita apps de fontes desconhecidas)."
           else
             # Sem chave fixa: cada build tem assinatura diferente e não instala por cima da anterior.
             # Pré-lançamento não é o "latest", então a atualização automática não oferece.
             gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
-              --prerelease --title "Xadrez Tutor 0.1.${{ github.run_number }} (teste)" \
+              --prerelease --title "Metchess 0.1.${{ github.run_number }} (teste)" \
               --notes "Versão de TESTE assinada com chave temporária: para instalar, desinstale a anterior (o progresso do aparelho é apagado; exporte o backup antes)."
           fi

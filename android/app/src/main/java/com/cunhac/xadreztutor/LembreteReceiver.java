@@ -38,7 +38,7 @@ public class LembreteReceiver extends BroadcastReceiver {
     static void configurar(Context c, boolean ativo, int hora, int minuto, String titulo, JSONArray frases) {
         SharedPreferences.Editor ed = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("ativo", ativo).putInt("hora", hora).putInt("minuto", minuto)
-            .putString("titulo", titulo == null || titulo.isEmpty() ? "Xadrez Tutor" : titulo)
+            .putString("titulo", titulo == null || titulo.isEmpty() ? "Metchess" : titulo)
             .putString("frases", frases == null ? "[]" : frases.toString());
         long agora = System.currentTimeMillis();
         ed.putInt("ultimoDia", horarioDe(agora, hora, minuto) <= agora ? dia(agora) : 0);
@@ -72,7 +72,7 @@ public class LembreteReceiver extends BroadcastReceiver {
         PendingIntent pi = PendingIntent.getActivity(c, ID, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
         Notification n = b.setSmallIcon(R.drawable.ic_stat_xt)
-            .setContentTitle(p.getString("titulo", "Xadrez Tutor"))
+            .setContentTitle(p.getString("titulo", "Metchess"))
             .setContentText(corpo)
             .setStyle(new Notification.BigTextStyle().bigText(corpo))
             .setContentIntent(pi)

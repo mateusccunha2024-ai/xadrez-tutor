@@ -8,8 +8,8 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'chessnut', nome: 'Castanha', autor: 'Alexis Luengas', licenca: 'Apache 2.0' },
   { id: 'rhosgfx', nome: 'Gráfico', autor: 'RhosGFX', licenca: 'CC0 1.0' },
   { id: 'fantasy', nome: 'Fantasia', autor: 'Maurizio Monge', licenca: 'MIT' },
-  { id: 'lume', nome: 'Lume', autor: 'Xadrez Tutor', licenca: 'Original' },
-  { id: 'cristal', nome: 'Cristal', autor: 'Xadrez Tutor', licenca: 'Original' },
+  { id: 'lume', nome: 'Lume', autor: 'Metchess', licenca: 'Original' },
+  { id: 'cristal', nome: 'Cristal', autor: 'Metchess', licenca: 'Original' },
 ];
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);

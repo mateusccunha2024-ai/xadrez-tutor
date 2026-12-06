@@ -73,7 +73,7 @@ public class AvisosService extends Service {
         PendingIntent abrir = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_SERVICO) : new Notification.Builder(this);
         Notification n = b.setSmallIcon(R.drawable.ic_stat_xt)
-            .setContentTitle("Xadrez Tutor")
+            .setContentTitle("Metchess")
             .setContentText("Avisos de mensagens e desafios ligados")
             .setContentIntent(abrir).setOngoing(true).build();
         try {

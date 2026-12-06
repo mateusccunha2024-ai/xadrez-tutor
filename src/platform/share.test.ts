@@ -6,7 +6,7 @@ const d = new Date(2026, 11, 5);
 describe('challengeShareText', () => {
   it('de primeira', () => {
     const t = challengeShareText({ marks: ['ok', 'ok'], streak: 4, date: d });
-    expect(t).toBe(`Xadrez Tutor · Desafio de 05/12\n♟ Resolvi de primeira! 🟩🟩\nSequência: 4 dias 🔥\nTreine também: ${SHARE_LINK}`);
+    expect(t).toBe(`Metchess · Desafio de 05/12\n♟ Resolvi de primeira! 🟩🟩\nSequência: 4 dias 🔥\nTreine também: ${SHARE_LINK}`);
   });
   it('com dica e com erro', () => {
     expect(challengeShareText({ marks: ['ok', 'hint'], streak: 1, date: d })).toContain('Resolvi com uma dica 🟩🟨');

@@ -50,7 +50,7 @@ function AvisoNotificacoes() {
   async function permitir() {
     if (estado === 'nao') {
       // negada de vez: o sistema não pergunta mais, só os ajustes resolvem
-      if (!(await abrirAjustesNotificacao())) setDica('Abra Ajustes > Apps > Xadrez Tutor > Notificações e ligue.');
+      if (!(await abrirAjustesNotificacao())) setDica('Abra Ajustes > Apps > Metchess > Notificações e ligue.');
       else setEstado(null);
       return;
     }

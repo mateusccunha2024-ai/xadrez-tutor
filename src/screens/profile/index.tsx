@@ -216,7 +216,7 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
     if (r === 'ativo') { onChange({ ...valor, ativo: true }); setAviso(`Pronto! O Clever Hans te lembra todo dia às ${pad(valor.hora)}:${pad(valor.minuto)}.`); return; }
     onChange({ ...valor, ativo: false });
     if (r === 'negado') {
-      setAviso('Ligue as notificações do Xadrez Tutor na tela do Android e volte: o lembrete liga sozinho.');
+      setAviso('Ligue as notificações do Metchess na tela do Android e volte: o lembrete liga sozinho.');
       // voltou dos ajustes: tenta de novo uma vez
       const vis = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', vis); void alternar(true); };
       document.addEventListener('visibilitychange', vis);
@@ -242,7 +242,7 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
         <>
           <Switch label="Horário inteligente" checked={inteligente} onChange={alternarInteligente} />
           <div class="pf-note">
-            O app anota só neste aparelho a que horas você abre o Xadrez Tutor. Com o horário inteligente ligado, o lembrete passa a chegar um pouquinho antes do seu horário de costume.
+            O app anota só neste aparelho a que horas você abre o Metchess. Com o horário inteligente ligado, o lembrete passa a chegar um pouquinho antes do seu horário de costume.
             {sugestao ? ` Pelo seu uso, o horário ideal seria ${textoSugestao(sugestao)}.` : ' Ainda sem dados suficientes: use o app por alguns dias.'}
           </div>
         </>
@@ -271,7 +271,7 @@ function Notificacoes() {
     setAviso('');
     const r = await pedirNotificacoes();
     setPerm(await notificacoesAtivas());
-    if (r !== 'sim') setAviso('Ligue as notificações do Xadrez Tutor na tela do Android e volte para o app.');
+    if (r !== 'sim') setAviso('Ligue as notificações do Metchess na tela do Android e volte para o app.');
   }
   const permissao = (
     <div class="pf-row">

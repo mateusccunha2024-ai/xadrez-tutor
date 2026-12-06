@@ -27,7 +27,7 @@ export function App() {
   useEffect(() => initDevice(), []);
 
   useEffect(() => {
-    document.title = `${route.title} · Xadrez Tutor`;
+    document.title = `${route.title} · Metchess`;
     window.scrollTo(0, 0);
     document.getElementById('main')?.focus({ preventScroll: true });
   }, [route.path]);

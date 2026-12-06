@@ -1,4 +1,4 @@
-// Bateria E2E do Xadrez Tutor. Uso: npm run e2e
+// Bateria E2E do Metchess. Uso: npm run e2e
 // Usa o Playwright já instalado no ambiente (require('playwright')); sem dependência nova.
 const { spawn, spawnSync } = require('node:child_process');
 const path = require('node:path');

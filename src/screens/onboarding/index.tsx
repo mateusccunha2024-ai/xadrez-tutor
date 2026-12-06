@@ -44,7 +44,7 @@ export default function Onboarding() {
       window.location.hash = '#/';
       window.location.reload();
     } catch {
-      setErro('Esse arquivo não é um backup do Xadrez Tutor. Procure o arquivo "xadrez-tutor-backup" em Downloads.');
+      setErro('Esse arquivo não é um backup do Metchess. Procure o arquivo "xadrez-tutor-backup" em Downloads.');
     }
   }
 
@@ -65,7 +65,7 @@ export default function Onboarding() {
 
   return (
     <div class="ob">
-      <h1 class="sr-only">Boas-vindas ao Xadrez Tutor</h1>
+      <h1 class="sr-only">Boas-vindas ao Metchess</h1>
       <div class="ob__steps" role="progressbar" aria-label="Passo da apresentação" aria-valuemin={1} aria-valuemax={3} aria-valuenow={idx + 1}>
         {[0, 1, 2].map((i) => <span key={i} class={`ob__dot${i <= idx ? ' ob__dot--on' : ''}`} />)}
       </div>

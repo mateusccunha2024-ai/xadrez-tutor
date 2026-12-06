@@ -23,7 +23,7 @@ export default function Social() {
     return (
       <div class="so">
         <h1 class="so__h1">Amigos</h1>
-        <EmptyState title="O social ainda não foi ativado" text="Amigos e conversas usam o servidor do Xadrez Tutor, que ainda não foi publicado."
+        <EmptyState title="O social ainda não foi ativado" text="Amigos e conversas usam o servidor do Metchess, que ainda não foi publicado."
           action={<Button href="#/play">Voltar para Jogar</Button>} />
       </div>
     );
@@ -158,7 +158,7 @@ function Amigos({ est, conta, maior13, onMudou, onAviso, onErro }: {
   async function convidar() {
     const link = linkConvite(location.href, meu || conta.apelido);
     try {
-      if (navigator.share) await navigator.share({ title: 'Xadrez Tutor', text: 'Vem jogar xadrez comigo!', url: link });
+      if (navigator.share) await navigator.share({ title: 'Metchess', text: 'Vem jogar xadrez comigo!', url: link });
       else { await navigator.clipboard.writeText(link); onAviso('Link copiado.'); }
     } catch { /* cancelou */ }
   }

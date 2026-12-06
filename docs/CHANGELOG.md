@@ -1,5 +1,8 @@
 # Changelog
 
+## Novo nome: Metchess (2026-12-06)
+- O app passa a se chamar Metchess (ícone na tela inicial, telas, notificações, widget e compartilhamentos). Mesmo app e mesmo pacote: atualiza por cima e mantém todo o progresso. A pasta de backup continua Documentos/XadrezTutor para não perder os backups antigos.
+
 ## Fase L: 18 novidades inovadoras (2026-12-06)
 - Tabuleiro: peças em 3D com sombra que acompanham a inclinação do celular (Perfil → "Peças em 3D" para desligar); rei treme em xeque e cavalo empina no garfo; mapa de calor das casas onde você mais erra (Perfil); cartão de imagem para compartilhar o puzzle; Modo aula (TV) na análise, para espelhar com "Transmitir tela".
 - Clever Hans ganha 8 acessórios liberados por conquistas (Perfil → Acessórios). Mapa da Escola com cenário próprio em cada nível.

@@ -21,7 +21,7 @@ export function challengeShareText({ marks, streak, date }: ChallengeShare): str
   const hinted = marks.includes('hint');
   const verdict = failed ? '♟ Não resolvi dessa vez' : hinted ? '♟ Resolvi com uma dica' : '♟ Resolvi de primeira!';
   const lines = [
-    `Xadrez Tutor · Desafio de ${dd}/${mm}`,
+    `Metchess · Desafio de ${dd}/${mm}`,
     `${verdict} ${marks.map((m) => SQUARE[m]).join('')}`.trimEnd(),
   ];
   if (streak > 0) lines.push(`Sequência: ${streak} ${streak === 1 ? 'dia' : 'dias'} 🔥`);
