@@ -1,5 +1,6 @@
 // Fala do professor (TTS via Web Speech API). Respeita a configuração "voz".
 import { getSettings } from './settings';
+import { vozId } from './vozid';
 
 export interface VoiceLike { lang: string; name: string; default?: boolean; localService?: boolean }
 
@@ -57,11 +58,33 @@ export function textoFalado(t: string): string {
   return t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/[*_#>|]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Falas gravadas (Voice Studio): public/voz/index.json lista os ids que têm public/voz/<id>.mp3.
+let gravadas: Promise<Set<string>> | null = null;
+let tocando: HTMLAudioElement | null = null;
+function falasGravadas(): Promise<Set<string>> {
+  gravadas ??= fetch(`${import.meta.env.BASE_URL}voz/index.json`).then((r) => (r.ok ? r.json() : [])).then((l: unknown) => new Set(Array.isArray(l) ? (l as string[]) : [])).catch(() => new Set<string>());
+  return gravadas;
+}
+async function tocarGravada(fala: string, onEnd?: () => void): Promise<boolean> {
+  try {
+    const id = vozId(fala);
+    if (!(await falasGravadas()).has(id)) return false;
+    tocando?.pause();
+    const a = new Audio(`${import.meta.env.BASE_URL}voz/${id}.mp3`);
+    tocando = a;
+    if (onEnd) { a.onended = onEnd; a.onerror = onEnd; }
+    await a.play();
+    return true;
+  } catch { return false; }
+}
+
 /** Fala o texto em pt-BR (voz do Android no app; voz do navegador no site). `force` ignora a configuração. Nunca lança. */
 export async function speak(text: string, opts: { force?: boolean; onEnd?: () => void } = {}): Promise<boolean> {
   const fala = textoFalado(text);
   if (!fala) return false;
   if (!opts.force && !getSettings().get().voz) return false;
+  stopSpeaking();
+  if (await tocarGravada(fala, opts.onEnd)) return true;
   try {
     const n = await tts();
     if (n) {
@@ -91,6 +114,7 @@ export async function speak(text: string, opts: { force?: boolean; onEnd?: () =>
 }
 
 export function stopSpeaking(): void {
+  try { tocando?.pause(); tocando = null; } catch { /* ignora */ }
   void tts().then((n) => n?.stop()).catch(() => undefined);
   try { if (voiceSupported()) window.speechSynthesis.cancel(); } catch { /* ignora */ }
 }

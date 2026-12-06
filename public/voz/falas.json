@@ -1,0 +1,3714 @@
+[
+ {
+  "id": "815856c8e4a7d096",
+  "texto": "Oi! Eu sou o Clever Hans. Bora jogar xadrez juntos?"
+ },
+ {
+  "id": "82607c32cf0436d0",
+  "texto": "E aí! Clever Hans aqui. Pronto para aprender hoje?"
+ },
+ {
+  "id": "7317f7c9404c8d47",
+  "texto": "Bem-vindo de volta! Vamos treinar um pouquinho."
+ },
+ {
+  "id": "bb69f0f35770e459",
+  "texto": "Ótimo lance! Era exatamente isso."
+ },
+ {
+  "id": "a69f66b9da4a3adb",
+  "texto": "Muito bem! Você achou o melhor caminho."
+ },
+ {
+  "id": "615b71009a15454a",
+  "texto": "Boa! Lance de mestre."
+ },
+ {
+  "id": "08cb6c8aae88b860",
+  "texto": "Bom lance. Segue firme."
+ },
+ {
+  "id": "947c3d362a228b78",
+  "texto": "Lance sólido. Continue assim."
+ },
+ {
+  "id": "139dc43d713fea7f",
+  "texto": "Gostei! Bem jogado."
+ },
+ {
+  "id": "2000fe0345892055",
+  "texto": "Imprecisão. Nada grave, dá para melhorar."
+ },
+ {
+  "id": "00b6f898c183bdea",
+  "texto": "Quase! Existia um lance um pouco melhor."
+ },
+ {
+  "id": "ae2f69440bb5198a",
+  "texto": "Jogável, mas dava para mais."
+ },
+ {
+  "id": "1cf4fb3b48da51b1",
+  "texto": "Esse lance foi um erro, mas a gente aprende com ele."
+ },
+ {
+  "id": "a55c4db04db03d22",
+  "texto": "Opa, aqui escapou algo. Vamos entender juntos."
+ },
+ {
+  "id": "89f9fdee36a89d24",
+  "texto": "Erro acontece. Vamos ver o que mudou."
+ },
+ {
+  "id": "2231165e7270248c",
+  "texto": "Capivarada! Calma, todo mundo passa por isso."
+ },
+ {
+  "id": "8a46c05956fe4aaf",
+  "texto": "Essa doeu, mas faz parte. Vamos olhar juntos."
+ },
+ {
+  "id": "5f32837c756f15ce",
+  "texto": "Eita, momento difícil. Respira e olha comigo."
+ },
+ {
+  "id": "1a74fe1aa6f4a530",
+  "texto": "É isso mesmo! Bom olho."
+ },
+ {
+  "id": "e0bca6d838109182",
+  "texto": "Acertou! Você está pegando o jeito."
+ },
+ {
+  "id": "ab620b29dc7c1b0f",
+  "texto": "Isso aí! Raciocínio certeiro."
+ },
+ {
+  "id": "b5dcdf8fb3aa5805",
+  "texto": "Quase! Vou te dar uma dica."
+ },
+ {
+  "id": "a79edf96fac547f0",
+  "texto": "Não foi dessa vez. Olha esta dica."
+ },
+ {
+  "id": "bc4e16a446a6b6aa",
+  "texto": "Tudo bem, errar faz parte. Uma dica:"
+ },
+ {
+  "id": "5ed6f9c9a00f89a3",
+  "texto": "Vou mostrar a resposta."
+ },
+ {
+  "id": "b104d3f315bcd895",
+  "texto": "Sem problema. Olha só o que acontecia."
+ },
+ {
+  "id": "15aa964d4222e823",
+  "texto": "Vamos ver juntos."
+ },
+ {
+  "id": "677308979a0a2d25",
+  "texto": "Bora para o próximo?"
+ },
+ {
+  "id": "279b09c66de31620",
+  "texto": "Seguimos! Você está evoluindo."
+ },
+ {
+  "id": "e0bc3ecb2dc482f9",
+  "texto": "Boa. Vamos continuar?"
+ },
+ {
+  "id": "09e43293a20fd1b1",
+  "texto": "Hoje a aula é curtinha e boa."
+ },
+ {
+  "id": "542718678f942f5d",
+  "texto": "Separei uma aula de uns dez minutos."
+ },
+ {
+  "id": "66c4700a82bc08ec",
+  "texto": "Aula do dia pronta. Vamos nessa?"
+ },
+ {
+  "id": "757e788d5005a2b3",
+  "texto": "Controle o centro"
+ },
+ {
+  "id": "b54d6d3072344e1a",
+  "texto": "As casas e4, d4, e5 e d5 dão mobilidade às peças. Quem domina o centro joga melhor."
+ },
+ {
+  "id": "ad091ff3a087baed",
+  "texto": "Peões no centro (e4, d4) abrem caminho para bispos e dama."
+ },
+ {
+  "id": "ff9a3f2ce7a9d886",
+  "texto": "Cavalos no centro (c3, f3) valem mais do que na borda."
+ },
+ {
+  "id": "f06d551397da5fad",
+  "texto": "Se o adversário atacar o centro, reaja com um peão ou uma peça."
+ },
+ {
+  "id": "d394d4e5913e45bb",
+  "texto": "Peão ao centro: abre diagonais para o bispo e a dama."
+ },
+ {
+  "id": "3cfb1dfbceb3042d",
+  "texto": "O cavalo sai para f3 e ataca e5."
+ },
+ {
+  "id": "7b7be57bc248c82d",
+  "texto": "Segundo peão no centro. Quero trocar para ficar com mais espaço."
+ },
+ {
+  "id": "731b9f3bdff677fd",
+  "texto": "Capturo e meu cavalo cai bem no meio do tabuleiro."
+ },
+ {
+  "id": "49b05728638da36e",
+  "texto": "Troca de cavalos: estrago a estrutura de peões preta."
+ },
+ {
+  "id": "a731643efe7621d4",
+  "texto": "As pretas respondem no centro com ...d5. Centro é disputado o tempo todo."
+ },
+ {
+  "id": "5d500f4012de774e",
+  "texto": "Desenvolva as peças"
+ },
+ {
+  "id": "dbfa3b4bb9f149bd",
+  "texto": "Tire cavalos e bispos de casa cedo e não mexa duas vezes na mesma peça sem motivo."
+ },
+ {
+  "id": "5444b9466fae4770",
+  "texto": "Cavalos primeiro, bispos logo depois."
+ },
+ {
+  "id": "9457b37d66381e33",
+  "texto": "Não saia com a dama muito cedo: ela vira alvo."
+ },
+ {
+  "id": "b2ec393b0580c159",
+  "texto": "Cada lance deve trazer uma peça nova para o jogo."
+ },
+ {
+  "id": "756692125dee1910",
+  "texto": "Cavalo para f3: desenvolve e ataca."
+ },
+ {
+  "id": "6e3d3a2c6295ef12",
+  "texto": "O bispo olha para f7, o ponto fraco preto."
+ },
+ {
+  "id": "7a65650c03d57bfe",
+  "texto": "c3 prepara d4 e dá casa de recuo ao bispo."
+ },
+ {
+  "id": "4b068e46705a16d8",
+  "texto": "Roque: rei seguro e torre no jogo. Todas as peças trabalham."
+ },
+ {
+  "id": "f7d91175fd0d472b",
+  "texto": "O bispo se retira sem perder tempo e mantém a diagonal."
+ },
+ {
+  "id": "e83a67d21900fc14",
+  "texto": "Faça o roque cedo"
+ },
+ {
+  "id": "055254b93cdb7cc3",
+  "texto": "O roque guarda o rei e leva a torre para o centro. Faça logo que possível."
+ },
+ {
+  "id": "7537040a3c390e1c",
+  "texto": "Roque pequeno (O-O) costuma ser o mais seguro."
+ },
+ {
+  "id": "4d965f99511bfb4f",
+  "texto": "Antes dele, desenvolva cavalo e bispo do lado do rei."
+ },
+ {
+  "id": "9dcc4fceb44c6294",
+  "texto": "Não adie: rei no centro é alvo fácil."
+ },
+ {
+  "id": "fa75922c4a64d2aa",
+  "texto": "Abro o centro e libero o bispo f1."
+ },
+ {
+  "id": "1dfe4b7c849232b2",
+  "texto": "Bispo desenvolvido: o roque está a um lance."
+ },
+ {
+  "id": "e24895dfed713ab5",
+  "texto": "Roque! O rei sai da coluna central e a torre vai para f1."
+ },
+ {
+  "id": "e3327b0a58a39fc8",
+  "texto": "As pretas também vão rocar logo."
+ },
+ {
+  "id": "8dfdc0c7af9deecd",
+  "texto": "Segurança do rei"
+ },
+ {
+  "id": "c5ce6b7bc18c9dad",
+  "texto": "Depois do roque, os peões f, g e h formam o escudo. Cada lance neles enfraquece o rei."
+ },
+ {
+  "id": "4fd85aa7a318dead",
+  "texto": "Evite empurrar peões na frente do rei sem necessidade."
+ },
+ {
+  "id": "9a75da39048d4647",
+  "texto": "Mantenha um bispo ou cavalo defendendo o rei."
+ },
+ {
+  "id": "fb73af12aa6708fc",
+  "texto": "Ataque ao rei: conte atacantes e defensores."
+ },
+ {
+  "id": "e71429de642565ec",
+  "texto": "Desenvolvo o bispo e deixo o rei livre para rocar."
+ },
+ {
+  "id": "0ecdbcbfa2b837ed",
+  "texto": "Roque feito: o escudo f7-g7-h7 está intacto."
+ },
+ {
+  "id": "fde24641e0472327",
+  "texto": "Desenvolvo o último cavalo sem mexer nos peões do rei."
+ },
+ {
+  "id": "848b3817f5d4dd85",
+  "texto": "Só então ganho um peão. O rei segue seguro."
+ },
+ {
+  "id": "36d993bddc84ebb3",
+  "texto": "Valor das peças"
+ },
+ {
+  "id": "415a9ae0018adc2e",
+  "texto": "Peão 1, cavalo e bispo 3, torre 5, dama 9. Use isso para decidir trocas."
+ },
+ {
+  "id": "fe7d8e54e7fff9aa",
+  "texto": "Cavalo e bispo valem quase o mesmo; o par de bispos é um bônus."
+ },
+ {
+  "id": "115098e01a7e0b5e",
+  "texto": "Torre por duas peças leves costuma ser bom para as peças."
+ },
+ {
+  "id": "ff21d782009b81b4",
+  "texto": "Troque quando estiver na frente e evite trocas quando atacar."
+ },
+ {
+  "id": "973ffebf4f5bca59",
+  "texto": "Roque primeiro: o rei vem antes de ganhar peão."
+ },
+ {
+  "id": "63b1449526d85c97",
+  "texto": "As pretas pegam o peão e4."
+ },
+ {
+  "id": "97aa6f4cb9236e9e",
+  "texto": "A torre ataca o cavalo e a coluna e."
+ },
+ {
+  "id": "f4a4babf359a646d",
+  "texto": "Recupero o peão: material igual."
+ },
+ {
+  "id": "29e340b683c5ba00",
+  "texto": "Cavalo por cavalo: troca igual. Sempre confira o que sobra."
+ },
+ {
+  "id": "bb0cc2c15f667d6b",
+  "texto": "Estrutura de peões"
+ },
+ {
+  "id": "a03c37fb5297748d",
+  "texto": "Peões não voltam. A estrutura que você cria decide os planos da partida inteira."
+ },
+ {
+  "id": "b7bba0d30118ef85",
+  "texto": "Peões dobrados e isolados são fraquezas."
+ },
+ {
+  "id": "e5e0dc89c9bb2373",
+  "texto": "Uma cadeia de peões ataca pela base."
+ },
+ {
+  "id": "4d89639afd7a209c",
+  "texto": "Atacar a base da cadeia é o plano contra ela."
+ },
+ {
+  "id": "fdb06200d33fafda",
+  "texto": "e5 trava o centro e ganha espaço: formo uma cadeia d4-e5."
+ },
+ {
+  "id": "e32aa40b567fb5c1",
+  "texto": "As pretas atacam a base da cadeia com ...c5. Esse é o plano delas."
+ },
+ {
+  "id": "c41f6e7fc7c056bd",
+  "texto": "Meu bispo protege d4, a base da cadeia."
+ },
+ {
+  "id": "ae82f4bcaf5df7ce",
+  "texto": "Roque. O jogo agora gira em torno de d4 e c5."
+ },
+ {
+  "id": "39477a2286f14748",
+  "texto": "Peça boa x peça ruim"
+ },
+ {
+  "id": "88d14a2902c59a47",
+  "texto": "Bispo preso atrás dos próprios peões é peça ruim. Procure trocá-lo ou libertá-lo."
+ },
+ {
+  "id": "8e7734117d1a5fa7",
+  "texto": "Peões na mesma cor do bispo o deixam ruim."
+ },
+ {
+  "id": "cc6e676423e4f4f2",
+  "texto": "Coloque os peões na cor oposta ao seu bispo bom."
+ },
+ {
+  "id": "a221e031eee08b37",
+  "texto": "Dê um jeito de ativar a peça ruim ou troque-a."
+ },
+ {
+  "id": "14857dcedf332bc0",
+  "texto": "Francesa: sólida, mas o bispo c8 fica atrás de e6."
+ },
+ {
+  "id": "b697ff6827a48b42",
+  "texto": "Ataco a base da cadeia branca para ganhar espaço."
+ },
+ {
+  "id": "05e397f8431ecfe2",
+  "texto": "Fecho o lado da dama: agora o cavalo busca a5 e o plano é ...b5."
+ },
+ {
+  "id": "a128ca061cc88adc",
+  "texto": "O cavalo vai a a5 para pressionar. Meu bispo ruim ainda precisa de um plano: trocá-lo por ...Bd7-b5."
+ },
+ {
+  "id": "a49a224232ca545c",
+  "texto": "Colunas abertas"
+ },
+ {
+  "id": "9287dd1c515c261e",
+  "texto": "Torres precisam de colunas sem peões. Coloque a torre lá antes de a coluna abrir."
+ },
+ {
+  "id": "1c278e53027d69d5",
+  "texto": "Coluna aberta: sem peões de nenhum lado."
+ },
+ {
+  "id": "bfa51971e29dac77",
+  "texto": "Coloque a torre lá e leve a segunda atrás."
+ },
+ {
+  "id": "77f1e8c8315dbfe6",
+  "texto": "Entre pela 7ª fileira para atacar peões e o rei."
+ },
+ {
+  "id": "63c543472f0fa829",
+  "texto": "Roque primeiro: a torre fica livre para se mexer."
+ },
+ {
+  "id": "f9741cc8fd419a26",
+  "texto": "Re1: a torre já espera na coluna e, que vai abrir em breve."
+ },
+ {
+  "id": "49fc10b0d26ba082",
+  "texto": "d4 abre o centro: troca de peões e a coluna e fica livre para a torre."
+ },
+ {
+  "id": "a1130e0a3f900f88",
+  "texto": "Abrir a coluna certa, na hora certa, dá trabalho para a torre."
+ },
+ {
+  "id": "65a2ff05071bb23b",
+  "texto": "Casas fracas e postos avançados"
+ },
+ {
+  "id": "5c864841eb7f7b43",
+  "texto": "Uma casa que nenhum peão pode mais proteger é um buraco. Coloque um cavalo lá."
+ },
+ {
+  "id": "8d5907925a9e6180",
+  "texto": "Peão que avança deixa a casa atrás dele sem proteção."
+ },
+ {
+  "id": "5c7c33d282382c58",
+  "texto": "Cavalo em casa fraca, protegido por peão, é muito forte."
+ },
+ {
+  "id": "693b1ffe4b6f1268",
+  "texto": "Na Najdorf, d5 vira o posto avançado das brancas."
+ },
+ {
+  "id": "fac9a4d06d43cdb2",
+  "texto": "Com ...e5 as pretas ganham espaço, mas deixam a casa d5 sem peão para protegê-la."
+ },
+ {
+  "id": "0b5c35e4fce6f426",
+  "texto": "O cavalo recua para b3 e de lá vai procurar a casa d5."
+ },
+ {
+  "id": "018fde470b11d6f5",
+  "texto": "Meu plano: um cavalo em d5, protegido pelo peão e4. Essa é a casa fraca preta."
+ },
+ {
+  "id": "b0e74b76dfcd559c",
+  "texto": "Iniciativa e ritmo"
+ },
+ {
+  "id": "09e71daa36d84ed0",
+  "texto": "Quem faz ameaças força o outro a responder. Isso vale até mais do que um peão."
+ },
+ {
+  "id": "01f5ae60331a0fc2",
+  "texto": "Cada lance com ameaça tira tempo do adversário."
+ },
+ {
+  "id": "2063f4ed981d625f",
+  "texto": "Desenvolver com tempo vale mais que material no começo."
+ },
+ {
+  "id": "2d486748d538bc66",
+  "texto": "Sacrifique um pouco só se houver ameaças seguidas."
+ },
+ {
+  "id": "155396059366ea2b",
+  "texto": "Ng5 ameaça f7 e coloca pressão imediata."
+ },
+ {
+  "id": "5343e3f0111e28ba",
+  "texto": "Capturo o peão e abro a coluna e."
+ },
+ {
+  "id": "51a489608a0a1f9e",
+  "texto": "Sacrifício de cavalo: o rei preto é forçado a sair."
+ },
+ {
+  "id": "51cdf677473e1ba1",
+  "texto": "Xeque com a dama: não dou tempo para respirar."
+ },
+ {
+  "id": "28ca37e531672b87",
+  "texto": "O rei preto fica no centro, exposto. A iniciativa vale a peça."
+ },
+ {
+  "id": "27c0fcc4d6fd40de",
+  "texto": "Desenvolvimento natural: bispo para c4, olhando o ponto fraco f7."
+ },
+ {
+  "id": "0d12910f8cca4fb1",
+  "texto": "Bispo em c4 mira f7."
+ },
+ {
+  "id": "130651b51184c31b",
+  "texto": "Plano calmo: c3, d3 e roque."
+ },
+ {
+  "id": "8140c3200f5c003e",
+  "texto": "Depois, prepare d4 para abrir o centro."
+ },
+ {
+  "id": "aef5796804d4c272",
+  "texto": "Primeiro, o peão do rei ao centro."
+ },
+ {
+  "id": "7425c20f60861cad",
+  "texto": "Cavalo ataca e5 e desenvolve."
+ },
+ {
+  "id": "d92d5a0a43a8a570",
+  "texto": "O bispo escolhe a melhor diagonal: a2-g8."
+ },
+ {
+  "id": "f37a51440f8a1b0e",
+  "texto": "d3 é sólido e abre o bispo c1."
+ },
+ {
+  "id": "040c734983df05db",
+  "texto": "c3 prepara d4 no momento certo."
+ },
+ {
+  "id": "7d6256695cab9c07",
+  "texto": "O cavalo de b1 vai para d2, sem atrapalhar o bispo."
+ },
+ {
+  "id": "daf566bede375b50",
+  "texto": "Roque feito. Plano: Bb3, Re1 e d4 na hora certa."
+ },
+ {
+  "id": "489230818ad79523",
+  "texto": "Giuoco Piano (ataque central)"
+ },
+ {
+  "id": "3e97af301c43cfd2",
+  "texto": "Versão ativa da Italiana: c3 e d4 para ocupar o centro com peões."
+ },
+ {
+  "id": "aa865bfa311f85c0",
+  "texto": "c3 e d4 formam um centro grande."
+ },
+ {
+  "id": "ed44a031eded976b",
+  "texto": "Cuidado com ...Bb4+ e ...d5 das pretas."
+ },
+ {
+  "id": "811e4f08ad4a368a",
+  "texto": "Troque o bispo em d2 para manter os peões."
+ },
+ {
+  "id": "f4504540130d8d46",
+  "texto": "c3 prepara d4 e abre espaço para a dama."
+ },
+ {
+  "id": "114a7c51a10cd6af",
+  "texto": "d4! Ataco o centro e o bispo preto."
+ },
+ {
+  "id": "c8dc93d98608c3bf",
+  "texto": "Recapturo com o peão: centro de ouro com d4 e e4."
+ },
+ {
+  "id": "7345b921295f6503",
+  "texto": "Xeque no bispo: devo responder bem."
+ },
+ {
+  "id": "43fbff94140d5eb6",
+  "texto": "Bd2 bloqueia com o bispo e pede troca."
+ },
+ {
+  "id": "1fcdf7997ebeb52f",
+  "texto": "Depois, recapture com o cavalo de b1 e jogue para o centro."
+ },
+ {
+  "id": "1642098d0334d95f",
+  "texto": "A abertura clássica dos campeões: o bispo pressiona o cavalo que defende e5."
+ },
+ {
+  "id": "30b52b2ab091ed3c",
+  "texto": "Bb5 pressiona c6, defensor de e5."
+ },
+ {
+  "id": "dfe63475a623201f",
+  "texto": "Não precisa trocar: mantenha a pressão."
+ },
+ {
+  "id": "748a9da3e65c5d11",
+  "texto": "Recue com Ba4 e Bb3 depois de ...a6."
+ },
+ {
+  "id": "0df0650cd4abdc7e",
+  "texto": "Bb5! Pressiono o cavalo que defende e5."
+ },
+ {
+  "id": "a91262d2dda812c4",
+  "texto": "Mantenho a tensão: o bispo recua sem trocar."
+ },
+ {
+  "id": "a8584fcff374a495",
+  "texto": "Roque: a segurança antes de tudo."
+ },
+ {
+  "id": "d26586d3e97211f1",
+  "texto": "Torre na coluna e protege e4 e apoia o centro."
+ },
+ {
+  "id": "af762bb64ee3d794",
+  "texto": "O bispo vai para b3, na diagonal a2-g8, e depois jogo c3 e d4."
+ },
+ {
+  "id": "06bda643bc78b861",
+  "texto": "Abre o centro cedo com d4, ganhando espaço e peças ativas."
+ },
+ {
+  "id": "aa73cffd5cf9efd7",
+  "texto": "d4 troca o peão central."
+ },
+ {
+  "id": "c47f1d961d504940",
+  "texto": "Cavalo em d4 fica no centro."
+ },
+ {
+  "id": "7278abd5288787e3",
+  "texto": "Depois de ...Nf6, Nxc6 e e5 ganham espaço."
+ },
+ {
+  "id": "3de606b44a64f8c2",
+  "texto": "d4! Abro o jogo antes de o adversário se organizar."
+ },
+ {
+  "id": "f4bed7e9234c48a3",
+  "texto": "Recapturo: meu cavalo domina o centro."
+ },
+ {
+  "id": "4bf9cbe0491b6fca",
+  "texto": "Troco o cavalo para estragar os peões pretos (c6 dobrado)."
+ },
+ {
+  "id": "0b6c41d903b68b0f",
+  "texto": "e5 ataca o cavalo f6 e ganha espaço."
+ },
+ {
+  "id": "8c3fbe1c9aeed64e",
+  "texto": "Dama defende e5 e prepara c4 para expulsar o cavalo d5."
+ },
+ {
+  "id": "41c441f30aa01f11",
+  "texto": "Gambito da Dama aceito"
+ },
+ {
+  "id": "a2b39c2f0e8d5a15",
+  "texto": "Se as pretas aceitam o peão c4, você retoma com o bispo e fica com o centro."
+ },
+ {
+  "id": "3413ad1787f50699",
+  "texto": "Não tente manter o peão c4: retome com Bxc4."
+ },
+ {
+  "id": "287d335e0446b4ac",
+  "texto": "Jogue e3 e Nf3 para desenvolver."
+ },
+ {
+  "id": "7489b2ec85c96fe6",
+  "texto": "O centro d4 compensa a perda temporária."
+ },
+ {
+  "id": "bab4b1b695da2acc",
+  "texto": "Ofereço um peão: gambito."
+ },
+ {
+  "id": "dd819d8e846cb3b0",
+  "texto": "Desenvolvo e impeço ...e5."
+ },
+ {
+  "id": "38891d910615f357",
+  "texto": "e3 libera o bispo c1 para recapturar."
+ },
+ {
+  "id": "b770a2fcb1e3bdca",
+  "texto": "Recapturo o peão com o bispo ativo."
+ },
+ {
+  "id": "435eee1883af7326",
+  "texto": "Roque: meu rei está seguro e o centro vai aparecer depois."
+ },
+ {
+  "id": "1771b128dd03d36e",
+  "texto": "Gambito da Dama recusado"
+ },
+ {
+  "id": "51d6ffc1c066cb87",
+  "texto": "As pretas defendem o centro com ...e6. Você desenvolve com pressão."
+ },
+ {
+  "id": "1d18f4a81f45b076",
+  "texto": "Bg5 crava o cavalo f6 contra o d5."
+ },
+ {
+  "id": "3e0210107ba511ea",
+  "texto": "e3 e Nf3 completam o desenvolvimento."
+ },
+ {
+  "id": "6507db8961d3ea77",
+  "texto": "Planeje cxd5 e o ataque de minoria."
+ },
+ {
+  "id": "84a604343097243e",
+  "texto": "O gambito: ataco o peão d5."
+ },
+ {
+  "id": "962de1b133c5c74f",
+  "texto": "Mais uma peça no centro."
+ },
+ {
+  "id": "fb5559936756de41",
+  "texto": "O bispo crava o cavalo f6: ele não pode sair à vontade."
+ },
+ {
+  "id": "5bb66cf3b7454f3d",
+  "texto": "e3 é sólido e libera o bispo f1."
+ },
+ {
+  "id": "859c64166cc90388",
+  "texto": "Mantenho o bispo na cravada."
+ },
+ {
+  "id": "6b5b610f3c96a769",
+  "texto": "Sistema London"
+ },
+ {
+  "id": "7bcd2a70ec22a016",
+  "texto": "Um esquema fácil: d4, Bf4, e3, c3, Nf3, Bd3. Funciona contra quase tudo."
+ },
+ {
+  "id": "f69a90df4ee92331",
+  "texto": "Bispo sai antes de e3."
+ },
+ {
+  "id": "79718cef5673a5f5",
+  "texto": "Peões em c3, d4 e e3 formam um escudo sólido."
+ },
+ {
+  "id": "f84fbb11f7dd1b87",
+  "texto": "Jogue de maneira calma e use o plano Nbd2 e Bg3."
+ },
+ {
+  "id": "fe2ddc83b3d113b1",
+  "texto": "O bispo sai antes de e3: essa é a ideia do London."
+ },
+ {
+  "id": "2ffac63ae01142a0",
+  "texto": "Agora e3 e o bispo f1 fica livre."
+ },
+ {
+  "id": "c1585011d5ad4cdb",
+  "texto": "c3 sustenta d4 contra ...c5."
+ },
+ {
+  "id": "610ef32a8244c24c",
+  "texto": "O cavalo de b1 vai para d2: não atrapalha o bispo."
+ },
+ {
+  "id": "9283ef3d1aed1c6b",
+  "texto": "Bg3 troca o bispo pelo preto ou se afasta da ameaça."
+ },
+ {
+  "id": "0c12800c297190ae",
+  "texto": "Começa com c4: controle do centro de longe e jogo flexível."
+ },
+ {
+  "id": "2c693ea6cc1f5e5c",
+  "texto": "c4 controla d5 sem ocupar o centro."
+ },
+ {
+  "id": "3a354eafa198fb3d",
+  "texto": "Fianqueto do bispo do rei com g3."
+ },
+ {
+  "id": "2517aa342c0e440a",
+  "texto": "Pode transpor para várias aberturas de d4."
+ },
+ {
+  "id": "119c4a8957043abb",
+  "texto": "c4: vigio a casa d5 e deixo o resto flexível."
+ },
+ {
+  "id": "1a016fbeb8ead36c",
+  "texto": "g3 e Bg2: bispo poderoso na longa diagonal."
+ },
+ {
+  "id": "67699148087f10e2",
+  "texto": "Capturo e meu bispo atrás aponta para o centro."
+ },
+ {
+  "id": "42e640921139383c",
+  "texto": "Bispo em g2 é meu trunfo: pressão sobre c6 e d5."
+ },
+ {
+  "id": "50cc503d283a79eb",
+  "texto": "Roque. Depois, plano: d3 ou a3 e b4."
+ },
+ {
+  "id": "51be5318252ee36a",
+  "texto": "Cavalo para c3 e f4 depois: um ataque rápido no lado do rei."
+ },
+ {
+  "id": "2a2cda58ccd2f94e",
+  "texto": "Nc3 deixa f2-f4 apoiado."
+ },
+ {
+  "id": "bf27ce3f02eb4b31",
+  "texto": "Abra a coluna f para a torre."
+ },
+ {
+  "id": "8754aef6ff7a31e4",
+  "texto": "Cuidado com ...Bc5 e ...Qh4+."
+ },
+ {
+  "id": "03260230754dea36",
+  "texto": "Prepara f4 sem perder o controle do centro."
+ },
+ {
+  "id": "ae25cbd54c43329b",
+  "texto": "f4: pressão imediata contra e5."
+ },
+ {
+  "id": "3541761f73257ec5",
+  "texto": "Capturo o peão e abro a coluna f."
+ },
+ {
+  "id": "4fe88219dfe78c4f",
+  "texto": "Desenvolvo e protejo contra ...Qh4+."
+ },
+ {
+  "id": "e6fac6cf289f1ad1",
+  "texto": "d4 reforça o centro e libera o bispo."
+ },
+ {
+  "id": "5987eb6502aeb1e7",
+  "texto": "Desenvolvo com ataque ao cavalo e4."
+ },
+ {
+  "id": "f1d6180b61e6c711",
+  "texto": "Defesa dos Dois Cavalos"
+ },
+ {
+  "id": "e681db7095360bde",
+  "texto": "As pretas contra-atacam com ...Nf6. Aguenta a pressão em f7 e luta pelo centro."
+ },
+ {
+  "id": "2bf373f485981422",
+  "texto": "Ng5 ameaça f7: responda ...d5!"
+ },
+ {
+  "id": "e018d0fbcd928389",
+  "texto": "Depois de exd5, jogue ...Na5, não ...Nxd5."
+ },
+ {
+  "id": "eb9bb357c1eb74a5",
+  "texto": "Troque o bispo com ...c6 e ...b5 ou ...h6."
+ },
+ {
+  "id": "fef0948a3ab1b20c",
+  "texto": "Contra-ataco em e4: desenvolvo e ameaço."
+ },
+ {
+  "id": "41c26fd1e77d8013",
+  "texto": "d5! A resposta certa à ameaça em f7."
+ },
+ {
+  "id": "077002cbf8c399e1",
+  "texto": "Na5, não ...Nxd5: assim evito o Nxf7 clássico."
+ },
+ {
+  "id": "f4babb105261182e",
+  "texto": "c6 bloqueia o xeque e ataca o bispo."
+ },
+ {
+  "id": "942b09582f8b3f2e",
+  "texto": "Recapturo com bxc6: tenho peças ativas e um peão a menos temporariamente."
+ },
+ {
+  "id": "7c5090b391e8a239",
+  "texto": "Sustenta d5 com ...c6 e deixa o bispo sair antes de ...e6."
+ },
+ {
+  "id": "ab99fe3003178ace",
+  "texto": "c6 protege d5 sem trancar o bispo c8."
+ },
+ {
+  "id": "1a5dd02ccfa1500e",
+  "texto": "Leve o bispo para f5 ou g4 antes de e6."
+ },
+ {
+  "id": "3b6101b23a647e50",
+  "texto": "Se as brancas pegarem c4, devolva depois."
+ },
+ {
+  "id": "d07ca49246b32ee0",
+  "texto": "c6! Defendo d5 e mantenho o bispo livre."
+ },
+ {
+  "id": "d33101586189d07a",
+  "texto": "Desenvolvo e protejo."
+ },
+ {
+  "id": "8669b2207c9a2122",
+  "texto": "Capturo o peão; agora o bispo sai para f5."
+ },
+ {
+  "id": "83f326cc4c4c7192",
+  "texto": "O bispo sai antes de ...e6: essa é a ideia central."
+ },
+ {
+  "id": "4542b8855f8d8a7b",
+  "texto": "Só agora fecho com ...e6. Meu bispo está bom, fora da corrente de peões."
+ },
+ {
+  "id": "d62af972e3fd8e90",
+  "texto": "Cravo o cavalo c3 e preparo o roque."
+ },
+ {
+  "id": "f8d15ae8a7e97afe",
+  "texto": "Siciliana Najdorf"
+ },
+ {
+  "id": "06afcb96289036b0",
+  "texto": "A mais combativa das sicilianas: ...a6 prepara ...e5 e ...b5."
+ },
+ {
+  "id": "125345cf3db96f91",
+  "texto": "a6 impede Nb5 e Bb5."
+ },
+ {
+  "id": "49a1bf5d0c6fc28f",
+  "texto": "e5 ocupa o centro; d5 fica de buraco."
+ },
+ {
+  "id": "de30088ea3a5e8b8",
+  "texto": "Contra-ataque na coluna c e ...b5."
+ },
+ {
+  "id": "946bf7abc92acb95",
+  "texto": "Siciliana: assimétrica, com chances reais de ganhar."
+ },
+ {
+  "id": "202f57ac6b03513e",
+  "texto": "Prepara ...cxd4 e abre o jogo."
+ },
+ {
+  "id": "b01e7900863fb22e",
+  "texto": "Troco meu peão do flanco pelo peão central."
+ },
+ {
+  "id": "d49c1a35296316ef",
+  "texto": "a6: o lance característico da Najdorf."
+ },
+ {
+  "id": "194c22ff283bc4c9",
+  "texto": "e5! Tomo o centro e ataco o cavalo d4."
+ },
+ {
+  "id": "aa521785af56f383",
+  "texto": "O bispo defende d5 e pressiona a2-g8."
+ },
+ {
+  "id": "d13e74dc3d71298a",
+  "texto": "Siciliana Dragão"
+ },
+ {
+  "id": "769b4b7dfa17e44b",
+  "texto": "Fianqueto do bispo em g7, que aponta como um dragão pela diagonal longa."
+ },
+ {
+  "id": "41a755ae7ae5fc18",
+  "texto": "g6 e Bg7 criam a diagonal longa."
+ },
+ {
+  "id": "ee5eb02963b8342b",
+  "texto": "Contra Be3 e f3, ataque com ...Nc6 e ...Rc8."
+ },
+ {
+  "id": "4a62f4747143e736",
+  "texto": "Roques opostos: ataque na coluna h ou c."
+ },
+ {
+  "id": "f388231ffd936629",
+  "texto": "g6: o bispo vai viver na diagonal h8-a1."
+ },
+ {
+  "id": "efb2b1c2f83e74a4",
+  "texto": "Bg7: o dragão. Mira o cavalo d4 e a torre a1."
+ },
+ {
+  "id": "fdc5a9c9fdd76503",
+  "texto": "f3 é típico do ataque branco: Qd2 e O-O-O."
+ },
+ {
+  "id": "5aa5f19bcfa8bf3d",
+  "texto": "Roque: agora minhas peças vão para o jogo, com ...Nc6 e ...Rc8."
+ },
+ {
+  "id": "226753327e66f474",
+  "texto": "Defesa Francesa"
+ },
+ {
+  "id": "34f040e31ac2ee2d",
+  "texto": "Sólida: ...e6 e ...d5. Seu bispo de casas claras é o ponto delicado."
+ },
+ {
+  "id": "60da38f116ea34f7",
+  "texto": "e6 e d5 formam uma base firme."
+ },
+ {
+  "id": "7a3c9c068ef108c4",
+  "texto": "Ataque a cadeia branca com ...c5."
+ },
+ {
+  "id": "c51bca666ddb80a4",
+  "texto": "Procure ativar o bispo c8 ou trocá-lo."
+ },
+ {
+  "id": "b6e4a214a6c83e36",
+  "texto": "Francesa: peão em e6 prepara ...d5."
+ },
+ {
+  "id": "ec11681cecfae8ea",
+  "texto": "d5 enfrenta o centro branco."
+ },
+ {
+  "id": "868bb6e35b2e484d",
+  "texto": "Be7 desfaz a cravada."
+ },
+ {
+  "id": "361176b932a2acff",
+  "texto": "Nfd7 ataca o peão e5, a ponta da cadeia."
+ },
+ {
+  "id": "fb1edaa5cc0b9b57",
+  "texto": "Dama recaptura: boa posição, sólida."
+ },
+ {
+  "id": "c31585d62e687544",
+  "texto": "Roque e depois ...c5: ataque à base da cadeia."
+ },
+ {
+  "id": "0d9833a1836244f3",
+  "texto": "Sólida como a Francesa, mas o bispo c8 sai antes de ...e6."
+ },
+ {
+  "id": "a5afa6f11959be63",
+  "texto": "c6 prepara d5 e libera o bispo c8."
+ },
+ {
+  "id": "6be725e086ad1dd2",
+  "texto": "Troque no centro e saia com ...Bf5."
+ },
+ {
+  "id": "1a320c395dc4e8fb",
+  "texto": "Jogo calmo, sem fraquezas."
+ },
+ {
+  "id": "095fcc8e5b80d48c",
+  "texto": "c6: sustenta d5."
+ },
+ {
+  "id": "405594444cab1f32",
+  "texto": "d5: ocupo o centro."
+ },
+ {
+  "id": "c0d1618c5b72cfda",
+  "texto": "Capturo o peão para liberar o bispo."
+ },
+ {
+  "id": "3166bbbbf57ab59d",
+  "texto": "Bf5! O bispo bom sai antes de e6."
+ },
+ {
+  "id": "cdc88e19f8eb726b",
+  "texto": "Bg6 e o bispo fica seguro."
+ },
+ {
+  "id": "d6d1fc5f4b708435",
+  "texto": "h6: evito h5 que trancaria meu bispo."
+ },
+ {
+  "id": "8a2acee77d3b077d",
+  "texto": "Desenvolvo e preparo ...e6 sólido."
+ },
+ {
+  "id": "30ad3dabde24f2c9",
+  "texto": "Ataca e4 logo no primeiro lance. Direta, de teoria simples."
+ },
+ {
+  "id": "3f2d0caf6b9de055",
+  "texto": "d5 questiona o peão e4 de imediato."
+ },
+ {
+  "id": "4f357280d3a68ba6",
+  "texto": "A dama sai cedo; mova-a em segurança."
+ },
+ {
+  "id": "7cb8fa00c4373d66",
+  "texto": "Desenvolva rápido para ganhar tempo contra a dama exposta."
+ },
+ {
+  "id": "1f251f5331be7b19",
+  "texto": "d5: desafio e4 direto."
+ },
+ {
+  "id": "88064cedcbcffb8f",
+  "texto": "Recapturo com a dama; a dama sai cedo, mas é ativa."
+ },
+ {
+  "id": "4fce4f7091ebb35a",
+  "texto": "Qa5: a dama sai do ataque e crava o cavalo."
+ },
+ {
+  "id": "6983cc310a036be7",
+  "texto": "Nf6 desenvolve e protege."
+ },
+ {
+  "id": "4019344da339e50f",
+  "texto": "c6 protege a dama e prepara ...Bf5."
+ },
+ {
+  "id": "3c897fbe6c332bb8",
+  "texto": "Bf5 desenvolve o bispo antes de e6."
+ },
+ {
+  "id": "73bda8868d37796c",
+  "texto": "e6: a estrutura está fechada e sólida."
+ },
+ {
+  "id": "2f30f7b932feff6f",
+  "texto": "Deixa as brancas ocuparem o centro e ataca depois com peças e fianqueto."
+ },
+ {
+  "id": "5c11433a252db2f4",
+  "texto": "d6, Nf6 e g6/Bg7 formam o esquema."
+ },
+ {
+  "id": "c6ed00e467d47e52",
+  "texto": "Depois do roque, ataque com ...c5 ou ...e5."
+ },
+ {
+  "id": "d641726eb3ac2f78",
+  "texto": "Cuidado com e5 branco."
+ },
+ {
+  "id": "3bc23155952982b3",
+  "texto": "d6: preparo o desenvolvimento sem dar alvo."
+ },
+ {
+  "id": "b9513d649d3581ee",
+  "texto": "Nf6 ataca e4."
+ },
+ {
+  "id": "e17088dd278f21b7",
+  "texto": "g6: o bispo vai para a diagonal longa."
+ },
+ {
+  "id": "784a22cd6de95a27",
+  "texto": "Bg7 mira o centro branco."
+ },
+ {
+  "id": "b5aa4621f3b18ab3",
+  "texto": "Roque. O rei está protegido pelo bispo."
+ },
+ {
+  "id": "cd5286e9ecc3ee57",
+  "texto": "c6 prepara ...Qc7 e ...e5."
+ },
+ {
+  "id": "8925400be565cbb9",
+  "texto": "Desenvolvo com calma e preparo ...e5."
+ },
+ {
+  "id": "37fe72b9f6eab4ff",
+  "texto": "Índia do Rei"
+ },
+ {
+  "id": "6b1660dad63665e8",
+  "texto": "Cede o centro, depois ataca com ...e5 e ...f5. Muito agressiva."
+ },
+ {
+  "id": "52b75f345d556116",
+  "texto": "Bispo g7 pressiona o centro."
+ },
+ {
+  "id": "0667ffeb8e44c17d",
+  "texto": "Planejamento ...e5 e depois ...f5."
+ },
+ {
+  "id": "299b3dd46cf1fe3e",
+  "texto": "As brancas atacam na ala da dama; você contra-ataca na ala do rei."
+ },
+ {
+  "id": "9c778a43ff8e4591",
+  "texto": "Nf6: controlo e4 sem ocupar o centro."
+ },
+ {
+  "id": "f6e143d05eaccf7e",
+  "texto": "g6: o bispo vai ficar de olho no tabuleiro inteiro."
+ },
+ {
+  "id": "a3604780eb819506",
+  "texto": "Bg7: o bispo ataca o centro por trás dos peões."
+ },
+ {
+  "id": "2b76da50b22b4ef6",
+  "texto": "d6 e depois ...e5."
+ },
+ {
+  "id": "248ed01a2c83feac",
+  "texto": "Roque cedo: segurança antes do ataque."
+ },
+ {
+  "id": "e39c70790f390d6b",
+  "texto": "e5: o centro preto tem peso!"
+ },
+ {
+  "id": "1bbda18753746ad9",
+  "texto": "Depois, ...Nd7 e ...f5: ataque no lado do rei."
+ },
+ {
+  "id": "2844fa8620e628d8",
+  "texto": "Crava o cavalo c3 e controla e4. Uma das defesas mais respeitadas."
+ },
+ {
+  "id": "432cb18b52c0c2fd",
+  "texto": "Bb4 crava o cavalo e controla e4."
+ },
+ {
+  "id": "c1e64137a4307721",
+  "texto": "Pode trocar o bispo por cavalo e dobrar os peões c."
+ },
+ {
+  "id": "3ae71f5ce8a102f2",
+  "texto": "Jogo estratégico: o par de bispos contra peões dobrados."
+ },
+ {
+  "id": "cb8cc9917652672f",
+  "texto": "e6: preparo o bispo e o roque."
+ },
+ {
+  "id": "c1d5650ae2c3ad0c",
+  "texto": "Bb4: o lance Nimzo. Crava o cavalo e vigia e4."
+ },
+ {
+  "id": "85d72712322e8194",
+  "texto": "Roque: segurança antes de abrir o jogo."
+ },
+ {
+  "id": "3eac22f31ca37055",
+  "texto": "d5 conquista o centro."
+ },
+ {
+  "id": "a80e215aa2567fec",
+  "texto": "c5 ataca d4 e abre o jogo."
+ },
+ {
+  "id": "db9eafebdf374b11",
+  "texto": "Desenvolvo com ...Nc6 e depois decido se troco no c3."
+ },
+ {
+  "id": "8ca19adc004bf37a",
+  "texto": "Defesa Holandesa"
+ },
+ {
+  "id": "2b9583d72639ed41",
+  "texto": "f5 dá controle de e4 e muita luta, mas enfraquece o rei."
+ },
+ {
+  "id": "f21098bd3b7a00ff",
+  "texto": "f5 controla e4."
+ },
+ {
+  "id": "146606e27c8e1b9c",
+  "texto": "Bispo e cavalos mais ativos."
+ },
+ {
+  "id": "671d59e8a912721e",
+  "texto": "Cuidado com a diagonal a2-g8 e com o enfraquecimento do rei."
+ },
+ {
+  "id": "3553c0ad68a540d7",
+  "texto": "f5: tomo a casa e4 de cara."
+ },
+ {
+  "id": "a76998b194a7d41b",
+  "texto": "Nf6: desenvolvo e protejo e4 também."
+ },
+ {
+  "id": "38035537af4cdbc1",
+  "texto": "e6 e depois ...Be7: Stonewall ou Leningrado."
+ },
+ {
+  "id": "b5daba5c0a2d0e4a",
+  "texto": "Be7 e roque."
+ },
+ {
+  "id": "ef4584b2eab23e80",
+  "texto": "Roque. Meu rei está mais seguro."
+ },
+ {
+  "id": "dea1d505c99bda3b",
+  "texto": "d6 reforça e5 e prepara ...Qe8."
+ },
+ {
+  "id": "94bc5813d48fca59",
+  "texto": "Qe8 vai a h5: ataque ao rei branco."
+ },
+ {
+  "id": "cfefed70723121fe",
+  "texto": "Petrov (Defesa Russa)"
+ },
+ {
+  "id": "7f72ba80591da2ce",
+  "texto": "Contra-ataca e4 imediatamente. Simétrica, sólida e fácil de entender."
+ },
+ {
+  "id": "19bcff4afe2a32f8",
+  "texto": "Nf6 contra-ataca e4."
+ },
+ {
+  "id": "246c3edca805ec0e",
+  "texto": "Não pegue e4 antes de tirar o peão e5 do ataque (…d6!)."
+ },
+ {
+  "id": "7e5c7e0be28340b1",
+  "texto": "Troque, desenvolva e roque."
+ },
+ {
+  "id": "169888ccfb7eb9fe",
+  "texto": "Nf6: contra-ataco o peão e4."
+ },
+ {
+  "id": "367d7b3fafc96e41",
+  "texto": "d6 expulsa o cavalo: só depois pego e4!"
+ },
+ {
+  "id": "d66657ea667e7c94",
+  "texto": "Agora sim: Nxe4 recupero o peão."
+ },
+ {
+  "id": "f728a75eecd3f1fc",
+  "texto": "d5! Bloqueio o centro e o cavalo fica sólido."
+ },
+ {
+  "id": "33dcff54dfe85c06",
+  "texto": "Nc6 pressiona d4."
+ },
+ {
+  "id": "0e116271923a6e23",
+  "texto": "Be7: agora roque e jogo igual."
+ },
+ {
+  "id": "4198ff5d00d8ba33",
+  "texto": "Gambito do Rei"
+ },
+ {
+  "id": "7acd7e8df923082f",
+  "texto": "Sacrifica o peão f2 para abrir a coluna f e atacar com peças."
+ },
+ {
+  "id": "8eb5571a442ab3a0",
+  "texto": "f4 desvia o peão e do centro."
+ },
+ {
+  "id": "cfff5dcc21411f36",
+  "texto": "Desenvolva rápido e use a coluna f."
+ },
+ {
+  "id": "48b0bce0b899682e",
+  "texto": "Cuidado com ...Qh4+ e com o avanço ...g5."
+ },
+ {
+  "id": "c9ac5e4ef3b5787c",
+  "texto": "f4! Ofereço o peão para abrir a coluna f."
+ },
+ {
+  "id": "2399a5273be2d3cd",
+  "texto": "Nf3 protege contra ...Qh4+ e prepara h4."
+ },
+ {
+  "id": "df25256d8c5217c3",
+  "texto": "h4 ataca o peão g5 e a corrente que ele sustenta."
+ },
+ {
+  "id": "d9c8280544ade643",
+  "texto": "Ne5: o cavalo avançado é forte e ameaça Qxg4."
+ },
+ {
+  "id": "9d0c50b6d8167528",
+  "texto": "Bc4 mira f7."
+ },
+ {
+  "id": "2ee900874364e509",
+  "texto": "exd5: abro o centro com ritmo."
+ },
+ {
+  "id": "d47d2da50525dffb",
+  "texto": "Gambito Evans"
+ },
+ {
+  "id": "cb9f23fa0fe6e0d8",
+  "texto": "Peão b4 ganha tempo para c3 e d4. Um clássico ataque romântico."
+ },
+ {
+  "id": "738f9673ee390845",
+  "texto": "b4 desvia o bispo preto."
+ },
+ {
+  "id": "9300d4854877f3af",
+  "texto": "c3 e d4 constroem um centro forte."
+ },
+ {
+  "id": "5e401985ec90fe77",
+  "texto": "Ganhe tempo com ameaças."
+ },
+ {
+  "id": "f47b171d284c9343",
+  "texto": "b4! O peão se oferece para ganhar tempo."
+ },
+ {
+  "id": "bf42b7ab34b84f95",
+  "texto": "c3 ataca o bispo e prepara d4."
+ },
+ {
+  "id": "e4a9444c46d7e8ba",
+  "texto": "d4: centro enorme."
+ },
+ {
+  "id": "ccb275a4f2376172",
+  "texto": "Roque. Agora as peças pretas estão atrasadas."
+ },
+ {
+  "id": "6f81973053b42082",
+  "texto": "Gambito Escocês"
+ },
+ {
+  "id": "5d8b8a0b6de54e49",
+  "texto": "Em vez de recapturar já, desenvolva o bispo em c4 e ataque."
+ },
+ {
+  "id": "6dfa67b06a45ad86",
+  "texto": "Bc4 em vez de Nxd4."
+ },
+ {
+  "id": "f08a1d5f99d176c1",
+  "texto": "e5 expulsa o cavalo e ganha espaço."
+ },
+ {
+  "id": "7820cc44bae5e826",
+  "texto": "Recapture o peão d4 depois."
+ },
+ {
+  "id": "5c5a94f8292cc702",
+  "texto": "Bc4! Prefiro desenvolver antes de recapturar."
+ },
+ {
+  "id": "da68403985aa4f93",
+  "texto": "e5 ataca o cavalo e ganha espaço."
+ },
+ {
+  "id": "e97925b733209d15",
+  "texto": "Bb5: cravo o cavalo c6 e ameaço troca."
+ },
+ {
+  "id": "abac2399dd09b0f7",
+  "texto": "Recaptura: material igual e posição ativa."
+ },
+ {
+  "id": "68569adda49c9c57",
+  "texto": "Gambito Smith-Morra"
+ },
+ {
+  "id": "2f87a08b013820bd",
+  "texto": "Contra a Siciliana: ofereça d4 e c3 para ter peças ativas e centro."
+ },
+ {
+  "id": "2f014344a4aa579a",
+  "texto": "d4, c3 e depois Nxc3."
+ },
+ {
+  "id": "01be7499b6e52e6f",
+  "texto": "Peças ativas valem mais que o peão."
+ },
+ {
+  "id": "489325565cd69b0c",
+  "texto": "Coloque o bispo em c4 e a dama em e2."
+ },
+ {
+  "id": "1c2c0377eee5a149",
+  "texto": "d4! Ofereço o peão."
+ },
+ {
+  "id": "e62b0771b9cf05b7",
+  "texto": "c3: o segundo peão, para abrir caminho."
+ },
+ {
+  "id": "ab058fa048fdb3c2",
+  "texto": "Recaptura com o cavalo: peça ativa."
+ },
+ {
+  "id": "d5f0eed97ed94ccf",
+  "texto": "Bc4 ataca f7."
+ },
+ {
+  "id": "5b1ddabfafe77081",
+  "texto": "Roque: depois Qe2 e torres para d1 e e1."
+ },
+ {
+  "id": "ba578d6d9f271337",
+  "texto": "Gambito Budapeste"
+ },
+ {
+  "id": "499ecae8e252c23e",
+  "texto": "As pretas oferecem um peão para ter um cavalo ativo em g4. Surpresa no começo."
+ },
+ {
+  "id": "fbd4435c566eea7e",
+  "texto": "e5 contra o peão d4."
+ },
+ {
+  "id": "fee3da7dad985f37",
+  "texto": "Cavalo g4 ataca e5 rápido."
+ },
+ {
+  "id": "189f5c8cf4ba2f9e",
+  "texto": "Recupere o peão com ...Nc6 e ...Ngxe5."
+ },
+ {
+  "id": "bdc3af611ce42b73",
+  "texto": "e5! Ofereço o peão."
+ },
+ {
+  "id": "bd9c49146c69a3c6",
+  "texto": "Ng4 ataca e5: recupero o peão logo."
+ },
+ {
+  "id": "9f269b125a6de53c",
+  "texto": "Nc6 também ataca e5."
+ },
+ {
+  "id": "346d8612d6ee8584",
+  "texto": "Bb4+ xeque que desenvolve com tempo."
+ },
+ {
+  "id": "70d2ec0d82f8acc7",
+  "texto": "Qe7 reforça o ataque a e5."
+ },
+ {
+  "id": "a3e7c9bee4b8e134",
+  "texto": "Recapturo: material igual e peças ativas."
+ },
+ {
+  "id": "36e17b2b0702afad",
+  "texto": "Gambito Benko"
+ },
+ {
+  "id": "e5f3175886d84a3e",
+  "texto": "Sacrifica um peão para ter colunas abertas e pressão na ala da dama."
+ },
+ {
+  "id": "eac414a104dc766f",
+  "texto": "b5 abre colunas a e b."
+ },
+ {
+  "id": "70240acc9f7d7ab6",
+  "texto": "Torres e bispo pressionam o lado da dama."
+ },
+ {
+  "id": "dd18b8baaf778770",
+  "texto": "Peão a menos, mas compensação duradoura."
+ },
+ {
+  "id": "3add6fbc481a3a52",
+  "texto": "b5! Ofereço o peão."
+ },
+ {
+  "id": "2df37714fad7dc8e",
+  "texto": "a6 abre a coluna a."
+ },
+ {
+  "id": "b4974414f102df4a",
+  "texto": "Capturo e o bispo aponta para f1."
+ },
+ {
+  "id": "d939fab39fcde9d5",
+  "texto": "g6: o bispo vai a g7."
+ },
+ {
+  "id": "24c008c656138a68",
+  "texto": "Bxf1: troco o bispo que protege o roque branco."
+ },
+ {
+  "id": "b57a1b4feb8df591",
+  "texto": "Gambito Englund (como refutar)"
+ },
+ {
+  "id": "24a498dfc0f2aa51",
+  "texto": "As pretas oferecem um peão no lance 1. Aceite com cuidado e fique em vantagem."
+ },
+ {
+  "id": "5157723b653380a5",
+  "texto": "Aceite e5, mas ache o desenvolvimento."
+ },
+ {
+  "id": "899931124c56797c",
+  "texto": "Troque as damas se der."
+ },
+ {
+  "id": "4d7621ec3b39ab32",
+  "texto": "Peão a mais e jogo simples."
+ },
+ {
+  "id": "3257036c8a761b6a",
+  "texto": "As pretas tentam surpresa: ...e5!?"
+ },
+ {
+  "id": "a0bd44cabea93918",
+  "texto": "Aceito: peão a mais."
+ },
+ {
+  "id": "ec4b52197a69dc7f",
+  "texto": "Bf4 protege e5 e desenvolve."
+ },
+ {
+  "id": "b109f1250318db4b",
+  "texto": "Qd2 oferece troca de damas: jogo seguro."
+ },
+ {
+  "id": "ae06a3fa83e01484",
+  "texto": "Recapturo desenvolvendo."
+ },
+ {
+  "id": "fc0a2ea63ef88648",
+  "texto": "Mais um peão capturado: recapturam, mas fico com um peão a mais."
+ },
+ {
+  "id": "76766cbb83800045",
+  "texto": "Gambito Dinamarquês"
+ },
+ {
+  "id": "ceea39b4254adc1a",
+  "texto": "Dois peões por desenvolvimento rápido e bispos apontados ao rei."
+ },
+ {
+  "id": "e32bd2c0b08ad13e",
+  "texto": "d4 e c3 oferecem peões."
+ },
+ {
+  "id": "56309be395811db9",
+  "texto": "Bc4 e Bxb2 colocam bispos nas melhores casas."
+ },
+ {
+  "id": "036274b8fd6b83a6",
+  "texto": "Compensação: desenvolvimento e iniciativa."
+ },
+ {
+  "id": "23b4ca29a9f49657",
+  "texto": "d4 abre o centro."
+ },
+ {
+  "id": "e41f5f92af1c5380",
+  "texto": "c3: ofereço outro peão."
+ },
+ {
+  "id": "04a603032cbbfd2d",
+  "texto": "Bxb2: bispo na diagonal longa contra o rei."
+ },
+ {
+  "id": "9b1c6ed67db7841c",
+  "texto": "Nc3 e Nge2: desenvolvimento."
+ },
+ {
+  "id": "955b2bee268c8230",
+  "texto": "Roque: agora peças prontas, pretas atrás em desenvolvimento."
+ },
+ {
+  "id": "1714187718e7459d",
+  "texto": "Gambito Stafford (como refutar)"
+ },
+ {
+  "id": "833906d2431e8ec8",
+  "texto": "Armadilha comum online. Capture o peão e jogue simples."
+ },
+ {
+  "id": "c80c398bf0b899c1",
+  "texto": "Nxe5 e depois Nxc6 sem medo."
+ },
+ {
+  "id": "ec885d1ad3a7f680",
+  "texto": "Desenvolva o bispo para e2 e faça o roque."
+ },
+ {
+  "id": "766d49ec99a8540e",
+  "texto": "Ng4 e ...Bc5 dão ameaças: cuidado com f2."
+ },
+ {
+  "id": "0d87aa1bde195ce9",
+  "texto": "Aceito o desafio: Nf3 ataca e5."
+ },
+ {
+  "id": "aff20f79f6883b3f",
+  "texto": "Pego o peão. Estou com peão a mais."
+ },
+ {
+  "id": "f5481260eb8b4b5a",
+  "texto": "Troco o cavalo para simplificar."
+ },
+ {
+  "id": "6cc9510ed2f866c0",
+  "texto": "d3 abre o bispo e protege e4."
+ },
+ {
+  "id": "5e3fea3e32736144",
+  "texto": "Be2 vigia g4 e prepara O-O."
+ },
+ {
+  "id": "654d8a8641c90af0",
+  "texto": "Roque. Bxg4 elimina o cavalo e eu sigo com peão a mais."
+ },
+ {
+  "id": "f4e5b6343ccc18ee",
+  "texto": "Ataque de minoria"
+ },
+ {
+  "id": "226cf4349f3eeb6a",
+  "texto": "Use poucos peões da ala da dama (b e c) contra mais peões do adversário, para criar um alvo."
+ },
+ {
+  "id": "a07bb124d00f7892",
+  "texto": "Avance b4-b5 e tente trocar em c6."
+ },
+ {
+  "id": "7c694f2eff761e58",
+  "texto": "Isso deixa um peão fraco em c6 ou d5."
+ },
+ {
+  "id": "29c3cda6c0d05bc8",
+  "texto": "Coloque torres em b1 e c1."
+ },
+ {
+  "id": "c08e535c08f5e70a",
+  "texto": "cxd5 define a estrutura: quero a minoria b/c contra a maioria preta."
+ },
+ {
+  "id": "11a877f4453907f2",
+  "texto": "Bg5 pressiona o cavalo que protege d5."
+ },
+ {
+  "id": "72a67b13a7c42309",
+  "texto": "Meu plano a seguir: Qc2, Nge2, O-O, Rab1 e b4-b5. Essa é a minoria."
+ },
+ {
+  "id": "dc917e4a2853b198",
+  "texto": "Maioria de peões"
+ },
+ {
+  "id": "a1fae23ed1fc2160",
+  "texto": "Quando você tem mais peões de um lado, avance-os para criar um peão passado."
+ },
+ {
+  "id": "d7ad65181531d776",
+  "texto": "Maioria: mais peões num flanco que o adversário."
+ },
+ {
+  "id": "b8098d126bc27c40",
+  "texto": "Troque peças para ficar com a maioria."
+ },
+ {
+  "id": "a04ea9f4b7a8dd9a",
+  "texto": "Avance os peões em grupo e crie um peão passado."
+ },
+ {
+  "id": "b14d89bbc407f051",
+  "texto": "Troco o bispo pelo cavalo para dobrar os peões c."
+ },
+ {
+  "id": "221959e0f500fe9a",
+  "texto": "Recapturo. No lado do rei tenho 4 peões contra 3: maioria."
+ },
+ {
+  "id": "dec046f3f2a6e27d",
+  "texto": "Plano: trocar damas e avançar e, f, g, h."
+ },
+ {
+  "id": "d279c23e17e02360",
+  "texto": "Peão isolado (Tarrasch)"
+ },
+ {
+  "id": "cca812431b33b115",
+  "texto": "Um peão sem vizinhos é fraqueza, mas dá atividade. Use as peças ativas."
+ },
+ {
+  "id": "2070b7c516a7f37f",
+  "texto": "Isolado não tem peões ao lado para protegê-lo."
+ },
+ {
+  "id": "faf0198b4d2e0ebd",
+  "texto": "Compense com atividade e pressão no centro."
+ },
+ {
+  "id": "7a463aa24eaf6718",
+  "texto": "Evite finais, onde ele fica fraco."
+ },
+ {
+  "id": "06c9639029afa28e",
+  "texto": "c5! Ataco o centro: Tarrasch."
+ },
+ {
+  "id": "fe986081769d9d9f",
+  "texto": "Recapturo; a estrutura é aberta."
+ },
+ {
+  "id": "15e2c49b4de35f81",
+  "texto": "Peças ativas e plano de trocar o peão por d4."
+ },
+ {
+  "id": "b81439245f5b4ffe",
+  "texto": "Roque e ...cxd4: posso ficar com isolado em d5 e jogar para atividade."
+ },
+ {
+  "id": "c94a542b7c7d978d",
+  "texto": "Rei no centro"
+ },
+ {
+  "id": "782f899963bf5b43",
+  "texto": "Se o rei adversário fica no centro, abra a posição e jogue com ameaças."
+ },
+ {
+  "id": "2a03913616399d98",
+  "texto": "Abra linhas contra o rei no centro."
+ },
+ {
+  "id": "995eb1d88f865c76",
+  "texto": "Desenvolva rápido e use xeques e ameaças."
+ },
+ {
+  "id": "bd88d40b9db6a5c5",
+  "texto": "Troque a dama só se estiver ganhando."
+ },
+ {
+  "id": "1d8123cee0d44080",
+  "texto": "d4 abre o centro: as pretas ainda estão com o rei em e8."
+ },
+ {
+  "id": "af8f2871abb59f23",
+  "texto": "Qxf3: dama ativa."
+ },
+ {
+  "id": "b043c8689d342976",
+  "texto": "Bc4 e Qb3 miram f7."
+ },
+ {
+  "id": "da251039f73ae077",
+  "texto": "Qb3 ameaça Qxb7 e Bxf7+. Ataque de verdade contra o rei no centro."
+ },
+ {
+  "id": "507cf99b8ca94299",
+  "texto": "Ataque com roques opostos"
+ },
+ {
+  "id": "bb3a284045b6228e",
+  "texto": "Cada lado roca num flanco: corra com os peões contra o rei do outro."
+ },
+ {
+  "id": "c4b28dcb24eca665",
+  "texto": "Avance os peões contra o rei adversário."
+ },
+ {
+  "id": "96046496e0a3cd74",
+  "texto": "Não gaste tempo defendendo: ataque primeiro."
+ },
+ {
+  "id": "e3e2d275d95b5213",
+  "texto": "Abra colunas para as torres."
+ },
+ {
+  "id": "973bbfe39a0f6c55",
+  "texto": "Nxd4: centro dominado."
+ },
+ {
+  "id": "ace7fd8e6489675c",
+  "texto": "Nc3 e depois Be3."
+ },
+ {
+  "id": "730b83991243d07f",
+  "texto": "Be3: Qd2 e O-O-O vêm a seguir."
+ },
+ {
+  "id": "08802360fb74fdda",
+  "texto": "Bc4: apoio ataque com h4-h5. Rei dele no flanco do rei; o meu vai para a dama."
+ },
+ {
+  "id": "995eb384684e706a",
+  "texto": "O par de bispos"
+ },
+ {
+  "id": "fe4a94f407f19632",
+  "texto": "Dois bispos valem mais que cavalo e bispo em posições abertas. Mas às vezes vale trocá-los."
+ },
+ {
+  "id": "6b61187fcb844061",
+  "texto": "Troque bispo por cavalo para dobrar os peões."
+ },
+ {
+  "id": "77eb7f6edb7c8b28",
+  "texto": "Em posições abertas, o par de bispos é forte."
+ },
+ {
+  "id": "e6c8acc4c63f82d6",
+  "texto": "Em posições fechadas, os cavalos podem ser melhores."
+ },
+ {
+  "id": "ec5b5eb39205245d",
+  "texto": "Bb4: cravo o cavalo."
+ },
+ {
+  "id": "4d8ffd4aa89f552c",
+  "texto": "Bxc3+: cedo meu par de bispos, mas dobro os peões c."
+ },
+ {
+  "id": "1475878070acbdde",
+  "texto": "Branco tem o par de bispos; eu tenho peões brancos fracos em c3 e c4."
+ },
+ {
+  "id": "b8eca1b6da8792d0",
+  "texto": "Mate do Pastor"
+ },
+ {
+  "id": "e4d0029a65352278",
+  "texto": "Dama e bispo contra f7: mate em 4 lances se o adversário não vir a ameaça."
+ },
+ {
+  "id": "8c355304ca24d5f2",
+  "texto": "f7 só é defendido pelo rei no começo."
+ },
+ {
+  "id": "7f8bdfc1e70a605f",
+  "texto": "Bispo e dama mirando f7."
+ },
+ {
+  "id": "2e42e9153dfaaa63",
+  "texto": "Se as pretas defenderem, não insista: desenvolva."
+ },
+ {
+  "id": "ce165287a077e079",
+  "texto": "O bispo mira f7."
+ },
+ {
+  "id": "d4d9a4fb0793a2e1",
+  "texto": "A dama ataca f7 e e5."
+ },
+ {
+  "id": "a5f986971205cefd",
+  "texto": "As pretas atacam a dama, mas esquecem f7."
+ },
+ {
+  "id": "d20cd1be231b8a00",
+  "texto": "Mate! Dama protegida pelo bispo."
+ },
+ {
+  "id": "aa6debeba30f0db1",
+  "texto": "Defesa do Mate do Pastor"
+ },
+ {
+  "id": "8455a4eccffbaf26",
+  "texto": "Saiba defender o ataque rápido e ainda ganhar tempo contra a dama."
+ },
+ {
+  "id": "7f93bdf5dffb6e1f",
+  "texto": "Defenda f7 com ...Nf6 ou ...g6."
+ },
+ {
+  "id": "232761c1cf725607",
+  "texto": "g6 ataca a dama e ganha tempo."
+ },
+ {
+  "id": "6fc5cfcd94175d23",
+  "texto": "Depois, desenvolva e roque."
+ },
+ {
+  "id": "18539e61ee869c7f",
+  "texto": "g6! Ataco a dama e defendo f7 indiretamente."
+ },
+ {
+  "id": "443bc2826a01681c",
+  "texto": "Nf6 bloqueia a coluna f e desenvolve."
+ },
+ {
+  "id": "7db4b95e6c7557a0",
+  "texto": "Bg7: o bispo vai para a diagonal longa."
+ },
+ {
+  "id": "0c0ad3001f7714da",
+  "texto": "d6 e roque: perdi nada e ganhei tempo."
+ },
+ {
+  "id": "cc3200b4219a32ae",
+  "texto": "Armadilha de Légal"
+ },
+ {
+  "id": "69494f31808c67a7",
+  "texto": "Sacrifique a dama para dar mate com peças leves."
+ },
+ {
+  "id": "27e45cf218bfbc64",
+  "texto": "Se o bispo preto pegar a dama, é mate."
+ },
+ {
+  "id": "4709fffec0b54f30",
+  "texto": "Cravada do cavalo f6 ou do rei em e8."
+ },
+ {
+  "id": "505937a5ce08a91b",
+  "texto": "Procure sacrifício quando o rei está no centro."
+ },
+ {
+  "id": "6c14860ff37b1469",
+  "texto": "Nxe5! Sacrifício de dama: ofereço."
+ },
+ {
+  "id": "b729dd0c929d82e6",
+  "texto": "As pretas pegam a dama..."
+ },
+ {
+  "id": "5b5ff0d03eb96806",
+  "texto": "Bxf7+: xeque com o bispo."
+ },
+ {
+  "id": "63ca79d644721a94",
+  "texto": "Nd5 : mate com bispo e cavalo. Légal!"
+ },
+ {
+  "id": "eab1879e49abc00c",
+  "texto": "Vara de Pescar"
+ },
+ {
+  "id": "82fe7c1f404f0ff1",
+  "texto": "Ofereça o cavalo g4: se capturado, a coluna h abre contra o rei branco."
+ },
+ {
+  "id": "3cec78bc20d674aa",
+  "texto": "Ng4 e ...h5 oferecem a peça."
+ },
+ {
+  "id": "683cca891d46c543",
+  "texto": "Se hxg4, hxg4 ameaça gxf3 e a coluna h."
+ },
+ {
+  "id": "14d64106ff59553c",
+  "texto": "Funciona melhor quando o branco já fez o roque."
+ },
+ {
+  "id": "865a0850c72733d6",
+  "texto": "Ng4!? Ofereço o cavalo como isca."
+ },
+ {
+  "id": "ad6d9ecf4578eef1",
+  "texto": "h5! A isca: se capturarem, a coluna h abre."
+ },
+ {
+  "id": "70ed8b19782f2d87",
+  "texto": "Se as brancas aceitarem, ameaço ...gxf3 e Qh4. Armadilha pronta."
+ },
+ {
+  "id": "f14f1f6edd2a9dc4",
+  "texto": "Prenda o bispo branco na diagonal a2-g8 com peões c e b."
+ },
+ {
+  "id": "02bf8e55d439302f",
+  "texto": "Bispo em b3, peões b e c."
+ },
+ {
+  "id": "fcce041b8736b345",
+  "texto": "Os peões a e c cercam o bispo."
+ },
+ {
+  "id": "a01c9eb8bd727862",
+  "texto": "Leva muitos lances: seja paciente."
+ },
+ {
+  "id": "55f575a903e1bfa7",
+  "texto": "b5 expulsa o bispo para b3."
+ },
+ {
+  "id": "91a141f0f4ffffc2",
+  "texto": "Nxd4: ganho um peão e abro o jogo."
+ },
+ {
+  "id": "649ced37154198ad",
+  "texto": "c5 ataca a dama."
+ },
+ {
+  "id": "b8f7a1dfc19968dd",
+  "texto": "Be6 atrai a dama."
+ },
+ {
+  "id": "58588407060ff509",
+  "texto": "c4! O bispo em b3 está preso: Arca de Noé. Ganho uma peça."
+ },
+ {
+  "id": "f3cc5a73d362e9f1",
+  "texto": "Armadilha do Elefante"
+ },
+ {
+  "id": "8e52da72a7162aa0",
+  "texto": "Contra o Gambito da Dama recusado: se as brancas capturarem em d5, perdem uma peça."
+ },
+ {
+  "id": "f987f877dcb28dfd",
+  "texto": "Nxd5 parece ganhar peão, mas..."
+ },
+ {
+  "id": "1343460e3ef6e548",
+  "texto": "Bxd8 Bb4+ e a dama branca é perdida."
+ },
+ {
+  "id": "9946cd4e4f3d7c28",
+  "texto": "Cravada do cavalo c3 ao rei."
+ },
+ {
+  "id": "50c721d986ae692b",
+  "texto": "Nxd5? Parece ganhar um peão."
+ },
+ {
+  "id": "d68354ac3cb1810e",
+  "texto": "Bxd8 captura a dama, mas..."
+ },
+ {
+  "id": "d4ae799b4d7740b9",
+  "texto": "Bb4+! Xeque que muda tudo."
+ },
+ {
+  "id": "921a031642d4db4c",
+  "texto": "Bxd2+: a dama branca cai."
+ },
+ {
+  "id": "134c3a98f33ec332",
+  "texto": "Kxd8: no fim ganhei uma peça de graça."
+ },
+ {
+  "id": "b7a8ee8e87769214",
+  "texto": "Gambito Shilling (Blackburne)"
+ },
+ {
+  "id": "98c60be101d737b3",
+  "texto": "Uma armadilha rápida: se as brancas pegarem e5 e f7, perdem em 7 lances."
+ },
+ {
+  "id": "9070038e38bedb3c",
+  "texto": "Nd4 oferece troca e ataca f2."
+ },
+ {
+  "id": "29c0fc3ed9b4c0bc",
+  "texto": "Qg5 ameaça g2 e o mate."
+ },
+ {
+  "id": "ada0b100ee0a84b6",
+  "texto": "Mate com Nf3 se o branco comer tudo."
+ },
+ {
+  "id": "45479f9f760a20d1",
+  "texto": "Nd4!? Cavalo na casa que ameaça f2 e c2."
+ },
+ {
+  "id": "072ab4992e89e44b",
+  "texto": "Qg5: ameaço g2 e Nxc2."
+ },
+ {
+  "id": "32ae64ef2393d645",
+  "texto": "Qxg2: a torre h1 está atacada."
+ },
+ {
+  "id": "01e7cdfc0d6a488a",
+  "texto": "Qxe4+: xeque que obriga Be2."
+ },
+ {
+  "id": "25f815b093c5a7b6",
+  "texto": "Os primeiros passos: dar mate em um lance, capturar peças soltas e fazer trocas vantajosas."
+ },
+ {
+  "id": "a815f1cf1c90f281",
+  "texto": "Mate em um lance"
+ },
+ {
+  "id": "d16791c003de73e6",
+  "texto": "Achar o lance que dá xeque-mate quando ele existe."
+ },
+ {
+  "id": "02cd1e68fe8c2c72",
+  "texto": "Xeque-mate é xeque sem saída: o rei não pode fugir, nem capturar, nem bloquear. Antes de qualquer lance, pergunte: \"existe um xeque que prende o rei?\"."
+ },
+ {
+  "id": "57f2a21d3c9cddef",
+  "texto": "Olhe as casas ao redor do rei inimigo. Se peças dele ou casas atacadas por você fecham todas, um xeque basta. Dê todos os xeques possíveis e confira."
+ },
+ {
+  "id": "27a852ced531e3e4",
+  "texto": "Repare nas casas vizinhas ao rei: todas estão ocupadas ou atacadas."
+ },
+ {
+  "id": "ae9eddb9ecf16033",
+  "texto": "procure sempre o xeque-mate antes de qualquer outro plano."
+ },
+ {
+  "id": "02be4360652c80ee",
+  "texto": "Peça solta: capture de graça"
+ },
+ {
+  "id": "3a642d1bfcdf035d",
+  "texto": "Ver uma peça sem defesa e capturá-la sem perder nada."
+ },
+ {
+  "id": "aacdcb7fd69503fd",
+  "texto": "Peça solta é a que ninguém defende. Se você captura e o adversário não pode recapturar, ganhou material de graça."
+ },
+ {
+  "id": "60e1a0830dd89891",
+  "texto": "Antes de capturar, olhe a casa de chegada: alguém recaptura? Se não, capture. E ao jogar, deixe suas próprias peças defendidas."
+ },
+ {
+  "id": "ee29fc1843074f3e",
+  "texto": "A peça capturada não tem nenhuma defesa."
+ },
+ {
+  "id": "2cda88fce12256e6",
+  "texto": "capture o que estiver solto e não deixe suas peças soltas."
+ },
+ {
+  "id": "049ead828b5daebc",
+  "texto": "Troque a favor"
+ },
+ {
+  "id": "b8f6b06277569414",
+  "texto": "Capturar uma peça de maior valor com uma de menor valor."
+ },
+ {
+  "id": "82641c05580d1ecb",
+  "texto": "Peão vale 1, cavalo e bispo valem 3, torre 5, dama 9. Se você captura uma peça maior com uma menor, ganha material mesmo que o adversário recapture."
+ },
+ {
+  "id": "83674fcb23f85c85",
+  "texto": "Faça a conta da troca inteira: o que eu pego, o que eu perco. Troca boa é a que termina com saldo positivo."
+ },
+ {
+  "id": "1013554fc696a299",
+  "texto": "Uma peça menor captura uma maior; o saldo final é a seu favor."
+ },
+ {
+  "id": "c361a543fb449789",
+  "texto": "faça trocas só quando o saldo de material for bom para você."
+ },
+ {
+  "id": "4f60378250257d6c",
+  "texto": "Garfos, xeques que ganham material e mates em dois lances."
+ },
+ {
+  "id": "c1ee8c2699e3d334",
+  "texto": "Atacar duas peças ao mesmo tempo com um só lance."
+ },
+ {
+  "id": "8761f926851962d8",
+  "texto": "Garfo é um lance que ataca duas ou mais peças juntas. O adversário só consegue salvar uma, e você ganha a outra. O cavalo é o rei dos garfos, mas dama, torre e peões também fazem."
+ },
+ {
+  "id": "5cdeeef0e4ed5f0a",
+  "texto": "Procure uma casa onde sua peça ataque dois alvos valiosos ou um alvo e o rei. Se a casa for segura, é garfo."
+ },
+ {
+  "id": "f3a3c8a0f34402a2",
+  "texto": "A peça que se move ataca dois alvos de uma vez."
+ },
+ {
+  "id": "f3c7416e6a66074c",
+  "texto": "procure casas onde uma peça sua ataque dois alvos."
+ },
+ {
+  "id": "a579eef1289353f3",
+  "texto": "Mate em dois lances"
+ },
+ {
+  "id": "48e1410a80a64ed4",
+  "texto": "Calcular um lance forçante e o mate seguinte."
+ },
+ {
+  "id": "8e5d24740ecd2d96",
+  "texto": "No mate em dois você joga um lance, o adversário responde e você dá o mate. Quase sempre o primeiro lance é um xeque ou uma ameaça de mate que não tem defesa."
+ },
+ {
+  "id": "22be9991d732547f",
+  "texto": "Calcule em ordem: meu lance, todas as respostas dele, meu mate. Se existir uma resposta que escapa, o lance não serve."
+ },
+ {
+  "id": "82d62219ce9a6bef",
+  "texto": "O primeiro lance tira as casas de fuga; o segundo dá o mate."
+ },
+ {
+  "id": "e4c14cc34e8bcc99",
+  "texto": "calcule os xeques e as ameaças de mate dos dois lados."
+ },
+ {
+  "id": "a8348604bc317c1a",
+  "texto": "Xeque que ganha material"
+ },
+ {
+  "id": "fa527ca0ee0b4d2a",
+  "texto": "Usar um xeque para ganhar uma peça logo em seguida."
+ },
+ {
+  "id": "68e0f8bbbe31994d",
+  "texto": "O xeque obriga o adversário a responder. Se um xeque ataca outra peça ao mesmo tempo, ele cuida do rei e você pega a peça."
+ },
+ {
+  "id": "3f45bb383df0e842",
+  "texto": "Dê os xeques disponíveis e olhe o que cada um ataca. O melhor é o que ganha material sem arriscar nada."
+ },
+ {
+  "id": "7088020b8414282d",
+  "texto": "O xeque obriga uma resposta e deixa uma peça sem defesa."
+ },
+ {
+  "id": "062eec7b6fa8b2c1",
+  "texto": "use xeques para ganhar tempo e material."
+ },
+ {
+  "id": "e36029e2565c78ac",
+  "texto": "Ameaças duplas, finais de peões e as armadilhas das aberturas."
+ },
+ {
+  "id": "9ffeb46fa5f24b45",
+  "texto": "Ameaça dupla"
+ },
+ {
+  "id": "3e1183d20cd3a5c8",
+  "texto": "Criar duas ameaças que o adversário não consegue parar de uma vez."
+ },
+ {
+  "id": "f90a9e429fc616c8",
+  "texto": "Uma ameaça só se defende. Duas ameaças ao mesmo tempo, não. Pode ser um garfo, um ataque descoberto ou um lance que ameaça capturar e dar mate."
+ },
+ {
+  "id": "812414bc6e9346e6",
+  "texto": "Pergunte: \"o que eu ameaço depois deste lance?\". Se a resposta for \"duas coisas\", provavelmente você ganha material."
+ },
+ {
+  "id": "bc7fc48938656c8f",
+  "texto": "Depois do lance existem duas ameaças e só dá para parar uma."
+ },
+ {
+  "id": "b89052e224635d90",
+  "texto": "crie duas ameaças ao mesmo tempo."
+ },
+ {
+  "id": "3d808d95651184ef",
+  "texto": "Finais de rei e peões"
+ },
+ {
+  "id": "eb8039c7fe6cfba5",
+  "texto": "Usar o rei e a oposição para promover um peão."
+ },
+ {
+  "id": "ba06fbcc8f04f092",
+  "texto": "Nos finais o rei vira peça de ataque. Leve-o para a frente do peão e guie o peão para a promoção. A oposição (reis frente a frente com uma casa no meio) decide quem avança."
+ },
+ {
+  "id": "c80f8b0bfbfcf7a5",
+  "texto": "Conte as casas: se o rei adversário chega antes ao quadrado do peão, ele para o peão. Se não, o peão corre e vira dama."
+ },
+ {
+  "id": "dac4d2623114ecc0",
+  "texto": "O rei e o peão trabalham juntos; o lance certo conquista a casa-chave."
+ },
+ {
+  "id": "88c82d841f12fa9a",
+  "texto": "jogue o final com o rei bem à frente do peão."
+ },
+ {
+  "id": "89bb4d5c2d43a3ea",
+  "texto": "Armadilhas de abertura"
+ },
+ {
+  "id": "f39c37c1646590b7",
+  "texto": "Aplicar e evitar armadilhas famosas dos primeiros lances."
+ },
+ {
+  "id": "7d6847bc82c3247a",
+  "texto": "Muitas partidas curtas acabam em armadilhas: o adversário \"ganha\" uma peça e perde algo maior. Conhecer o padrão faz você punir o erro e não cair."
+ },
+ {
+  "id": "90a77e3c86188602",
+  "texto": "Antes de capturar uma peça \"de graça\" nos primeiros lances, pergunte o que o lance deixa aberto: um xeque, uma coluna, um mate."
+ },
+ {
+  "id": "a3f2df58dd9cac02",
+  "texto": "Um lance natural esconde um problema tático para quem o joga."
+ },
+ {
+  "id": "386ddbf1bfbc7a8b",
+  "texto": "desenvolva as peças e fique atento aos truques da abertura."
+ },
+ {
+  "id": "f06c22ec62a5ecda",
+  "texto": "Finais de torre, sacrifícios que vencem e lances de posição."
+ },
+ {
+  "id": "c0d9eb843bca397a",
+  "texto": "Finais de torre"
+ },
+ {
+  "id": "a873ae2174e254c3",
+  "texto": "Jogar finais com torres: atividade, corte do rei e técnica do peão."
+ },
+ {
+  "id": "2575e8e9ee2b2937",
+  "texto": "Nos finais de torre a atividade vale mais que o material. Coloque a torre atrás do peão passado, corte o rei adversário numa fileira ou coluna e use a sétima fileira."
+ },
+ {
+  "id": "c95b919a0c54e280",
+  "texto": "Torre passiva perde. Mesmo com um peão a menos, uma torre ativa costuma salvar o empate."
+ },
+ {
+  "id": "93e250e7fe485859",
+  "texto": "A torre ativa e o rei bem colocados fazem a diferença."
+ },
+ {
+  "id": "2c5cef9de01d825b",
+  "texto": "mantenha a torre ativa e o rei perto do peão."
+ },
+ {
+  "id": "9ad24c8493f38f86",
+  "texto": "O sacrifício que vence"
+ },
+ {
+  "id": "68e70defb3b81625",
+  "texto": "Entregar material de propósito para ganhar mais depois."
+ },
+ {
+  "id": "1c967b071bfc8095",
+  "texto": "Sacrifício é dar material em troca de mate, de uma vantagem maior ou de uma posição ganha. Ele só vale se você calcula até o fim."
+ },
+ {
+  "id": "cbca8bf72960fa55",
+  "texto": "Conte tudo: o que eu entrego, o que o adversário pode recusar, e o que sobra no fim. Se todas as respostas dele perdem, sacrifique."
+ },
+ {
+  "id": "4a1b9fa2907bf51c",
+  "texto": "O lance parece entregar material, mas as respostas forçadas pagam com juros."
+ },
+ {
+  "id": "caf25d4d498273b3",
+  "texto": "procure sacrifícios quando o rei adversário estiver exposto."
+ },
+ {
+  "id": "9ae45bbaeb8d96dc",
+  "texto": "O lance posicional"
+ },
+ {
+  "id": "9dc7f6ff46e6397d",
+  "texto": "Escolher o lance que melhora a posição quando não há tática."
+ },
+ {
+  "id": "d057323a67de2280",
+  "texto": "Sem tática, melhore sua pior peça: leve o cavalo à casa forte, ocupe a coluna aberta, troque as peças ativas do adversário, proteja os pontos fracos."
+ },
+ {
+  "id": "53c08880f73d4262",
+  "texto": "Pergunte: \"qual é minha peça mais passiva e para onde ela quer ir?\". O melhor lance quase sempre responde isso."
+ },
+ {
+  "id": "b2be7538bcd5a6c6",
+  "texto": "Nenhuma captura ou xeque: o melhor lance simplesmente melhora uma peça."
+ },
+ {
+  "id": "c9b74d850f1571df",
+  "texto": "melhore suas peças sem criar fraquezas."
+ },
+ {
+  "id": "29aa08c5036c0a07",
+  "texto": "Mates em três lances, ataque ao rei e defesa precisa."
+ },
+ {
+  "id": "89ea928df40094eb",
+  "texto": "Mate em três lances"
+ },
+ {
+  "id": "db6396d0b42be766",
+  "texto": "Calcular linhas forçadas de três lances até o mate."
+ },
+ {
+  "id": "78bd9117ed4f61fd",
+  "texto": "Em mates de três lances os lances de quem ataca são forçantes: xeques, ameaças de mate e sacrifícios. Liste os lances forçantes e siga cada um até o fim."
+ },
+ {
+  "id": "eacdb15cbad01ffa",
+  "texto": "Se uma defesa do adversário escapa, volte e tente outro lance forçante. Organize o cálculo: um ramo de cada vez."
+ },
+ {
+  "id": "73df1ac01e8f6ca6",
+  "texto": "Cada lance limita as respostas até o mate inevitável."
+ },
+ {
+  "id": "9e7808ea32135818",
+  "texto": "calcule só linhas forçadas e siga cada ramo até o fim."
+ },
+ {
+  "id": "0f911d0034bd9642",
+  "texto": "Sacrifícios e ataque ao rei"
+ },
+ {
+  "id": "3cee9abd131f661b",
+  "texto": "Reconhecer quando um sacrifício abre o rei e decide a partida."
+ },
+ {
+  "id": "da8c9294670d31f2",
+  "texto": "Um sacrifício funciona quando você tem mais atacantes do que o rei tem defensores. Conte as peças que chegam ao ataque e as casas por onde o rei pode fugir."
+ },
+ {
+  "id": "49216f54d72716a6",
+  "texto": "Os sacrifícios clássicos abrem colunas, desviam defensores e criam mates. Se você chega com tempo e peças, ataque."
+ },
+ {
+  "id": "64a78a51624bea57",
+  "texto": "Mais atacantes do que defensores: o sacrifício quebra a proteção do rei."
+ },
+ {
+  "id": "bb64399b80f0d4d5",
+  "texto": "ataque o rei quando tiver mais peças perto dele."
+ },
+ {
+  "id": "cb050af20fad12e8",
+  "texto": "Defesa precisa"
+ },
+ {
+  "id": "d05068d2a3d7dff8",
+  "texto": "Achar o único lance que salva a posição."
+ },
+ {
+  "id": "6e67129e41d47260",
+  "texto": "Defender é calcular o que o adversário ameaça. Faça a pergunta dele: \"se eu passasse a vez, o que ele jogaria?\". Depois ache o lance que corta a ideia."
+ },
+ {
+  "id": "dade55772039853d",
+  "texto": "Muitas vezes só existe um lance de defesa. Elimine os lances que perdem material ou deixam o mate e sobra o certo."
+ },
+ {
+  "id": "d928ffca9e3f9424",
+  "texto": "Só um lance segura a posição; os outros perdem."
+ },
+ {
+  "id": "1eba063edefac428",
+  "texto": "pense na ameaça do adversário antes de cada lance."
+ },
+ {
+  "id": "203bd9be2c52e30c",
+  "texto": "Aprenda com os clássicos em domínio público: Morphy, Anderssen, Capablanca, Alekhine e Tal."
+ },
+ {
+  "id": "8bace753c53c0ab1",
+  "texto": "Morphy e Anderssen: o ataque romântico"
+ },
+ {
+  "id": "1bc540164f5f93b0",
+  "texto": "Aprender com as partidas clássicas: desenvolvimento rápido, centro aberto e ataque."
+ },
+ {
+  "id": "d9ba1ded26604e2b",
+  "texto": "Paul Morphy mostrou no século 19 que quem desenvolve mais rápido e abre o centro ataca primeiro. Nas partidas dele e de Anderssen cada lance traz uma peça nova ao jogo."
+ },
+ {
+  "id": "535145e698b190c0",
+  "texto": "Os exercícios saem dessas partidas: em cada posição, procure o lance que o mestre jogou. Quase sempre é o mais forçante."
+ },
+ {
+  "id": "e527bc0d3396ff6b",
+  "texto": "Posição de uma partida clássica: o mestre jogou o lance mais direto."
+ },
+ {
+  "id": "850ddc9c613a5596",
+  "texto": "desenvolva rápido e abra o centro quando seu rei estiver seguro."
+ },
+ {
+  "id": "3019f481e8f7324b",
+  "texto": "Capablanca: simplicidade e técnica"
+ },
+ {
+  "id": "6b9b700ff381b775",
+  "texto": "Ganhar posições com lances simples, trocas certas e boa técnica."
+ },
+ {
+  "id": "515c76796cb39713",
+  "texto": "José Raúl Capablanca jogava com naturalidade: peças ativas, trocas que simplificam em vantagem e finais impecáveis. Quase nunca complicava sem necessidade."
+ },
+ {
+  "id": "2c4b6f6fa308f6b5",
+  "texto": "Aprenda a perguntar: \"qual é o lance mais simples e útil?\". Estes exercícios pedem lances de posição e de técnica, não fogos de artifício."
+ },
+ {
+  "id": "cedf5423fc3129ad",
+  "texto": "O lance mais simples melhora a posição sem arriscar."
+ },
+ {
+  "id": "79b9a2e497fe70de",
+  "texto": "jogue simples: peças ativas, trocas favoráveis e rei seguro."
+ },
+ {
+  "id": "3224d518b794f836",
+  "texto": "Alekhine e Tal: iniciativa e sacrifício"
+ },
+ {
+  "id": "16d667eb1d7eeac5",
+  "texto": "Calcular sacrifícios de iniciativa como os de Alekhine e Tal."
+ },
+ {
+  "id": "480a972ec22e93f4",
+  "texto": "Alexander Alekhine e Mikhail Tal faziam o adversário viver sob ameaças. Tal sacrificava material para criar confusão e dar tempo ao ataque."
+ },
+ {
+  "id": "1731155a98fd6708",
+  "texto": "A regra deles: o tempo vale mais que o material quando o rei adversário está exposto. Calcule os lances forçantes e decida."
+ },
+ {
+  "id": "940860918839eaaf",
+  "texto": "Um sacrifício de iniciativa: o material volta, com juros, no ataque."
+ },
+ {
+  "id": "4b2c395f3cc61f61",
+  "texto": "procure a iniciativa e mantenha as ameaças."
+ },
+ {
+  "id": "1267aa795fed43fb",
+  "texto": "Finais teóricos, cálculo profundo e lances de plano."
+ },
+ {
+  "id": "b194412b0fc4d781",
+  "texto": "Finais teóricos"
+ },
+ {
+  "id": "a66946d670a9a23c",
+  "texto": "Dominar finais que todo mestre sabe de cor."
+ },
+ {
+  "id": "5f83bb0c827392d2",
+  "texto": "Finais teóricos são posições que a teoria já resolveu: oposição, regra do quadrado, rei no caminho do peão, finais de torre e bispo. Quem sabe não gasta tempo calculando."
+ },
+ {
+  "id": "a17b5d31b7b1271f",
+  "texto": "Estas posições têm um lance certo e vários que empatam ou perdem. Aprenda o padrão: a casa-chave, a oposição, o corte."
+ },
+ {
+  "id": "77360c4a08d6cd6c",
+  "texto": "O lance certo vence; os outros deixam escapar o ponto."
+ },
+ {
+  "id": "b17c0037b85da88d",
+  "texto": "conheça o padrão do final e jogue o lance exato."
+ },
+ {
+  "id": "e1c159c7309cec91",
+  "texto": "Cálculo profundo"
+ },
+ {
+  "id": "dbb8ac8a295bd278",
+  "texto": "Calcular linhas longas e achar o único lance forte."
+ },
+ {
+  "id": "43c4571ab249c3d4",
+  "texto": "Mestres calculam em árvore: lances candidatos, respostas forçadas, posição final. Pare cada linha numa posição avaliável e não repita cálculo."
+ },
+ {
+  "id": "b1783b9ddaa60c87",
+  "texto": "Disciplina: liste candidatos (xeques, capturas, ameaças), calcule os forçantes primeiro e só depois os calmos."
+ },
+ {
+  "id": "9178d58ebb3c2720",
+  "texto": "A linha é longa, mas cada resposta é forçada."
+ },
+ {
+  "id": "4ccc14569d3bcf64",
+  "texto": "calcule linhas forçadas até uma posição clara."
+ },
+ {
+  "id": "81e38bf73e068c71",
+  "texto": "Estrutura e plano"
+ },
+ {
+  "id": "9d70398d96c2a8ab",
+  "texto": "Escolher lances de plano: estrutura de peões, casas fracas e peças certas."
+ },
+ {
+  "id": "e57a11b0230f1302",
+  "texto": "A estrutura de peões diz onde jogar: casas fracas, colunas semiabertas, peões isolados e atrasados. Seu plano nasce da estrutura."
+ },
+ {
+  "id": "5bdff56ff16c7e85",
+  "texto": "Ache a peça pior do adversário e ataque-a, ou leve a sua melhor peça à casa ideal. Pense em dois ou três lances à frente."
+ },
+ {
+  "id": "8a78b21c112af362",
+  "texto": "Um lance de plano: parece calmo, mas melhora tudo ao mesmo tempo."
+ },
+ {
+  "id": "eef227518b5e2cf7",
+  "texto": "construa o plano a partir da estrutura de peões."
+ },
+ {
+  "id": "dec3237c1eaf1c7e",
+  "texto": "Grande Mestre"
+ },
+ {
+  "id": "a28bafdd5e5a0d63",
+  "texto": "Finais de precisão, combinações profundas e defesa de mestre."
+ },
+ {
+  "id": "78002c54db9e8a56",
+  "texto": "Finais de precisão"
+ },
+ {
+  "id": "b2bc07116ae80513",
+  "texto": "Resolver finais onde cada lance precisa ser exato."
+ },
+ {
+  "id": "d82084a3cd305ba1",
+  "texto": "Nos finais profundos um lance impreciso joga a vitória fora. Triangulação, tempo, oposição à distância e casas-chave decidem."
+ },
+ {
+  "id": "f4c2aa5471a39772",
+  "texto": "Procure sempre o lance que ganha tempo (o \"lance de espera\") ou que tira uma casa ao rei adversário."
+ },
+ {
+  "id": "fa3fc8aee7bcf0d4",
+  "texto": "Só um lance vence; os outros, por pouco, empatam."
+ },
+ {
+  "id": "d05e4d59d755a9c3",
+  "texto": "jogue o final com precisão e conte os tempos."
+ },
+ {
+  "id": "17fb0f4ae12a7bfc",
+  "texto": "Combinações profundas"
+ },
+ {
+  "id": "048f1155c3349fef",
+  "texto": "Encontrar combinações longas com sacrifícios silenciosos."
+ },
+ {
+  "id": "c06d005d6a236c77",
+  "texto": "Combinações de nível mestre misturam lances silenciosos e sacrifícios. O lance-chave muitas vezes nem é xeque nem captura."
+ },
+ {
+  "id": "c14ad1e64d134b58",
+  "texto": "Imagine a posição final e trabalhe de trás para frente: o que precisa acontecer para o ataque funcionar?"
+ },
+ {
+  "id": "94fcb6d3fd9f328d",
+  "texto": "O lance-chave é silencioso, e só o cálculo mostra a força dele."
+ },
+ {
+  "id": "8a350e4fd4889e39",
+  "texto": "calcule até a posição final e confirme o ataque."
+ },
+ {
+  "id": "336d1e0ec9662f10",
+  "texto": "Defesa de mestre"
+ },
+ {
+  "id": "56797a6eca1f1924",
+  "texto": "Achar o único lance que segura uma posição difícil."
+ },
+ {
+  "id": "936bcf45b7e2b82f",
+  "texto": "Grandes mestres se defendem com precisão: eliminam a ameaça principal e a contra-ameaça do adversário, sem enfraquecer a própria posição."
+ },
+ {
+  "id": "599131b2b8173b24",
+  "texto": "O truque é a profilaxia: antecipe a melhor jogada dele e tire a casa dela antes que ela aconteça."
+ },
+ {
+  "id": "b2f35e9df5daa177",
+  "texto": "O lance de defesa é único e frequentemente contraintuitivo."
+ },
+ {
+  "id": "19d3e39c6936b4ea",
+  "texto": "defenda com profilaxia e procure contra-ataque."
+ },
+ {
+  "id": "f91ad75d864df85f",
+  "texto": "A Ópera (Morphy)"
+ },
+ {
+  "id": "69f7e14df1982763",
+  "texto": "Duque de Brunswick e Conde Isouard"
+ },
+ {
+  "id": "508cedd9e43d6733",
+  "texto": "Paris, 1858, no camarote da Ópera. Um modelo de desenvolvimento rápido, sacrifício e mate."
+ },
+ {
+  "id": "b54f730668aafe80",
+  "texto": "A Imortal (Anderssen)"
+ },
+ {
+  "id": "da2fe170c9a0f7da",
+  "texto": "Adolf Anderssen"
+ },
+ {
+  "id": "d22ab35652426a2c",
+  "texto": "Lionel Kieseritzky"
+ },
+ {
+  "id": "12ef1c329d2f5650",
+  "texto": "Londres, 1851. Anderssen sacrifica as duas torres e a dama e dá mate com três peças leves."
+ },
+ {
+  "id": "72a9660d5955e0b7",
+  "texto": "A Sempre-Viva (Anderssen)"
+ },
+ {
+  "id": "0ef27be347f0f141",
+  "texto": "Jean Dufresne"
+ },
+ {
+  "id": "21ee004d4ef47293",
+  "texto": "Berlim, 1852. Um gambito Evans que termina em sacrifício de dama e mate com peças leves."
+ },
+ {
+  "id": "da00aafbb2464bd9",
+  "texto": "O Mate de Légal"
+ },
+ {
+  "id": "437c422e31df3a60",
+  "texto": "Légal de Kermeur"
+ },
+ {
+  "id": "7e390e723cf68774",
+  "texto": "Paris, cerca de 1750. Légal entrega a dama e dá mate com cavalo e bispos."
+ },
+ {
+  "id": "65da2e22521065b4",
+  "texto": "Capablanca contra Marshall"
+ },
+ {
+  "id": "bb7d1def26edcb11",
+  "texto": "Frank Marshall"
+ },
+ {
+  "id": "0fc111131d381175",
+  "texto": "Nova York, 1918. Capablanca recebe o ataque Marshall com calma e defende com precisão."
+ },
+ {
+  "id": "87e233622a0329b4",
+  "texto": "Alekhine na Francesa"
+ },
+ {
+  "id": "f8e0aaf891f1d7ea",
+  "texto": "Alexander Alekhine"
+ },
+ {
+  "id": "f816686b0a89c669",
+  "texto": "Nova York, 1924. Linha aguda da Defesa Francesa (variante Winawer), com ataque cedo ao flanco do rei."
+ },
+ {
+  "id": "fb05e7e7fb0c40e1",
+  "texto": "Tal contra Botvinnik"
+ },
+ {
+  "id": "00d1d302956aa8fc",
+  "texto": "Mikhail Botvinnik"
+ },
+ {
+  "id": "7a4bc40a1288aac8",
+  "texto": "Moscou, 1960. Match pelo título mundial; aqui o início da partida, no Gambito da Dama recusado."
+ },
+ {
+  "id": "81eab36c27fa4cee",
+  "texto": "As regras de ouro do xadrez"
+ },
+ {
+  "id": "83ff75efac37c14d",
+  "texto": "Aberturas de brancas"
+ },
+ {
+  "id": "b75eecb561a5969b",
+  "texto": "Para quem começa jogando"
+ },
+ {
+  "id": "e4e95b368419901c",
+  "texto": "Aberturas de pretas"
+ },
+ {
+  "id": "faf7c9864744b06c",
+  "texto": "Respostas sólidas e combativas"
+ },
+ {
+  "id": "420968043efbb1fe",
+  "texto": "Sacrifique um peão por iniciativa"
+ },
+ {
+  "id": "2d5161fc04b4eb2a",
+  "texto": "Estratégia e planos"
+ },
+ {
+  "id": "01db91b41509ffe2",
+  "texto": "Planos típicos do meio-jogo"
+ },
+ {
+  "id": "4000c71d4b89badf",
+  "texto": "Armadilhas famosas"
+ },
+ {
+  "id": "a215b66273864d9c",
+  "texto": "Aplique e evite"
+ },
+ {
+  "id": "ffe8cf9b8c10de51",
+  "texto": "Torre e bispo"
+ },
+ {
+  "id": "bd044c06b8dea61c",
+  "texto": "A torre anda em linha reta: para frente, para trás e para os lados, quantas casas quiser, sem pular peças."
+ },
+ {
+  "id": "901db3ba5e9a5a84",
+  "texto": "O bispo anda só nas diagonais. Cada bispo fica sempre na mesma cor de casa, clara ou escura."
+ },
+ {
+  "id": "4001e657a3ec6cc1",
+  "texto": "Para capturar, você move sua peça para a casa da peça adversária e ela sai do tabuleiro."
+ },
+ {
+  "id": "af80fc2feae4a5f9",
+  "texto": "Capture o peão preto com a torre."
+ },
+ {
+  "id": "8e580ce343b4ec31",
+  "texto": "O peão está na mesma coluna da torre, em linha reta."
+ },
+ {
+  "id": "3cc368e3114c1769",
+  "texto": "Isso! A torre foi em linha reta e capturou o peão."
+ },
+ {
+  "id": "e966f4eba4c61229",
+  "texto": "A torre só anda em linha reta. O peão está na coluna \"a\"."
+ },
+ {
+  "id": "038c2edbc706a1ed",
+  "texto": "Capture o cavalo preto com o bispo."
+ },
+ {
+  "id": "a9e04cff31b33cdd",
+  "texto": "Siga a diagonal que sai do bispo para cima e para a direita."
+ },
+ {
+  "id": "26177454ed653a02",
+  "texto": "Perfeito! O bispo capturou pela diagonal."
+ },
+ {
+  "id": "575f466787c90fad",
+  "texto": "O bispo anda só em diagonal. Procure o cavalo na diagonal dele."
+ },
+ {
+  "id": "d330d040a021eb8a",
+  "texto": "Cavalo, dama, rei e peão"
+ },
+ {
+  "id": "bc83b14c8007541a",
+  "texto": "O cavalo salta em \"L\" (duas casas numa direção e uma de lado) e é a única peça que pula as outras. A dama junta os movimentos da torre e do bispo."
+ },
+ {
+  "id": "85f66ffb846140f1",
+  "texto": "O rei anda uma casa em qualquer direção. O peão anda para frente, mas captura na diagonal."
+ },
+ {
+  "id": "f0b6176a8b099abc",
+  "texto": "Quando um peão chega à última fileira, ele vira outra peça, quase sempre uma dama."
+ },
+ {
+  "id": "2cbc65139b84d26d",
+  "texto": "Capture a dama preta com o cavalo."
+ },
+ {
+  "id": "bd00b3b719b086ed",
+  "texto": "Conte o \"L\": uma casa para o lado e duas para cima."
+ },
+ {
+  "id": "7685be8af6a20554",
+  "texto": "Muito bem! O cavalo capturou a dama, a peça mais forte."
+ },
+ {
+  "id": "4543ffc1475f13f7",
+  "texto": "O cavalo anda em \"L\". A dama preta está a um salto do seu cavalo."
+ },
+ {
+  "id": "9c116e5b4ce19b2d",
+  "texto": "Capture o peão preto com o seu peão."
+ },
+ {
+  "id": "e01564f70bc29921",
+  "texto": "Peão captura na diagonal, uma casa para frente."
+ },
+ {
+  "id": "549ade092074219f",
+  "texto": "Certo! Peão anda reto, mas captura na diagonal."
+ },
+ {
+  "id": "ebde1f85e800ac93",
+  "texto": "O peão não captura para frente. Olhe a diagonal à frente dele."
+ },
+ {
+  "id": "729e6220feb5efce",
+  "texto": "Promova o peão em dama."
+ },
+ {
+  "id": "3b2e8c0d93e110a3",
+  "texto": "Avance o peão até a última fileira e escolha a dama."
+ },
+ {
+  "id": "3e57564d100822ab",
+  "texto": "Excelente! Agora você tem uma dama nova."
+ },
+ {
+  "id": "edfe79048a6f34f6",
+  "texto": "Falta pouco: o peão precisa chegar à fileira 8 e virar dama."
+ },
+ {
+  "id": "4fa0c41815ee96ba",
+  "texto": "O que é xeque"
+ },
+ {
+  "id": "9cd43271b0e4da0b",
+  "texto": "Xeque é quando o rei está sendo atacado. Quem leva xeque precisa sair dele no mesmo lance."
+ },
+ {
+  "id": "89601be13805261f",
+  "texto": "Há três jeitos: mover o rei, bloquear o ataque ou capturar a peça que ataca."
+ },
+ {
+  "id": "135dd0ead4c78cd8",
+  "texto": "Você nunca pode deixar o seu próprio rei em xeque."
+ },
+ {
+  "id": "25482ff9fc694f27",
+  "texto": "Seu rei está em xeque. Saia dele capturando a peça que ataca."
+ },
+ {
+  "id": "3cc35bce6300c33c",
+  "texto": "A torre preta está colada no seu rei e ninguém a protege."
+ },
+ {
+  "id": "3999a0f1e69f22d3",
+  "texto": "Isso! Capturou a torre e acabou o xeque."
+ },
+ {
+  "id": "3f85187eaf3f918c",
+  "texto": "O rei continua em xeque. Capture a torre que está ao lado dele."
+ },
+ {
+  "id": "093be8ba61f3535c",
+  "texto": "Dê xeque no rei preto com a torre."
+ },
+ {
+  "id": "0f62ca6032c8e636",
+  "texto": "Leve a torre para a fileira do rei preto."
+ },
+ {
+  "id": "8aa0230a7249d570",
+  "texto": "Xeque! A torre ataca o rei pela fileira 8."
+ },
+ {
+  "id": "70f5b4750d95283f",
+  "texto": "Esse lance não ataca o rei. Leve a torre até a fileira dele."
+ },
+ {
+  "id": "090bbb4cb89589fe",
+  "texto": "Xeque-mate é um xeque sem defesa: o rei não pode fugir, nem bloquear, nem capturar o atacante. A partida termina e quem deu o mate vence."
+ },
+ {
+  "id": "73f2b36da4a6107f",
+  "texto": "Um mate comum é o da última fileira: o rei fica preso atrás dos próprios peões."
+ },
+ {
+  "id": "8d7e2b6f581bde01",
+  "texto": "Dê mate em um lance."
+ },
+ {
+  "id": "5adb808a06207f68",
+  "texto": "O rei preto não tem casa livre para fugir da fileira 8."
+ },
+ {
+  "id": "23b0b8cdf6b402b7",
+  "texto": "Xeque-mate! Os peões pretos prenderam o próprio rei."
+ },
+ {
+  "id": "3716d26e7d18e300",
+  "texto": "Ainda não é mate. Procure o xeque em que o rei não tem fuga."
+ },
+ {
+  "id": "abb4ea730d87a059",
+  "texto": "Dê mate com a dama."
+ },
+ {
+  "id": "c97e6d639b37a5e5",
+  "texto": "Seu rei já cobre as casas g7 e h7. Falta cobrir a fileira 8."
+ },
+ {
+  "id": "98b660167051280c",
+  "texto": "Xeque-mate! Rei e dama trabalharam juntos."
+ },
+ {
+  "id": "5fe22ba2841e42d8",
+  "texto": "O rei preto ainda escapa. Use a dama na fileira 8."
+ },
+ {
+  "id": "05cbf341ce763287",
+  "texto": "Afogamento é quando quem tem a vez não está em xeque, mas não tem nenhum lance legal. O resultado é empate."
+ },
+ {
+  "id": "be1fb25eff9f8210",
+  "texto": "Cuidado: é um erro comum de quem está ganhando. Antes de jogar, pergunte se o adversário ainda terá algum lance."
+ },
+ {
+  "id": "3f410b3cde3a6d9e",
+  "texto": "Dê mate sem afogar o rei preto."
+ },
+ {
+  "id": "11ac3c5a21feb220",
+  "texto": "Procure um xeque. Se o rei preto não tem lance e não está em xeque, é empate."
+ },
+ {
+  "id": "c6c34b24ac078bba",
+  "texto": "Mate! Você deu xeque em vez de deixar o rei sem lances."
+ },
+ {
+  "id": "0a7352a55a1223f3",
+  "texto": "Cuidado: isso não é mate. Quando for dar o golpe final, confirme que há xeque."
+ },
+ {
+  "id": "6932840addf3178c",
+  "texto": "Evite o afogamento e dê mate."
+ },
+ {
+  "id": "1b5d5a0299d166e8",
+  "texto": "Dama em g6 deixaria o rei preto sem lances e sem xeque. Procure um lance com xeque."
+ },
+ {
+  "id": "8b8218e256699af0",
+  "texto": "Mate na casa g7, protegida pelo seu rei!"
+ },
+ {
+  "id": "4f4bab8769f6a095",
+  "texto": "Esse lance afoga ou deixa o rei fugir. Procure o xeque que o rei não escapa."
+ },
+ {
+  "id": "450d02b97609bb8b",
+  "texto": "Mate com dama e rei"
+ },
+ {
+  "id": "d586127e163a94d4",
+  "texto": "Com dama e rei contra rei sozinho, o mate sempre sai. A ideia é empurrar o rei adversário para a borda do tabuleiro."
+ },
+ {
+  "id": "785d5b9c458d548a",
+  "texto": "O seu rei precisa chegar perto: a dama dá o xeque e o rei cobre as casas de fuga."
+ },
+ {
+  "id": "107107d2e5a0a6a4",
+  "texto": "Dê mate de dama."
+ },
+ {
+  "id": "e35f4a8b8b0bbb71",
+  "texto": "Seu rei já cobre a7 e b7. Falta o xeque pela fileira 8."
+ },
+ {
+  "id": "af9a95a27012cb6c",
+  "texto": "Mate! Rei e dama fecharam todas as casas."
+ },
+ {
+  "id": "0993d69cf52d852e",
+  "texto": "Ainda dá para o rei preto fugir. Dê o xeque pela fileira 8."
+ },
+ {
+  "id": "85ff5e2d3072834b",
+  "texto": "Dê mate de dama na borda."
+ },
+ {
+  "id": "97f7a8c921abbcaf",
+  "texto": "O rei preto está na fileira 8. A dama chega lá de longe."
+ },
+ {
+  "id": "bf651aaad2c68c9c",
+  "texto": "Xeque-mate! O rei branco protege as casas da frente."
+ },
+ {
+  "id": "faf49fe53e55455f",
+  "texto": "Procure o xeque na fileira 8: o rei preto não tem para onde ir."
+ },
+ {
+  "id": "ce8918c13b200cb7",
+  "texto": "Mate com torre"
+ },
+ {
+  "id": "5b02a9d4e76d50da",
+  "texto": "A torre também faz mate, sempre com ajuda: do próprio rei ou de peões que prendem o rei adversário."
+ },
+ {
+  "id": "3fbd320211b3f8dc",
+  "texto": "Na borda, a torre dá o xeque na fileira e o rei cobre a fuga. É a base do \"mate em escada\" com duas torres."
+ },
+ {
+  "id": "279d5acbc7475cfd",
+  "texto": "Dê mate de torre."
+ },
+ {
+  "id": "04a710a8f30e2b26",
+  "texto": "Seu rei fecha a7 e b7. A torre fecha a fileira 8."
+ },
+ {
+  "id": "36b684fa86eb45d0",
+  "texto": "Mate! A torre e o rei cobriram todas as fugas."
+ },
+ {
+  "id": "786e8c79127e954f",
+  "texto": "O rei preto ainda escapa. A torre precisa dar xeque pela fileira 8."
+ },
+ {
+  "id": "a6336ff77bc03175",
+  "texto": "Dê mate de torre contra o rei preso pelos peões."
+ },
+ {
+  "id": "ae9b202427e7d8d2",
+  "texto": "A coluna d está livre até a fileira 8."
+ },
+ {
+  "id": "45ac87b08de12132",
+  "texto": "Mate da última fileira! Clássico."
+ },
+ {
+  "id": "c3e628461f124c30",
+  "texto": "Procure o xeque que o rei não consegue evitar."
+ },
+ {
+  "id": "bd1d7b13e8249b55",
+  "texto": "Garfo é quando uma peça ataca duas ou mais peças ao mesmo tempo. O adversário só salva uma."
+ },
+ {
+  "id": "0ab5b70700ea988d",
+  "texto": "O cavalo é o rei dos garfos, porque ninguém bloqueia o salto dele. Peões também fazem garfo."
+ },
+ {
+  "id": "2abbb2bab6feb844",
+  "texto": "Faça um garfo com o cavalo: xeque no rei e ataque à torre."
+ },
+ {
+  "id": "ea52d0eb8787a9b9",
+  "texto": "Existe uma casa de onde o cavalo ataca e8 e b7 ao mesmo tempo."
+ },
+ {
+  "id": "dc4d3986aa7f23f4",
+  "texto": "Garfo! O rei se move e o cavalo captura a torre."
+ },
+ {
+  "id": "28e6e5949818ba7e",
+  "texto": "Procure a casa de onde o cavalo ataca o rei e a torre juntos."
+ },
+ {
+  "id": "4fb10f68eaabc8be",
+  "texto": "Ataque os dois cavalos pretos com um único lance de peão."
+ },
+ {
+  "id": "18b11fbbe38f3825",
+  "texto": "Peão ataca as duas diagonais da frente."
+ },
+ {
+  "id": "64840684373cfcd2",
+  "texto": "Garfo de peão! Um cavalo vai cair."
+ },
+ {
+  "id": "f3d7526a6a4715e8",
+  "texto": "Avance o peão para a casa que ataca as duas peças."
+ },
+ {
+  "id": "5ad3881bc49658e5",
+  "texto": "Cravada é quando uma peça não pode se mover porque deixaria o rei (ou outra peça valiosa) em xeque."
+ },
+ {
+  "id": "60964cdce11d997a",
+  "texto": "Atacar uma peça cravada é ótimo: ela não consegue fugir."
+ },
+ {
+  "id": "828c9252237ae6b4",
+  "texto": "Crave o cavalo preto contra o rei com o bispo."
+ },
+ {
+  "id": "996b1dabe8ac0861",
+  "texto": "O bispo precisa ficar na mesma diagonal do cavalo e do rei."
+ },
+ {
+  "id": "9e78eec69f7ada40",
+  "texto": "Cravado! O cavalo não pode sair sem expor o rei."
+ },
+ {
+  "id": "5221ff03f8b66979",
+  "texto": "Procure a casa da diagonal que liga o bispo, o cavalo e o rei."
+ },
+ {
+  "id": "486f960ad0609ff4",
+  "texto": "O cavalo está cravado. Ataque-o com um peão."
+ },
+ {
+  "id": "2d01194055d29ad6",
+  "texto": "Um peão em e6 ataca d7."
+ },
+ {
+  "id": "a652383042887352",
+  "texto": "Muito bem! O cavalo cravado vai ser perdido."
+ },
+ {
+  "id": "15bcb0da676b0f64",
+  "texto": "Use o peão para atacar o cavalo cravado; ele não consegue fugir."
+ },
+ {
+  "id": "4cb864e6983ab018",
+  "texto": "O espeto é o contrário da cravada: você ataca uma peça valiosa, ela sai do caminho e você captura a que estava atrás."
+ },
+ {
+  "id": "e66b732a2b941608",
+  "texto": "Funciona com torre, bispo e dama, sempre em linha."
+ },
+ {
+  "id": "bbfb383ad4560a10",
+  "texto": "Dê xeque no rei de modo a capturar a dama atrás dele."
+ },
+ {
+  "id": "564170ff2a4b2f39",
+  "texto": "O rei e a dama estão na mesma fileira."
+ },
+ {
+  "id": "b13353f89e7f8cba",
+  "texto": "Espeto! O rei sai e a torre captura a dama."
+ },
+ {
+  "id": "6ea04f8a0b51c1e4",
+  "texto": "Dê xeque na fileira 8 para o rei sair e a dama ficar à mostra."
+ },
+ {
+  "id": "048176f38dec5c35",
+  "texto": "Faça o mesmo: xeque na fileira 8 com a torre."
+ },
+ {
+  "id": "2beaba39819797bb",
+  "texto": "A torre preta está atrás do rei, na mesma fileira."
+ },
+ {
+  "id": "35fbe3384f742ed2",
+  "texto": "Espeto! O rei sai e você captura a torre."
+ },
+ {
+  "id": "c2c708ee823b8654",
+  "texto": "Leve a torre até a fileira 8 para dar xeque."
+ },
+ {
+  "id": "74dc070edfbe2654",
+  "texto": "Ataque descoberto"
+ },
+ {
+  "id": "15f09dcc88b268ce",
+  "texto": "No ataque descoberto você move uma peça e libera o ataque de outra que estava atrás dela."
+ },
+ {
+  "id": "c03d81788e53eaa6",
+  "texto": "É muito forte quando a peça que se move também ameaça algo, pois o adversário tem dois problemas de uma vez."
+ },
+ {
+  "id": "89586a33fac282d9",
+  "texto": "Capture a dama com o cavalo e descubra o xeque da torre."
+ },
+ {
+  "id": "f82992f02076015e",
+  "texto": "O cavalo sai da coluna e, de quebra, captura a dama."
+ },
+ {
+  "id": "ee726f6bf87ab57d",
+  "texto": "Xeque descoberto e dama capturada!"
+ },
+ {
+  "id": "e79244fa681d621c",
+  "texto": "Procure o lance do cavalo que captura a dama e abre a coluna da torre."
+ },
+ {
+  "id": "97bbbe58a48ce78a",
+  "texto": "Capture a dama com o cavalo e descubra o xeque do bispo."
+ },
+ {
+  "id": "0a6b59e1d327cc57",
+  "texto": "O cavalo está na diagonal do bispo."
+ },
+ {
+  "id": "125422caeb017bc8",
+  "texto": "Xeque descoberto e dama no bolso!"
+ },
+ {
+  "id": "7827f2f39d9ec919",
+  "texto": "O cavalo precisa sair da diagonal capturando a dama."
+ },
+ {
+  "id": "c0f816725fc58dc0",
+  "texto": "Abertura Italiana"
+ },
+ {
+  "id": "405d8bfecb450520",
+  "texto": "Na Italiana (1.e4 e5 2.Cf3 Cc6 3.Bc4) o bispo mira o ponto fraco f7 e as peças saem rápido."
+ },
+ {
+  "id": "406446afa09cbcb1",
+  "texto": "A ideia é controlar o centro, desenvolver cavalos e bispos e fazer o roque cedo."
+ },
+ {
+  "id": "07159cc1dc43fae3",
+  "texto": "Jogue a Italiana: desenvolva o bispo para c4."
+ },
+ {
+  "id": "f7820bb3cbdbb4e5",
+  "texto": "O bispo de casas claras sai da f1 para a diagonal que mira f7."
+ },
+ {
+  "id": "6bbd5b6daa819187",
+  "texto": "Italiana! O bispo já pressiona f7."
+ },
+ {
+  "id": "14e810491358def3",
+  "texto": "Aqui buscamos a Italiana: leve o bispo para c4."
+ },
+ {
+  "id": "b07df64e77e42fa0",
+  "texto": "Prepare o centro com um lance de peão."
+ },
+ {
+  "id": "46bcda78ed418fee",
+  "texto": "Um peão na coluna c ou d prepara o avanço d4."
+ },
+ {
+  "id": "a29826640829816e",
+  "texto": "Bom! Você prepara o centro com calma."
+ },
+ {
+  "id": "d5b9ebfc1a12c2fe",
+  "texto": "Prefira um lance de peão que prepare d4, em vez de arriscar a dama."
+ },
+ {
+  "id": "4e0f1fe1444da81b",
+  "texto": "Coloque o rei em segurança."
+ },
+ {
+  "id": "56ee36d1e4b6d11b",
+  "texto": "Mova o rei duas casas para o lado da torre."
+ },
+ {
+  "id": "b9b94c44a6c79b9e",
+  "texto": "Roque feito! Rei seguro e torre ativa."
+ },
+ {
+  "id": "68c78f0c3806198a",
+  "texto": "O rei no centro é arriscado. Faça o roque curto."
+ },
+ {
+  "id": "5bfbc8dc3d0e3bca",
+  "texto": "Defesa Siciliana"
+ },
+ {
+  "id": "0220a1470a4eb979",
+  "texto": "A Siciliana (1.e4 c5) é a defesa mais combativa contra 1.e4. As pretas trocam um peão lateral por um do centro."
+ },
+ {
+  "id": "bd575d4212c36230",
+  "texto": "O jogo fica desequilibrado: as brancas costumam atacar o rei e as pretas, a ala da dama."
+ },
+ {
+  "id": "fcf981f2cd5b0638",
+  "texto": "Brancas: desenvolva o cavalo contra a Siciliana."
+ },
+ {
+  "id": "0df14d217268b283",
+  "texto": "O cavalo do rei vai para f3 e controla d4."
+ },
+ {
+  "id": "19e03b49104a2cf7",
+  "texto": "Cf3 é o lance mais comum."
+ },
+ {
+  "id": "b941b1caaa5e7a08",
+  "texto": "Desenvolva o cavalo do rei: ele controla o centro."
+ },
+ {
+  "id": "cd6cc371df3217af",
+  "texto": "Pretas: capture o peão central."
+ },
+ {
+  "id": "29083be80a80cf06",
+  "texto": "O peão c5 ataca d4. Essa é a troca típica da Siciliana."
+ },
+ {
+  "id": "c6289946708b6f64",
+  "texto": "Exato! Peão lateral por peão central."
+ },
+ {
+  "id": "fe044dbe57005264",
+  "texto": "Na Siciliana as pretas trocam em d4."
+ },
+ {
+  "id": "87d205495a653667",
+  "texto": "Pretas: ataque o peão de e4."
+ },
+ {
+  "id": "2a2a16ae26e998a0",
+  "texto": "Desenvolva um cavalo que pressione e4 ou o centro."
+ },
+ {
+  "id": "42e304a691812abc",
+  "texto": "Bom! Peça desenvolvida e com pressão."
+ },
+ {
+  "id": "aec14324b594a6b2",
+  "texto": "Prefira desenvolver um cavalo a gastar tempo com peões."
+ },
+ {
+  "id": "878375bcdcf46a66",
+  "texto": "Gambito da Dama"
+ },
+ {
+  "id": "907a1858149df332",
+  "texto": "No Gambito da Dama (1.d4 d5 2.c4) as brancas oferecem o peão c, mas é mais ideia do que sacrifício: quem captura perde o centro."
+ },
+ {
+  "id": "5c7aef6a20340354",
+  "texto": "Se as pretas aceitarem, as brancas desenvolvem rápido e recuperam o peão sem pressa."
+ },
+ {
+  "id": "8b3374556428cef7",
+  "texto": "Jogue o gambito: ataque o peão d5."
+ },
+ {
+  "id": "236a983b0fcdd019",
+  "texto": "O peão da coluna c vai duas casas."
+ },
+ {
+  "id": "79bb03c3df5cc551",
+  "texto": "Gambito da Dama! Você disputa o centro."
+ },
+ {
+  "id": "b27ee65987a1a57f",
+  "texto": "O gambito começa com c4."
+ },
+ {
+  "id": "d0d737948a67d482",
+  "texto": "As pretas defenderam com e6. Desenvolva um cavalo."
+ },
+ {
+  "id": "09921089bf3b2003",
+  "texto": "Cavalos saem antes dos bispos."
+ },
+ {
+  "id": "0eb7a6527fbcad20",
+  "texto": "Bom desenvolvimento!"
+ },
+ {
+  "id": "e119606f44276f69",
+  "texto": "Tire um cavalo para jogo antes de mexer em outras peças."
+ },
+ {
+  "id": "e22d7a39aa2455ef",
+  "texto": "As pretas capturaram em c4. Prepare a recaptura sem pressa."
+ },
+ {
+  "id": "cc952bd3d7093d31",
+  "texto": "Abra caminho ao bispo ou desenvolva o cavalo."
+ },
+ {
+  "id": "ab474a5bcacdbc79",
+  "texto": "Certo! O peão c4 será recuperado."
+ },
+ {
+  "id": "9f64b178f51d6816",
+  "texto": "Sem pressa: desenvolva uma peça ou abra o bispo com e3."
+ },
+ {
+  "id": "b17e4d36f3d2a044",
+  "texto": "Os reis ficam em oposição quando estão na mesma coluna (ou fileira) com uma casa entre eles. Quem tem a vez precisa ceder terreno."
+ },
+ {
+  "id": "de86466cdd20a502",
+  "texto": "No final de rei e peão, quem tem a oposição costuma conseguir entrar à frente do peão e promovê-lo."
+ },
+ {
+  "id": "c56448b95c6b058b",
+  "texto": "Tome a oposição: coloque o rei de frente para o rei preto."
+ },
+ {
+  "id": "32a61dc8e4112a26",
+  "texto": "Fique na mesma coluna, com uma casa entre os reis."
+ },
+ {
+  "id": "e1629b9da58884eb",
+  "texto": "Oposição! O rei preto precisa recuar ou desviar."
+ },
+ {
+  "id": "b9e816556782924b",
+  "texto": "Fique na mesma coluna do rei preto, com uma casa entre vocês."
+ },
+ {
+  "id": "879fa4a59a77ea3f",
+  "texto": "Avance o rei à frente do peão para ganhar."
+ },
+ {
+  "id": "2ef2ea6351c66659",
+  "texto": "Dê um passo de lado para entrar na frente do peão."
+ },
+ {
+  "id": "271d8a168174c898",
+  "texto": "Isso! O rei na frente do peão abre caminho para a promoção."
+ },
+ {
+  "id": "6f914e16e8c43078",
+  "texto": "O rei precisa ir para o lado e depois avançar, à frente do peão."
+ },
+ {
+  "id": "ff81fefbf7851d41",
+  "texto": "A regra do quadrado"
+ },
+ {
+  "id": "b6a5693a0bf40e1c",
+  "texto": "Para saber se o rei alcança um peão livre, desenhe um quadrado do peão até a última fileira. Se o rei estiver dentro, ele alcança."
+ },
+ {
+  "id": "e6c3b8b806d15782",
+  "texto": "Se o rei estiver fora do quadrado, o peão promove sozinho. Se estiver dentro, ele precisa correr."
+ },
+ {
+  "id": "86448c3d7dd3c697",
+  "texto": "O rei preto está fora do quadrado. Corra com o peão."
+ },
+ {
+  "id": "70945369d8190fb3",
+  "texto": "Quando o rei adversário está longe, basta avançar."
+ },
+ {
+  "id": "8e6787189a10ca76",
+  "texto": "O peão vai promover sem que o rei preto o alcance."
+ },
+ {
+  "id": "96b6543e00ca4ca0",
+  "texto": "O rei preto está longe: avance o peão."
+ },
+ {
+  "id": "d6b1077905b3e4d3",
+  "texto": "O peão preto está avançado. Entre no quadrado com o rei."
+ },
+ {
+  "id": "84e4b829fc1b2feb",
+  "texto": "Leve o rei para a coluna d, dentro do quadrado do peão."
+ },
+ {
+  "id": "94b021e5178814b7",
+  "texto": "Você entrou no quadrado e alcança o peão!"
+ },
+ {
+  "id": "893751c6d0008f94",
+  "texto": "Esse lance deixa o rei fora do quadrado. Vá para a coluna d."
+ },
+ {
+  "id": "ab500b9cc6e3b55e",
+  "texto": "Movimento das peças e captura"
+ },
+ {
+  "id": "22d3266f6b7f770d",
+  "texto": "Xeque, xeque-mate e afogamento"
+ },
+ {
+  "id": "9ebd6f35ae4bc7cb",
+  "texto": "Mates básicos"
+ },
+ {
+  "id": "9c1ae3f07b6214fa",
+  "texto": "Finais de rei e peão"
+ }
+]
