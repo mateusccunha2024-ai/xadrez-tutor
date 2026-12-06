@@ -9,6 +9,7 @@ import android.provider.Settings;
 
 import androidx.core.app.NotificationManagerCompat;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -76,11 +77,46 @@ public class SistemaPlugin extends Plugin {
         call.resolve();
     }
 
+    // ---------- lembrete diário (LembreteReceiver) ----------
+
+    /** {ativo, hora, minuto, titulo, frases[]}: guarda e agenda o alarme nativo. */
+    @PluginMethod
+    public void configurarLembrete(PluginCall call) {
+        Boolean ativo = call.getBoolean("ativo", false);
+        Integer hora = call.getInt("hora", 19), minuto = call.getInt("minuto", 0);
+        if (hora == null || minuto == null || hora < 0 || hora > 23 || minuto < 0 || minuto > 59) {
+            call.reject("Horário inválido");
+            return;
+        }
+        try {
+            LembreteReceiver.configurar(getContext(), ativo != null && ativo, hora, minuto, call.getString("titulo", ""), call.getArray("frases", new JSArray()));
+            call.resolve(estadoLembrete());
+        } catch (Exception e) {
+            call.reject("Não deu para agendar o lembrete: " + e.getMessage());
+        }
+    }
+
+    /** Mostra o lembrete agora (para conferir se as notificações chegam). */
+    @PluginMethod
+    public void testarLembrete(PluginCall call) {
+        LembreteReceiver.mostrar(getContext());
+        call.resolve(estado());
+    }
+
+    private JSObject estadoLembrete() {
+        JSObject r = estado();
+        android.app.AlarmManager am = (android.app.AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        r.put("exato", LembreteReceiver.exatoPermitido(am));
+        return r;
+    }
+
     // ---------- avisos com o app fechado (AvisosService) ----------
 
     @Override
     public void load() {
         AvisosService.canais(getContext());
+        LembreteReceiver.canal(getContext());
+        try { LembreteReceiver.agendar(getContext()); } catch (Exception ignorada) { /* reagenda na próxima abertura */ }
         if (getActivity() != null) entregarToque(getActivity().getIntent());
     }
 

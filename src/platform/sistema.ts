@@ -5,6 +5,8 @@ interface SistemaPlugin {
   estadoNotificacoes(): Promise<EstadoNotif>;
   pedirNotificacoes(): Promise<EstadoNotif>;
   abrirAjustesNotificacoes(): Promise<void>;
+  configurarLembrete(o: { ativo: boolean; hora: number; minuto: number; titulo: string; frases: string[] }): Promise<EstadoNotif & { exato?: boolean }>;
+  testarLembrete(): Promise<EstadoNotif>;
 }
 export interface EstadoNotif { ligadas: boolean; permissao: string }
 const Sistema = registerPlugin<SistemaPlugin>('Sistema');
@@ -86,4 +88,16 @@ export async function sincronizarAvisos(conta: { id: string; token: string } | n
 export async function ouvirToquesAvisos(aoTocar: (d: Record<string, string>) => void): Promise<void> {
   if (!sistemaDisponivel()) return;
   try { await Avisos.addListener('avisoTocado', (d) => { if (d && d.tipo) aoTocar(d); }); } catch { /* sem toque */ }
+}
+
+/** Lembrete diário nativo (LembreteReceiver.java): alarme do Android, sem o plugin de notificações locais. */
+export async function configurarLembreteNativo(l: { ativo: boolean; hora: number; minuto: number }, titulo: string, frases: string[]): Promise<boolean> {
+  if (!sistemaDisponivel()) return false;
+  await Sistema.configurarLembrete({ ativo: l.ativo, hora: l.hora, minuto: l.minuto, titulo, frases });
+  return true;
+}
+/** Mostra o lembrete agora. Devolve false se não houver app nativo ou as notificações estiverem desligadas. */
+export async function testarLembreteNativo(): Promise<boolean> {
+  if (!sistemaDisponivel()) return false;
+  try { return (await Sistema.testarLembrete()).ligadas; } catch { return false; }
 }

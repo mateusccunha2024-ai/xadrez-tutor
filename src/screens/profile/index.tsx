@@ -11,7 +11,7 @@ import { Button, Card, Modal, Mascot, Skeleton, Toast, IconSettings } from '../.
 import { useLocation } from '../../app/router';
 import { ConfigPanel } from './Config';
 import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
-import { avisosFechadoPreferido, salvarAvisosFechado, sincronizarAvisos } from '../../platform/sistema';
+import { avisosFechadoPreferido, salvarAvisosFechado, sincronizarAvisos, sistemaDisponivel, testarLembreteNativo } from '../../platform/sistema';
 import { ativarPush, desativarCom, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
 import { baseUrl, lerConta } from '../../online/api';
@@ -210,6 +210,9 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
           <span>Horário do lembrete</span>
           <input type="time" value={`${pad(valor.hora)}:${pad(valor.minuto)}`} onChange={hora} style={{ minHeight: '44px' }} />
         </label>
+      )}
+      {valor.ativo && sistemaDisponivel() && (
+        <Button variant="ghost" size="sm" onClick={async () => setAviso((await testarLembreteNativo()) ? 'Lembrete de teste enviado: confira a barra de notificações.' : 'As notificações do app estão desligadas. Ative em "Notificações do app" acima.')}>Testar agora</Button>
       )}
       {aviso && <div class="pf-note" role="status">{aviso}</div>}
     </>

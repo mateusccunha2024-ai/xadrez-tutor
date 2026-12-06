@@ -105,6 +105,7 @@ public class AvisosService extends Service {
         try {
             SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
             if (!configurado(this)) { stopSelf(); return; }
+            try { LembreteReceiver.verificar(this); } catch (Throwable ignorada) { /* o alarme do lembrete cobre */ }
             String url = p.getString("url", ""), token = p.getString("token", ""), eu = p.getString("eu", "");
             // Linha de base por seção: se uma consulta falhar (servidor fora, 401), a próxima não pode
             // tratar tudo o que já existia como novidade e disparar uma enxurrada de avisos repetidos.

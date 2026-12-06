@@ -1,5 +1,9 @@
 # Changelog
 
+## Lembrete diário nativo (2026-12-06)
+- O lembrete diário agora usa um alarme próprio do Android (antes: plugin de notificações locais, que sem permissão de "alarme exato" podia atrasar horas ou não aparecer). Sem alarme exato, o app vai conferindo cada vez mais perto do horário (precisão de ~10 min); com o serviço de avisos ligado ele também confere a cada 30 s. Volta sozinho depois de reiniciar o celular ou mudar o fuso/horário.
+- Botão "Testar agora" no Lembrete diário para conferir se a notificação chega.
+
 ## Fonte e layout ajustáveis e melhorias sugeridas (2026-12-06)
 - Configurações → Geral: "Tamanho da letra" (80–140%) e "Tamanho do layout" (85–130%, botões, espaços e área de toque) separados, com A−/A+, controle deslizante, prévia ao vivo e "Voltar ao padrão". Quem tinha escolhido Grande/Maior continua com o mesmo tamanho.
 - Escola: prova reprovada mostra os temas errados com botão para treinar cada um; o mapa mostra quantas posições de cada nível estão dominadas; lições de cálculo erradas entram na revisão espaçada.

@@ -46,3 +46,23 @@ describe('lembrete', () => {
     expect(f.calls).toEqual(['cancel']);
   });
 });
+
+import { aplicarNativo } from './reminder';
+describe('lembrete nativo (Android)', () => {
+  const l = { ativo: true, hora: 19, minuto: 30 };
+  it('com permissão: agenda no alarme nativo', async () => {
+    const feitos: unknown[] = [];
+    expect(await aplicarNativo(l, async () => 'sim', async (x) => { feitos.push(x); })).toBe('ativo');
+    expect(feitos).toEqual([l]);
+  });
+  it('sem permissão: cancela e avisa', async () => {
+    const feitos: { ativo: boolean }[] = [];
+    expect(await aplicarNativo(l, async () => 'ajustes', async (x) => { feitos.push(x); })).toBe('negado');
+    expect(feitos[0].ativo).toBe(false);
+  });
+  it('desligar não pede permissão', async () => {
+    let pediu = false;
+    expect(await aplicarNativo({ ...l, ativo: false }, async () => { pediu = true; return 'sim'; }, async () => {})).toBe('desligado');
+    expect(pediu).toBe(false);
+  });
+});

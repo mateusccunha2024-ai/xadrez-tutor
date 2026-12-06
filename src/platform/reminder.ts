@@ -1,7 +1,7 @@
 // Lembrete diário: UMA notificação local repetida todo dia. Só funciona no app nativo.
 import { Capacitor } from '@capacitor/core';
 import type { Lembrete } from './settings';
-import { garantirNotificacoesNativo } from './sistema';
+import { configurarLembreteNativo, garantirNotificacoesNativo, sistemaDisponivel } from './sistema';
 
 export const REMINDER_ID = 4101;
 export const REMINDER_TITLE = 'Clever Hans';
@@ -70,7 +70,32 @@ async function carregar(): Promise<NotifApi | null> {
 /** Motivo da última falha (aparece no aviso do Perfil para diagnosticar). */
 export let ultimoErro = '';
 
+/** Android: alarme nativo. `garantir` pede a permissão (ou abre os ajustes); `nativo` agenda/cancela. */
+export async function aplicarNativo(
+  l: Lembrete,
+  garantir: () => Promise<'sim' | 'nao' | 'ajustes' | null>,
+  nativo: (l: Lembrete) => Promise<unknown>,
+): Promise<ResultadoLembrete> {
+  if (!l.ativo) { await nativo(l); return 'desligado'; }
+  const n = await garantir();
+  if (n === 'nao' || n === 'ajustes') { await nativo({ ...l, ativo: false }); return 'negado'; }
+  await nativo(l);
+  return 'ativo';
+}
+
+const agendarNativo = (l: Lembrete) => configurarLembreteNativo(l, REMINDER_TITLE, FRASES);
+
+/** Lembrete agendado pela versão antiga (plugin de notificações locais): some para não aparecer em dobro. */
+async function cancelarAntigo(): Promise<void> {
+  const api = await carregar();
+  try { await api?.cancel({ notifications: [{ id: REMINDER_ID }] }); } catch { /* nada agendado */ }
+}
+
 export async function aplicarLembrete(l: Lembrete): Promise<ResultadoLembrete> {
+  if (sistemaDisponivel()) {
+    void cancelarAntigo();
+    try { return await aplicarNativo(l, garantirNotificacoesNativo, agendarNativo); } catch (e) { ultimoErro = e instanceof Error ? e.message : String(e); return 'indisponivel'; }
+  }
   const api = await carregar();
   if (!api) return 'indisponivel';
   if (l.ativo) {
@@ -84,6 +109,11 @@ export async function aplicarLembrete(l: Lembrete): Promise<ResultadoLembrete> {
 /** Ao abrir o app: reagenda (renova o texto do dia) sem pedir permissão. */
 export async function reagendarLembrete(l: Lembrete): Promise<void> {
   if (!l.ativo) return;
+  if (sistemaDisponivel()) {
+    void cancelarAntigo();
+    try { await agendarNativo(l); } catch { /* reagenda na próxima abertura */ }
+    return;
+  }
   const api = await carregar();
   if (!api) return;
   try { await aplicarCom(api, l, false); } catch { /* sem notificação: segue */ }
