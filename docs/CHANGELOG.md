@@ -1,5 +1,9 @@
 # Changelog
 
+## Backup e restauração do servidor (2026-12-06)
+- GitHub → Actions → "Backup do servidor": baixa todas as contas (senha, amigos, títulos, progresso, fotos), conversas e dados do KV e guarda como arquivo **criptografado** com o ADMIN_SECRET (90 dias).
+- "Restaurar servidor": coloca o backup num servidor novo (outra conta Cloudflare), com o mesmo ADMIN_SECRET.
+
 ## Servidor gasta menos (limite do plano grátis da Cloudflare) (2026-12-06)
 - O limite que estourou foi o de **Durable Objects: 100 mil chamadas por dia** (em 06/12 foram 114 mil; os pedidos ao Worker, 22 mil, estavam longe do limite).
 - Os limites anti-abuso agora usam o Rate Limiting nativo da Cloudflare (não conta no limite) em vez de um contador em Durable Object, que custava 2 chamadas a cada pedido.

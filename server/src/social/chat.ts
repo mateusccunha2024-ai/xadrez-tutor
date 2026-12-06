@@ -1,3 +1,4 @@
+import { rotaBackupDO } from '../online/backup';
 import type { Env } from '../types';
 import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2, type WsLike } from '../online/do';
@@ -286,6 +287,8 @@ export class Chat {
 
   // ---------- HTTP interno (o Worker já autenticou a conta e passa x-conta / x-maior13) ----------
   async fetch(request: Request): Promise<Response> {
+    const bk = await rotaBackupDO(request, this.state.storage, this.env);
+    if (bk) { this.meta = undefined; return bk; }
     const url = new URL(request.url);
     const p = url.pathname;
     const eu = request.headers.get('x-conta') ?? '';

@@ -1,0 +1,33 @@
+name: Backup do servidor
+on:
+  workflow_dispatch:
+    inputs:
+      servidor:
+        description: Endereço do servidor atual
+        default: https://xadrez-tutor-server.mateusccunha-2024.workers.dev
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Baixar tudo do servidor
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          SERVIDOR: ${{ inputs.servidor }}
+        run: node server/scripts/backup.mjs
+      - name: Criptografar (o repositório é público; só abre com o ADMIN_SECRET)
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.json -out backup.json.enc -pass env:ADMIN_SECRET
+          rm backup.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-servidor
+          path: backup.json.enc
+          retention-days: 90

@@ -1,0 +1,33 @@
+name: Restaurar servidor
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Número da execução do "Backup do servidor" (fica na URL dela)
+        required: true
+      servidor:
+        description: Endereço do servidor NOVO
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with:
+          name: backup-servidor
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Descriptografar e restaurar
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          SERVIDOR: ${{ inputs.servidor }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in backup.json.enc -out backup.json -pass env:ADMIN_SECRET
+          node server/scripts/restaurar.mjs
+          rm backup.json

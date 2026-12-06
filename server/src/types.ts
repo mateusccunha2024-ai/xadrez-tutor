@@ -23,6 +23,7 @@ export interface DOStub {
 }
 export interface DONamespace {
   idFromName(name: string): unknown;
+  idFromString?(hex: string): unknown;
   get(id: any): DOStub;
 }
 

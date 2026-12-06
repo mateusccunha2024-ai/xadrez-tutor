@@ -1,3 +1,4 @@
+import { rotaBackupDO } from './backup';
 import { CATEGORIAS_PUSH } from '../push';
 import type { Env } from '../types';
 import { b64urlEncode, safeEqual, sha256Hex } from '../util';
@@ -120,6 +121,8 @@ export class Conta {
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
+    const bk = await rotaBackupDO(request, this.state.storage, this.env);
+    if (bk) return bk;
     // progresso do app (grande: vai em pedaços, cada valor do storage tem limite de 128 KiB)
     if (path === '/prog/set') {
       const c0 = await this.ler();

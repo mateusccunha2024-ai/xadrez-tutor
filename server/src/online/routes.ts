@@ -1,3 +1,4 @@
+import { handleBackup } from './backup';
 import { lerConfig, notificarConta } from '../push';
 import { counterOp, ipRateLimit } from '../limits';
 import type { Deps, Env } from '../types';
@@ -125,6 +126,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
 
   // ---- moderação social (Fase J): denúncias, suspensão ----
+  const bkp = await handleBackup(request, env, cors);
+  if (bkp) return bkp;
   const adm = await handleAdminSocial(request, env, cors, now, async () => !!(await autenticar(request, url, env))?.admin);
   if (adm) return adm;
 
