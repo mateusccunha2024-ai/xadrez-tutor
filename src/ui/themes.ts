@@ -1,7 +1,9 @@
 // Temas de cores do app. Cada tema troca os tokens de cor (tokens.css) e as casas do tabuleiro.
 // A escolha fica salva nas configurações do aparelho (platform/settings).
 
-export type ThemeId = 'escuro' | 'claro' | 'madeira' | 'azul' | 'contraste';
+export type ThemeId =
+  | 'escuro' | 'claro' | 'madeira' | 'azul' | 'contraste'
+  | 'aurora' | 'floresta' | 'poente' | 'neon' | 'menta' | 'areia' | 'sakura';
 
 export interface Palette {
   bg: string; surface: string; 'surface-2': string; 'surface-3': string; border: string;
@@ -14,14 +16,22 @@ export interface Palette {
   'board-light': string; 'board-dark': string;
 }
 
-export interface Theme { id: ThemeId; nome: string; scheme: 'dark' | 'light'; palette: Palette }
+export type AcessoTema = 'gratis' | 'loja';
+
+export interface Theme {
+  id: ThemeId; nome: string; scheme: 'dark' | 'light'; palette: Palette;
+  /** 'gratis' vem com o app; 'loja' será vendido na Loja (etapa M4). Por enquanto todos são selecionáveis. */
+  acesso: AcessoTema;
+  /** Preço sugerido em moedas (só para temas da loja). O preço oficial vem do servidor. */
+  preco?: number;
+}
 
 const MV_DARK = { 'mv-otimo': '#2fd6c4', 'mv-bom': '#6fcf6f', 'mv-imprecisao': '#f2d541', 'mv-erro': '#f29a3a', 'mv-capivarada': '#f2564f', 'mv-ink': '#11141a' };
 const MV_LIGHT = { 'mv-otimo': '#0b7d71', 'mv-bom': '#2a7d36', 'mv-imprecisao': '#8a6d00', 'mv-erro': '#b35a00', 'mv-capivarada': '#c42b24', 'mv-ink': '#ffffff' };
 
 export const THEMES: Theme[] = [
   {
-    id: 'escuro', nome: 'Escuro', scheme: 'dark',
+    id: 'escuro', acesso: 'gratis', nome: 'Escuro', scheme: 'dark',
     palette: {
       bg: '#15171c', surface: '#1e2128', 'surface-2': '#272b34', 'surface-3': '#323744', border: '#3a4050',
       text: '#eceef2', 'text-muted': '#aab0bd', 'text-on-accent': '#0b1a0e',
@@ -31,7 +41,7 @@ export const THEMES: Theme[] = [
     },
   },
   {
-    id: 'claro', nome: 'Claro', scheme: 'light',
+    id: 'claro', acesso: 'gratis', nome: 'Claro', scheme: 'light',
     palette: {
       bg: '#f4f5f7', surface: '#ffffff', 'surface-2': '#eceef2', 'surface-3': '#dfe2e8', border: '#c5cad4',
       text: '#16181d', 'text-muted': '#4d5462', 'text-on-accent': '#ffffff',
@@ -41,7 +51,7 @@ export const THEMES: Theme[] = [
     },
   },
   {
-    id: 'madeira', nome: 'Madeira', scheme: 'dark',
+    id: 'madeira', acesso: 'gratis', nome: 'Madeira', scheme: 'dark',
     palette: {
       bg: '#1c1612', surface: '#271f19', 'surface-2': '#322820', 'surface-3': '#3e3228', border: '#4f4033',
       text: '#f3ebe1', 'text-muted': '#c4b4a2', 'text-on-accent': '#1c1209',
@@ -51,7 +61,7 @@ export const THEMES: Theme[] = [
     },
   },
   {
-    id: 'azul', nome: 'Azul', scheme: 'dark',
+    id: 'azul', acesso: 'gratis', nome: 'Azul', scheme: 'dark',
     palette: {
       bg: '#0f1624', surface: '#162033', 'surface-2': '#1d2a42', 'surface-3': '#263552', border: '#33456a',
       text: '#e8eef8', 'text-muted': '#a6b4cc', 'text-on-accent': '#06142a',
@@ -61,7 +71,7 @@ export const THEMES: Theme[] = [
     },
   },
   {
-    id: 'contraste', nome: 'Alto contraste', scheme: 'dark',
+    id: 'contraste', acesso: 'gratis', nome: 'Alto contraste', scheme: 'dark',
     palette: {
       bg: '#000000', surface: '#0d0d0d', 'surface-2': '#1a1a1a', 'surface-3': '#262626', border: '#8a8a8a',
       text: '#ffffff', 'text-muted': '#d9d9d9', 'text-on-accent': '#000000',
@@ -70,12 +80,87 @@ export const THEMES: Theme[] = [
       'board-light': '#ffffff', 'board-dark': '#5e5e5e',
     },
   },
+  {
+    id: 'aurora', acesso: 'loja', preco: 300, nome: 'Aurora', scheme: 'dark',
+    palette: {
+      bg: '#17122b', surface: '#211a3c', 'surface-2': '#2b2350', 'surface-3': '#372d63', border: '#4b3f82',
+      text: '#f1edff', 'text-muted': '#bdb4e0', 'text-on-accent': '#1a0f3a',
+      accent: '#b69cff', 'accent-strong': '#9a7df0', 'accent-soft': '#2f2561',
+      danger: '#ff6f7a', focus: '#7fe3ff', ...MV_DARK,
+      'board-light': '#e4dcf7', 'board-dark': '#7d6bb8',
+    },
+  },
+  {
+    id: 'floresta', acesso: 'loja', preco: 300, nome: 'Floresta', scheme: 'dark',
+    palette: {
+      bg: '#0f1a14', surface: '#16241c', 'surface-2': '#1d3026', 'surface-3': '#273e32', border: '#3a5a49',
+      text: '#e9f3ec', 'text-muted': '#a9c4b3', 'text-on-accent': '#07170d',
+      accent: '#7ddc8e', 'accent-strong': '#55c26b', 'accent-soft': '#1b3a27',
+      danger: '#ff6b60', focus: '#ffd66b', ...MV_DARK,
+      'board-light': '#e3ecd0', 'board-dark': '#5f8a52',
+    },
+  },
+  {
+    id: 'poente', acesso: 'loja', preco: 400, nome: 'Poente', scheme: 'dark',
+    palette: {
+      bg: '#1f1220', surface: '#2c1a2d', 'surface-2': '#392239', 'surface-3': '#482c47', border: '#68405f',
+      text: '#fff0ec', 'text-muted': '#ddbfc4', 'text-on-accent': '#2a0f12',
+      accent: '#ff8f6b', 'accent-strong': '#f06f48', 'accent-soft': '#4a2430',
+      danger: '#ff6b7d', focus: '#8fd8ff', ...MV_DARK,
+      'board-light': '#f6d9c4', 'board-dark': '#c2667a',
+    },
+  },
+  {
+    id: 'neon', acesso: 'loja', preco: 500, nome: 'Neon', scheme: 'dark',
+    palette: {
+      bg: '#080b14', surface: '#0f1424', 'surface-2': '#161c33', 'surface-3': '#1f2745', border: '#34407a',
+      text: '#eef3ff', 'text-muted': '#aab6e0', 'text-on-accent': '#04120f',
+      accent: '#2ff0c8', 'accent-strong': '#14d4ad', 'accent-soft': '#0b3a3a',
+      danger: '#ff5c8a', focus: '#ffe14d', ...MV_DARK,
+      'board-light': '#c9d4f5', 'board-dark': '#3f4f9a',
+    },
+  },
+  {
+    id: 'menta', acesso: 'loja', preco: 300, nome: 'Menta', scheme: 'light',
+    palette: {
+      bg: '#eef8f4', surface: '#ffffff', 'surface-2': '#e1f1ea', 'surface-3': '#cfe6dc', border: '#a9cbbd',
+      text: '#10231c', 'text-muted': '#3f5a4f', 'text-on-accent': '#ffffff',
+      accent: '#0f7a62', 'accent-strong': '#0b6350', 'accent-soft': '#d2efe5',
+      danger: '#c42b24', focus: '#1559b3', ...MV_LIGHT,
+      'board-light': '#e6f4ee', 'board-dark': '#5fa78f',
+    },
+  },
+  {
+    id: 'areia', acesso: 'loja', preco: 300, nome: 'Areia', scheme: 'light',
+    palette: {
+      bg: '#f7f1e6', surface: '#fffdf8', 'surface-2': '#efe5d2', 'surface-3': '#e3d5ba', border: '#c9b78f',
+      text: '#2a2114', 'text-muted': '#5e4f35', 'text-on-accent': '#ffffff',
+      accent: '#9a5a12', 'accent-strong': '#7f4809', 'accent-soft': '#f3e2c4',
+      danger: '#b3261e', focus: '#1559b3', ...MV_LIGHT,
+      'board-light': '#f3e6c8', 'board-dark': '#c19a5b',
+    },
+  },
+  {
+    id: 'sakura', acesso: 'loja', preco: 400, nome: 'Sakura', scheme: 'light',
+    palette: {
+      bg: '#fdf1f5', surface: '#ffffff', 'surface-2': '#f9e1ea', 'surface-3': '#f2cddb', border: '#d9a5b9',
+      text: '#2b1520', 'text-muted': '#6b3d52', 'text-on-accent': '#ffffff',
+      accent: '#b01e5c', 'accent-strong': '#8f154a', 'accent-soft': '#f9d9e6',
+      danger: '#b3261e', focus: '#1559b3', ...MV_LIGHT,
+      'board-light': '#fbe8ef', 'board-dark': '#d58aa8',
+    },
+  },
 ];
 
 export const DEFAULT_THEME: ThemeId = 'escuro';
 
 export function getTheme(id: string | undefined | null): Theme {
   return THEMES.find((t) => t.id === id) ?? THEMES[0];
+}
+
+/** Temas grátis e temas da loja (para a tela de Loja da etapa M4). */
+export function temasPorAcesso(acesso: AcessoTema): Theme[] {
+  return THEMES.filter((t) => t.acesso === acesso);
 }
 
 export function isThemeId(v: unknown): v is ThemeId {

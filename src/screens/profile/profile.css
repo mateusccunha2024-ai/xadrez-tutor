@@ -36,6 +36,7 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 .pf-theme__sw { display: flex; gap: 4px; padding: 6px; border-radius: var(--r-sm); border: 1px solid; }
 .pf-theme__sw > span { width: 18px; height: 18px; border-radius: 50%; }
 .pf-theme__sw > span:last-child { border-radius: 4px; }
+.pf-theme__loja { font-size: var(--fs-xs); color: var(--text-muted); }
 .pf-theme__n { font-size: var(--fs-xs); font-weight: 700; }
 .medals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: var(--s-2); }
 .medal { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: var(--s-3) var(--s-2); border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); }

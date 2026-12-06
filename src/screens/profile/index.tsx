@@ -405,6 +405,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
                   <span style={{ background: `linear-gradient(135deg, ${t.palette['board-light']} 50%, ${t.palette['board-dark']} 50%)` }} />
                 </span>
                 <span class="pf-theme__n">{t.nome}</span>
+                {t.acesso === 'loja' && <span class="pf-theme__loja">Loja · {t.preco} moedas</span>}
               </button>
             ))}
           </div>

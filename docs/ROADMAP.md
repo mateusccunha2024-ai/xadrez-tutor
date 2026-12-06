@@ -147,7 +147,7 @@ Interface e mecanismos
 - [ ] M3. Escola: XP, nível do jogador, missões diárias e semanais, baú diário grátis, combo, metas curtas visíveis, celebrações.
 - [ ] M4. Loja e moedas no app: skins, temas, acessórios do Clever Hans, títulos de loja; pacotes de moedas (Play Billing, servidor confere; menores de 13 não compram).
 - [ ] M5. Professor: mascote com estados animados e falas no roteiro observar → perguntar → dica → porquê → regra → checagem.
-- [ ] M6. Design: transições, micro-interações, confete, esqueletos e temas alternativos.
+- [x] M6. Design: transições, micro-interações, confete, esqueletos e temas alternativos.
 
 ## Versão para computador (desktop) — lista separada em docs/DESKTOP.md
 - [ ] D1–D10. Metchess para Windows (depois Linux/macOS), instalador publicado no GitHub Releases. Começa depois da Fase M.

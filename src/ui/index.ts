@@ -18,3 +18,8 @@ export type { MoveClass } from './moves';
 export * from './icons';
 export { TextMoves } from './TextMoves';
 export { ModoAula } from './ModoAula';
+export { dispararConfete } from './Confete';
+export type { OpcoesConfete } from './Confete';
+export { voarAte } from './VoaAte';
+export type { OpcoesVoo } from './VoaAte';
+export { Contador } from './Contador';

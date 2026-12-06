@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, contrast, getTheme, isThemeId } from './themes';
+import { THEMES, contrast, getTheme, isThemeId, temasPorAcesso } from './themes';
 
 describe('temas de cores', () => {
   it('tema desconhecido cai no escuro', () => {
@@ -16,6 +16,10 @@ describe('temas de cores', () => {
         expect(contrast(p.text, s)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(p['text-muted'], s)).toBeGreaterThanOrEqual(4.5);
       }
+      expect(contrast(p.text, p['surface-3'])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p['text-on-accent'], p['accent-strong'])).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.danger, p.bg)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p['board-light'], p['board-dark'])).toBeGreaterThanOrEqual(1.5);
       expect(contrast(p['text-on-accent'], p.accent)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.accent, p.bg)).toBeGreaterThanOrEqual(3);
       expect(contrast(p.accent, p['accent-soft'])).toBeGreaterThanOrEqual(3);
@@ -56,6 +60,16 @@ describe('applyTheme', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#ffffff', '#000000')).toBeCloseTo(21, 5);
     expect(contrast('#777777', '#777777')).toBeCloseTo(1, 5);
+  });
+  it('pelo menos 6 temas novos; grátis sem preço, loja com preço positivo', () => {
+    expect(THEMES.length).toBeGreaterThanOrEqual(11);
+    expect(temasPorAcesso('gratis').map((t) => t.id)).toEqual(['escuro', 'claro', 'madeira', 'azul', 'contraste']);
+    expect(temasPorAcesso('loja').length).toBeGreaterThanOrEqual(6);
+    for (const t of THEMES) {
+      if (t.acesso === 'loja') expect(t.preco ?? 0).toBeGreaterThan(0);
+      else expect(t.preco).toBeUndefined();
+      expect(isThemeId(t.id)).toBe(true);
+    }
   });
   it('ids e paletas únicos e completos', () => {
     expect(new Set(THEMES.map((t) => t.id)).size).toBe(THEMES.length);
