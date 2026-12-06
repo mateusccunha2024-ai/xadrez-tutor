@@ -141,7 +141,16 @@ export class Chat {
   /** Push para quem não está com esta conversa aberta (melhor esforço, nunca lança). */
   private async avisarFora(m: Meta, msg: Mensagem) {
     try {
-      if (!msg.de || msg.tipo === 'sistema' || msg.tipo === 'ligacao' || !this.env.FCM_SERVICE_ACCOUNT) return;
+      if (!msg.de || msg.tipo === 'sistema' || !this.env.FCM_SERVICE_ACCOUNT) return;
+      if (msg.tipo === 'ligacao') {
+        // só a ligação perdida vira aviso (para quem não atendeu)
+        if (!msg.ligacao?.perdida) return;
+        for (const mb of m.membros) {
+          if (mb.id === msg.de) continue;
+          await notificarConta(this.env, mb.id, 'msg', msg.de, { titulo: 'Ligação perdida', corpo: `${msg.apelido} te ligou${msg.ligacao.video ? ' (vídeo)' : ''}`, dados: { tipo: 'msg', conversa: m.id, de: msg.de, apelido: msg.apelido } });
+        }
+        return;
+      }
       const tipo: TipoPush = msg.tipo === 'desafio' ? 'desafio' : msg.tipo === 'frase' ? 'frase' : 'msg';
       const { titulo, corpo } = corpoMensagem(msg, m.tipo === 'grupo' ? m.nome : undefined);
       const dados: Record<string, string> = { tipo: tipo === 'desafio' ? 'desafio' : 'msg', conversa: m.id, de: msg.de, apelido: msg.apelido };
@@ -245,7 +254,15 @@ export class Chat {
     switch (msg.t) {
       case 'chamar':
         if (c) return falha('ligacao_em_curso', 409);
-        if (!this.state.getWebSockets(outro.id).length) return falha('sem_ligacao', 409);
+        if (!this.state.getWebSockets(outro.id).length) {
+          // o amigo não está com o chat aberto: avisa para ele abrir e ligar de volta
+          if (this.env.FCM_SERVICE_ACCOUNT) {
+            try {
+              await notificarConta(this.env, outro.id, 'msg', eu, { titulo: `${mb.apelido} está te ligando`, corpo: 'Abra a conversa para atender ou ligar de volta.', dados: { tipo: 'msg', conversa: m.id, de: eu, apelido: mb.apelido } });
+            } catch { /* push é melhor esforço */ }
+          }
+          return falha('sem_ligacao', 409);
+        }
         m.chamada = { de: eu, video: msg.video === true, estado: 'tocando', ini: this.now() };
         await this.salvar(m);
         await this.st.put(kExp(m.chamada.ini + CHAMADA_TOCA_MS, 'c', String(m.chamada.ini)), { k: 'c', ref: m.chamada.ini });

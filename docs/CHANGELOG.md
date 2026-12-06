@@ -1,5 +1,10 @@
 # Changelog
 
+## Avisos de tudo que chega (2026-12-06)
+- Com o app aberto ou em segundo plano: notificação do Android para mensagem, foto, áudio, desafio, pedido de amizade e amizade aceita (sem depender do Firebase). Tocar no aviso abre a conversa certa.
+- Servidor: aviso de ligação perdida e de "está te ligando" quando o amigo não está com o chat aberto.
+- Com o app fechado, os avisos chegam pelo Firebase (precisa dos secrets GOOGLE_SERVICES_JSON e FCM_SERVICE_ACCOUNT).
+
 ## Notificações e lembrete diário consertados (2026-12-06)
 - O app agora mostra o pedido de permissão do próprio Android para notificar (sem depender do Firebase); se a permissão já foi negada de vez, abre direto a tela de notificações do app.
 - Perfil: linha "Notificações do app: ligadas/desligadas" com botão Ativar.

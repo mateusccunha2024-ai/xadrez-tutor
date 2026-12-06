@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { iniciarAvisos } from '../platform/avisos';
 import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, IconTrain } from '../ui';
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
@@ -22,7 +23,7 @@ export function App() {
   const route = matchRoute(routes, path);
   const Screen = route.component;
 
-  useEffect(() => { migrarVoz(); void autoBackup(); }, []);
+  useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); }, []);
   useEffect(() => initDevice(), []);
 
   useEffect(() => {

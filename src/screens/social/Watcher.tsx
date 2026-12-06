@@ -2,38 +2,87 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Toast } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
 import { somRecebido } from '../../platform/sound';
+import { avisar } from '../../platform/avisos';
 import { social } from '../../social/api';
-import { lerIdade, resumoMsg, totalNaoLidas } from '../../social/state';
+import type { ResumoConversa } from '../../social/protocol';
+import { lerIdade, resumoMsg } from '../../social/state';
 
-/** Aviso local de mensagem nova com o app aberto (sem push com o app fechado). Só consulta se a conta e a idade já existem. */
+/** Conversas com mensagem nova desde a última olhada (do outro, não minhas). */
+export function conversasNovas(prev: Map<string, number>, agora: ResumoConversa[], meuId?: string): ResumoConversa[] {
+  return agora.filter((c) => c.naoLidas > (prev.get(c.id) ?? 0) && !!c.ultima && c.ultima.de !== meuId);
+}
+/** Ids que apareceram agora e não estavam antes (pedidos recebidos, amigos novos). */
+export function idsNovos(prev: Set<string>, agora: string[]): string[] {
+  return agora.filter((id) => !prev.has(id));
+}
+
+/**
+ * Com o app aberto (inclusive em segundo plano): avisa de mensagem, desafio, pedido de amizade e amizade aceita.
+ * Na tela: toast + som. Fora da tela (app em segundo plano): notificação do Android.
+ * Com o app fechado quem avisa é o push do servidor.
+ */
 export function SocialWatcher() {
   const [aviso, setAviso] = useState('');
   const antes = useRef<Map<string, number> | null>(null);
+  const pedidos = useRef<Set<string> | null>(null);
+  const amigos = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!onlineConfigurado()) return;
     let vivo = true;
-    const checar = async () => {
-      if (!lerConta() || lerIdade() === null || location.hash.startsWith('#/amigos?c=')) return;
+    const mostrar = (titulo: string, corpo: string, dados: Record<string, string>) => {
+      if (document.hidden) { void avisar(titulo, corpo, dados); return; }
+      setAviso(`${titulo} · ${corpo}`);
+      somRecebido();
+    };
+    const checarConversas = async () => {
+      const conta = lerConta();
+      if (!conta || lerIdade() === null) return;
       try {
         const { conversas } = await social.conversas();
         if (!vivo) return;
-        const mapa = new Map(conversas.map((c) => [c.id, c.naoLidas]));
         const prev = antes.current;
-        antes.current = mapa;
+        antes.current = new Map(conversas.map((c) => [c.id, c.naoLidas]));
         if (!prev) return;
-        const nova = conversas.find((c) => c.naoLidas > (prev.get(c.id) ?? 0));
-        if (nova && totalNaoLidas(conversas) > 0) {
-          const txt = `${nova.ultima?.apelido ?? 'Amigo'}: ${resumoMsg(nova.ultima)}`;
-          setAviso(txt);
-          somRecebido();
-          if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Xadrez Tutor', { body: txt });
+        const aberta = /^#\/amigos\?c=([a-f0-9]+)/.exec(location.hash)?.[1];
+        for (const c of conversasNovas(prev, conversas, conta.id)) {
+          if (c.id === aberta && !document.hidden) continue; // o chat aberto já mostra
+          const m = c.ultima!;
+          const quem = m.apelido || 'Amigo';
+          if (m.tipo === 'desafio' && m.desafio) {
+            if (!document.hidden) continue; // na tela o pop-up de desafio já aparece
+            mostrar(`${quem} te desafiou!`, 'Toque para aceitar ou recusar.',
+              { tipo: 'desafio', conversa: c.id, codigo: m.desafio.codigo, ritmo: m.desafio.ritmo, valendo: m.desafio.valendo ? '1' : '0', apelido: quem });
+          } else {
+            mostrar(c.tipo === 'grupo' && c.nome ? `${quem} em ${c.nome}` : quem, resumoMsg(m), { tipo: 'msg', conversa: c.id });
+          }
         }
       } catch { /* sem rede: tenta depois */ }
     };
-    const t = setInterval(() => void checar(), 20000);
-    void checar();
-    return () => { vivo = false; clearInterval(t); };
+    const checarAmizades = async () => {
+      if (!lerConta() || lerIdade() === null) return;
+      try {
+        const e = await social.estado();
+        if (!vivo) return;
+        const rec = e.recebidos.map((p) => p.id);
+        const ami = e.amigos.map((a) => a.id);
+        if (pedidos.current) for (const id of idsNovos(pedidos.current, rec)) {
+          const p = e.recebidos.find((x) => x.id === id)!;
+          mostrar('Pedido de amizade', `${p.apelido} quer ser seu amigo`, { tipo: 'pedido' });
+        }
+        if (amigos.current) for (const id of idsNovos(amigos.current, ami)) {
+          const a = e.amigos.find((x) => x.id === id)!;
+          mostrar('Nova amizade', `${a.apelido} agora é seu amigo`, { tipo: 'amizade' });
+        }
+        pedidos.current = new Set(rec);
+        amigos.current = new Set(ami);
+      } catch { /* sem rede: tenta depois */ }
+    };
+    const t1 = setInterval(() => void checarConversas(), 15000);
+    const t2 = setInterval(() => void checarAmizades(), 30000);
+    void checarConversas();
+    void checarAmizades();
+    return () => { vivo = false; clearInterval(t1); clearInterval(t2); };
   }, []);
   if (!aviso) return null;
-  return <Toast message={`Nova mensagem · ${aviso}`} autoCloseMs={6000} onClose={() => setAviso('')} />;
+  return <Toast message={aviso} autoCloseMs={6000} onClose={() => setAviso('')} />;
 }
