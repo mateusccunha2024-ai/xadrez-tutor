@@ -8,6 +8,7 @@ import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
 import { DesafioWatcher } from './DesafioWatcher';
 import { PushPrompt } from './PushPrompt';
+import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
 import { migrarVoz } from '../platform/voice';
 import { applyDeviceClass, initDevice } from '../platform/device';
@@ -43,6 +44,7 @@ export function App() {
       <SocialWatcher />
       <DesafioWatcher />
       <PushPrompt />
+      <ReceberFigurinhas />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
     </div>
   );

@@ -13,8 +13,37 @@ import {
 import type { SocRec } from './soc';
 import { notificarConta } from '../push';
 import { handleDuelo } from './duelo';
+import { escolaVigente, estadoEspectador, validarAtividade, ATIVIDADE_TTL_MS, type EspectadorEntrada } from './assistir';
+import { JOGO_ID_RE } from '../online/jogos';
 
 type Cors = Record<string, string>;
+
+type EspectadorRaw = EspectadorEntrada & { ids: { b: string; p: string } };
+async function lerJogo(env: Env, jogoId: string): Promise<EspectadorRaw | null> {
+  if (!env.GAMES || !JOGO_ID_RE.test(jogoId)) return null;
+  try {
+    const r = await env.GAMES.get(env.GAMES.idFromName(jogoId)).fetch('https://game/espectador');
+    return r.status === 200 ? ((await r.json()) as EspectadorRaw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** O que o amigo `c` faz agora, só para quem é amigo aceito de `c` e não foi bloqueado por ele. */
+export async function atividadeDoAmigo(env: Env, eu: string, c: ContaInfo, now: number): Promise<AmigoInfo['atividade']> {
+  if (c.mostrarAtividade === false || c.bloqueados.some((x) => x.id === eu)) return undefined;
+  if (c.ativo && c.ativo.ate > now) {
+    const j = await lerJogo(env, c.ativo.jogoId);
+    if (j && !j.fim) {
+      const oponente = j.ids.b === c.id ? j.pretas : j.brancas;
+      const aoVivo = !ehDiaria(j.ritmo);
+      return { tipo: 'jogando', contra: oponente, ritmo: j.ritmo, ao_vivo: aoVivo, jogoId: aoVivo ? j.id : undefined };
+    }
+  }
+  const d = c.diarias?.find((x) => x.prazo > now && x.vez === x.cor);
+  if (d) return { tipo: 'jogando', contra: d.adversario, ritmo: d.ritmo, ao_vivo: false };
+  return escolaVigente(c, now);
+}
 const MSGS: Partial<Record<CodigoErroSocial, string>> = {
   nao_autorizado: 'Sessão inválida. Crie sua conta de novo.',
   corpo_invalido: 'Pedido inválido.',
@@ -172,17 +201,52 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
         meuSoc.amigos.map(async (a): Promise<AmigoInfo | null> => {
           const c = await dados(env, a.id);
           if (!c) return null;
-          return { id: c.id, apelido: c.apelido, avatar: c.avatar, online: now - (c.visto ?? 0) < PRESENCA_MS, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : undefined, rating: Math.round(c.rating) };
+          const atividade = await atividadeDoAmigo(env, eu.id, c, now);
+          const info: AmigoInfo = { id: c.id, apelido: c.apelido, avatar: c.avatar, online: now - (c.visto ?? 0) < PRESENCA_MS, jogoId: c.mostrarAtividade !== false && c.ativo && c.ativo.ate > now ? c.ativo.jogoId : undefined, rating: Math.round(c.rating) };
+          if (atividade) info.atividade = atividade;
+          return info;
         }),
       )
     ).filter((x): x is AmigoInfo => !!x);
     amigos.sort((a, b) => Number(b.online) - Number(a.online) || a.apelido.localeCompare(b.apelido));
     const cod = meuSoc.codigo && meuSoc.codigo.ate > now ? `#${meuSoc.codigo.c}` : undefined;
-    return resp({ maior13: meuSoc.maior13, amigos, recebidos: meuSoc.recebidos, enviados: meuSoc.enviados, codigo: cod }, 200, cors);
+    return resp({ maior13: meuSoc.maior13, amigos, recebidos: meuSoc.recebidos, enviados: meuSoc.enviados, codigo: cod, mostrarAtividade: eu.mostrarAtividade !== false }, 200, cors);
   }
 
   // tudo abaixo exige a resposta da idade
   if (meuSoc.maior13 === null) return falha('idade_nao_informada', 403, cors);
+
+  // ---- atividade (Escola) e opção de privacidade ----
+  if (path === '/atividade/opcao' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.mostrar !== 'boolean') return falha('corpo_invalido', 400, cors);
+    return resp(await (await contaStub(env, eu.id).fetch('https://conta/atividade', post({ mostrar: b.mostrar }))).json(), 200, cors);
+  }
+  if (path === '/atividade' && metodo === 'POST') {
+    const b = await corpo(request);
+    const v = b && validarAtividade(b);
+    if (!v) return falha('corpo_invalido', 400, cors);
+    if (!(await limite('atividade', 600))) return falha('muitas_requisicoes', 429, cors);
+    const r = await contaStub(env, eu.id).fetch('https://conta/atividade', post({ ...v, ate: now + ATIVIDADE_TTL_MS }));
+    return resp(await r.json(), 200, cors);
+  }
+
+  // ---- assistir partida de amigo (fair play: atraso de 2 meios-lances, sem chat) ----
+  const mAss = path.match(/^\/assistir\/([a-f0-9]{24})$/);
+  if (mAss && metodo === 'GET') {
+    const naoAchou = () => falha('nao_encontrado', 404, cors);
+    const j = await lerJogo(env, mAss[1]);
+    if (!j || ehDiaria(j.ritmo) || j.ids.b === eu.id || j.ids.p === eu.id) return naoAchou();
+    // só quem é amigo aceito de um dos jogadores, que não bloqueou o espectador e não desligou a opção
+    let permitido = false;
+    for (const jid of [j.ids.b, j.ids.p]) {
+      if (!meuSoc.amigos.some((x) => x.id === jid)) continue;
+      const c = await dados(env, jid);
+      if (c && c.mostrarAtividade !== false && !c.bloqueados.some((x) => x.id === eu.id)) { permitido = true; break; }
+    }
+    if (!permitido) return naoAchou();
+    return resp(estadoEspectador(j), 200, cors);
+  }
 
   // ---- duelos de puzzle (L10) e lance da turma (L16) ----
   if (path.startsWith('/duelos') || path.startsWith('/turma')) {

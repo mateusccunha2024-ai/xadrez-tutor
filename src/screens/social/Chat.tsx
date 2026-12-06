@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Modal, Toast } from '../../ui';
+import { Button, Icone, Modal, Toast } from '../../ui';
+import PickerFigurinhas from '../../figurinhas/Picker';
+import { base64ParaBytes, type Figurinha } from '../../figurinhas/logica';
 import type { ContaLocal } from '../../online/api';
 import { social } from '../../social/api';
 import { abrirConversa, type CanalSocial } from '../../social/chat';
@@ -137,6 +139,13 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     const agora = Date.now();
     if (agora - ultimoDigitando.current > 2500) { ultimoDigitando.current = agora; canal.current?.enviar({ t: 'digitando' }); }
   }
+  const [figAberta, setFigAberta] = useState(false);
+  async function enviarFigurinha(f: Figurinha) {
+    const bytes = base64ParaBytes(f.b64);
+    if (!bytes || restrita) return;
+    setFigAberta(false);
+    try { await adicionar(social.enviarMidia(convId, 'figurinha', new Blob([bytes as unknown as BlobPart], { type: f.mime }))); } catch (x) { setErro(msgErro(x)); }
+  }
   async function escolherImagem(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     (e.target as HTMLInputElement).value = '';
@@ -256,7 +265,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
           const { pos, separador } = info[i];
           const sep = separador ? <p class="so__sep">{separador}</p> : null;
           if (m.tipo === 'sistema' || m.tipo === 'ligacao') return <>{sep}<p key={m.id} class="so__sys">{resumoMsg(m)}{m.ligacao && !m.ligacao.perdida ? ` · ${duracaoTexto(m.ligacao.dur)}` : ''}</p></>;
-          const solta = m.tipo === 'imagem' && !m.apagada;
+          const solta = (m.tipo === 'imagem' || m.tipo === 'figurinha') && !m.apagada;
           const nome = !meu && resumo?.tipo === 'grupo' && (pos === 'solo' || pos === 'topo');
           return (
             <>
@@ -302,6 +311,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             <div class="so__frases" aria-label="Frases rápidas">
               {SOCIAL_FRASES.slice(0, 5).map((f) => <button key={f.id} type="button" class="so__chip" onClick={() => void enviarFrase(f.id)}>{f.texto}</button>)}
             </div>
+            {figAberta && <PickerFigurinhas onEscolher={(f) => void enviarFigurinha(f)} onFechar={() => setFigAberta(false)} />}
             <form class="so__compose" onSubmit={enviarTexto}>
               {!gravando && !previa && (
                 <label class="so__cam" aria-label="Tirar foto e enviar">
@@ -329,6 +339,9 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
                   <>
                     <input class="so__pinput" name="mensagem" aria-label="Mensagem" placeholder="Mensagem…" value={texto} maxLength={MAX_TEXTO} autoComplete="off"
                       onInput={(e) => aoDigitar((e.target as HTMLInputElement).value)} />
+                    {!comTexto && (
+                      <button type="button" class="so__pi" aria-label="Figurinhas" aria-expanded={figAberta} onClick={() => setFigAberta(!figAberta)}><Icone de="party" size={22} /></button>
+                    )}
                     {!comTexto && (
                       <label class="so__pi" aria-label="Enviar imagem da galeria">
                         <IcGaleria size={22} />
@@ -412,6 +425,7 @@ function Corpo({ m, convId, meu, onAceitar }: { m: Mensagem; convId: string; meu
   if (m.tipo === 'texto') return <p class="so__txt">{m.texto}</p>;
   if (m.tipo === 'frase') return <p class="so__txt">{m.texto || fraseTexto(m.frase)}</p>;
   if (m.tipo === 'imagem' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="imagem" seed={m.id} />;
+  if (m.tipo === 'figurinha' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="figurinha" seed={m.id} />;
   if (m.tipo === 'audio' && m.midia) return <Midia convId={convId} id={m.midia.id} tipo="audio" dur={m.midia.dur} seed={m.id} />;
   if (m.tipo === 'desafio' && m.desafio) {
     return (
@@ -425,7 +439,7 @@ function Corpo({ m, convId, meu, onAceitar }: { m: Mensagem; convId: string; meu
   return <p class="so__txt">{resumoMsg(m)}</p>;
 }
 
-function Midia({ convId, id, tipo, dur, seed }: { convId: string; id: string; tipo: 'imagem' | 'audio'; dur?: number; seed: number }) {
+function Midia({ convId, id, tipo, dur, seed }: { convId: string; id: string; tipo: 'imagem' | 'audio' | 'figurinha'; dur?: number; seed: number }) {
   const [url, setUrl] = useState('');
   const [falhou, setFalhou] = useState(false);
   useEffect(() => {
@@ -435,6 +449,7 @@ function Midia({ convId, id, tipo, dur, seed }: { convId: string; id: string; ti
   }, [convId, id]);
   if (falhou) return <i class="so__sub">Mídia indisponível (pode ter expirado).</i>;
   if (!url) return <span class="so__sub" aria-busy="true">Carregando…</span>;
+  if (tipo === 'figurinha') return <img class="fig-msg" src={url} alt="Figurinha" width={120} height={120} loading="lazy" />;
   return tipo === 'imagem'
     ? <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
     : <AudioPilula url={url} dur={dur ?? 0} seed={seed} />;

@@ -132,12 +132,16 @@ public class SistemaPlugin extends Plugin {
         LembreteReceiver.canal(getContext());
         try { LembreteReceiver.agendar(getContext()); } catch (Exception ignorada) { /* reagenda na próxima abertura */ }
         if (getActivity() != null) entregarToque(getActivity().getIntent());
+        try {
+            if (getActivity() != null) guardarCompartilhado(getActivity().getIntent(), false);
+        } catch (Exception ignorada) { /* sem intent inicial */ }
     }
 
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
         entregarToque(intent);
+        guardarCompartilhado(intent, true);
     }
 
     /** Toque numa notificação do AvisosService: manda os dados para o app abrir a conversa/partida certa. */
@@ -188,5 +192,89 @@ public class SistemaPlugin extends Plugin {
         getContext().getSharedPreferences(AvisosService.PREFS, Context.MODE_PRIVATE).edit().putBoolean("ligado", false).apply();
         getContext().stopService(new Intent(getContext(), AvisosService.class));
         call.resolve();
+    }
+
+    // ---------- imagens compartilhadas (WhatsApp: compartilhar imagem -> Metchess) ----------
+    private static final int MAX_IMAGENS = 8;
+    private static final int MAX_BYTES_IMAGEM = 3 * 1024 * 1024;
+    private final java.util.ArrayList<Uri> compartilhadas = new java.util.ArrayList<>();
+
+    /** Guarda só as URIs (a leitura dos bytes fica para imagensCompartilhadas). */
+    @SuppressWarnings("deprecation")
+    private void guardarCompartilhado(Intent it, boolean avisar) {
+        if (it == null) return;
+        String acao = it.getAction();
+        boolean um = Intent.ACTION_SEND.equals(acao);
+        if (!um && !Intent.ACTION_SEND_MULTIPLE.equals(acao)) return;
+        String tipo = it.getType();
+        if (tipo == null || !tipo.startsWith("image/")) return;
+        java.util.ArrayList<Uri> novas = new java.util.ArrayList<>();
+        try {
+            if (um) {
+                Uri u = it.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (u != null) novas.add(u);
+            } else {
+                java.util.ArrayList<Uri> l = it.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (l != null) novas.addAll(l);
+            }
+        } catch (Exception e) {
+            return;
+        }
+        it.setAction(null); // não reprocessa o mesmo compartilhamento
+        if (novas.isEmpty()) return;
+        synchronized (compartilhadas) {
+            for (Uri u : novas) {
+                if (compartilhadas.size() < MAX_IMAGENS) compartilhadas.add(u);
+            }
+        }
+        if (avisar) notifyListeners("compartilhado", new JSObject());
+    }
+
+    /** Entrega (e esvazia) as imagens recebidas: [{mime, b64}]. Arquivos grandes demais ou ilegíveis são ignorados. */
+    @PluginMethod
+    public void imagensCompartilhadas(PluginCall call) {
+        java.util.ArrayList<Uri> lista;
+        synchronized (compartilhadas) {
+            lista = new java.util.ArrayList<>(compartilhadas);
+            compartilhadas.clear();
+        }
+        JSArray arr = new JSArray();
+        for (Uri u : lista) {
+            java.io.InputStream in = null;
+            try {
+                String mime = getContext().getContentResolver().getType(u);
+                in = getContext().getContentResolver().openInputStream(u);
+                if (in == null) continue;
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                int total = 0;
+                boolean grande = false;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > MAX_BYTES_IMAGEM) {
+                        grande = true;
+                        break;
+                    }
+                    out.write(buf, 0, n);
+                }
+                if (grande) continue;
+                JSObject o = new JSObject();
+                o.put("mime", mime == null ? "image/*" : mime);
+                o.put("b64", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+                arr.put(o);
+            } catch (Exception ignorada) {
+                /* arquivo sumiu ou sem permissão: pula */
+            } finally {
+                if (in != null) {
+                    try {
+                        in.close();
+                    } catch (Exception ignorada2) { /* nada */ }
+                }
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("imagens", arr);
+        call.resolve(r);
     }
 }

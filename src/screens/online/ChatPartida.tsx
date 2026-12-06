@@ -1,21 +1,34 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button } from '../../ui';
+import { Button, Icone } from '../../ui';
 import { FRASES, MAX_TEXTO } from '../../online/protocol';
 import type { MsgChat } from '../../online/chatJogo';
+import type { ModoChat } from '../../online/prefsChat';
+import type { Figurinha } from '../../figurinhas/logica';
+import PickerFigurinhas from '../../figurinhas/Picker';
 
 interface Props {
   msgs: MsgChat[];
-  textoLivre: boolean;
+  modo: ModoChat;
   onFrase(id: string): void;
   onTexto(t: string): void;
+  onFigurinha(f: Figurinha): void;
 }
 
-/** Chat dentro da partida: histórico com o apelido online, frases prontas e (entre amigos 13+) texto livre. */
-export default function ChatPartida({ msgs, textoLivre, onFrase, onTexto }: Props) {
+/** Chat abaixo do tabuleiro: texto livre (os dois 13+), figurinhas (amigos 13+) e, para os demais, um botão compacto "Frases". */
+export default function ChatPartida({ msgs, modo, onFrase, onTexto, onFigurinha }: Props) {
   const [t, setT] = useState('');
+  const [painel, setPainel] = useState<'frases' | 'fig' | null>(null);
   const lista = useRef<HTMLOListElement>(null);
   useEffect(() => { const el = lista.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length]);
 
+  if (!modo.ver) {
+    return (
+      <section class="on__sec on__chat" aria-label="Chat da partida">
+        <h2 class="on__h2">Chat</h2>
+        <p class="on__note">Chat com desconhecidos desligado (Perfil, Geral). Amigos continuam podendo conversar.</p>
+      </section>
+    );
+  }
   function mandar(e: Event) {
     e.preventDefault();
     const v = t.trim();
@@ -23,6 +36,7 @@ export default function ChatPartida({ msgs, textoLivre, onFrase, onTexto }: Prop
     onTexto(v);
     setT('');
   }
+  const alterna = (p: 'frases' | 'fig') => setPainel(painel === p ? null : p);
 
   return (
     <section class="on__sec on__chat" aria-label="Chat da partida">
@@ -31,20 +45,29 @@ export default function ChatPartida({ msgs, textoLivre, onFrase, onTexto }: Prop
         {msgs.length === 0 && <li class="on__note">Nenhuma mensagem ainda.</li>}
         {msgs.map((m, i) => (
           <li key={i} class={`on__chatmsg${m.meu ? ' on__chatmsg--meu' : ''}`}>
-            <b>{m.meu ? 'Você' : m.quem}</b> {m.texto}
+            <b>{m.meu ? 'Você' : m.quem}</b>{' '}
+            {m.img ? <img class="on__sticker" src={m.img} alt="Figurinha" width={120} height={120} loading="lazy" /> : m.texto}
           </li>
         ))}
       </ol>
-      {textoLivre && (
-        <form class="on__chatform" onSubmit={mandar}>
-          <input class="on__chatinput" value={t} maxLength={MAX_TEXTO} placeholder="Escreva para o seu amigo…" aria-label="Mensagem" autoComplete="off" onInput={(e) => setT((e.target as HTMLInputElement).value)} />
-          <Button type="submit" size="sm" disabled={!t.trim()}>Enviar</Button>
-        </form>
+      {painel === 'frases' && (
+        <div class="on__chatfrases" role="group" aria-label="Frases prontas">
+          {FRASES.map((f) => (<Button key={f.id} size="sm" variant="ghost" onClick={() => { onFrase(f.id); setPainel(null); }}>{f.texto}</Button>))}
+        </div>
       )}
-      <div class="on__chatfrases" role="group" aria-label="Frases prontas">
-        {FRASES.map((f) => (<Button key={f.id} size="sm" variant="ghost" onClick={() => onFrase(f.id)}>{f.texto}</Button>))}
-      </div>
-      {!textoLivre && <p class="on__note">Nesta partida, só frases prontas. Escrever à vontade só em partidas entre amigos (13+).</p>}
+      {painel === 'fig' && <PickerFigurinhas onEscolher={(f) => { onFigurinha(f); setPainel(null); }} onFechar={() => setPainel(null)} />}
+      <form class="on__chatform" onSubmit={mandar}>
+        {modo.frases && <Button size="sm" variant="secondary" aria-label="Frases prontas" onClick={() => alterna('frases')}>Frases</Button>}
+        {modo.figurinhas && <Button size="sm" variant="secondary" aria-label="Figurinhas" onClick={() => alterna('fig')}><Icone de="image" size={18} /></Button>}
+        {modo.campo && (
+          <>
+            <input class="on__chatinput" value={t} maxLength={MAX_TEXTO} placeholder="Escreva uma mensagem…" aria-label="Mensagem" autoComplete="off" onInput={(e) => setT((e.target as HTMLInputElement).value)} />
+            <Button type="submit" size="sm" disabled={!t.trim()}>Enviar</Button>
+          </>
+        )}
+      </form>
+      {!modo.campo && <p class="on__note">Para sua segurança, esta partida só permite frases prontas. Texto livre exige que os dois confirmem ter 13 anos ou mais.</p>}
+      {modo.campo && !modo.figurinhas && <p class="on__note">Figurinhas só entre amigos (13+).</p>}
     </section>
   );
 }

@@ -48,6 +48,7 @@ export function resumoMsg(m?: Mensagem): string {
     case 'texto': case 'sistema': return m.texto ?? '';
     case 'frase': return m.texto || fraseTexto(m.frase);
     case 'imagem': return 'Imagem';
+    case 'figurinha': return 'Figurinha';
     case 'audio': return 'Áudio';
     case 'desafio': return `Desafio de partida (${m.desafio?.ritmo ?? ''})`;
     case 'ligacao': return m.ligacao?.perdida ? 'Ligação perdida' : m.ligacao?.video ? 'Chamada de vídeo' : 'Chamada de voz';

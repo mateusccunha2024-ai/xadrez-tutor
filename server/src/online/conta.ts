@@ -26,6 +26,9 @@ export interface ContaRec {
   historico: HistoricoItem[];
   bloqueados: Bloqueado[];
   ativo?: { jogoId: string; ate: number };
+  /** Atividade na Escola (sinal com TTL) e opção "mostrar para amigos" (ausente = ligada). */
+  atividade?: { nivel: number; licao: string; ate: number };
+  mostrarAtividade?: boolean;
   /** K3: rating por pool (bullet/blitz/rapida/diaria). Pool ausente = começa do rating antigo (campos rating/rd/vol, que passam a valer como "blitz"). */
   pools?: Partial<Record<PoolRating, { rating: number; rd: number; vol: number; partidas: number }>>;
   /** K3: partidas diárias em andamento (sem limite de 2 h como `ativo`). */
@@ -186,6 +189,18 @@ export class Conta {
         // quem manda push consulta: tokens, se esta conta bloqueou o remetente e a faixa de idade
         const s = await this.state.storage.get<{ maior13: boolean | null }>('soc');
         return jsonRes({ tokens: (c.push ?? []).map((x) => x.token), bloqueou: c.bloqueados.some((x) => x.id === b.de), maior13: s?.maior13 ?? null });
+      }
+      case '/atividade': {
+        // {mostrar:boolean} liga/desliga a opção; {nivel, licao, ate} grava o sinal (ignorado com a opção desligada: o servidor não guarda)
+        if (typeof b.mostrar === 'boolean') {
+          if (b.mostrar) delete c.mostrarAtividade; else { c.mostrarAtividade = false; delete c.atividade; }
+          await this.gravar(c);
+          return jsonRes({ mostrar: c.mostrarAtividade !== false });
+        }
+        if (c.mostrarAtividade === false) return jsonRes({ ok: true, guardado: false });
+        c.atividade = { nivel: Number(b.nivel), licao: String(b.licao), ate: Number(b.ate) };
+        await this.gravar(c);
+        return jsonRes({ ok: true, guardado: true });
       }
       case '/ativo': {
         // partida nova começou (`ttl`: diária fica "ativa" só por um instante, para quem espera na fila achar a partida)

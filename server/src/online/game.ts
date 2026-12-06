@@ -157,6 +157,15 @@ export class Game {
     const conta = request.headers.get('x-conta') ?? '';
     const cor: Cor | null = core.s.brancas.id === conta ? 'b' : core.s.pretas.id === conta ? 'p' : null;
 
+    if (url.pathname === '/espectador') {
+      // interno (a rota social já checou amizade): devolve só o necessário; o atraso de fair play é aplicado por estadoEspectador
+      const e = core.estado(agora(this.env));
+      return jsonRes({
+        id: core.s.id, ritmo: core.s.ritmo, ids: { b: core.s.brancas.id, p: core.s.pretas.id },
+        brancas: core.s.brancas.apelido, pretas: core.s.pretas.apelido,
+        lances: core.s.lances.map((l) => ({ uci: l.uci, san: l.san })), relogio: e.relogio, fim: core.s.fim ?? null,
+      });
+    }
     if (url.pathname === '/dados') {
       // para denúncia/revisão: devolve quem jogou (só a quem participou ou ao admin)
       if (!cor && request.headers.get('x-admin') !== '1') return jsonRes({ codigo: 'nao_autorizado' }, 403);

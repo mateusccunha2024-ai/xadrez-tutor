@@ -37,14 +37,15 @@ export function contaStub(env: Env, id: string) {
 }
 
 /** Cria a partida no Durable Object `Game` e avisa as contas (para voltar à partida em andamento). */
-/** Chat livre na partida só entre amigos aceitos, os dois com 13+ confirmado. Na dúvida (erro), só frases prontas. */
-export async function podeTextoLivre(env: Env, a: string, b: string): Promise<boolean> {
+/** Texto livre: os dois com 13+ confirmado (amigos ou não). `amigos`: amigos aceitos (libera figurinhas). Na dúvida (erro), só frases prontas. */
+export async function podeTextoLivre(env: Env, a: string, b: string): Promise<{ textoLivre: boolean; amigos: boolean }> {
   try {
     const ler = async (id: string) => (await (await contaStub(env, id).fetch('https://conta/soc/get', { method: 'POST', body: '{}' })).json()) as { maior13?: boolean | null; amigos?: { id: string }[] };
     const [sa, sb] = await Promise.all([ler(a), ler(b)]);
-    return sa.maior13 === true && sb.maior13 === true && !!sa.amigos?.some((x) => x.id === b) && !!sb.amigos?.some((x) => x.id === a);
+    const textoLivre = sa.maior13 === true && sb.maior13 === true;
+    return { textoLivre, amigos: textoLivre && !!sa.amigos?.some((x) => x.id === b) && !!sb.amigos?.some((x) => x.id === a) };
   } catch {
-    return false;
+    return { textoLivre: false, amigos: false };
   }
 }
 
@@ -52,7 +53,9 @@ export async function criarJogo(env: Env, a: JogadorInfo, b: JogadorInfo, ritmo:
   const id = novoId();
   const aBrancas = brancasPrimeiro ?? (crypto.getRandomValues(new Uint8Array(1))[0] & 1) === 0;
   const init: GameInit = { id, ritmo, valendo, brancas: aBrancas ? a : b, pretas: aBrancas ? b : a, criadoEm: agora(env) };
-  if (await podeTextoLivre(env, a.id, b.id)) init.textoLivre = true;
+  const chat = await podeTextoLivre(env, a.id, b.id);
+  if (chat.textoLivre) init.textoLivre = true;
+  if (chat.amigos) init.amigos = true;
   const g = env.GAMES!.get(env.GAMES!.idFromName(id));
   await g.fetch('https://game/init', { method: 'POST', body: JSON.stringify(init) });
   const diaria = ehDiaria(ritmo);

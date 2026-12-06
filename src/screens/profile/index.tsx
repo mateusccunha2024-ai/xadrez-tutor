@@ -23,6 +23,8 @@ import {
 import { importBackup, saveBackupFile } from '../../platform/backup';
 import { FONTE, LAYOUT } from '../../platform/settings';
 import EditarPerfil from './EditarPerfil';
+import PickerFigurinhas from '../../figurinhas/Picker';
+import { chatDesconhecidos, salvarChatDesconhecidos } from '../../online/prefsChat';
 import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
 import Achievements from './Achievements';
@@ -309,6 +311,8 @@ function Notificacoes() {
 function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 'som' | 'notif' }) {
   const store = getSettings();
   const [s, setS] = useState(store.get());
+  const [chatDesc, setChatDesc] = useState(() => chatDesconhecidos());
+  const [figuras, setFiguras] = useState(false);
   useEffect(() => store.subscribe(() => setS(store.get())), []);
 
   async function setMeta(m: MetaMin) {
@@ -377,6 +381,10 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
         <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Movimentos suaves nas telas e no tabuleiro</small>
         <Switch label="Peças em 3D" checked={s.paralaxe} onChange={(v) => store.update({ paralaxe: v })} />
         <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Sombra nas peças e leve movimento ao inclinar o celular</small>
+        <Switch label="Chat com desconhecidos nas partidas" checked={chatDesc} onChange={(v) => { setChatDesc(v); salvarChatDesconhecidos(v); }} />
+        <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Desligado: você não vê mensagens de quem não é seu amigo nem escreve para essa pessoa. Menores de 13 anos só usam frases prontas, sempre.</small>
+        <button type="button" class="btn btn--secondary btn--sm" onClick={() => setFiguras(!figuras)}>{figuras ? 'Fechar figurinhas' : 'Minhas figurinhas'}</button>
+        {figuras && <PickerFigurinhas onFechar={() => setFiguras(false)} />}
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>

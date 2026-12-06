@@ -37,6 +37,7 @@ export function corpoMensagem(m: { tipo: string; texto?: string; apelido: string
   const txt = t.length > 80 ? `${t.slice(0, 79)}…` : t;
   let corpo: string;
   if (m.tipo === 'imagem') corpo = '📷 Foto';
+  else if (m.tipo === 'figurinha') corpo = 'Figurinha';
   else if (m.tipo === 'audio') corpo = '🎤 Áudio';
   else if (m.tipo === 'desafio') corpo = 'te desafiou para uma partida ♟';
   else corpo = txt || 'Nova mensagem';

@@ -377,13 +377,14 @@ scenario('9b. Online: conta, fila, partida com relógio, frases, desistir e aná
     await btn(page, 'Procurar adversário').click();
     await page.getByText('Procurando adversário…').waitFor();
     await page.getByText('Sua vez').waitFor({ timeout: 15000 });
-    assert(await page.getByLabel('Relógio das brancas').textContent().then((t) => /^[45]:\d\d$/.test(t.trim())), 'relógio inesperado');
+    assert(await page.getByLabel(/Relógio das brancas/).textContent().then((t) => /^[45]:\d\d$/.test(t.trim())), 'relógio inesperado');
     assert(await btn(page, 'Dica', { exact: true }).count() === 0, 'dica visível em partida online');
     await clickMove(page, 'e2', 'e4', 'white');
     await page.getByText(/Vez de Bot/).waitFor();
     await page.getByText('Sua vez').waitFor();
+    await page.getByRole('button', { name: 'Frases prontas' }).click();
     await btn(page, 'Boa sorte!').click();
-    await page.getByText('Bot: Boa sorte!').waitFor();
+    await page.locator('.on__chatmsg', { hasText: 'Bot' }).filter({ hasText: 'Boa sorte!' }).first().waitFor();
     await btn(page, 'Bloquear').click();
     await btn(page, 'Denunciar').click();
     await btn(page, 'Suspeita de trapaça').click();

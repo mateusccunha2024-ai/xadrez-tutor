@@ -13,6 +13,13 @@ describe('chat da partida', () => {
     expect(lerChat('j1', s)).toEqual(l);
     expect(lerChat('j2', s)).toEqual([]);
   });
+  it('figurinha fica só na memória (não vai para o armazenamento da sessão)', () => {
+    const s = mem();
+    const l = addChat([], { quem: 'Ana', meu: false, texto: 'Figurinha', ts: 1, img: 'data:image/webp;base64,AAAA' }, 'j1', s);
+    expect(l[0].img).toBeDefined();
+    expect(lerChat('j1', s)[0].img).toBeUndefined();
+    expect(textoErroJogo('so_amigos')).toMatch(/amigos/);
+  });
   it('ignora lixo salvo e traduz erros', () => {
     const s = mem();
     s.setItem('xt.chat.jogo.j1', '{"x":1}');

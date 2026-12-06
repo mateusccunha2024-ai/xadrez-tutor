@@ -15,6 +15,7 @@ import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registr
 import { TrilhaNiveis } from './EscolaInicio';
 import Exercicios from './EscolaExercicios';
 import PartidaBot from './EscolaPartida';
+import { useAtividadeEscola } from './useAtividadeEscola';
 
 type Visao = { t: 'niveis' } | { t: 'nivel'; n: number } | { t: 'licao'; n: number; id: string } | { t: 'prova'; n: number };
 
@@ -29,6 +30,9 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
   });
   const atualiza = (fn: (e: MetodoEstado) => MetodoEstado) => setEstado((e) => { const n = fn(e); saveMetodo(kv(), n); return n; });
   const registrar = (ex: Exercicio, ok: boolean) => atualiza((e) => registrarResultado(e, ex, ok, Date.now()));
+  const nivAtual = v.t === 'niveis' ? undefined : NIVEIS.find((x) => x.n === v.n);
+  const licAtual = v.t === 'licao' ? nivAtual?.licoes.find((l) => l.id === v.id) : undefined;
+  useAtividadeEscola(nivAtual ? nivAtual.n : null, licAtual ? licAtual.titulo : nivAtual ? nivAtual.nome : '');
 
   if (v.t === 'licao') {
     const nivel = NIVEIS.find((x) => x.n === v.n)!;

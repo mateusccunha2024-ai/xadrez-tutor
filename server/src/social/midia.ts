@@ -1,4 +1,4 @@
-import { MAX_AUDIO_S, MAX_MIDIA_BYTES } from './protocol';
+import { MAX_AUDIO_S, MAX_FIGURINHA_BYTES, MAX_MIDIA_BYTES } from './protocol';
 
 const asc = (b: Uint8Array, i: number, s: string) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
 
@@ -16,7 +16,33 @@ export function detectarMime(b: Uint8Array, tipo: 'imagem' | 'audio'): string | 
   return null;
 }
 
-export function midiaValida(b: Uint8Array, tipo: unknown, dur: unknown): { ok: true; mime: string; tipo: 'imagem' | 'audio'; dur?: number } | { ok: false; codigo: 'midia_invalida' | 'midia_grande' } {
+/** Figurinha: só PNG ou WebP (pelos bytes), até 60 KB. */
+export function figurinhaValida(b: Uint8Array): { ok: true; mime: string } | { ok: false; codigo: 'midia_invalida' | 'midia_grande' } {
+  if (b.byteLength > MAX_FIGURINHA_BYTES) return { ok: false, codigo: 'midia_grande' };
+  if (b.byteLength < 16) return { ok: false, codigo: 'midia_invalida' };
+  const mime = detectarMime(b, 'imagem');
+  if (mime !== 'image/png' && mime !== 'image/webp') return { ok: false, codigo: 'midia_invalida' };
+  return { ok: true, mime };
+}
+
+/** Base64 (sem prefixo data:) -> bytes, ou null se inválido/grande demais. */
+export function base64Bytes(s: unknown): Uint8Array | null {
+  if (typeof s !== 'string' || s.length === 0 || s.length > Math.ceil((MAX_FIGURINHA_BYTES * 4) / 3) + 8 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return null;
+  try {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function midiaValida(b: Uint8Array, tipo: unknown, dur: unknown): { ok: true; mime: string; tipo: 'imagem' | 'audio' | 'figurinha'; dur?: number } | { ok: false; codigo: 'midia_invalida' | 'midia_grande' } {
+  if (tipo === 'figurinha') {
+    const f = figurinhaValida(b);
+    return f.ok ? { ok: true, mime: f.mime, tipo: 'figurinha' } : f;
+  }
   if (tipo !== 'imagem' && tipo !== 'audio') return { ok: false, codigo: 'midia_invalida' };
   if (b.byteLength > MAX_MIDIA_BYTES) return { ok: false, codigo: 'midia_grande' };
   if (b.byteLength < 16) return { ok: false, codigo: 'midia_invalida' };

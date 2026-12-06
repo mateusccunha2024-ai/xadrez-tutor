@@ -6,6 +6,7 @@
 
 // ---------- Constantes ----------
 export const MAX_TEXTO = 2000; // caracteres
+export const MAX_FIGURINHA_BYTES = 60 * 1024; // figurinha: 60 KB
 export const MAX_MIDIA_BYTES = 1024 * 1024; // imagem ou áudio: 1 MB
 export const MAX_AUDIO_S = 60;
 export const MAX_IMAGEM_PX = 1280; // o app comprime antes (JPEG ~0.7)
@@ -70,6 +71,21 @@ export interface AmigoInfo {
   /** em partida agora (jogoId) — para "assistir"/status. */
   jogoId?: string;
   rating: number;
+  /** O que o amigo faz agora (opcional/compatível). Ausente = nada a mostrar ou ele desligou a opção. */
+  atividade?: AtividadeAmigo;
+}
+export type AtividadeAmigo =
+  | { tipo: 'jogando'; contra: string; ritmo: string; ao_vivo: boolean; jogoId?: string }
+  | { tipo: 'escola'; nivel: number; licao: string };
+/** POST /atividade {nivel, licao}: sinal leve da Escola (a cada ~60 s; vale 2 min). Com a opção desligada o servidor ignora. */
+export interface AtividadeReq { nivel: number; licao: string }
+/** POST /atividade/opcao {mostrar} */
+export interface AtividadeOpcaoReq { mostrar: boolean }
+/** GET /assistir/<jogoId>: estado atrasado (fair play) da partida de um amigo. */
+export interface EstadoAssistir {
+  jogoId: string; ritmo: string; brancas: string; pretas: string; fen: string; pgn: string; ply: number;
+  vez: 'b' | 'p'; ultimo?: string; relogio: { b: number; p: number }; atrasado: boolean;
+  fim?: { resultado: string; motivo: string };
 }
 export interface PedidoInfo { id: string; apelido: string; em: number }
 
@@ -82,6 +98,8 @@ export interface EstadoSocial {
   enviados: PedidoInfo[];
   /** código curto ativo (se já gerou) */
   codigo?: string;
+  /** "Mostrar para amigos o que estou fazendo" (padrão true). */
+  mostrarAtividade?: boolean;
 }
 /** POST /idade {maior13, confirmar?}: mudar de "não" para "sim" exige confirmar=true. "sim" nunca volta a "não". */
 export interface IdadeReq { maior13: boolean; confirmar?: boolean }
@@ -98,7 +116,7 @@ export interface DesafiarReq { id: string; ritmo: string; valendo?: boolean }
 /** POST /bloquear|desbloquear {id} (também desfaz amizade e fecha a conversa 1:1). */
 export interface BloquearSocialReq { id: string }
 
-export type TipoMensagem = 'texto' | 'frase' | 'imagem' | 'audio' | 'desafio' | 'ligacao' | 'sistema';
+export type TipoMensagem = 'texto' | 'frase' | 'imagem' | 'audio' | 'figurinha' | 'desafio' | 'ligacao' | 'sistema';
 export interface MidiaInfo { id: string; mime: string; bytes: number; dur?: number }
 export interface Mensagem {
   /** número crescente por conversa (paginação e "lido") */

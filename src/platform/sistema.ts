@@ -7,6 +7,8 @@ interface SistemaPlugin {
   abrirAjustesNotificacoes(): Promise<void>;
   configurarLembrete(o: { ativo: boolean; hora: number; minuto: number; titulo: string; frases: string[] }): Promise<EstadoNotif & { exato?: boolean }>;
   testarLembrete(): Promise<EstadoNotif>;
+  imagensCompartilhadas(): Promise<{ imagens: { mime: string; b64: string }[] }>;
+  addListener(ev: 'compartilhado', cb: () => void): Promise<{ remove(): Promise<void> }>;
 }
 export interface EstadoNotif { ligadas: boolean; permissao: string }
 const Sistema = registerPlugin<SistemaPlugin>('Sistema');
@@ -100,4 +102,20 @@ export async function configurarLembreteNativo(l: { ativo: boolean; hora: number
 export async function testarLembreteNativo(): Promise<boolean> {
   if (!sistemaDisponivel()) return false;
   try { return (await Sistema.testarLembrete()).ligadas; } catch { return false; }
+}
+
+// ---------- imagens recebidas pelo "Compartilhar" do Android (ex.: WhatsApp -> Metchess) ----------
+export interface ImagemRecebida { mime: string; b64: string }
+/** Pega (e esvazia) as imagens que o Android entregou ao app. Fora do Android: lista vazia. */
+export async function imagensCompartilhadas(): Promise<ImagemRecebida[]> {
+  if (!sistemaDisponivel()) return [];
+  try { return (await Sistema.imagensCompartilhadas()).imagens ?? []; } catch { return []; }
+}
+/** Avisa quando chega imagem nova com o app já aberto. Devolve a função que desliga. */
+export function aoReceberImagens(cb: () => void): () => void {
+  if (!sistemaDisponivel()) return () => {};
+  let h: { remove(): Promise<void> } | null = null;
+  let morto = false;
+  void Sistema.addListener('compartilhado', cb).then((x) => { if (morto) void x.remove(); else h = x; }).catch(() => {});
+  return () => { morto = true; void h?.remove(); };
 }

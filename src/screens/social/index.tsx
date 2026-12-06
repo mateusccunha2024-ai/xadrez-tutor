@@ -9,6 +9,7 @@ import { RITMOS } from '../../online/protocol';
 import {
   addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
 } from '../../social/state';
+import { podeAssistir, salvarOpcaoAtividade, textoAtividade } from '../../social/atividade';
 import Chat from './Chat';
 import Duelos from './Duelos';
 import { Avatar } from './ui';
@@ -110,7 +111,7 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
       {aba === 'conversas' && <Conversas convs={convs} conta={conta} amigos={est.amigos} maior13={maior13} onMudou={recarregar} onErro={setErro} />}
       {aba === 'duelos' && <Duelos amigos={est.amigos} onErro={setErro} onAviso={setAviso} onBadge={setDuelosVez} />}
       {aba === 'pedidos' && <Pedidos est={est} onMudou={recarregar} onErro={setErro} />}
-      <Privacidade maior13={maior13} onMudou={recarregar} onErro={setErro} />
+      <Privacidade maior13={maior13} mostrar={est.mostrarAtividade !== false} onMudou={recarregar} onErro={setErro} />
       {aviso && <Toast message={aviso} onClose={() => setAviso('')} />}
     </div>
   );
@@ -193,7 +194,9 @@ function Amigos({ est, conta, maior13, onMudou, onAviso, onErro }: {
                 <button type="button" class="so__who" onClick={() => void conversar(a)}>
                   <b>{a.apelido}</b>
                   <span class="so__sub">{a.jogoId ? 'em partida' : a.online ? 'online agora' : 'offline'} · rating {a.rating}</span>
+                  {a.atividade && <span class="so__sub" data-testid="atividade">{textoAtividade(a.atividade)}</span>}
                 </button>
+                {podeAssistir(a) && <Button size="sm" aria-label={`Assistir a partida de ${a.apelido}`} onClick={() => { location.hash = `#/assistir?j=${podeAssistir(a)}`; }}>Assistir</Button>}
                 <Button size="sm" variant="secondary" aria-label={`Opções de ${a.apelido}`} onClick={() => setAlvo(a)}>Opções</Button>
               </li>
             ))}
@@ -327,8 +330,9 @@ function Pedidos({ est, onMudou, onErro }: { est: EstadoSocial; onMudou(): Promi
   );
 }
 
-function Privacidade({ maior13, onMudou, onErro }: { maior13: boolean; onMudou(): Promise<void>; onErro(t: string): void }) {
+function Privacidade({ maior13, mostrar, onMudou, onErro }: { maior13: boolean; mostrar: boolean; onMudou(): Promise<void>; onErro(t: string): void }) {
   const [conf, setConf] = useState(false);
+  useEffect(() => { salvarOpcaoAtividade(mostrar); }, [mostrar]);
   async function confirmar() {
     setConf(false);
     if (podeMudarIdade(maior13, true) === 'ok') return;
@@ -337,6 +341,14 @@ function Privacidade({ maior13, onMudou, onErro }: { maior13: boolean; onMudou()
   return (
     <div class="so__sec">
       <p class="so__note">Só amigos aceitos falam com você. Veja a <a href="https://github.com/mateusccunha2024-ai/xadrez-tutor/blob/main/docs/PRIVACIDADE.md" target="_blank" rel="noreferrer">política de privacidade</a>.</p>
+      <label class="so__row" style={{ gap: 'var(--s-2)' }}>
+        <input type="checkbox" checked={mostrar} onChange={(e) => {
+          const v = (e.target as HTMLInputElement).checked;
+          salvarOpcaoAtividade(v);
+          void social.atividadeOpcao(v).then(() => onMudou()).catch((x) => onErro(msgErro(x)));
+        }} />
+        <span>Mostrar para amigos o que estou fazendo</span>
+      </label>
       {!maior13 && <Button variant="ghost" size="sm" onClick={() => setConf(true)}>Agora tenho 13 anos ou mais</Button>}
       {conf && (
         <Modal title="Confirmar idade" onClose={() => setConf(false)}

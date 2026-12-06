@@ -62,6 +62,9 @@ export const FRASES: { id: string; texto: string }[] = [
 ];
 /** Tamanho máximo de uma mensagem livre no chat da partida. */
 export const MAX_TEXTO = 200;
+/** Figurinha: tamanho máximo da imagem em bytes e lado em pixels. */
+export const MAX_FIGURINHA_BYTES = 60 * 1024;
+export const LADO_FIGURINHA = 256;
 
 // ---------- HTTP ----------
 export interface ContaReq { apelido: string }
@@ -108,6 +111,8 @@ export type MsgCliente =
   | { t: 'revanche' }
   | { t: 'msg'; id: string }
   | { t: 'texto'; texto: string }
+  /** Figurinha (imagem WebP/PNG ≤ 60 KB em base64): só entre amigos 13+ (Estado.amigos). */
+  | { t: 'figurinha'; img: string }
   /** Keepalive: o servidor responde {t:'pong', c} com a mesma marca `c` (o app mede o RTT). `rtt` = último RTT medido (ms). */
   | { t: 'ping'; c: number; rtt?: number }
   /** Pede o estado completo se o `ply` do app estiver diferente do servidor. */
@@ -127,6 +132,8 @@ export interface Estado {
   pretas: string;
   /** Ids das contas (para achar a própria cor mesmo depois de trocar o apelido). Ausente em servidores antigos. */
   ids?: { b: string; p: string };
+  /** Rating de cada jogador ao começar a partida (para os cartões). Ausente em servidores antigos. */
+  ratings?: { b: number; p: number };
   /** Tempo restante em ms: b = brancas, p = pretas. */
   relogio: { b: number; p: number };
   /** De quem é a vez: 'b' brancas, 'p' pretas. */
@@ -142,8 +149,10 @@ export interface Estado {
   empate?: 'b' | 'p';
   /** Quem já pediu revanche (só depois do fim). */
   revanche?: ('b' | 'p')[];
-  /** Chat livre liberado (os dois são amigos e têm 13+). Sem isso, só frases prontas. */
+  /** Chat livre liberado (os dois têm 13+ confirmado, amigos ou não). Sem isso, só frases prontas. */
   textoLivre?: boolean;
+  /** Os dois são amigos aceitos (libera figurinhas se textoLivre). */
+  amigos?: boolean;
 }
 /** Lance compacto (v2): uci + relógios + ply. Só vai a quem conectou com `v=2`; os outros recebem o Estado completo. */
 export interface LanceMsg {
@@ -156,5 +165,6 @@ export type MsgServidor =
   | { t: 'erro'; msg: string }
   | { t: 'msg'; de: string; id: string }
   | { t: 'texto'; de: string; texto: string }
+  | { t: 'figurinha'; de: string; img: string }
   | { t: 'empate'; de: 'b' | 'p' }
   | { t: 'revanche'; jogoId: string };

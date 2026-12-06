@@ -1,9 +1,10 @@
 import { Chess } from 'chess.js';
 import {
-  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_TEXTOS, TEXTO_INTERVALO_MS, MAX_OFERTAS_EMPATE, TEMPO,
+  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_FIGURINHAS, FIGURINHA_INTERVALO_MS, MAX_TEXTOS, TEXTO_INTERVALO_MS, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
 import { MAX_TEXTO, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
 import { limparTexto } from '../social/filtro';
+import { base64Bytes, figurinhaValida } from '../social/midia';
 
 /** Crédito máximo de latência (ms) devolvido ao jogador no relógio de partidas ao vivo (metade do RTT que o app informa). */
 export const LAG_MAX_MS = 300;
@@ -28,6 +29,8 @@ export interface GameInit {
   criadoEm: number;
   /** Chat livre liberado: os dois jogadores são amigos aceitos e têm 13+ (calculado ao criar o jogo). */
   textoLivre?: boolean;
+  /** Amigos aceitos (com textoLivre, libera figurinhas). */
+  amigos?: boolean;
 }
 export interface LanceReg {
   uci: string;
@@ -50,6 +53,7 @@ export interface GameState extends GameInit {
   novaId?: string;
   frases: { b: number; p: number };
   textos?: { b: number; p: number };
+  figurinhas?: { b: number; p: number };
   /** Partida diária: prazo (ms epoch) do lance de quem está na vez. Ausente nas partidas ao vivo. */
   prazo?: number | null;
 }
@@ -105,6 +109,7 @@ export class GameCore {
   private recentes: Record<Cor, number[]> = { b: [], p: [] };
   private ultimaFrase: Record<Cor, number> = { b: 0, p: 0 };
   private ultimoTexto: Record<Cor, number> = { b: 0, p: 0 };
+  private ultimaFigurinha: Record<Cor, number> = { b: 0, p: 0 };
   /** Crédito de latência por jogador (ms), vindo dos pings do app. Só na memória. */
   private lag: Record<Cor, number> = { b: 0, p: 0 };
   /** Dias por lance (0 = partida ao vivo). */
@@ -137,6 +142,7 @@ export class GameCore {
       brancas: this.s.brancas.apelido,
       pretas: this.s.pretas.apelido,
       ids: { b: this.s.brancas.id, p: this.s.pretas.id },
+      ratings: { b: Math.round(this.s.brancas.rating), p: Math.round(this.s.pretas.rating) },
       relogio: { b: Math.round(this.restante('b', now)), p: Math.round(this.restante('p', now)) },
       vez: this.vez,
       ply: this.s.lances.length,
@@ -145,6 +151,7 @@ export class GameCore {
     if (this.dias && !this.s.fim && this.s.prazo != null) e.prazo = this.s.prazo;
     if (this.s.fim) e.fim = this.s.fim;
     if (this.s.textoLivre) e.textoLivre = true;
+    if (this.s.amigos && this.s.textoLivre) e.amigos = true;
     if (this.s.ofertaEmpate && !this.s.fim) e.empate = this.s.ofertaEmpate;
     if (this.s.fim) {
       const r = (['b', 'p'] as Cor[]).filter((c) => this.s.revanche[c]);
@@ -288,7 +295,7 @@ export class GameCore {
   }
 
   async mensagem(cor: Cor, raw: string, now: number) {
-    if (raw.length > 512) return this.erro(cor, 'mensagem_grande');
+    if (raw.length > (raw.startsWith('{"t":"figurinha"') ? 90_000 : 512)) return this.erro(cor, 'mensagem_grande');
     if (this.limite(cor, now)) return this.erro(cor, 'devagar');
     let m: any;
     try {
@@ -409,6 +416,18 @@ export class GameCore {
         n[cor]++;
         this.ultimoTexto[cor] = now;
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'texto', de: cor, texto });
+        await this.commit();
+        return;
+      }
+      case 'figurinha': {
+        if (!s.textoLivre || !s.amigos) return this.erro(cor, 'so_amigos');
+        const bytes = base64Bytes(m.img);
+        if (!bytes || !figurinhaValida(bytes).ok) return this.erro(cor, 'figurinha_invalida');
+        const n = (s.figurinhas ??= { b: 0, p: 0 });
+        if (n[cor] >= MAX_FIGURINHAS || now - this.ultimaFigurinha[cor] < FIGURINHA_INTERVALO_MS) return this.erro(cor, 'devagar');
+        n[cor]++;
+        this.ultimaFigurinha[cor] = now;
+        if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'figurinha', de: cor, img: m.img });
         await this.commit();
         return;
       }

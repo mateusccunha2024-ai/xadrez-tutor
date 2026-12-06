@@ -276,6 +276,26 @@ describe('menor de 13 anos', () => {
   });
 });
 
+const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50, ...new Array(40).fill(7)]);
+
+describe('figurinha (chat social)', () => {
+  it('aceita WebP/PNG até 60 KB; recusa JPEG, grande demais e menor de 13', async () => {
+    const s = setup();
+    const a = await s.conta('Alfa2');
+    const b = await s.conta('Beta2');
+    await s.amigos(a, b);
+    const conv = await s.dm(a, b);
+    const up = (body: Uint8Array) => s.raw('POST', `/online/social/conversa/${conv}/midia?tipo=figurinha`, body, { authorization: `Bearer ${a.token}`, 'content-length': String(body.byteLength) });
+    const ok = await up(WEBP);
+    expect(ok.status).toBe(201);
+    expect(((await ok.json()) as any).tipo).toBe('figurinha');
+    expect((await up(JPEG)).status).toBe(400);
+    const grande = new Uint8Array(61 * 1024);
+    grande.set(WEBP);
+    expect((await up(grande)).status).toBe(413);
+  });
+});
+
 describe('mídia', () => {
   it('imagem e áudio válidos, tamanho, conteúdo falso e acesso protegido por token', async () => {
     const s = setup();

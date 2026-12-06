@@ -3,7 +3,7 @@ import { ApiError, baseUrl, lerConta } from '../online/api';
 import type {
   AmigoIdReq, ApagarReq, BloquearSocialReq, CodigoResp, ConversasResp, DenunciaSocialReq, DenunciaSocialResp, DenunciaSocialRec,
   DesafiarReq, DmReq, DmResp, DuracaoSuspensao, EstadoSocial, GrupoReq, IdadeReq, IdadeResp, LidoReq, Mensagem, MensagensResp,
-  MembroReq, NomeReq, PedirResp, ResumoConversa, SuspenderReq, Temporarias, TemporariasReq,
+  EstadoAssistir, MembroReq, NomeReq, PedirResp, ResumoConversa, SuspenderReq, Temporarias, TemporariasReq,
 } from './protocol';
 
 export class SocialError extends ApiError {
@@ -56,7 +56,7 @@ export const social = {
     req<MensagensResp>('GET', `${c(conv)}/mensagens?limite=${limite}${antes ? `&antes=${antes}` : ''}`, tk),
   enviarTexto: (conv: string, texto: string) => req<Mensagem>('POST', `${c(conv)}/mensagem`, tk, { texto }),
   enviarFrase: (conv: string, frase: string) => req<Mensagem>('POST', `${c(conv)}/mensagem`, tk, { frase }),
-  enviarMidia: (conv: string, tipo: 'imagem' | 'audio', blob: Blob, dur?: number) =>
+  enviarMidia: (conv: string, tipo: 'imagem' | 'audio' | 'figurinha', blob: Blob, dur?: number) =>
     req<Mensagem>('POST', `${c(conv)}/midia?tipo=${tipo}${dur ? `&dur=${Math.round(dur)}` : ''}`, tk, undefined, { body: blob, type: blob.type || 'application/octet-stream' }),
   lido: (conv: string, ate: number) => req<unknown>('POST', `${c(conv)}/lido`, tk, { ate } satisfies LidoReq),
   apagar: (conv: string, id: number) => req<unknown>('POST', `${c(conv)}/apagar`, tk, { id } satisfies ApagarReq),
@@ -66,6 +66,9 @@ export const social = {
   nomeGrupo: (conv: string, nome: string) => req<unknown>('POST', `${c(conv)}/nome`, tk, { nome } satisfies NomeReq),
   sair: (conv: string) => req<unknown>('POST', `${c(conv)}/sair`, tk, {}),
   denunciar: (d: DenunciaSocialReq) => req<DenunciaSocialResp>('POST', `${S}/denunciar`, tk, d),
+  atividade: (nivel: number, licao: string) => req<unknown>('POST', `${S}/atividade`, tk, { nivel, licao }),
+  atividadeOpcao: (mostrar: boolean) => req<{ mostrar: boolean }>('POST', `${S}/atividade/opcao`, tk, { mostrar }),
+  assistir: (jogoId: string) => req<EstadoAssistir>('GET', `${S}/assistir/${encodeURIComponent(jogoId)}`, tk),
   aceitarDesafio: (codigo: string) => req<{ jogoId: string }>('POST', `/online/desafio/${encodeURIComponent(codigo)}`, tk),
   /** Mídia protegida por token: baixa e devolve um blob (o <img>/<audio> não manda cabeçalho). */
   async midia(conv: string, midiaId: string): Promise<Blob> {

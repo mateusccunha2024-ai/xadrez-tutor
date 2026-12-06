@@ -1,5 +1,11 @@
 # Changelog
 
+## Amigos ao vivo, partida nova, chat e figurinhas (2026-12-06)
+- Amigos: a lista mostra o que cada amigo está fazendo ("Jogando contra X (3+2)" ou "Treinando na Escola: Nível N — lição") e o botão "Assistir" para ver a partida ao vivo, com 1 lance de atraso (fair play) e sem falar com os jogadores. Dá para esconder sua atividade em "Mostrar para amigos o que estou fazendo".
+- Partida online com visual novo: cartões com avatar, apelido e rating, relógios grandes com alerta de pouco tempo, peças capturadas e saldo de material, lista de lances e botões com ícones; duas colunas em telas largas.
+- Chat da partida: sem as mensagens rápidas, só o chat abaixo do tabuleiro. Texto livre quando os dois têm 13+ (também em partidas públicas); menores de 13 usam o botão "Frases". Opção no Perfil para desligar o chat com desconhecidos.
+- Figurinhas: crie a partir de imagens do aparelho ou compartilhe uma imagem do WhatsApp para o Metchess e toque em "Salvar como figurinha" (até 80, no aparelho). Envio só entre amigos com 13+, no chat da partida e nas conversas.
+
 ## Chat dentro da partida online (2026-12-06)
 - Partidas públicas e desafios agora têm um chat com histórico, mostrando o apelido online de quem fala. Com desconhecidos: só frases prontas (agora 14). Entre amigos aceitos, os dois com 13+: dá para escrever (até 200 caracteres, palavrões mascarados, limite de ritmo). Bloquear continua escondendo as mensagens; nada fica guardado no servidor.
 

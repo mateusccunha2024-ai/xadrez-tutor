@@ -7,6 +7,7 @@ import Train from '../screens/train';
 import Chesscom from '../screens/chesscom';
 import Online from '../screens/online';
 import Social from '../screens/social';
+import Assistir from '../screens/social/Assistir';
 import Moderacao from '../screens/social/Moderacao';
 import Profile from '../screens/profile';
 import Onboarding from '../screens/onboarding';
@@ -32,6 +33,7 @@ export const routes: Route[] = [
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
   { path: '/amigos', title: 'Amigos', component: Social, nav: 'amigos' },
+  { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'amigos' },
   { path: '/moderacao', title: 'Moderação', component: Moderacao, nav: 'profile' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
   { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },

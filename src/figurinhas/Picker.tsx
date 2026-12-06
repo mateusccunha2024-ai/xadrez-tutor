@@ -1,0 +1,92 @@
+import { useRef, useState } from 'preact/hooks';
+import { Button, Icone } from '../ui';
+import { criarFigurinha } from './criar';
+import './figurinhas.css';
+import { adicionar, dataUrl, lerColecao, MAX_COLECAO, remover, salvarColecao, textoMotivo, type Figurinha } from './logica';
+
+/** Salva uma imagem (arquivo) como figurinha na coleção do aparelho. Devolve o texto de erro ('' = ok). */
+export async function salvarComoFigurinha(arq: Blob): Promise<string> {
+  try {
+    const b64 = await criarFigurinha(arq);
+    const r = adicionar(lerColecao(), b64);
+    if (!r.ok) return textoMotivo(r.motivo);
+    return salvarColecao(r.lista) ? '' : 'Sem espaço no aparelho para guardar a figurinha.';
+  } catch (x) { return x instanceof Error ? x.message : 'Não consegui criar a figurinha.'; }
+}
+
+interface Props {
+  /** Se informado, tocar numa figurinha a envia. Sem isso, o painel só gerencia a coleção. */
+  onEscolher?(f: Figurinha): void;
+  onFechar(): void;
+}
+
+/** Painel da coleção de figurinhas: enviar, adicionar do aparelho e apagar. */
+export default function PickerFigurinhas({ onEscolher, onFechar }: Props) {
+  const [lista, setLista] = useState<Figurinha[]>(() => lerColecao());
+  const [editar, setEditar] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const arq = useRef<HTMLInputElement>(null);
+
+  async function importar(e: Event) {
+    const el = e.target as HTMLInputElement;
+    const fs = [...(el.files ?? [])];
+    el.value = '';
+    if (!fs.length) return;
+    setBusy(true); setMsg('');
+    let ok = 0, ultimo = '';
+    for (const f of fs.slice(0, 20)) {
+      const r = await salvarComoFigurinha(f);
+      if (r) ultimo = r; else ok++;
+    }
+    setLista(lerColecao());
+    setBusy(false);
+    setMsg(ok ? `${ok} ${ok === 1 ? 'figurinha adicionada' : 'figurinhas adicionadas'}.${ultimo ? ` ${ultimo}` : ''}` : ultimo);
+  }
+  function apagar(id: string) {
+    const nova = remover(lista, id);
+    salvarColecao(nova);
+    setLista(nova);
+  }
+
+  return (
+    <section class="fg" aria-label="Figurinhas">
+      <div class="fg__topo">
+        <strong>Figurinhas ({lista.length}/{MAX_COLECAO})</strong>
+        <span class="fg__acoes">
+          {lista.length > 0 && <Button size="sm" variant="ghost" onClick={() => setEditar(!editar)}>{editar ? 'Pronto' : 'Apagar'}</Button>}
+          <Button size="sm" variant="ghost" onClick={onFechar} aria-label="Fechar figurinhas"><Icone de="close" size={16} /></Button>
+        </span>
+      </div>
+      {lista.length === 0
+        ? <p class="fg__dica">Você ainda não tem figurinhas. Adicione imagens do aparelho: elas são recortadas em quadrado e guardadas só aqui.</p>
+        : (
+          <ul class="fg__grade">
+            {lista.map((f) => (
+              <li key={f.id}>
+                <button type="button" class="fg__item" aria-label={editar ? 'Apagar figurinha' : onEscolher ? 'Enviar figurinha' : 'Figurinha'}
+                  onClick={() => (editar ? apagar(f.id) : onEscolher?.(f))}>
+                  <img src={dataUrl(f)} alt="" width={64} height={64} loading="lazy" />
+                  {editar && <span class="fg__x" aria-hidden="true"><Icone de="trash" size={14} /></span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      <input ref={arq} type="file" accept="image/*,.webp" multiple hidden onChange={importar} />
+      <Button size="sm" variant="secondary" disabled={busy || lista.length >= MAX_COLECAO} onClick={() => arq.current?.click()}>
+        <Icone de="image" size={16} /> {busy ? 'Processando…' : 'Adicionar do aparelho'}
+      </Button>
+      {msg && <p class="fg__dica" role="status">{msg}</p>}
+      <details class="fg__ajuda">
+        <summary>Como trazer figurinhas do WhatsApp</summary>
+        <p>O app não lê a pasta do WhatsApp sozinho: você escolhe ou compartilha. Dois jeitos:</p>
+        <ul>
+          <li>No WhatsApp, abra a figurinha ou imagem, toque em compartilhar e escolha Metchess. Aí é só tocar em salvar.</li>
+          <li>Ou toque em "Adicionar do aparelho" e escolha arquivos .webp. As figurinhas do WhatsApp ficam em Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers (o Android pode esconder essa pasta; nesse caso use o jeito acima).</li>
+        </ul>
+        <p>Só envie figurinhas que você pode usar. Elas só vão para amigos (13+), nunca para desconhecidos.</p>
+      </details>
+    </section>
+  );
+}

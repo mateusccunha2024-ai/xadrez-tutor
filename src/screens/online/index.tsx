@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, EmptyState, Icone, Toast } from '../../ui';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
-import { diasDoRitmo, FRASES, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
+import { diasDoRitmo, FRASES, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
   apelidoValido, bloquear, destinos, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
   qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, ultimoLance, type Cor, type Otimista, type Registro,
@@ -16,6 +16,9 @@ import { lerAvatarLocal } from '../../social/avatar';
 import '../profile/profile.css';
 import ChatPartida from './ChatPartida';
 import { addChat, lerChat, textoErroJogo, type MsgChat } from '../../online/chatJogo';
+import { chatDesconhecidos, modoChat } from '../../online/prefsChat';
+import { dataUrl, validarFigurinha, type Figurinha } from '../../figurinhas/logica';
+import { lancesSan, materialDoFen, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
@@ -308,11 +311,19 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           else if (m.t === 'erro') { estRef.current = r.o.exibido; if (r.o.exibido) setEst(r.o.exibido); setAviso(textoErroJogo(m.msg)); }
         }
         else if (m.t === 'revanche') onNovo(m.jogoId);
-        else if (m.t === 'msg' || m.t === 'texto') {
+        else if (m.t === 'msg' || m.t === 'texto' || m.t === 'figurinha') {
           const e = estRef.current;
+          const modo = modoChat(e ?? {}, chatDesconhecidos());
+          if (!modo.ver) return; // "Chat com desconhecidos" desligado: não mostra mensagens de quem não é amigo
           const meu = e ? minhaCor(e, conta.apelido, conta.id) : null;
           const quem = m.de === conta.apelido || m.de === conta.id || m.de === meu ? null : (e ? (meu === 'b' ? e.pretas : e.brancas) : m.de);
           if (quem === null || bloqRef.current.includes(quem)) return;
+          if (m.t === 'figurinha') {
+            const mime = modo.figurinhas ? validarFigurinha(m.img) : null;
+            if (!mime) return;
+            novaMsg({ quem, meu: false, texto: 'Figurinha', ts: Date.now(), img: dataUrl({ mime, b64: m.img }) });
+            return;
+          }
           const texto = m.t === 'texto' ? m.texto : FRASES.find((x) => x.id === m.id)?.texto;
           if (!texto) return;
           setFrase({ texto: `${quem}: ${texto}` });
@@ -357,13 +368,18 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   }
 
   const cor: Cor = minhaCor(est, conta.apelido, conta.id) ?? 'b';
+  const outra: Cor = cor === 'b' ? 'p' : 'b';
   const rel = relogioAgora(est, recebido, agora, (rtt ?? 0) / 2);
   const minhaVez = !est.fim && est.vez === cor;
   const op = cor === 'b' ? est.pretas : est.brancas;
-  const sinal = (c: Cor) => (
-    <div class={`on__clock${!est.fim && est.vez === c ? ' on__clock--on' : ''}`} aria-label={`Relógio ${c === 'b' ? 'das brancas' : 'das pretas'}`}>
-      {formatarRelogio(c === 'b' ? rel.b : rel.p)}
-    </div>
+  const baseMs = (parseRitmo(jogo.ritmo)?.baseMin ?? 0) * 60_000;
+  const mat = materialDoFen(est.fen);
+  const san = lancesSan(est.pgn);
+  const modo = modoChat(est, chatDesconhecidos());
+  const cartao = (c: Cor, nome: string, voce: boolean) => (
+    <Cartao nome={nome} voce={voce} cor={c} rating={est.ratings?.[c]} ms={c === 'b' ? rel.b : rel.p} naVez={!est.fim && est.vez === c}
+      nivel={diaria ? 'ok' : nivelTempo(c === 'b' ? rel.b : rel.p, baseMs)} mat={mat} diaria={diaria}
+      avatar={voce ? lerAvatarLocal() : null} contaId={est.ids?.[c]} />
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   const mover = (from: string, to: string, promo?: string) => {
@@ -377,48 +393,50 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
 
   return (
     <div class="on on--jogo">
-      <div class="on__players">
-        <span class="on__name">{op} {sinal(cor === 'b' ? 'p' : 'b')}</span>
+      <div class="on__tab">
+        {cartao(outra, op, false)}
+        <Board
+          fen={est.fen}
+          orientation={cor === 'b' ? 'white' : 'black'}
+          lastMove={ultimoLance(est.pgn)}
+          movable={est.fim ? undefined : (cor === 'b' ? 'white' : 'black')}
+          premove
+          dests={minhaVez ? destinos(est.fen) : undefined}
+          onMove={mover}
+          label="Tabuleiro da partida online"
+        />
+        {cartao(cor, conta.apelido, true)}
+        <ListaLances san={san} />
       </div>
-      <Board
-        fen={est.fen}
-        orientation={cor === 'b' ? 'white' : 'black'}
-        lastMove={ultimoLance(est.pgn)}
-        movable={est.fim ? undefined : (cor === 'b' ? 'white' : 'black')}
-        premove
-        dests={minhaVez ? destinos(est.fen) : undefined}
-        onMove={mover}
-        label="Tabuleiro da partida online"
-      />
-      <div class="on__players">
-        <span class="on__name">{conta.apelido} (você) {sinal(cor)}</span>
-      </div>
-      <div class="on__sinal" aria-label={rtt === null ? 'Sem medição de latência' : `Latência ${Math.round(rtt)} ms`} title={rtt === null ? '' : `${Math.round(rtt)} ms`}>
-        <span class={`on__bars on__bars--${qualidadeRtt(rtt)}`}><Icone de="signal" size={16} /></span>
-        {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
+      <div class="on__lado">
+      <div class="on__status">
+        <p class="on__turn" role="status">{est.fim ? 'Partida encerrada' : minhaVez ? 'Sua vez' : `Vez de ${op}`}</p>
+        <div class="on__sinal" aria-label={rtt === null ? 'Sem medição de latência' : `Latência ${Math.round(rtt)} ms`} title={rtt === null ? '' : `${Math.round(rtt)} ms`}>
+          <span class={`on__bars on__bars--${qualidadeRtt(rtt)}`}><Icone de="signal" size={16} /></span>
+          {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
+        </div>
       </div>
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
-      <p class="on__turn" role="status">{est.fim ? '' : minhaVez ? 'Sua vez' : `Vez de ${op}`}</p>
       {frase && <p class="on__frase" role="status">{frase.texto}</p>}
 
       {est.fim ? (
         <Card>
           <h2 class="on__h2">Fim da partida</h2>
           <p>{est.fim.resultado === '1/2-1/2' ? 'Empate' : registro ? (registro.resultado === 1 ? 'Você venceu' : 'Você perdeu') : est.fim.resultado} por {motivoTexto(est.fim.motivo)}.</p>
-          <div class="on__row">
-            <Button onClick={() => { if (registro) abrirAnalise(registro); }}>Analisar com o professor</Button>
-            <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}>Pedir revanche</Button>
-            <Button variant="ghost" onClick={onSair}>Voltar ao início</Button>
+          <div class="on__acoes">
+            <Button onClick={() => { if (registro) abrirAnalise(registro); }}><Icone de="brain" size={18} /> Analisar com o professor</Button>
+            <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}><Icone de="repeat" size={18} /> {est.revanche?.includes(cor) ? 'Revanche pedida' : est.revanche?.length ? 'Aceitar revanche' : 'Revanche'}</Button>
+            <Button variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Início</Button>
           </div>
         </Card>
       ) : (
-        <div class="on__row">
-          {diaria && <Button variant="secondary" onClick={onSair}>Sair (continuar depois)</Button>}
-          <Button variant="secondary" onClick={() => enviar({ t: 'empate' })}>
-            {est.empate && est.empate !== cor ? 'Aceitar empate' : est.empate === cor ? 'Empate oferecido' : 'Oferecer empate'}
+        <div class="on__acoes" role="group" aria-label="Ações da partida">
+          <Button variant={est.empate && est.empate !== cor ? 'primary' : 'secondary'} onClick={() => enviar({ t: 'empate' })}>
+            <Icone de="handshake" size={18} /> {est.empate && est.empate !== cor ? 'Aceitar empate' : est.empate === cor ? 'Empate oferecido' : 'Empate'}
           </Button>
-          <Button variant="secondary" onClick={() => setConfirma('desistir')}>Desistir</Button>
+          <Button variant="secondary" onClick={() => setConfirma('desistir')}><Icone de="close" size={18} /> Desistir</Button>
+          {diaria && <Button variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Sair</Button>}
         </div>
       )}
       {confirma === 'desistir' && (
@@ -433,9 +451,10 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
 
       <ChatPartida
         msgs={chat}
-        textoLivre={!!est.textoLivre}
+        modo={modo}
         onFrase={(id) => { const f = FRASES.find((x) => x.id === id); enviar({ t: 'msg', id }); if (f) novaMsg({ quem: conta.apelido, meu: true, texto: f.texto, ts: Date.now() }); }}
         onTexto={(texto) => { enviar({ t: 'texto', texto }); novaMsg({ quem: conta.apelido, meu: true, texto, ts: Date.now() }); }}
+        onFigurinha={(f: Figurinha) => { enviar({ t: 'figurinha', img: f.b64 }); novaMsg({ quem: conta.apelido, meu: true, texto: 'Figurinha', ts: Date.now(), img: dataUrl(f) }); }}
       />
       <section class="on__sec" aria-label="Segurança">
         <div class="on__row">
@@ -460,6 +479,47 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         )}
       </section>
       <p class="on__note">Fair play: motor, dicas e Clever Hans desligados até o fim da partida.</p>
+      </div>
     </div>
+  );
+}
+
+function Cartao({ nome, voce, cor, rating, ms, naVez, nivel, mat, diaria, avatar, contaId }: {
+  nome: string; voce: boolean; cor: Cor; rating?: number; ms: number; naVez: boolean; nivel: 'ok' | 'baixo' | 'critico'; mat: Material; diaria: boolean;
+  avatar: string | null; contaId?: string;
+}) {
+  const lado = cor === 'b' ? 'p' : 'b'; // as peças capturadas por este jogador são da cor oposta
+  const cap = mat.capturadas[cor];
+  const saldo = cor === 'b' ? mat.saldo : -mat.saldo;
+  return (
+    <div class={`on__cartao${naVez ? ' on__cartao--vez' : ''}`}>
+      <Avatar nome={nome} tam={40} avatar={avatar} contaId={contaId} />
+      <div class="on__quem">
+        <span class="on__nome">{nome}{voce && <small> (você)</small>}</span>
+        <span class="on__sub">{rating ? `Rating ${rating}` : cor === 'b' ? 'Brancas' : 'Pretas'}</span>
+        <span class="on__cap" aria-label={cap.length ? `Capturou ${cap.length} peças${saldo > 0 ? `, ${saldo} pontos à frente` : ''}` : 'Nenhuma peça capturada'}>
+          {cap.map((t, i) => <span key={i} aria-hidden="true">{SIMBOLO[lado][t]}</span>)}
+          {saldo > 0 && <b>+{saldo}</b>}
+        </span>
+      </div>
+      <div class={`on__clock on__clock--${nivel}${naVez ? ' on__clock--on' : ''}`} role="timer" aria-label={`Relógio das ${cor === 'b' ? 'brancas' : 'pretas'} (${nome})`}>
+        {formatarRelogio(ms)}
+        {!diaria && nivel !== 'ok' && naVez && <span class="on__sr"> pouco tempo</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Faixa de lances rolável (acompanha o último lance). */
+function ListaLances({ san }: { san: string[] }) {
+  const ref = useRef<HTMLOListElement>(null);
+  useEffect(() => { const el = ref.current; if (el) el.scrollLeft = el.scrollWidth; }, [san.length]);
+  if (san.length === 0) return <p class="on__note on__lances-vazio">Nenhum lance ainda.</p>;
+  return (
+    <ol class="on__lances" ref={ref} aria-label="Lances da partida" tabIndex={0}>
+      {paresDeLances(san).map((p) => (
+        <li key={p.n}><span class="on__ln">{p.n}.</span> <span>{p.b}</span>{p.p && <> <span>{p.p}</span></>}</li>
+      ))}
+    </ol>
   );
 }

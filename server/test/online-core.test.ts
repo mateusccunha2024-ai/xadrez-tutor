@@ -286,6 +286,28 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.msgs.p.length).toBe(antes);
   });
 
+  it('figurinha: só amigos 13+, só WebP/PNG até 60 KB, com limite de ritmo', async () => {
+    const png = (n: number) => { const u = new Uint8Array(n); u.set([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]); return Buffer.from(u).toString('base64'); };
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'figurinha', img: png(100) }, 5000);
+    expect(g.ultimo('b', 'erro').msg).toBe('so_amigos');
+    (g.core() as unknown as { s: { textoLivre?: boolean; amigos?: boolean } }).s.textoLivre = true;
+    await g.enviar('b', { t: 'figurinha', img: png(100) }, 5000);
+    expect(g.ultimo('b', 'erro').msg).toBe('so_amigos'); // 13+ mas não amigos
+    (g.core() as unknown as { s: { amigos?: boolean } }).s.amigos = true;
+    await g.enviar('b', { t: 'figurinha', img: png(100) }, 5000);
+    expect(g.ultimo('p', 'figurinha')).toMatchObject({ t: 'figurinha', de: 'b' });
+    await g.enviar('b', { t: 'figurinha', img: png(100) }, 100);
+    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    await g.enviar('b', { t: 'figurinha', img: png(61 * 1024) }, 9000);
+    expect(g.ultimo('b', 'erro').msg).toBe('figurinha_invalida');
+    await g.enviar('b', { t: 'figurinha', img: Buffer.from(new Uint8Array(100).fill(1)).toString('base64') }, 9000);
+    expect(g.ultimo('b', 'erro').msg).toBe('figurinha_invalida'); // não é imagem
+    await g.enviar('b', { t: 'figurinha', img: '!!!' }, 9000);
+    expect(g.ultimo('b', 'erro').msg).toBe('figurinha_invalida');
+  });
+
   it('limite de taxa de mensagens por conexão e mensagem gigante', async () => {
     const g = mk();
     await iniciar(g);

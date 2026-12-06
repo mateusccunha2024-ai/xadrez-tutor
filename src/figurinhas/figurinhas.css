@@ -1,0 +1,12 @@
+.fg { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-lg); background: var(--surface-2); }
+.fg__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.fg__acoes { display: inline-flex; gap: var(--s-1); }
+.fg__grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--s-2); max-height: 220px; overflow-y: auto; }
+.fg__item { position: relative; display: block; width: 100%; min-height: var(--tap); padding: 4px; border: 0; border-radius: var(--r-md); background: var(--surface-3); cursor: pointer; }
+.fg__item img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.fg__x { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--danger); color: #fff; }
+.fg__dica { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.4; }
+.fg__ajuda { font-size: var(--fs-xs); color: var(--text-muted); }
+.fg__ajuda summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; }
+.fg__ajuda ul { margin: 0; padding-left: var(--s-4); }
+.fig-msg { display: block; width: 120px; height: 120px; object-fit: contain; }
