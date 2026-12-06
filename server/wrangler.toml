@@ -76,3 +76,11 @@ PRODUCT_IDS = "premium_mensal,premium_anual"
 # Jogo online: pedidos por IP/min e contas novas por IP/hora.
 ONLINE_IP_PER_MINUTE = "120"
 ONLINE_CONTAS_POR_HORA = "5"
+
+# ADM v2 (Fase M): login com GitHub. Só estes logins (separados por vírgula, sem diferenciar maiúsculas) entram no ADM.
+ADMIN_GITHUB_LOGINS = "mateusccunha2024-ai"
+# Ids numéricos do GitHub (https://api.github.com/users/<login> -> "id"), separados por vírgula. Com logins E ids, os dois precisam bater.
+ADMIN_GITHUB_IDS = "359205763"
+# URL do site de ADM (Cloudflare Pages): destino do login (#token=) e única origem aceita no CORS de /admin/*. Descomente e ajuste:
+# ADMIN_SITE_URL = "https://SEU-SITE-DE-ADM.pages.dev"
+# Segredos (wrangler secret put): GITHUB_OAUTH_CLIENT_ID, GITHUB_OAUTH_CLIENT_SECRET, ADMIN_SECRET (só backup/restauração).

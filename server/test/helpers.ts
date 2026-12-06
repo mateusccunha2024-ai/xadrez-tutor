@@ -1,4 +1,5 @@
 import { handle } from '../src/index';
+import { emitirTokenAdm } from '../src/admin/auth';
 import { Counter, type DOState } from '../src/counter';
 import type { CounterNamespace, DONamespace, Deps, Env, KV } from '../src/types';
 import type { DOState2 } from '../src/online/do';
@@ -12,8 +13,11 @@ export class MemKV implements KV {
   async get(k: string) { return this.m.get(k) ?? null; }
   async put(k: string, v: string) { this.m.set(k, v); }
   async delete(k: string) { this.m.delete(k); }
-  async list(o: { prefix?: string; limit?: number } = {}) {
-    return { keys: [...this.m.keys()].filter((k) => k.startsWith(o.prefix ?? '')).slice(0, o.limit ?? 1000).map((name) => ({ name })) };
+  async list(o: { prefix?: string; limit?: number; cursor?: string } = {}) {
+    const todas = [...this.m.keys()].filter((k) => k.startsWith(o.prefix ?? '')).sort();
+    const ini = o.cursor ? Number(o.cursor) : 0;
+    const fim = ini + (o.limit ?? 1000);
+    return { keys: todas.slice(ini, fim).map((name) => ({ name })), list_complete: fim >= todas.length, cursor: String(fim) };
   }
 }
 
@@ -167,4 +171,9 @@ export async function saJson() {
 
 export function modelReply(obj: unknown) {
   return jsonRes({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }] });
+}
+
+/** JWT de ADM (o que o login com GitHub emite) para os testes do /admin/v2. */
+export async function tokenAdm(env: Env, now: number, login = 'dono-teste', gid?: number): Promise<string> {
+  return (await emitirTokenAdm(env, login, now, gid)).token;
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Fase M1 — servidor: moedas, loja, missões, permissões e ADM pelo GitHub (2026-12-06)
+- Carteira no servidor: moedas, itens comprados, XP e nível, missões diárias e semanais (horário de Brasília), histórico de moedas. Loja com preço fixo; compra sem saldo é recusada; item repetido não cobra.
+- Pacotes de moedas da Google Play: o servidor confere, credita uma vez só e confirma (consume) a compra; compra de teste recusada; menores de 13 não compram.
+- Missões: partidas e vitórias contadas pelo próprio servidor; demais ações com intervalo mínimo e teto diário de moedas (600, editável).
+- Permissões por conta: jogar ilimitado e premium manual com validade (valem na hora no professor IA).
+- ADM v2: login com GitHub (só a conta do dono, por login e id), sessão de 30 min, rotas /admin/v2 que editam tudo de cada usuário e a economia, aviso global, moderação e registro de auditoria de toda ação. Saiu o "virar ADM" pelo código; ADMIN_SECRET fica só para backup.
+
 ## Fase M5 — Clever Hans mais vivo e mais didático (2026-12-06)
 - Mascote com 6 estados animados (parado respirando, falando, pensando, comemorando, preocupado, apontando) e troca suave.
 - Balão: a fala aparece palavra por palavra ("Mostrar tudo" ou toque mostra inteira); casas citadas viram marcas e são destacadas no tabuleiro.

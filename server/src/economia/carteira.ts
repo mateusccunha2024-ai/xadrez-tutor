@@ -1,0 +1,264 @@
+/**
+ * Operações PURAS sobre os campos de economia de uma conta (moedas, inventário, XP, missões, permissões).
+ * O Durable Object `Conta` chama estas funções e grava o resultado de uma vez: como o DO é serial e as funções não
+ * têm `await`, cada operação é atômica (nunca saldo negativo, nunca compra em dobro, nunca resgate em dobro).
+ */
+import type { LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
+
+export interface Permissoes {
+  ilimitado?: boolean;
+  /** Premium manual até esta data (ms). null/ausente = sem premium manual. */
+  premiumAte?: number | null;
+  [flag: string]: boolean | number | null | undefined;
+}
+export interface MissaoEstado { id: string; progresso: number; resgatada: boolean }
+export interface MissoesRec {
+  dia: string;
+  semana: string;
+  diarias: MissaoEstado[];
+  semanais: MissaoEstado[];
+  /** Quanto cada tipo de evento já subiu hoje (limite diário contra trapaça). */
+  eventosDia: Partial<Record<TipoEvento, number>>;
+  /** Quando foi o último evento de cada tipo (ms), para o intervalo mínimo. */
+  ultimoEvento?: Partial<Record<TipoEvento, number>>;
+  /** Moedas de missões já pagas hoje (teto diário). */
+  moedasDia?: number;
+}
+export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
+
+export interface EcoCampos {
+  moedas?: number;
+  inventario?: string[];
+  permissoes?: Permissoes;
+  xp?: number;
+  missoes?: MissoesRec;
+  historicoMoedas?: MovMoeda[];
+  /** Hash (32 hex) dos purchaseTokens de moedas já creditados; os mais recentes (a trava global fica em contador). */
+  compras?: string[];
+  /** Partida/vitória contadas pelo servidor no fim de partida online; entram nas missões na próxima leitura. */
+  pendentes?: { partida?: number; vitoria?: number };
+}
+
+export const MAX_HISTORICO_MOEDAS = 50;
+export const MAX_COMPRAS = 300;
+export const MAX_INVENTARIO = 500;
+export const MAX_MOEDAS = 100_000_000;
+
+export type Falha = { ok: false; codigo: string; status: number };
+const falha = (codigo: string, status = 409): Falha => ({ ok: false, codigo, status });
+
+export const saldoDe = (c: EcoCampos) => c.moedas ?? 0;
+const motivoLimpo = (m: string) => m.replace(/\s+/g, ' ').trim().slice(0, 200);
+
+function registrar(c: EcoCampos, delta: number, motivo: string, now: number) {
+  c.historicoMoedas = [{ em: now, delta, motivo: motivoLimpo(motivo), saldo: saldoDe(c) }, ...(c.historicoMoedas ?? [])].slice(0, MAX_HISTORICO_MOEDAS);
+}
+
+export function creditar(c: EcoCampos, n: number, motivo: string, now: number): { ok: true; saldo: number } | Falha {
+  if (!Number.isInteger(n) || n <= 0 || n > MAX_MOEDAS) return falha('quantia_invalida', 400);
+  c.moedas = Math.min(MAX_MOEDAS, saldoDe(c) + n);
+  registrar(c, n, motivo, now);
+  return { ok: true, saldo: c.moedas };
+}
+
+/** Débito atômico: sem saldo, não muda nada. */
+export function debitar(c: EcoCampos, n: number, motivo: string, now: number): { ok: true; saldo: number } | Falha {
+  if (!Number.isInteger(n) || n <= 0 || n > MAX_MOEDAS) return falha('quantia_invalida', 400);
+  if (saldoDe(c) < n) return falha('saldo_insuficiente', 402);
+  c.moedas = saldoDe(c) - n;
+  registrar(c, -n, motivo, now);
+  return { ok: true, saldo: c.moedas };
+}
+
+/** Ajuste do ADM (±). Negativo que passaria de zero é recusado (saldo nunca fica negativo). */
+export function ajustar(c: EcoCampos, delta: number, motivo: string, now: number) {
+  return delta >= 0 ? creditar(c, delta, motivo, now) : debitar(c, -delta, motivo, now);
+}
+
+/** Compra de item: debita e entrega numa operação só. Item que já é da conta não cobra de novo. */
+export function comprarItem(c: EcoCampos, itemId: string, preco: number, now: number): { ok: true; saldo: number; jaTinha: boolean } | Falha {
+  const inv = c.inventario ?? [];
+  if (inv.includes(itemId)) return { ok: true, saldo: saldoDe(c), jaTinha: true };
+  if (inv.length >= MAX_INVENTARIO) return falha('inventario_cheio', 409);
+  if (preco > 0) {
+    const d = debitar(c, preco, `loja:${itemId}`, now);
+    if (!d.ok) return d;
+  }
+  c.inventario = [...inv, itemId];
+  return { ok: true, saldo: saldoDe(c), jaTinha: false };
+}
+
+export function inventarioAjustar(c: EcoCampos, itemId: string, dar: boolean): string[] {
+  const l = (c.inventario ?? []).filter((x) => x !== itemId);
+  c.inventario = dar ? [...l, itemId].slice(-MAX_INVENTARIO) : l;
+  return c.inventario;
+}
+
+export function somarXp(c: EcoCampos, n: number): { ok: true; xp: number } | Falha {
+  if (!Number.isInteger(n) || Math.abs(n) > 10_000_000) return falha('quantia_invalida', 400);
+  c.xp = Math.max(0, (c.xp ?? 0) + n);
+  return { ok: true, xp: c.xp };
+}
+
+// ---------------------------------------------------------------- permissões
+
+export const FLAG_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,29}$/;
+/** Junta um pedido de alteração de permissões (do ADM) às atuais. Devolve null se o pedido for inválido. */
+export function mesclarPermissoes(atual: Permissoes | undefined, pedido: unknown): Permissoes | null {
+  if (!pedido || typeof pedido !== 'object' || Array.isArray(pedido)) return null;
+  const out: Permissoes = { ...(atual ?? {}) };
+  for (const [k, v] of Object.entries(pedido as Record<string, unknown>)) {
+    if (!FLAG_RE.test(k)) return null;
+    if (k === 'premiumAte') {
+      if (v === null) delete out.premiumAte;
+      else if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.premiumAte = Math.floor(v);
+      else return null;
+    } else if (typeof v === 'boolean') {
+      if (v) out[k] = true;
+      else delete out[k];
+    } else return null;
+  }
+  return out;
+}
+
+export interface PermissoesEfetivas { ilimitado: boolean; premium: boolean; premiumAte: number | null; flags: string[] }
+/** O que vale AGORA: `premiumAte` no futuro = premium; `ilimitado` = sem cota nem limites do plano grátis. */
+export function permissoesEfetivas(p: Permissoes | undefined, now: number): PermissoesEfetivas {
+  const ate = typeof p?.premiumAte === 'number' ? p.premiumAte : null;
+  return {
+    ilimitado: p?.ilimitado === true,
+    premium: ate !== null && ate > now,
+    premiumAte: ate !== null && ate > now ? ate : null,
+    flags: Object.entries(p ?? {}).filter(([k, v]) => k !== 'ilimitado' && v === true).map(([k]) => k).sort(),
+  };
+}
+
+// ---------------------------------------------------------------- missões
+
+export interface MissoesDoDia { diarias: MissaoDef[]; semanais: MissaoDef[] }
+export interface MissaoView {
+  id: string; texto: string; evento: TipoEvento; meta: number; progresso: number; resgatada: boolean; pronta: boolean;
+  recompensa: { moedas: number; xp: number };
+}
+
+/** Atualiza o estado ao virar o dia/semana e garante uma entrada para cada missão de hoje. */
+export function rolarMissoes(c: EcoCampos, defs: MissoesDoDia, dia: string, semana: string): MissoesRec {
+  const m: MissoesRec = c.missoes ?? { dia, semana, diarias: [], semanais: [], eventosDia: {} };
+  if (m.dia !== dia) {
+    m.dia = dia;
+    m.diarias = [];
+    m.eventosDia = {};
+    m.ultimoEvento = {};
+    m.moedasDia = 0;
+  }
+  if (m.semana !== semana) {
+    m.semana = semana;
+    m.semanais = [];
+  }
+  for (const [lista, ds] of [[m.diarias, defs.diarias], [m.semanais, defs.semanais]] as const) {
+    for (const d of ds) if (!lista.some((x) => x.id === d.id)) lista.push({ id: d.id, progresso: 0, resgatada: false });
+  }
+  c.missoes = m;
+  return m;
+}
+
+function achar(m: MissoesRec, defs: MissoesDoDia, id: string): { def: MissaoDef; est: MissaoEstado } | null {
+  for (const [lista, ds] of [[m.diarias, defs.diarias], [m.semanais, defs.semanais]] as const) {
+    const def = ds.find((d) => d.id === id);
+    const est = lista.find((x) => x.id === id);
+    if (def && est) return { def, est };
+  }
+  return null;
+}
+
+export function visaoMissoes(m: MissoesRec, defs: MissoesDoDia): { diarias: MissaoView[]; semanais: MissaoView[] } {
+  const ver = (lista: MissaoEstado[], ds: MissaoDef[]): MissaoView[] => ds.map((d) => {
+    const e = lista.find((x) => x.id === d.id) ?? { progresso: 0, resgatada: false };
+    const progresso = Math.min(d.meta, e.progresso);
+    return { id: d.id, texto: d.texto, evento: d.evento, meta: d.meta, progresso, resgatada: e.resgatada, pronta: progresso >= d.meta && !e.resgatada, recompensa: { moedas: d.moedas, xp: d.xp } };
+  });
+  return { diarias: ver(m.diarias, defs.diarias), semanais: ver(m.semanais, defs.semanais) };
+}
+
+function somar(m: MissoesRec, defs: MissoesDoDia, tipo: TipoEvento, aplicado: number) {
+  m.eventosDia[tipo] = (m.eventosDia[tipo] ?? 0) + aplicado;
+  for (const [lista, ds] of [[m.diarias, defs.diarias], [m.semanais, defs.semanais]] as const) {
+    for (const d of ds) {
+      if (d.evento !== tipo) continue;
+      const e = lista.find((x) => x.id === d.id);
+      if (e && !e.resgatada) e.progresso = Math.min(d.meta, e.progresso + aplicado);
+    }
+  }
+}
+
+/**
+ * Sobe o progresso das missões de hoje que usam este tipo de evento. O servidor limita: `n` por chamada, o total do dia
+ * por tipo e o intervalo mínimo entre eventos do mesmo tipo (o app só informa o que aconteceu; ninguém sobe 1000 lições de uma vez).
+ */
+export function aplicarProgresso(
+  c: EcoCampos, tipo: TipoEvento, n: number, defs: MissoesDoDia, limites: LimiteEvento, dia: string, semana: string, now = 0,
+): { ok: true; aplicado: number; limiteDia: boolean } | Falha {
+  if (!Number.isInteger(n) || n < 1 || n > limites.porChamada) return falha('n_invalido', 400);
+  const m = rolarMissoes(c, defs, dia, semana);
+  const ult = m.ultimoEvento?.[tipo];
+  if (limites.intervaloSeg && ult !== undefined && now - ult < limites.intervaloSeg * 1000) return falha('muito_rapido', 429);
+  const usado = m.eventosDia[tipo] ?? 0;
+  const aplicado = Math.max(0, Math.min(n, limites.porDia - usado));
+  if (aplicado === 0) return { ok: true, aplicado: 0, limiteDia: true };
+  m.ultimoEvento = { ...m.ultimoEvento, [tipo]: now };
+  somar(m, defs, tipo, aplicado);
+  return { ok: true, aplicado, limiteDia: false };
+}
+
+/** Conta partida (e vitória) de uma partida online terminada, vista pelo servidor. Idempotência: quem chama garante (1 vez por jogo). */
+export function contarPartida(c: EcoCampos, vitoria: boolean) {
+  const p = c.pendentes ?? {};
+  p.partida = (p.partida ?? 0) + 1;
+  if (vitoria) p.vitoria = (p.vitoria ?? 0) + 1;
+  c.pendentes = p;
+}
+
+/** Passa as partidas/vitórias contadas pelo servidor para as missões de hoje, respeitando o teto diário do tipo. */
+export function absorverPendentes(c: EcoCampos, defs: MissoesDoDia, limites: Record<string, LimiteEvento>, dia: string, semana: string) {
+  const m = rolarMissoes(c, defs, dia, semana);
+  const p = c.pendentes;
+  if (p) {
+    for (const tipo of ['partida', 'vitoria'] as const) {
+      const n = p[tipo] ?? 0;
+      const lim = limites[tipo]?.porDia ?? 0;
+      const aplicado = Math.max(0, Math.min(n, lim - (m.eventosDia[tipo] ?? 0)));
+      if (aplicado > 0) somar(m, defs, tipo, aplicado);
+    }
+    delete c.pendentes;
+  }
+  return m;
+}
+
+/** Resgata uma missão pronta (uma vez só): moedas × multiplicador do evento + XP. */
+export function resgatarMissao(
+  c: EcoCampos, id: string, defs: MissoesDoDia, mult: number, dia: string, semana: string, now: number, teto = Infinity,
+): { ok: true; moedas: number; xp: number; saldo: number; xpTotal: number; limitado: boolean } | Falha {
+  const m = rolarMissoes(c, defs, dia, semana);
+  const a = achar(m, defs, id);
+  if (!a) return falha('missao_inexistente', 404);
+  if (a.est.resgatada) return falha('ja_resgatada', 409);
+  if (a.est.progresso < a.def.meta) return falha('missao_incompleta', 409);
+  const devido = Math.floor(a.def.moedas * Math.max(1, mult));
+  const moedas = Math.max(0, Math.min(devido, teto - (m.moedasDia ?? 0))); // teto diário de moedas de missões
+  m.moedasDia = (m.moedasDia ?? 0) + moedas;
+  a.est.resgatada = true;
+  if (moedas > 0) creditar(c, moedas, `missao:${id}`, now);
+  const xpTotal = (c.xp = (c.xp ?? 0) + a.def.xp);
+  return { ok: true, moedas, xp: a.def.xp, saldo: saldoDe(c), xpTotal, limitado: moedas < devido };
+}
+
+// ---------------------------------------------------------------- compra de moedas (Play)
+
+/** Credita um pacote de moedas uma vez só por purchaseToken (`hash` = parte do SHA-256 do token). */
+export function creditarCompra(c: EcoCampos, hash: string, qtd: number, productId: string, now: number): { ok: true; creditado: boolean; saldo: number } | Falha {
+  if ((c.compras ?? []).includes(hash)) return { ok: true, creditado: false, saldo: saldoDe(c) };
+  const r = creditar(c, qtd, `compra:${productId}`, now);
+  if (!r.ok) return r;
+  c.compras = [hash, ...(c.compras ?? [])].slice(0, MAX_COMPRAS);
+  return { ok: true, creditado: true, saldo: r.saldo };
+}

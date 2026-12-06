@@ -2,18 +2,19 @@ import { handleBackup } from './backup';
 import { lerConfig, notificarConta } from '../push';
 import { counterOp, ipRateLimit } from '../limits';
 import type { Deps, Env } from '../types';
-import { intVar, safeEqual } from '../util';
+import { intVar } from '../util';
 import { emailValido, MAX_DIARIAS, ratingDoPool, senhaValida, type ContaInfo } from './conta';
 import { ehDiaria, POOLS } from './protocol';
 import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
 import { DESAFIO_INTERVALO_MS, isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
-import { handleAdminSocial } from '../social/admin';
+import { handleEconomia } from '../economia/rotas';
+import { lerAviso } from '../economia/aviso';
+import { renomearConta } from './renomear';
 import { avisosDuelos } from '../social/duelo';
 import { handleSocial, limparRelacao, soc, suspensa } from '../social/routes';
 import { detectarMime } from '../social/midia';
 
-const RENOMEAR_MS = 7 * 86_400_000;
 const MAX_AVATAR_BYTES = 150_000;
 const AVATAR_PRESET_RE = /^[a-z]{2,10}-[a-z]{2,10}$/;
 
@@ -80,17 +81,23 @@ async function corpo(request: Request): Promise<Record<string, any> | null> {
   }
 }
 
+/** Autentica um token de conta "<id>.<segredo>" (formato dos dois jeitos de entrar). */
+export async function autenticarToken(env: Env, token: string): Promise<ContaInfo | null> {
+  const ponto = token.indexOf('.');
+  if (ponto < 8 || ponto > 40 || token.length > 100) return null;
+  const id = token.slice(0, ponto);
+  if (!/^[a-f0-9]{16}$/.test(id)) return null;
+  if (!env.CONTAS) return null;
+  const r = await contaStub(env, id).fetch('https://conta/auth', { method: 'POST', body: JSON.stringify({ segredo: token.slice(ponto + 1) }) });
+  return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+}
+
 async function autenticar(request: Request, url: URL, env: Env): Promise<ContaInfo | null> {
   let token = '';
   const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
   if (m) token = m[1];
   else if (url.pathname.startsWith('/online/jogo/') || /^\/online\/social\/conversa\/[a-f0-9]{24}\/(ws|midia)/.test(url.pathname)) token = url.searchParams.get('token') ?? '';
-  const ponto = token.indexOf('.');
-  if (ponto < 8 || ponto > 40 || token.length > 100) return null;
-  const id = token.slice(0, ponto);
-  if (!/^[a-f0-9]{16}$/.test(id)) return null;
-  const r = await contaStub(env, id).fetch('https://conta/auth', { method: 'POST', body: JSON.stringify({ segredo: token.slice(ponto + 1) }) });
-  return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+  return autenticarToken(env, token);
 }
 
 const minuto = (now: number) => Math.floor(now / 60_000);
@@ -113,23 +120,14 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
-  // ---- admin: lista marcações de fair play e denúncias (precisa do segredo) ----
-  if (path === '/online/admin/revisao' && metodo === 'GET') {
-    const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
-    const okSeg = !!env.ADMIN_SECRET && !!m && (await safeEqual(m[1], env.ADMIN_SECRET));
-    if (!okSeg && !(await autenticar(request, url, env))?.admin) return falha('nao_encontrado', 404, cors);
-    const listar = async (prefix: string) => {
-      const l = (await env.KV.list?.({ prefix, limit: 100 })) ?? { keys: [] };
-      return Promise.all(l.keys.map(async (k) => JSON.parse((await env.KV.get(k.name)) ?? 'null')));
-    };
-    return resp({ marcacoes: await listar('fp:'), denuncias: await listar('rep:') }, 200, cors);
-  }
-
-  // ---- moderação social (Fase J): denúncias, suspensão ----
+  // ---- backup/restauração (só ADMIN_SECRET, usado pelo CI) ----
   const bkp = await handleBackup(request, env, cors);
   if (bkp) return bkp;
-  const adm = await handleAdminSocial(request, env, cors, now, async () => !!(await autenticar(request, url, env))?.admin);
-  if (adm) return adm;
+  // ADM antigo (pela conta ou pelo segredo) acabou: a administração é /admin/v2/* (login com GitHub)
+  if (path.startsWith('/online/admin/')) return falha('nao_encontrado', 404, cors);
+
+  // aviso global (texto + validade) definido pelo ADM: público, o app mostra ao abrir
+  if (path === '/online/aviso' && metodo === 'GET') return resp({ aviso: await lerAviso(env, now) }, 200, cors);
 
   // ---- criar conta (sem token) ----
   if (path === '/online/conta' && metodo === 'POST') {
@@ -193,55 +191,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     }
   }
 
-  // ---- administração pela própria conta (dono entra com o código ADMIN_SECRET uma vez) ----
-  if (path === '/online/admin/virar' && metodo === 'POST') {
-    const b = await corpo(request);
-    if (!(await counterOp(env, `admvirar:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 5, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
-    if (!env.ADMIN_SECRET || typeof b?.codigo !== 'string' || !(await safeEqual(b.codigo, env.ADMIN_SECRET))) return falha('nao_encontrado', 404, cors);
-    await contaStub(env, eu.id).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: 'dono' }) });
-    return resp({ admin: 'dono' }, 200, cors);
-  }
-  if (path.startsWith('/online/admin/')) {
-    if (!eu.admin) return falha('nao_encontrado', 404, cors);
-    if (path === '/online/admin/usuarios' && metodo === 'GET') {
-      const q = (url.searchParams.get('q') ?? '').toLowerCase();
-      const l = (await env.KV.list?.({ prefix: 'ativ:', limit: 1000 })) ?? { keys: [] };
-      const ids = l.keys.map((k) => k.name.slice(5)).slice(0, 300);
-      const todos = await Promise.all(ids.map(async (id) => {
-        const r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
-        return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
-      }));
-      const lista = todos.filter((c): c is ContaInfo => !!c && (!q || c.apelido.toLowerCase().includes(q)))
-        .sort((a, b2) => (b2.visto ?? 0) - (a.visto ?? 0)).slice(0, 150)
-        .map((c) => ({ id: c.id, apelido: c.apelido, visto: c.visto ?? null, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : null,
-          atividade: c.atividade && c.atividade.ate > now ? c.atividade : null, rating: Math.round(c.rating), partidas: c.partidas,
-          suspensao: suspensa(c, now) ? c.suspensao : null, titulo: c.titulo ?? null, dados: c.dados ?? [], admin: c.admin ?? null,
-          criadoEm: c.criadoEm, temSenha: !!c.temSenha, progEm: c.progEm ?? null, denuncias: c.denuncias }));
-      return resp({ total: ids.length, usuarios: lista }, 200, cors);
-    }
-    const b = metodo === 'POST' ? await corpo(request) : null;
-    const alvo = b && typeof b.apelido === 'string' && b.apelido.length >= 3 && b.apelido.length <= 40 ? await contaPorApelido(env, b.apelido) : null;
-    if (metodo === 'POST' && !alvo) return falha('usuario_inexistente', 404, cors);
-    if (alvo && path === '/online/admin/dar') {
-      const r = await contaStub(env, alvo.id).fetch('https://conta/dar', { method: 'POST', body: JSON.stringify({ item: b!.item, dar: b!.dar !== false }) });
-      return resp(await r.json(), r.status, cors);
-    }
-    if (alvo && path === '/online/admin/email') return resp(await (await contaStub(env, alvo.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json(), 200, cors);
-    if (alvo && path === '/online/admin/senha') {
-      const r = await contaStub(env, alvo.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b!.senha, forcar: true }) });
-      return r.status === 200 ? resp({ ok: true }, 200, cors) : falha('senha_invalida', 400, cors);
-    }
-    if (alvo && path === '/online/admin/promover') {
-      if (eu.admin !== 'dono' || alvo.id === eu.id) return falha('nao_autorizado', 403, cors);
-      const ant = await env.KV.get('admin:extra');
-      if (ant && ant !== alvo.id) await contaStub(env, ant).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: null }) });
-      const tirar = b!.tirar === true;
-      await contaStub(env, alvo.id).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: tirar ? null : 'extra' }) });
-      if (tirar) await env.KV.delete('admin:extra'); else await env.KV.put('admin:extra', alvo.id);
-      return resp({ ok: true }, 200, cors);
-    }
-    return falha('nao_encontrado', 404, cors);
-  }
+  // ---- economia (Fase M): carteira, loja, missões, compra de moedas ----
+  const eco = await handleEconomia(request, env, deps, cors, eu, now, corpo);
+  if (eco) return eco;
 
   if (path === '/online/push' && (metodo === 'POST' || metodo === 'DELETE')) {
     const b = await corpo(request);
@@ -270,27 +222,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- trocar o apelido (o id da conta não muda; o apelido novo fica reservado para esta conta) ----
   if (path === '/online/apelido' && metodo === 'POST') {
     const b = await corpo(request);
-    const v = validarApelido(b?.apelido);
-    if (!v.ok) return falha(v.codigo, 400, cors);
-    if (v.apelido === eu.apelido) return resp(eu, 200, cors);
-    if (eu.renomeadoEm && now - eu.renomeadoEm < RENOMEAR_MS) return falha('renomear_cedo', 429, cors);
-    const novoId = await idDaConta(v.apelido);
-    let alias: string | undefined;
-    if (novoId !== eu.id) {
-      const r = await contaStub(env, novoId).fetch('https://conta/reservar', { method: 'POST', body: JSON.stringify({ dono: eu.id }) });
-      if (r.status !== 200) return falha('apelido_em_uso', 409, cors);
-      alias = novoId;
-    }
-    if (eu.alias && eu.alias !== alias) await contaStub(env, eu.alias).fetch('https://conta/liberar', { method: 'POST', body: JSON.stringify({ dono: eu.id }) });
-    const r = await contaStub(env, eu.id).fetch('https://conta/renomear', { method: 'POST', body: JSON.stringify({ apelido: v.apelido, alias }) });
-    // conversas: o nome novo aparece para os amigos (mensagens antigas guardam o nome da época)
-    if (env.CHATS) {
-      try {
-        const s = await soc(env, eu.id);
-        await Promise.all(s.conversas.map((cv) => env.CHATS!.get(env.CHATS!.idFromName(cv.id)).fetch('https://chat/renomear', { method: 'POST', body: JSON.stringify({ id: eu.id, apelido: v.apelido }) })));
-      } catch { /* melhor esforço */ }
-    }
-    return resp(await r.json(), 200, cors);
+    const r = await renomearConta(env, eu, b?.apelido, now);
+    return r.ok ? resp(r.conta, 200, cors) : falha(r.codigo, r.status, cors);
   }
 
   // ---- foto de perfil / avatar pronto ----
@@ -355,7 +288,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
         diarias: eu.diarias ?? [],
         avatar: eu.avatar, renomeadoEm: eu.renomeadoEm,
-        temSenha: !!eu.temSenha, admin: eu.admin ?? null, dados: eu.dados ?? [], progEm: eu.progEm ?? null,
+        temSenha: !!eu.temSenha, admin: null, dados: eu.dados ?? [], progEm: eu.progEm ?? null,
+        moedas: eu.moedas ?? 0, xp: eu.xp ?? 0,
       },
       200,
       cors,

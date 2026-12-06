@@ -1,5 +1,4 @@
 import type { Env } from '../types';
-import { safeEqual } from '../util';
 import type { ContaInfo } from '../online/conta';
 import { contaPorApelido as porApelido, contaStub } from '../online/jogos';
 import type { DenunciaSocialRec } from './protocol';
@@ -26,14 +25,13 @@ async function contaPorApelido(env: Env, apelido: unknown): Promise<ContaInfo | 
   return porApelido(env, apelido);
 }
 
-/** Moderação social (Bearer ADMIN_SECRET). Devolve null se não for rota admin social; segredo errado = 404 (não revela que existe). */
-export async function handleAdminSocial(request: Request, env: Env, cors: Cors, now: number, contaAdm?: () => Promise<boolean>): Promise<Response | null> {
+/**
+ * Moderação social. NÃO autentica: quem chama (`/admin/v2/moderacao/*`, já com o JWT de ADM conferido) é responsável.
+ * `path` é o caminho lógico (`/online/admin/denuncias`, `/suspender`, `/suspensao/remover`, `/conta`). Devolve null se não for rota de moderação.
+ */
+export async function handleAdminSocial(request: Request, env: Env, cors: Cors, now: number, path: string): Promise<Response | null> {
   const url = new URL(request.url);
-  const path = url.pathname;
   if (!/^\/online\/admin\/(denuncias|suspender|suspensao|conta)/.test(path)) return null;
-  const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
-  const okSegredo = !!env.ADMIN_SECRET && !!m && (await safeEqual(m[1], env.ADMIN_SECRET));
-  if (!okSegredo && !(contaAdm && (await contaAdm()))) return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
   const metodo = request.method;
   const ler = async (id: string) => {
     const raw = await env.KV.get(`repsoc:${id}`);
