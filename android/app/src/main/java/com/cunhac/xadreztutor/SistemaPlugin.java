@@ -1,11 +1,16 @@
 package com.cunhac.xadreztutor;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.provider.MediaStore;
+import android.os.Environment;
+import android.media.MediaScannerConnection;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -201,6 +206,48 @@ public class SistemaPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("ok", AvisosService.testar(getContext()));
         call.resolve(r);
+    }
+
+    /** Baixar foto da conversa: salva na Galeria (Imagens/Metchess). Android 10+: MediaStore, sem pedir permissão. */
+    @PluginMethod
+    public void salvarImagem(PluginCall call) {
+        String b64 = call.getString("b64", "");
+        String mime = call.getString("mime", "image/jpeg");
+        String nome = call.getString("nome", "metchess");
+        if (b64 == null || b64.isEmpty() || b64.length() > 14_000_000 || mime == null || !mime.startsWith("image/")) { call.reject("Imagem inválida"); return; }
+        String ext = "image/png".equals(mime) ? "png" : "image/webp".equals(mime) ? "webp" : "image/gif".equals(mime) ? "gif" : "jpg";
+        String arquivo = (nome == null ? "metchess" : nome).replaceAll("[^A-Za-z0-9_-]", "_") + "." + ext;
+        try {
+            byte[] dados = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, arquivo);
+                v.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Metchess");
+                v.put(MediaStore.Images.Media.IS_PENDING, 1);
+                ContentResolver cr = getContext().getContentResolver();
+                Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new Exception("sem acesso à galeria");
+                try (java.io.OutputStream os = cr.openOutputStream(uri)) {
+                    if (os == null) throw new Exception("sem acesso à galeria");
+                    os.write(dados);
+                }
+                v.clear();
+                v.put(MediaStore.Images.Media.IS_PENDING, 0);
+                cr.update(uri, v, null, null);
+            } else {
+                java.io.File dir = new java.io.File(getContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Metchess");
+                if (!dir.exists() && !dir.mkdirs()) throw new Exception("sem espaço");
+                java.io.File f = new java.io.File(dir, arquivo);
+                try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(dados); }
+                MediaScannerConnection.scanFile(getContext(), new String[] { f.getAbsolutePath() }, new String[] { mime }, null);
+            }
+            JSObject r = new JSObject();
+            r.put("ok", true);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Não deu para salvar a foto: " + e.getMessage());
+        }
     }
 
     @PluginMethod

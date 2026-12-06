@@ -56,6 +56,7 @@ interface AvisosNativo {
   ligarAvisos(o: { url: string; token: string; eu: string; off?: string }): Promise<void>;
   desligarAvisos(): Promise<void>;
   prefsAvisos(o: { off: string }): Promise<void>;
+  salvarImagem(o: { b64: string; mime: string; nome: string }): Promise<{ ok: boolean }>;
   testarAviso(): Promise<{ ok: boolean }>;
   addListener(ev: 'avisoTocado', cb: (d: Record<string, string>) => void): Promise<unknown>;
 }
@@ -132,4 +133,22 @@ export async function prefsAvisosNativo(off: string[]): Promise<void> {
 export async function testarAvisoNativo(): Promise<boolean | null> {
   if (!sistemaDisponivel()) return null;
   try { return (await Avisos.testarAviso()).ok; } catch { return null; }
+}
+
+/** Baixar foto: no Android vai para a Galeria (Imagens/Metchess); no navegador, download comum. Lança Error com a mensagem. */
+export async function baixarImagem(blob: Blob, nome: string): Promise<'galeria' | 'download'> {
+  const mime = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+  if (sistemaDisponivel()) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    try { await Avisos.salvarImagem({ b64: btoa(bin), mime, nome }); return 'galeria'; }
+    catch (x) { throw new Error((x as Error)?.message || 'Não deu para salvar a foto.'); }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${nome}.${mime.split('/')[1] === 'jpeg' ? 'jpg' : mime.split('/')[1]}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return 'download';
 }

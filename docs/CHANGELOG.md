@@ -1,5 +1,9 @@
 # Changelog
 
+## Baixar fotos nas conversas + correção dos avisos com app fechado (2026-12-06)
+- Conversas: toda foto (enviada ou recebida) ganha o botão **⬇ Baixar**; no Android salva na Galeria (Imagens/Metchess), na web baixa o arquivo.
+- Notificações: ao ligar os avisos instantâneos, o app diz exatamente o que falhou (sem conta, permissão negada, servidor fora, Firebase sem resposta) em vez de só não ligar. Botão "Ligar avisos instantâneos" para tentar de novo; o serviço reserva continua cobrindo enquanto isso.
+
 ## Títulos (100) e Stockfish forte (2026-12-06)
 - 100 títulos com raridade (Comum, Raro, Épico, Lendário, Mítico):
   - os primeiros são **Rei** (prova do nível Rei da Escola) e **Primeira Dama** (prova do nível Dama);

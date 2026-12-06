@@ -1,3 +1,4 @@
+import { baixarImagem } from '../../platform/sistema';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Icone, Modal, Toast } from '../../ui';
 import PickerFigurinhas from '../../figurinhas/Picker';
@@ -462,9 +463,25 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
       </span>
     );
   }
-  return tipo === 'imagem'
-    ? <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
-    : <AudioPilula url={url} dur={dur ?? 0} seed={seed} />;
+  if (tipo === 'imagem') {
+    const baixar = async () => {
+      const b = blob.current;
+      if (!b) return;
+      setSalva('…');
+      try { setSalva((await baixarImagem(b, `metchess-${id.slice(0, 10)}`)) === 'galeria' ? 'Salva na Galeria (Imagens/Metchess).' : 'Baixada.'); }
+      catch (x) { setSalva((x as Error).message); }
+    };
+    return (
+      <span class="so__imgwrap">
+        <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
+        <span class="so__imgacoes">
+          <button type="button" class="so__baixar" aria-label="Baixar foto" onClick={() => void baixar()} disabled={salva === '…'}>⬇ Baixar</button>
+          {salva && salva !== '…' && <span class="so__sub" role="status">{salva}</span>}
+        </span>
+      </span>
+    );
+  }
+  return <AudioPilula url={url} dur={dur ?? 0} seed={seed} />;
 }
 
 function GrupoGestao({ resumo, conta, amigos, souAdmin, convId, onErro, onAviso }: {

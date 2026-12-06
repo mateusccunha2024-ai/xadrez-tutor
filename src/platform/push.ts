@@ -14,7 +14,8 @@ export interface EstadoPush {
   /** FCM não configurado neste build (register falhou). */
   indisponivel?: boolean;
 }
-export type ResultadoPush = 'ativo' | 'negado' | 'indisponivel';
+/** servidor = o aparelho registrou no Firebase, mas o servidor não aceitou o token (sem conta, sem internet). */
+export type ResultadoPush = 'ativo' | 'negado' | 'indisponivel' | 'servidor';
 
 type KV = Pick<Storage, 'getItem' | 'setItem'>;
 const kv = (): KV | null => { try { return globalThis.localStorage ?? null; } catch { return null; } };
@@ -58,7 +59,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
       api.register().catch(() => fim(null));
     });
     if (!token) { salvarEstado({ ativo: false, indisponivel: true }, s); return 'indisponivel'; }
-    await srv.registrar(token);
+    try { await srv.registrar(token); } catch { salvarEstado({ ativo: false }, s); return 'servidor'; }
     salvarEstado({ ativo: true, token, indisponivel: false }, s);
     return 'ativo';
   } catch {

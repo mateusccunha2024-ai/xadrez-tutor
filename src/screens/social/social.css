@@ -154,3 +154,7 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__tema-sw i { width: 26px; height: 14px; border-radius: 8px; }
 .so__pill--previa { padding-left: 4px; gap: 4px; }
 .so__pill--previa .so__aud { flex: 1; min-width: 0; }
+.so__imgwrap { display: inline-flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.so__imgacoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.so__baixar { font: inherit; font-size: .8rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.so__baixar:disabled { opacity: .6; }
