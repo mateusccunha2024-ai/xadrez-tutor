@@ -27,7 +27,9 @@ export function Confete({ ativo, chave = 0 }: { ativo: boolean; chave?: number }
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (!ativo) return;
-    setOn(true); tocarSom('conclusao');
+    tocarSom('conclusao');
+    if (!animacoesLigadas()) return; // sem animações: nenhum confete nem temporizador
+    setOn(true);
     const t = window.setTimeout(() => setOn(false), 2200);
     return () => window.clearTimeout(t);
   }, [ativo, chave]);

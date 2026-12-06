@@ -2,9 +2,10 @@ import { counterOp } from '../limits';
 import type { Deps, Env } from '../types';
 import { sha256Hex } from '../util';
 import { isRitmo } from '../online/config';
-import type { ContaInfo } from '../online/conta';
+import { MAX_DIARIAS, type ContaInfo } from '../online/conta';
 import { contaStub, novoId } from '../online/jogos';
 import { idDaConta } from '../online/nick';
+import { ehDiaria } from '../online/protocol';
 import { nomeGrupoValido } from './filtro';
 import {
   MAX_AMIGOS, MAX_GRUPO, MAX_MIDIA_BYTES, MAX_NOME_GRUPO, MOTIVOS_SOCIAL, PRESENCA_MS, TEMPORARIAS_MS,
@@ -80,6 +81,8 @@ export async function idDm(a: string, b: string): Promise<string> {
   return (await sha256Hex(`dm|${[a, b].sort().join('|')}`)).slice(0, 24);
 }
 const CONV_RE = /^[a-f0-9]{24}$/;
+/** id de conta: 16 hex. Valida antes de criar/consultar Durable Objects por nome (evita criar objetos de lixo). */
+const ID_RE = /^[a-f0-9]{16}$/;
 
 /** Passa a resposta do Durable Object adiante (acrescentando o texto amigável quando só veio o código). */
 async function repassar(r: Response, cors: Cors): Promise<Response> {
@@ -222,7 +225,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
   }
   if (metodo === 'POST' && (path === '/amigos/aceitar' || path === '/amigos/recusar' || path === '/amigos/remover')) {
     const b = await corpo(request);
-    if (!b || typeof b.id !== 'string') return falha('corpo_invalido', 400, cors);
+    if (!b || typeof b.id !== 'string' || !ID_RE.test(b.id)) return falha('corpo_invalido', 400, cors);
     const op = path.slice('/amigos/'.length);
     if (op === 'aceitar') {
       const ped = meuSoc.recebidos.find((x) => x.id === b.id);
@@ -243,7 +246,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
   }
   if (metodo === 'POST' && (path === '/bloquear' || path === '/desbloquear')) {
     const b = await corpo(request);
-    if (!b || typeof b.id !== 'string') return falha('corpo_invalido', 400, cors);
+    if (!b || typeof b.id !== 'string' || !ID_RE.test(b.id)) return falha('corpo_invalido', 400, cors);
     const alvo = await dados(env, b.id);
     if (!alvo || alvo.id === eu.id) return falha('usuario_inexistente', 404, cors);
     const r = await contaStub(env, eu.id).fetch('https://conta/bloquear', post({ id: alvo.id, apelido: alvo.apelido, bloquear: path === '/bloquear' }));
@@ -254,6 +257,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     const b = await corpo(request);
     if (!b || typeof b.id !== 'string' || !isRitmo(b.ritmo)) return falha('corpo_invalido', 400, cors);
     if (!meuSoc.amigos.some((x) => x.id === b.id)) return falha('so_amigos', 403, cors);
+    if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
     const outro = await dados(env, b.id);
     if (!outro) return falha('usuario_inexistente', 404, cors);
     if (!(await counterOp(env, `desafio:acc:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);

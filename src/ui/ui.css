@@ -198,7 +198,7 @@ html.tablet .bnav__item { font-size: var(--fs-sm); }
 @media (min-width: 900px) and (orientation: landscape) {
   html.tablet .shell__main { max-width: 1200px; }
   html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live) {
-    display: grid; grid-template-columns: minmax(280px, min(calc(100dvh - 120px), 56%)) minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(280px, min(calc(100dvh - var(--board-sub, 120px)), 56%)) minmax(0, 1fr);
     grid-template-rows: repeat(14, auto); column-gap: var(--s-5); row-gap: 0; align-items: start; align-content: start;
   }
   html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live) > * { grid-column: 2; margin-bottom: var(--s-3); min-width: 0; }
@@ -206,9 +206,9 @@ html.tablet .bnav__item { font-size: var(--fs-sm); }
 }
 /* trilho lateral no lugar da barra de baixo (paisagem) */
 @media (min-width: 900px) and (orientation: landscape) {
-  html.tablet .bnav { top: 0; right: auto; width: 92px; flex-direction: column; justify-content: center; gap: var(--s-2); border-top: 0; border-right: 1px solid var(--border); padding: var(--safe-top) 0 var(--safe-bottom); }
+  html.tablet .bnav { top: 0; right: auto; width: var(--rail-w, 92px); flex-direction: column; justify-content: center; gap: var(--s-2); border-top: 0; border-right: 1px solid var(--border); padding: var(--safe-top) 0 var(--safe-bottom); }
   html.tablet .bnav__item { flex: 0 0 auto; min-height: 76px; }
-  html.tablet .shell { padding-left: 92px; }
+  html.tablet .shell { padding-left: var(--rail-w, 92px); }
   html.tablet .shell__main { padding-bottom: var(--s-6); }
-  html.tablet .toast-wrap { bottom: var(--s-4); padding-left: 92px; }
+  html.tablet .toast-wrap { bottom: var(--s-4); padding-left: var(--rail-w, 92px); }
 }

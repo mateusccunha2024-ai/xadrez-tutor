@@ -76,8 +76,14 @@ public class AvisosService extends Service {
             .setContentTitle("Xadrez Tutor")
             .setContentText("Avisos de mensagens e desafios ligados")
             .setContentIntent(abrir).setOngoing(true).build();
-        if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        else startForeground(1, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            else startForeground(1, n);
+        } catch (RuntimeException naoPermitido) {
+            // Android 12+: início em segundo plano não permitido (ex.: após atualizar o app). O app religa ao abrir.
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (!configurado(this)) { stopSelf(); return START_NOT_STICKY; }
         if (exec == null) {
             exec = Executors.newSingleThreadScheduledExecutor();
@@ -100,22 +106,24 @@ public class AvisosService extends Service {
             SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
             if (!configurado(this)) { stopSelf(); return; }
             String url = p.getString("url", ""), token = p.getString("token", ""), eu = p.getString("eu", "");
-            boolean primeira = !p.getBoolean("base", false);
+            // Linha de base por seção: se uma consulta falhar (servidor fora, 401), a próxima não pode
+            // tratar tudo o que já existia como novidade e disparar uma enxurrada de avisos repetidos.
             SharedPreferences.Editor ed = p.edit();
-            conversas(url, token, eu, p, ed, primeira);
-            amizades(url, token, p, ed, primeira);
-            diarias(url, token, eu, p, ed, primeira);
-            ed.putBoolean("base", true).apply();
-        } catch (Exception ignorada) {
+            if (conversas(url, token, eu, p, ed, !p.getBoolean("base_c", false))) ed.putBoolean("base_c", true);
+            if (amizades(url, token, p, ed, !p.getBoolean("base_a", false))) ed.putBoolean("base_a", true);
+            if (diarias(url, token, eu, p, ed, !p.getBoolean("base_d", false))) ed.putBoolean("base_d", true);
+            ed.apply();
+        } catch (Throwable ignorada) {
+            // (Throwable: uma falha inesperada não pode matar o agendador para sempre)
             // sem rede ou servidor fora: tenta de novo no próximo ciclo
         }
     }
 
-    private void conversas(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+    private boolean conversas(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
         JSONObject r = get(url + "/online/social/conversas", token);
-        if (r == null) return;
+        if (r == null) return false;
         JSONArray cs = r.optJSONArray("conversas");
-        if (cs == null) return;
+        if (cs == null) return false;
         JSONObject antes = new JSONObject(p.getString("naoLidas", "{}"));
         JSONObject agora = new JSONObject();
         for (int i = 0; i < cs.length(); i++) {
@@ -136,11 +144,12 @@ public class AvisosService extends Service {
             }
         }
         ed.putString("naoLidas", agora.toString());
+        return true;
     }
 
-    private void amizades(String url, String token, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+    private boolean amizades(String url, String token, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
         JSONObject r = get(url + "/online/social/estado", token);
-        if (r == null) return;
+        if (r == null) return false;
         Set<String> pedAntes = p.getStringSet("pedidos", new HashSet<>());
         Set<String> amiAntes = p.getStringSet("amigos", new HashSet<>());
         Set<String> ped = new HashSet<>(), ami = new HashSet<>();
@@ -159,11 +168,12 @@ public class AvisosService extends Service {
             if (!primeira && !amiAntes.isEmpty() && !amiAntes.contains(id)) avisar("Nova amizade", x.optString("apelido") + " agora é seu amigo", "amizade", "", "", "", "", "", "");
         }
         ed.putStringSet("pedidos", ped).putStringSet("amigos", ami);
+        return true;
     }
 
-    private void diarias(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+    private boolean diarias(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
         JSONObject r = get(url + "/online/me", token);
-        if (r == null) return;
+        if (r == null) return false;
         JSONArray ds = r.optJSONArray("diarias");
         JSONObject antes = new JSONObject(p.getString("vez", "{}"));
         JSONObject agora = new JSONObject();
@@ -179,6 +189,7 @@ public class AvisosService extends Service {
             }
         }
         ed.putString("vez", agora.toString());
+        return true;
     }
 
     private static String resumo(JSONObject m) {

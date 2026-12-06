@@ -36,9 +36,13 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token
   if (corpo !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
   let r: Response;
+  // sem tempo-limite uma rede "pendurada" deixaria a tela esperando para sempre
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const limite = ctl ? setTimeout(() => ctl.abort(), 20_000) : undefined;
   try {
-    r = await fetch(baseUrl() + caminho, { method: metodo, headers, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+    r = await fetch(baseUrl() + caminho, { method: metodo, headers, body: corpo === undefined ? undefined : JSON.stringify(corpo), signal: ctl?.signal });
   } catch { throw new ApiError(0, 'Sem conexão com o servidor.'); }
+  finally { clearTimeout(limite); }
   let j: unknown = null;
   try { j = await r.json(); } catch { /* corpo vazio */ }
   if (!r.ok) {
@@ -87,11 +91,26 @@ export function abrirJogo(
   const pingar = () => {
     if (!ws || ws.readyState !== 1) return;
     // sem nenhuma resposta há muito tempo: a conexão morreu em silêncio; fecha para reconectar
-    if (ultimaMsg && Date.now() - ultimaMsg > PING_MS * 2.5) { ws.close(); return; }
+    if (ultimaMsg && Date.now() - ultimaMsg > PING_MS * 2.5) { largar(); return; }
     ws.send(JSON.stringify({ t: 'ping', c: Date.now(), rtt }));
+  };
+  /** Solta o socket atual sem esperar o `close` (que numa conexão morta pode demorar minutos) e agenda a reconexão. */
+  const largar = () => {
+    const v = ws;
+    if (v) { v.onopen = v.onmessage = v.onclose = null; try { v.close(); } catch { /* já fechado */ } }
+    ws = null;
+    aoFechar();
+  };
+  const aoFechar = () => {
+    clearInterval(timerPing);
+    if (fechado || timerRe !== undefined) return;
+    if (tentativas >= MAX_TENTATIVAS) { h.onEstado('caiu'); return; }
+    h.onEstado('reconectando');
+    timerRe = setTimeout(() => { if (!fechado) abrir(); }, backoffMs(tentativas++));
   };
   const abrir = () => {
     timerRe = undefined;
+    if (ws) { ws.onopen = ws.onmessage = ws.onclose = null; try { ws.close(); } catch { /* já fechado */ } }
     ws = new WS(`${wsBase}/online/jogo/${encodeURIComponent(jogoId)}?token=${encodeURIComponent(token)}&v=2`);
     ws.onopen = () => {
       tentativas = 0; ultimaMsg = Date.now(); h.onEstado('conectado');
@@ -107,23 +126,29 @@ export function abrirJogo(
         h.onMsg(m);
       } catch { /* mensagem inválida: ignora */ }
     };
-    ws.onclose = () => {
-      clearInterval(timerPing);
-      if (fechado) return;
-      if (tentativas >= MAX_TENTATIVAS) { h.onEstado('caiu'); return; }
-      h.onEstado('reconectando');
-      timerRe = setTimeout(() => { if (!fechado) abrir(); }, backoffMs(tentativas++));
-    };
+    ws.onclose = () => aoFechar();
   };
-  // voltou a internet: não espera o próximo ciclo
-  const online = () => { if (!fechado && timerRe !== undefined) { clearTimeout(timerRe); abrir(); } };
+  // voltou a internet ou o app voltou ao primeiro plano: não espera o próximo ciclo
+  const retomar = () => {
+    if (fechado) return;
+    if (ws && ws.readyState === 1) { pingar(); return; } // aberto: o ping detecta conexão morta
+    if (ws && ws.readyState === 0) return; // conectando
+    clearTimeout(timerRe);
+    timerRe = undefined;
+    tentativas = 0;
+    abrir();
+  };
+  const online = retomar;
+  const visivel = () => { if (typeof document !== 'undefined' && !document.hidden) retomar(); };
   if (typeof window !== 'undefined') window.addEventListener('online', online);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visivel);
   abrir();
   return {
     enviar: (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); },
     fechar: () => {
       fechado = true; clearInterval(timerPing); clearTimeout(timerRe);
       if (typeof window !== 'undefined') window.removeEventListener('online', online);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visivel);
       ws?.close();
     },
   };

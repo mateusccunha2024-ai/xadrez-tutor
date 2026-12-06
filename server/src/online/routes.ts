@@ -209,6 +209,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     }
     if (metodo === 'POST') {
       if (d.conta === eu.id) return falha('proprio_desafio', 400, cors);
+      if (ehDiaria(d.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
       if (eu.bloqueados.some((x) => x.id === d.conta)) return falha('desafio_inexistente', 404, cors);
       const rc = await contaStub(env, d.conta).fetch('https://conta/dados', { method: 'POST', body: '{}' });
       if (rc.status !== 200) return falha('desafio_inexistente', 404, cors);

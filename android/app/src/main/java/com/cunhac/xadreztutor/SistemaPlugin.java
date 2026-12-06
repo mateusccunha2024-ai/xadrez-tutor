@@ -115,7 +115,8 @@ public class SistemaPlugin extends Plugin {
         SharedPreferences p = getContext().getSharedPreferences(AvisosService.PREFS, Context.MODE_PRIVATE);
         boolean mudouConta = !token.equals(p.getString("token", ""));
         SharedPreferences.Editor ed = p.edit().putBoolean("ligado", true).putString("url", url).putString("token", token).putString("eu", eu == null ? "" : eu);
-        if (mudouConta) ed.putBoolean("base", false);
+        // conta nova ou avisos que estavam desligados: recomeça a linha de base (não avisa o que já existia)
+        if (mudouConta || !p.getBoolean("ligado", false)) ed.putBoolean("base_c", false).putBoolean("base_a", false).putBoolean("base_d", false);
         ed.apply();
         try {
             AvisosService.iniciar(getContext());

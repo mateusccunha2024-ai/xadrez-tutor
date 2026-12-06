@@ -1,5 +1,12 @@
 # Changelog
 
+## Escola nova, animações suaves e texto maior (2026-12-06)
+- Escola: revisão espaçada (erros voltam em 1, 3, 7 e 21 dias; 3 acertos seguidos = "dominado"), prova do nível com tempo (80% para passar; quem já tinha passado mantém), lições de cálculo/visualização, trilha de finais essenciais (rei e peão, oposição, Lucena, Philidor, mates de dama, torre e bispo+cavalo), aberturas por ideias (3 planos, 2 armadilhas e partida contra o bot na linha), pergunta "Por que esse lance?".
+- Design da Escola: mapa de trilha, barra Aprender → Exercícios → Partida com confete, casas atacadas e setas animadas, card "Hoje", professor reage e faz som de acerto/erro, modo foco para tablet.
+- Animações suaves no app todo (troca de tela, listas, botões, modais, barra de baixo, tabuleiro) com opção "Animações" em Configurações → Geral para desligar.
+- "Tamanho do texto e da tela": Normal, Grande ou Maior (letra, botões e espaços maiores).
+- Bateria de testes: avisos com o app fechado não repetem mais depois de falha de rede; serviço não derruba o app no Android 12+; avisos param ao sair da conta; partida online reconecta ao voltar ao app; limite de partidas diárias respeitado; relógio da prova pausa em segundo plano; ajustes de layout no tablet e com texto grande.
+
 ## Configurações com barra lateral (2026-12-06)
 - Engrenagem no Perfil abre o painel de Configurações: barra lateral com Geral, Tabuleiro e peças, Som e voz, Notificações, Premium, Backup e dados, Atualização e sobre.
 - No celular: lista → seção deslizando por cima; no tablet: lista ao lado do conteúdo. Animações suaves (respeita "reduzir movimento").

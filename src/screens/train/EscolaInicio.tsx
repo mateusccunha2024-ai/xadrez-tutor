@@ -1,6 +1,6 @@
 import { NIVEIS, TRILHAS, type NivelCurriculo } from '../../content/escola';
 import { Card, Icone } from '../../ui';
-import { contarDominadas, nivelAtual, nivelLiberado, planoDiario, proximaLicao, PROVA_MIN, revisoesDeHoje, type MetodoEstado } from './escolaMetodo';
+import { contarDominadas, nivelAtual, nivelLiberado, planoDiario, proximaLicao, provaPassou, revisoesDeHoje, type MetodoEstado } from './escolaMetodo';
 import { tarefaHoje } from './escolaHoje';
 import { MapaTrilha } from './EscolaMapa';
 import { loadFinaisEsc, progressoFinais } from './escolaFinais';
@@ -13,7 +13,7 @@ export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rati
 export function estrelasNivel(e: MetodoEstado, n: NivelCurriculo): number {
   const prova = e.provas[String(n.n)];
   if (prova !== undefined && prova >= 90) return 3;
-  if (prova !== undefined && prova >= PROVA_MIN * 100) return 2;
+  if (provaPassou(e, n.n)) return 2;
   return n.licoes.some((l) => e.licoes[l.id] !== undefined) ? 1 : 0;
 }
 
@@ -27,7 +27,7 @@ export function TrilhaNiveis({ estado, onPick, href, detalhe }: { estado: Metodo
       {NIVEIS.map((n) => {
         const liberado = nivelLiberado(estado, n.n);
         const prova = estado.provas[String(n.n)];
-        const feito = prova !== undefined && prova >= PROVA_MIN * 100;
+        const feito = provaPassou(estado, n.n);
         const feitas = n.licoes.filter((l) => estado.licoes[l.id] !== undefined).length;
         const cls = `trail__node${feito ? ' trail__node--done' : liberado ? ' trail__node--open' : ' trail__node--locked'}${atual === n.n ? ' trail__node--now' : ''}`;
         const estadoTxt = feito ? 'concluído' : atual === n.n ? 'seu nível' : liberado ? 'aberto' : 'bloqueado';

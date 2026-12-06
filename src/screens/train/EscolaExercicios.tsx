@@ -78,16 +78,25 @@ function Um({ ex, numero, total, onFeito, proximo, ultimo, rotuloFim, onSair, te
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
   useEffect(() => {
     if (!prova) return;
+    // O relógio pausa com o app em segundo plano (aba escondida): o tempo escondido é devolvido ao aluno.
+    let escondidoDesde: number | null = typeof document !== 'undefined' && document.hidden ? Date.now() : null;
+    const onVis = () => {
+      if (document.hidden) { escondidoDesde ??= Date.now(); }
+      else if (escondidoDesde !== null) { inicio.current += Date.now() - escondidoDesde; escondidoDesde = null; }
+    };
+    document.addEventListener('visibilitychange', onVis);
     const id = window.setInterval(() => {
+      if (st.current.feito) { window.clearInterval(id); return; }
+      if (escondidoDesde !== null) return;
       const r = segundosRestantes(inicio.current, Date.now(), tempoSeg!);
       setResta(r);
-      if (r <= 0 && !st.current.feito) {
+      if (r <= 0) {
         window.clearInterval(id);
         st.current.revelou = true; setEsgotou(true); setSeta(undefined); tocarSom('erro');
         terminar(true);
       }
     }, 250);
-    return () => window.clearInterval(id);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
   }, []);
   const reagir = (tipo: 'ok' | 'erro') => {
     setReacao(tipo); setHumor(tipo === 'ok' ? 'feliz' : 'alerta'); tocarSom(tipo === 'ok' ? 'acerto' : 'erro');

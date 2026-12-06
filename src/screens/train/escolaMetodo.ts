@@ -19,6 +19,8 @@ export interface MetodoEstado {
   licoes: Record<string, number>;
   /** Nível → melhor resultado da prova (0–100). */
   provas: Record<string, number>;
+  /** Nível → prova aprovada (guardado à parte para não perder quem passou com a regra antiga de 70%). */
+  passou: Record<string, boolean>;
   /** Partida do mestre → melhor pontuação (0–100). */
   mestre: Record<string, number>;
   /** Posição da revisão → acertos seguidos (3 = dominada). */
@@ -26,7 +28,7 @@ export interface MetodoEstado {
   /** Exercícios feitos no dia (d = índice do dia, n = quantidade). */
   hoje: { d: number; n: number };
 }
-export const estadoVazio = (): MetodoEstado => ({ stats: {}, srs: [], licoes: {}, provas: {}, mestre: {}, seq: {}, hoje: { d: -1, n: 0 } });
+export const estadoVazio = (): MetodoEstado => ({ stats: {}, srs: [], licoes: {}, provas: {}, passou: {}, mestre: {}, seq: {}, hoje: { d: -1, n: 0 } });
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const numMap = (v: unknown, max: number): Record<string, number> => {
@@ -54,6 +56,8 @@ export function parseMetodo(raw: string | null): MetodoEstado {
       }
     }
     e.licoes = numMap(o.licoes, 100); e.provas = numMap(o.provas, 100); e.mestre = numMap(o.mestre, 100); e.seq = numMap(o.seq, 1000);
+    if (isObj(o.passou)) { for (const [k, v] of Object.entries(o.passou)) if (v === true) e.passou[k] = true; }
+    else for (const [k, v] of Object.entries(e.provas)) if (v >= PROVA_MIN_ANTIGO * 100) e.passou[k] = true; // migração: quem passou com 70% continua aprovado
     if (isObj(o.hoje) && typeof o.hoje.d === 'number' && typeof o.hoje.n === 'number') e.hoje = { d: o.hoje.d, n: Math.max(0, o.hoje.n) };
     return e;
   } catch { return estadoVazio(); }
@@ -179,6 +183,12 @@ export function exerciciosDoTema(tema: string, ateNivel: number, n: number, seed
 }
 
 export const PROVA_MIN = 0.8;
+/** Regra anterior (70%): só usada para manter aprovações já conquistadas. */
+export const PROVA_MIN_ANTIGO = 0.7;
+/** Nível com prova aprovada (inclui aprovações antigas de 70%). */
+export const provaPassou = (e: MetodoEstado, n: number): boolean => e.passou[String(n)] === true || (e.provas[String(n)] ?? 0) >= PROVA_MIN * 100;
+/** Guarda o resultado da prova: melhor nota e aprovação. */
+export const registrarProva = (e: MetodoEstado, n: number, pct: number): MetodoEstado => ({ ...e, provas: { ...e.provas, [String(n)]: Math.max(e.provas[String(n)] ?? 0, pct) }, passou: pct >= PROVA_MIN * 100 - 1e-9 ? { ...e.passou, [String(n)]: true } : e.passou });
 /** Prova de passagem: os 2 exercícios mais difíceis de cada lição do nível. */
 export const provaDoNivel = (nivel: NivelCurriculo): Exercicio[] => nivel.licoes.flatMap((l) => l.exercicios.slice(-2));
 export const aprovado = (acertos: number, total: number): boolean => total > 0 && acertos / total >= PROVA_MIN;
@@ -188,7 +198,7 @@ export function nivelLiberado(e: MetodoEstado, n: number): boolean {
   if (n <= 1) return true;
   const ant = NIVEIS.find((x) => x.n === n - 1);
   if (!ant) return false;
-  return (e.provas[String(ant.n)] ?? 0) >= PROVA_MIN * 100;
+  return provaPassou(e, ant.n);
 }
 export const nivelAtual = (e: MetodoEstado): number => {
   let atual = 1;

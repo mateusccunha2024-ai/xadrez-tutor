@@ -2,14 +2,14 @@ import { useEffect, useMemo } from 'preact/hooks';
 import { NIVEIS } from '../../content/escola';
 import { Icone } from '../../ui';
 import { faixaNivel, estrelasNivel } from './EscolaInicio';
-import { nivelAtual, nivelLiberado, PROVA_MIN, type MetodoEstado } from './escolaMetodo';
+import { nivelAtual, nivelLiberado, provaPassou, type MetodoEstado } from './escolaMetodo';
 import { lerVistos, MAPA_VISTO_KEY, novosConcluidos } from './escolaHoje';
 import { kv } from './logic';
 
 /** Mapa da trilha: caminho vertical de nós ligados por uma linha. Atual pulsa, concluído tem check, bloqueado tem cadeado. */
 export function MapaTrilha({ estado, href }: { estado: MetodoEstado; href: (n: number) => string }) {
   const atual = nivelAtual(estado);
-  const feitos = NIVEIS.filter((n) => (estado.provas[String(n.n)] ?? -1) >= PROVA_MIN * 100).map((n) => n.n);
+  const feitos = NIVEIS.filter((n) => provaPassou(estado, n.n)).map((n) => n.n);
   const novos = useMemo(() => novosConcluidos(feitos, lerVistos(kv().getItem(MAPA_VISTO_KEY))), []);
   useEffect(() => { if (novos.length) { try { kv().setItem(MAPA_VISTO_KEY, JSON.stringify(feitos)); } catch { /* sem armazenamento */ } } }, []);
   return (

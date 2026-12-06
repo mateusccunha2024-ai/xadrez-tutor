@@ -80,7 +80,7 @@ export const IDEIAS_ABERTURA: Record<string, IdeiasAbertura> = {
   },
   'ab-holandesa': {
     planos: ['Controle e4 com ...f5 e leve o cavalo a f6, com o bispo em e7.', 'Faça o roque curto e prepare ...Ne4 se as brancas deixarem.', 'Procure o ataque no lado do rei com ...Qe8, ...Qh5 e ...Ng4.'],
-    armadilhas: ['Pretas: o rei fica exposto na diagonal a2-g8; um xeque como Bg2 e Nh3 pode ser perigoso.', 'Brancas: depois de ...f5, o lance h3 e g4 pode abrir o rei preto, mas também o seu.'],
+    armadilhas: ['Pretas: o rei fica exposto na diagonal a2-g8; um xeque de Qb3 ou o cavalo em h3 e f4 pode ser perigoso.', 'Brancas: depois de ...f5, o lance h3 e g4 pode abrir o rei preto, mas também o seu.'],
   },
   'ab-petrov': {
     planos: ['Ataque o cavalo de e5 antes de tomá-lo: simétrico, mas com iniciativa depois de ...d6.', 'Troque as peças e jogue uma posição equilibrada com um final seguro.', 'Evite pegar o peão de e4 cedo sem calcular as respostas.'],

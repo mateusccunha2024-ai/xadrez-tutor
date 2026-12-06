@@ -149,6 +149,21 @@ describe('fila e desafio', () => {
     expect((await s.req('GET', '/online/me', undefined, b.token)).j.jogoId).toBe(jb);
   });
 
+  it('quem já tem partidas diárias demais não aceita desafio diário; id inválido no social é recusado', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const d = await s.req('POST', '/online/desafio', { ritmo: '1d' }, a.token);
+    expect(d.status).toBe(201);
+    const rec: any = s.contas.estado(b.id).store.get('c');
+    rec.diarias = Array.from({ length: 10 }, (_, i) => ({ jogoId: `x${i}`, adversario: 'z', ritmo: '1d', cor: 'b', vez: 'b', prazo: 0, lances: 0, valendo: false }));
+    expect((await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, b.token)).j.codigo).toBe('diarias_demais');
+    // id que não é de conta não pode virar Durable Object de lixo
+    await s.req('POST', '/online/social/idade', { maior13: true }, a.token);
+    expect((await s.req('POST', '/online/social/amigos/remover', { id: '../../x' }, a.token)).j.codigo).toBe('corpo_invalido');
+    expect((await s.req('POST', '/online/social/bloquear', { id: 'zz' }, a.token)).j.codigo).toBe('corpo_invalido');
+  });
+
   it('DELETE /online/fila cancela também o desafio pendente', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');

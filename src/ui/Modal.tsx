@@ -20,7 +20,7 @@ export function Modal({ title, onClose, children, actions }: ModalProps) {
     const prev = document.activeElement as HTMLElement | null;
     const root = ref.current!;
     const items = () => Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
-    (items()[0] ?? root).focus();
+    (items()[0] ?? root).focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return; }
       if (e.key !== 'Tab') return;

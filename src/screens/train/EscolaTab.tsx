@@ -3,6 +3,7 @@ import { LICOES, NIVEL_NOME, TRILHAS, licaoPorId, type Licao, type Nivel } from 
 import { filtrarLicoes, loadEscola } from './escola';
 import { kv } from './logic';
 import EscolaLesson, { Stars } from './EscolaLesson';
+import { definirFoco } from './escolaFx';
 import './escola.css';
 import './escolaCurriculo.css';
 import { useLocation } from '../../app/router';
@@ -30,6 +31,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === query.sub)?.id ?? (lessonId ? 'biblioteca' : 'inicio')) as Sub);
   const [trilha, setTrilha] = useState<string | null>(null);
   const [metodoSub, setMetodoSub] = useState<string | undefined>();
+  useEffect(() => () => definirFoco(false), []); // rede de segurança: o modo foco nunca sobrevive à saída da Escola
   useEffect(() => { const q = SUBS.find((s) => s.id === query.sub)?.id; if (q) setSub(q); }, [query.sub, query.nivel, query.licao]);
   const [open, setOpen] = useState<Licao | null>(() => (lessonId ? licaoPorId(lessonId) ?? null : null));
   const [prog, setProg] = useState(() => loadEscola(kv()));

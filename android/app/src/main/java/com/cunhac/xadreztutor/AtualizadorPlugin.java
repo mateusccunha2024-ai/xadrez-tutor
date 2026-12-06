@@ -29,6 +29,8 @@ import java.net.URL;
 public class AtualizadorPlugin extends Plugin {
     private static final String PREFIXO = "https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/download/";
     private static final long MAX_BYTES = 200L * 1024 * 1024;
+    /** Só um download por vez: dois ao mesmo tempo apagariam o arquivo parcial um do outro. */
+    private static final java.util.concurrent.atomic.AtomicBoolean baixando = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private File pasta() {
         return new File(getContext().getCacheDir(), "atualizacao");
@@ -86,6 +88,10 @@ public class AtualizadorPlugin extends Plugin {
             call.resolve(r);
             return;
         }
+        if (!baixando.compareAndSet(false, true)) {
+            call.reject("Já está baixando a atualização");
+            return;
+        }
         new Thread(() -> {
             File tmp = new File(pasta(), "baixando.tmp");
             try {
@@ -125,6 +131,8 @@ public class AtualizadorPlugin extends Plugin {
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
                 call.reject(e.getMessage() != null ? e.getMessage() : "Falha no download");
+            } finally {
+                baixando.set(false);
             }
         }).start();
     }

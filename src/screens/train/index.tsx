@@ -27,6 +27,8 @@ export default function Screen() {
   const fromQuery = (TABS.find((t) => t.id === query.aba)?.id ?? 'puzzles') as Tab;
   const [tab, setTab] = useState<Tab>(fromQuery);
   useEffect(() => { setTab(fromQuery); }, [fromQuery, query.tema, query.id]);
+  // traz a aba ativa para a vista na faixa rolável (celular / texto grande)
+  useEffect(() => { document.getElementById(`tab-${tab}`)?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [tab]);
   return (
     <div class="train">
       <h1 class="screen-title">Treinar</h1>

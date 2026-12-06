@@ -71,7 +71,8 @@ export async function sincronizarAvisos(conta: { id: string; token: string } | n
   if (!sistemaDisponivel()) return false;
   try {
     if (!conta || !avisosFechadoPreferido() || !/^https:\/\//.test(url) || (await estadoNotificacoesNativo()) !== 'sim') {
-      if (servicoLigado || !avisosFechadoPreferido()) await Avisos.desligarAvisos();
+      // sempre desliga: depois de reiniciar o app servicoLigado é falso, mas o serviço nativo pode ainda estar com a conta antiga (logout)
+      await Avisos.desligarAvisos();
       servicoLigado = false;
       return false;
     }

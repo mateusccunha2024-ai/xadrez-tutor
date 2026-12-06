@@ -1,6 +1,6 @@
 // Cartão "Hoje" da Escola: uma tarefa clara por vez. Lógica pura.
 import { NIVEIS } from '../../content/escola';
-import { feitosHoje, META_DIA, nivelAtual, revisoesDeHoje, PROVA_MIN, type MetodoEstado } from './escolaMetodo';
+import { feitosHoje, META_DIA, nivelAtual, revisoesDeHoje, provaPassou, type MetodoEstado } from './escolaMetodo';
 
 export type AcaoHoje = 'revisao' | 'prova' | 'exercicios' | 'ok';
 export interface TarefaHoje { acao: AcaoHoje; texto: string; botao: string; nivel?: number }
@@ -10,7 +10,7 @@ export function provaDisponivel(e: MetodoEstado): number | null {
   const n = NIVEIS.find((x) => x.n === nivelAtual(e));
   if (!n) return null;
   const feitas = n.licoes.every((l) => e.licoes[l.id] !== undefined);
-  const passou = (e.provas[String(n.n)] ?? 0) >= PROVA_MIN * 100;
+  const passou = provaPassou(e, n.n);
   return feitas && !passou ? n.n : null;
 }
 

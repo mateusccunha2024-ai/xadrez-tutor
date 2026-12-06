@@ -15,17 +15,18 @@ export default function Calculo({ licao, onFeito }: { licao: LicaoCalculo; onFei
   const [texto, setTexto] = useState('');
   const [ok, setOk] = useState<boolean | null>(null);
   const timer = useRef<number>(0);
+  const fim = useRef<number>(0);
   const aberto = fase !== 'inicio';
   const passoMs = animacoesLigadas() ? 650 : 120;
 
-  useEffect(() => () => window.clearInterval(timer.current), []);
+  useEffect(() => () => { window.clearInterval(timer.current); window.clearTimeout(fim.current); }, []);
   function comecar() {
     setFase('mostrando'); setI(0); setOk(null); setTexto('');
     let k = 0;
-    window.clearInterval(timer.current);
+    window.clearInterval(timer.current); window.clearTimeout(fim.current);
     timer.current = window.setInterval(() => {
       k += 1; setI(k);
-      if (k >= passos.length) { window.clearInterval(timer.current); window.setTimeout(() => setFase('escondido'), passoMs); }
+      if (k >= passos.length) { window.clearInterval(timer.current); fim.current = window.setTimeout(() => setFase('escondido'), passoMs); }
     }, passoMs);
   }
   function enviar(e: Event) {

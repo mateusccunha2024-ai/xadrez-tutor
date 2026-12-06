@@ -97,7 +97,7 @@ export async function enviarFcm(sa: ServiceAccount, tokens: string[], msg: PushM
         method: 'POST',
         headers: { authorization: `Bearer ${at}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          message: { token, notification: { title: msg.titulo, body: msg.corpo }, data: msg.dados, android: { priority: 'HIGH', notification: { channel_id: 'default' } } },
+          message: { token, notification: { title: msg.titulo, body: msg.corpo }, data: msg.dados, android: { priority: 'HIGH', notification: { channel_id: 'avisos' } } },
         }),
       });
       if (r.status === 404) invalidos.push(token);

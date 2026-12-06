@@ -11,7 +11,7 @@ import { AREAS, NIVEIS, type Exercicio, type LicaoNivel, type NivelCurriculo } f
 import { botDoNivel } from '../../bots/treino';
 import { Chess } from 'chess.js';
 import { kv } from './logic';
-import { loadMetodo, nomeTema, PROVA_MIN, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
+import { loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
 import { TrilhaNiveis } from './EscolaInicio';
 import Exercicios from './EscolaExercicios';
 import PartidaBot from './EscolaPartida';
@@ -40,7 +40,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
   if (v.t === 'prova') {
     const nivel = NIVEIS.find((x) => x.n === v.n)!;
     return <Prova key={nivel.n} nivel={nivel} registrar={registrar}
-      salvar={(pct) => atualiza((e) => ({ ...e, provas: { ...e.provas, [String(nivel.n)]: Math.max(e.provas[String(nivel.n)] ?? 0, pct) } }))}
+      salvar={(pct) => atualiza((e) => registrarProva(e, nivel.n, pct))}
       onExit={() => setV({ t: 'nivel', n: nivel.n })} />;
   }
   if (v.t === 'nivel') {
@@ -78,9 +78,9 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
             {calculoDoNivel(nivel.n).map((c) => <Calculo key={c.id} licao={c} onFeito={(ok) => registrar(calculoComoExercicio(c), ok)} />)}
           </Card>
         )}
-        <Card title="Prova de passagem" tone={prova !== undefined && prova >= PROVA_MIN * 100 ? 'accent' : undefined}>
+        <Card title="Prova de passagem" tone={provaPassou(estado, nivel.n) ? 'accent' : undefined}>
           <p>{Math.min(PROVA_N, selecionarProva(nivel).length)} posições com relógio ({lerTempoProva(kv())} s cada). Acerte {Math.round(PROVA_MIN * 100)}% de primeira para passar ao nível {nivel.n + 1 <= NIVEIS.length ? nivel.n + 1 : 'final'}.</p>
-          {prova !== undefined && <p class="muted">Melhor resultado: {Math.round(prova)}%{prova >= PROVA_MIN * 100 ? <> · aprovado <Icone de="check" size={16} class="ico-inline" /></> : ''}</p>}
+          {prova !== undefined && <p class="muted">Melhor resultado: {Math.round(prova)}%{provaPassou(estado, nivel.n) ? <> · aprovado <Icone de="check" size={16} class="ico-inline" /></> : ''}</p>}
           <Button onClick={() => setV({ t: 'prova', n: nivel.n })}>Fazer a prova</Button>
         </Card>
       </div>
