@@ -12,3 +12,11 @@ describe('estado das notificações (Android)', () => {
     expect(lerEstadoNotif({ ligadas: false, permissao: 'granted' })).toBe('nao');
   });
 });
+
+import { avisosFechadoPreferido } from './sistema';
+describe('avisos com o app fechado', () => {
+  it('ligado por padrão; desliga só se o usuário pedir', () => {
+    expect(avisosFechadoPreferido({ getItem: () => null })).toBe(true);
+    expect(avisosFechadoPreferido({ getItem: () => '0' })).toBe(false);
+  });
+});

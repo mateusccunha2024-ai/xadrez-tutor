@@ -9,9 +9,10 @@ import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
 import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
+import { avisosFechadoPreferido, salvarAvisosFechado, sincronizarAvisos } from '../../platform/sistema';
 import { ativarPush, desativarCom, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
-import { lerConta } from '../../online/api';
+import { baseUrl, lerConta } from '../../online/api';
 import {
   buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, manage, METAS, nivelNome, ratingSeries, restore,
   currentPlan, type Availability, type MetaMin, type Snapshot,
@@ -210,6 +211,7 @@ function Notificacoes() {
   const [e, setE] = useState(lerEstado);
   const [aviso, setAviso] = useState('');
   const [perm, setPerm] = useState<NotifEstado | null>(null);
+  const [fechado, setFechado] = useState(avisosFechadoPreferido);
   useEffect(() => {
     const ler = () => { if (!document.hidden) void notificacoesAtivas().then(setPerm); };
     ler();
@@ -229,7 +231,14 @@ function Notificacoes() {
       {perm && perm !== 'sim' && <Button size="sm" onClick={() => void ativarPermissao()}>Ativar</Button>}
     </div>
   );
-  if (!FCM_CONFIGURADO || e.indisponivel) return <>{permissao}{aviso && <div class="pf-note" role="status">{aviso}</div>}</>;
+  if (!FCM_CONFIGURADO || e.indisponivel) return (
+    <>
+      {permissao}
+      <Switch label="Avisos com o app fechado" checked={fechado} onChange={(v) => { salvarAvisosFechado(v); setFechado(v); void sincronizarAvisos(lerConta(), baseUrl()); }} />
+      <div class="pf-note">Mensagens, desafios, pedidos de amizade e sua vez nas partidas diárias. Fica uma notificação fixa discreta enquanto estiver ligado.{!lerConta() && ' Crie sua conta em Jogar online para receber avisos.'}</div>
+      {aviso && <div class="pf-note" role="status">{aviso}</div>}
+    </>
+  );
   async function alternar(v: boolean) {
     setAviso('');
     if (!v) { await desativarCom(pushServidor); setE(lerEstado()); return; }

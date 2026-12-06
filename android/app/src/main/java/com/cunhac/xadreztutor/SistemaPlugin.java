@@ -1,6 +1,8 @@
 package com.cunhac.xadreztutor;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -71,6 +73,62 @@ public class SistemaPlugin extends Plugin {
             j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(j);
         }
+        call.resolve();
+    }
+
+    // ---------- avisos com o app fechado (AvisosService) ----------
+
+    @Override
+    public void load() {
+        AvisosService.canais(getContext());
+        if (getActivity() != null) entregarToque(getActivity().getIntent());
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        entregarToque(intent);
+    }
+
+    /** Toque numa notificação do AvisosService: manda os dados para o app abrir a conversa/partida certa. */
+    private void entregarToque(Intent i) {
+        if (i == null || !i.hasExtra("xt_tipo")) return;
+        JSObject d = new JSObject();
+        for (String k : new String[] { "tipo", "conversa", "codigo", "ritmo", "valendo", "apelido", "jogoId" }) {
+            String v = i.getStringExtra("xt_" + k);
+            if (v != null && !v.isEmpty()) d.put(k, v);
+        }
+        i.removeExtra("xt_tipo");
+        notifyListeners("avisoTocado", d, true);
+    }
+
+    /** Liga os avisos com o app fechado: guarda servidor e conta e inicia o serviço. */
+    @PluginMethod
+    public void ligarAvisos(PluginCall call) {
+        String url = call.getString("url", "");
+        String token = call.getString("token", "");
+        String eu = call.getString("eu", "");
+        if (url == null || !url.startsWith("https://") || token == null || token.isEmpty()) {
+            call.reject("Conta ou servidor inválido");
+            return;
+        }
+        SharedPreferences p = getContext().getSharedPreferences(AvisosService.PREFS, Context.MODE_PRIVATE);
+        boolean mudouConta = !token.equals(p.getString("token", ""));
+        SharedPreferences.Editor ed = p.edit().putBoolean("ligado", true).putString("url", url).putString("token", token).putString("eu", eu == null ? "" : eu);
+        if (mudouConta) ed.putBoolean("base", false);
+        ed.apply();
+        try {
+            AvisosService.iniciar(getContext());
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Não deu para ligar os avisos: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void desligarAvisos(PluginCall call) {
+        getContext().getSharedPreferences(AvisosService.PREFS, Context.MODE_PRIVATE).edit().putBoolean("ligado", false).apply();
+        getContext().stopService(new Intent(getContext(), AvisosService.class));
         call.resolve();
     }
 }

@@ -59,3 +59,19 @@
 .trail__nome { font-weight: 800; font-size: var(--fs-md); }
 .trail__stars { color: var(--accent); letter-spacing: 2px; }
 .trail__det { color: var(--text-muted); font-size: var(--fs-xs); }
+
+/* ---- Tablet (html.tablet, detectado no app) ---- */
+/* Em pé: tabuleiro e explicação lado a lado; o professor fica em cima do texto (não espreme a coluna). */
+@media (orientation: portrait) {
+  html.tablet .escola-lesson__body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-4); }
+  html.tablet .escola-lesson__board { position: sticky; top: var(--s-3); }
+  html.tablet .escola-lesson__side .coach { flex-direction: column; gap: var(--s-2); }
+  html.tablet .escola-lesson__side .coach__body { width: 100%; }
+}
+/* Deitado: o tabuleiro cabe inteiro na altura da tela; o painel ocupa o resto. */
+@media (orientation: landscape) {
+  html.tablet .escola-lesson__body { grid-template-columns: minmax(0, min(calc(100dvh - 48px), 58%)) minmax(0, 1fr); }
+  html.tablet .escola-lesson__board { position: sticky; top: var(--s-3); }
+}
+html.tablet .escola-lesson__side { font-size: var(--fs-md); }
+html.tablet .escola-lesson__side .coach__text { line-height: 1.5; }

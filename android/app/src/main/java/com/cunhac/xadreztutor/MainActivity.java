@@ -10,5 +10,22 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AtualizadorPlugin.class);
         registerPlugin(SistemaPlugin.class);
         super.onCreate(savedInstanceState);
+        // Fonte grande do Android em tablet quebrava o layout: acompanha o ajuste do sistema, mas no máximo 115%.
+        try {
+            android.webkit.WebSettings ws = getBridge().getWebView().getSettings();
+            if (ws.getTextZoom() > 115) ws.setTextZoom(115);
+        } catch (Exception ignorada) { /* segue com o padrão */ }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        AvisosService.primeiroPlano = true;
+    }
+
+    @Override
+    public void onPause() {
+        AvisosService.primeiroPlano = false;
+        super.onPause();
     }
 }

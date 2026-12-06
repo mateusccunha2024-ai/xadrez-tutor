@@ -45,3 +45,44 @@ export async function abrirAjustesNotificacoesNativo(): Promise<boolean> {
   if (!sistemaDisponivel()) return false;
   try { await Sistema.abrirAjustesNotificacoes(); return true; } catch { return false; }
 }
+
+// ---------- Avisos com o app fechado (android/.../AvisosService.java, como no StomperBTC) ----------
+interface AvisosNativo {
+  ligarAvisos(o: { url: string; token: string; eu: string }): Promise<void>;
+  desligarAvisos(): Promise<void>;
+  addListener(ev: 'avisoTocado', cb: (d: Record<string, string>) => void): Promise<unknown>;
+}
+const Avisos = registerPlugin<AvisosNativo>('Sistema');
+const CHAVE_FECHADO = 'xt.avisos.fechado';
+let servicoLigado = false;
+/** O serviço nativo já avisa com o app em segundo plano? (aí o JS não repete o aviso) */
+export const avisosNativosLigados = (): boolean => servicoLigado;
+
+/** Preferência do usuário (Perfil): ligado por padrão. */
+export function avisosFechadoPreferido(s: Pick<Storage, 'getItem'> = localStorage): boolean {
+  try { return s.getItem(CHAVE_FECHADO) !== '0'; } catch { return true; }
+}
+export function salvarAvisosFechado(v: boolean): void {
+  try { localStorage.setItem(CHAVE_FECHADO, v ? '1' : '0'); } catch { /* sem storage */ }
+}
+
+/** Liga (ou religa) o serviço se: Android, conta online, notificações permitidas e preferência ligada. */
+export async function sincronizarAvisos(conta: { id: string; token: string } | null, url: string): Promise<boolean> {
+  if (!sistemaDisponivel()) return false;
+  try {
+    if (!conta || !avisosFechadoPreferido() || !/^https:\/\//.test(url) || (await estadoNotificacoesNativo()) !== 'sim') {
+      if (servicoLigado || !avisosFechadoPreferido()) await Avisos.desligarAvisos();
+      servicoLigado = false;
+      return false;
+    }
+    await Avisos.ligarAvisos({ url, token: conta.token, eu: conta.id });
+    servicoLigado = true;
+    return true;
+  } catch { servicoLigado = false; return false; }
+}
+
+/** Toque numa notificação do serviço nativo → abre a conversa/partida certa. */
+export async function ouvirToquesAvisos(aoTocar: (d: Record<string, string>) => void): Promise<void> {
+  if (!sistemaDisponivel()) return;
+  try { await Avisos.addListener('avisoTocado', (d) => { if (d && d.tipo) aoTocar(d); }); } catch { /* sem toque */ }
+}

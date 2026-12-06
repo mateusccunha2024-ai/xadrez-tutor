@@ -1,0 +1,259 @@
+package com.cunhac.xadreztutor;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
+import android.os.IBinder;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Avisos com o app fechado (mesmo jeito do StomperBTC): serviço em primeiro plano com uma notificação fixa
+ * discreta, que consulta o servidor a cada 30 s e avisa de mensagem, desafio, pedido de amizade, amizade aceita,
+ * ligação perdida e "sua vez" nas partidas diárias. Não depende do Firebase.
+ */
+public class AvisosService extends Service {
+    static final String PREFS = "xt_avisos";
+    static final String CH_AVISOS = "avisos";
+    static final String CH_SERVICO = "servico";
+    private static final long INTERVALO_S = 30;
+    /** O app está na tela? Então quem avisa é o próprio app (toast); aqui só atualiza o que já foi visto. */
+    static volatile boolean primeiroPlano = false;
+
+    private ScheduledExecutorService exec;
+    private int proximoId = 9000;
+
+    static void canais(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        NotificationChannel a = new NotificationChannel(CH_AVISOS, "Mensagens e desafios", NotificationManager.IMPORTANCE_HIGH);
+        a.setDescription("Mensagens, desafios, pedidos de amizade e sua vez nas partidas");
+        nm.createNotificationChannel(a);
+        NotificationChannel s = new NotificationChannel(CH_SERVICO, "Avisos em segundo plano", NotificationManager.IMPORTANCE_MIN);
+        s.setDescription("Notificação fixa enquanto os avisos com o app fechado estão ligados");
+        s.setShowBadge(false);
+        nm.createNotificationChannel(s);
+    }
+
+    static boolean configurado(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return p.getBoolean("ligado", false) && !p.getString("token", "").isEmpty() && !p.getString("url", "").isEmpty();
+    }
+
+    static void iniciar(Context c) {
+        if (!configurado(c)) return;
+        Intent i = new Intent(c, AvisosService.class);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
+        else c.startService(i);
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        canais(this);
+        PendingIntent abrir = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_SERVICO) : new Notification.Builder(this);
+        Notification n = b.setSmallIcon(R.drawable.ic_stat_xt)
+            .setContentTitle("Xadrez Tutor")
+            .setContentText("Avisos de mensagens e desafios ligados")
+            .setContentIntent(abrir).setOngoing(true).build();
+        if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        else startForeground(1, n);
+        if (!configurado(this)) { stopSelf(); return START_NOT_STICKY; }
+        if (exec == null) {
+            exec = Executors.newSingleThreadScheduledExecutor();
+            exec.scheduleWithFixedDelay(this::consultar, 2, INTERVALO_S, TimeUnit.SECONDS);
+        }
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (exec != null) exec.shutdownNow();
+        exec = null;
+        super.onDestroy();
+    }
+
+    // ---------- consulta ----------
+
+    private void consultar() {
+        try {
+            SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+            if (!configurado(this)) { stopSelf(); return; }
+            String url = p.getString("url", ""), token = p.getString("token", ""), eu = p.getString("eu", "");
+            boolean primeira = !p.getBoolean("base", false);
+            SharedPreferences.Editor ed = p.edit();
+            conversas(url, token, eu, p, ed, primeira);
+            amizades(url, token, p, ed, primeira);
+            diarias(url, token, eu, p, ed, primeira);
+            ed.putBoolean("base", true).apply();
+        } catch (Exception ignorada) {
+            // sem rede ou servidor fora: tenta de novo no próximo ciclo
+        }
+    }
+
+    private void conversas(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+        JSONObject r = get(url + "/online/social/conversas", token);
+        if (r == null) return;
+        JSONArray cs = r.optJSONArray("conversas");
+        if (cs == null) return;
+        JSONObject antes = new JSONObject(p.getString("naoLidas", "{}"));
+        JSONObject agora = new JSONObject();
+        for (int i = 0; i < cs.length(); i++) {
+            JSONObject c = cs.getJSONObject(i);
+            String id = c.optString("id");
+            int nl = c.optInt("naoLidas", 0);
+            agora.put(id, nl);
+            JSONObject m = c.optJSONObject("ultima");
+            if (primeira || m == null || nl <= antes.optInt(id, 0) || eu.equals(m.optString("de"))) continue;
+            String quem = m.optString("apelido", "Amigo");
+            String tipo = m.optString("tipo");
+            JSONObject d = m.optJSONObject("desafio");
+            if ("desafio".equals(tipo) && d != null) {
+                avisar(quem + " te desafiou!", "Toque para aceitar ou recusar.", "desafio", id, d.optString("codigo"), d.optString("ritmo"), d.optBoolean("valendo") ? "1" : "0", quem, "");
+            } else {
+                String grupo = "grupo".equals(c.optString("tipo")) && !c.optString("nome").isEmpty() ? " em " + c.optString("nome") : "";
+                avisar(quem + grupo, resumo(m), "msg", id, "", "", "", quem, "");
+            }
+        }
+        ed.putString("naoLidas", agora.toString());
+    }
+
+    private void amizades(String url, String token, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+        JSONObject r = get(url + "/online/social/estado", token);
+        if (r == null) return;
+        Set<String> pedAntes = p.getStringSet("pedidos", new HashSet<>());
+        Set<String> amiAntes = p.getStringSet("amigos", new HashSet<>());
+        Set<String> ped = new HashSet<>(), ami = new HashSet<>();
+        JSONArray rec = r.optJSONArray("recebidos");
+        if (rec != null) for (int i = 0; i < rec.length(); i++) {
+            JSONObject x = rec.getJSONObject(i);
+            String id = x.optString("id");
+            ped.add(id);
+            if (!primeira && !pedAntes.contains(id)) avisar("Pedido de amizade", x.optString("apelido") + " quer ser seu amigo", "pedido", "", "", "", "", "", "");
+        }
+        JSONArray am = r.optJSONArray("amigos");
+        if (am != null) for (int i = 0; i < am.length(); i++) {
+            JSONObject x = am.getJSONObject(i);
+            String id = x.optString("id");
+            ami.add(id);
+            if (!primeira && !amiAntes.isEmpty() && !amiAntes.contains(id)) avisar("Nova amizade", x.optString("apelido") + " agora é seu amigo", "amizade", "", "", "", "", "", "");
+        }
+        ed.putStringSet("pedidos", ped).putStringSet("amigos", ami);
+    }
+
+    private void diarias(String url, String token, String eu, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+        JSONObject r = get(url + "/online/me", token);
+        if (r == null) return;
+        JSONArray ds = r.optJSONArray("diarias");
+        JSONObject antes = new JSONObject(p.getString("vez", "{}"));
+        JSONObject agora = new JSONObject();
+        if (ds != null) for (int i = 0; i < ds.length(); i++) {
+            JSONObject d = ds.getJSONObject(i);
+            String jogo = d.optString("jogoId");
+            boolean minha = d.optString("vez").equals(d.optString("cor"));
+            int lances = d.optInt("lances", 0);
+            if (!minha) continue;
+            agora.put(jogo, lances);
+            if (!primeira && antes.optInt(jogo, -1) != lances) {
+                avisar("Sua vez", "Sua vez contra " + d.optString("adversario", "seu adversário"), "vez", "", "", d.optString("ritmo"), "", "", jogo);
+            }
+        }
+        ed.putString("vez", agora.toString());
+    }
+
+    private static String resumo(JSONObject m) {
+        if (m.optBoolean("apagada")) return "Mensagem apagada";
+        switch (m.optString("tipo")) {
+            case "imagem": return "📷 Foto";
+            case "audio": return "🎤 Áudio";
+            case "ligacao": {
+                JSONObject l = m.optJSONObject("ligacao");
+                return l != null && l.optBoolean("perdida") ? "Ligação perdida" : "Ligação";
+            }
+            default: {
+                String t = m.optString("texto", "").replaceAll("\\s+", " ").trim();
+                if (t.isEmpty()) return "Nova mensagem";
+                return t.length() > 120 ? t.substring(0, 119) + "…" : t;
+            }
+        }
+    }
+
+    // ---------- notificação ----------
+
+    private void avisar(String titulo, String corpo, String tipo, String conversa, String codigo, String ritmo, String valendo, String apelido, String jogoId) {
+        if (primeiroPlano) return; // o app na tela já mostra
+        int id = proximoId = proximoId >= 9999 ? 9000 : proximoId + 1;
+        Intent abrir = new Intent(this, MainActivity.class);
+        abrir.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        abrir.putExtra("xt_tipo", tipo);
+        abrir.putExtra("xt_conversa", conversa);
+        abrir.putExtra("xt_codigo", codigo);
+        abrir.putExtra("xt_ritmo", ritmo);
+        abrir.putExtra("xt_valendo", valendo);
+        abrir.putExtra("xt_apelido", apelido);
+        abrir.putExtra("xt_jogoId", jogoId);
+        PendingIntent pi = PendingIntent.getActivity(this, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_AVISOS) : new Notification.Builder(this);
+        Notification n = b.setSmallIcon(R.drawable.ic_stat_xt)
+            .setContentTitle(titulo)
+            .setContentText(corpo)
+            .setStyle(new Notification.BigTextStyle().bigText(corpo))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setCategory("vez".equals(tipo) || "desafio".equals(tipo) ? Notification.CATEGORY_EVENT : Notification.CATEGORY_MESSAGE)
+            .build();
+        try {
+            getSystemService(NotificationManager.class).notify(id, n);
+        } catch (SecurityException semPermissao) {
+            // notificações desligadas pelo usuário
+        }
+    }
+
+    // ---------- rede ----------
+
+    private static JSONObject get(String endereco, String token) throws Exception {
+        URL u = new URL(endereco);
+        if (!"https".equals(u.getProtocol())) return null;
+        HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("authorization", "Bearer " + token);
+        try {
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream in = c.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[16 * 1024];
+                int n;
+                long total = 0;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > 2_000_000) return null;
+                    out.write(buf, 0, n);
+                }
+                return new JSONObject(out.toString("UTF-8"));
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+}

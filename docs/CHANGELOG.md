@@ -1,5 +1,10 @@
 # Changelog
 
+## Avisos com o app fechado e lição no tablet (2026-12-06)
+- Avisos com o app fechado no mesmo esquema do StomperBTC: um serviço do Android (notificação fixa discreta) consulta o servidor a cada 30 s e avisa de mensagem, foto, áudio, desafio, pedido de amizade, amizade aceita, ligação perdida e "sua vez" nas partidas diárias. Volta sozinho depois de reiniciar o celular. Liga/desliga em Perfil → "Avisos com o app fechado". Não precisa de Firebase.
+- Tablet em pé: lição com tabuleiro e explicação lado a lado, professor em cima do texto; deitado: tabuleiro do tamanho da tela.
+- Fonte do sistema muito grande não quebra mais o layout (limite de 115%).
+
 ## Avisos de tudo que chega (2026-12-06)
 - Com o app aberto ou em segundo plano: notificação do Android para mensagem, foto, áudio, desafio, pedido de amizade e amizade aceita (sem depender do Firebase). Tocar no aviso abre a conversa certa.
 - Servidor: aviso de ligação perdida e de "está te ligando" quando o amigo não está com o chat aberto.

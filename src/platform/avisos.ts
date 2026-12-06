@@ -1,7 +1,9 @@
 // Avisos na barra do Android vindos do próprio app (sem Firebase): usados quando o app está aberto em segundo plano.
 // Com o app fechado quem avisa é o push do servidor (Firebase), se configurado.
 import { Capacitor } from '@capacitor/core';
-import { aoTocar, type DadosPush } from './push';
+import { aoTocar, FCM_CONFIGURADO, type DadosPush } from './push';
+import { avisosNativosLigados, ouvirToquesAvisos, sincronizarAvisos } from './sistema';
+import { baseUrl, lerConta } from '../online/api';
 
 interface LN {
   schedule(o: { notifications: unknown[] }): Promise<unknown>;
@@ -21,6 +23,7 @@ export function idAviso(): number { proximoId = proximoId >= 7999 ? 7000 : proxi
 
 /** Mostra um aviso agora. Nunca lança; sem permissão, não faz nada. */
 export async function avisar(titulo: string, corpo: string, dados: DadosPush = {}): Promise<void> {
+  if (avisosNativosLigados()) return; // o serviço nativo já avisa (sem repetir)
   const api = await ln();
   if (!api) {
     try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) new Notification(titulo, { body: corpo }); } catch { /* sem aviso */ }
@@ -34,6 +37,11 @@ export async function avisar(titulo: string, corpo: string, dados: DadosPush = {
 
 /** Ao abrir o app: tocar num aviso local leva para a conversa/partida certa (igual ao push). */
 export async function iniciarAvisos(): Promise<void> {
+  void ouvirToquesAvisos((d) => aoTocar(d));
+  // com o Firebase configurado o push do servidor avisa; sem ele, o serviço nativo (como no StomperBTC)
+  const sync = () => { if (!document.hidden) void sincronizarAvisos(FCM_CONFIGURADO ? null : lerConta(), baseUrl()); };
+  sync();
+  document.addEventListener('visibilitychange', sync);
   const api = await ln();
   if (!api) return;
   try {
