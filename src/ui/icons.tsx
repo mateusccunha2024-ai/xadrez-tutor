@@ -53,7 +53,7 @@ export const IconChick = mk(<><circle cx="12" cy="9" r="4.5" /><path d="M5.5 13.
 export const IconDino = mk(<><path d="M4 20.5v-4l3-3.5h6V8.5A4.5 4.5 0 0 1 17.5 4H19a1.5 1.5 0 0 1 1.5 1.5V8h-4v4.5l-3 3v5" /><path d="M8 20.5v-3M17 6h.01" /></>);
 export const IconBrain = mk(<><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.2 3.2 0 0 0 7 18a3 3 0 0 0 5 1.5V6a2.5 2.5 0 0 0-3-1.5z" /><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2A3.2 3.2 0 0 1 17 18a3 3 0 0 1-5 1.5V6a2.5 2.5 0 0 1 3-1.5z" /></>);
 export const IconBell = mk(<><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>);
-export const IconSettings = mk(<><circle cx="12" cy="12" r="3" /><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" /></>);
+export const IconSettings = mk(<><circle cx="12" cy="12" r="8.2" stroke-width="3.2" stroke-dasharray="3.2 3.24" stroke-linecap="butt" /><circle cx="12" cy="12" r="6.4" /><circle cx="12" cy="12" r="2.4" /></>);
 export const IconSignal = mk(<path d="M4.5 20v-3M10 20v-7M15.5 20V9M21 20V4" />);
 export const IconClock = mk(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>);
 

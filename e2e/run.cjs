@@ -198,7 +198,7 @@ scenario('3. Puzzles (solução, próximo) e Lições (deep link)', async () => 
 scenario('4. Temas de cores e persistência', async () => {
   const { ctx, page } = await newCtx();
   try {
-    await go(page, '/profile');
+    await go(page, '/profile?cfg=geral');
     const temas = page.locator('.pf-theme');
     await temas.first().waitFor();
     const n = await temas.count();
@@ -528,7 +528,7 @@ scenario('J3. Moderação escondida: 7 toques na versão, senha só na memória,
   const sent = [];
   const { ctx, page } = await newCtx({ routes: async (c) => { await contaFake(c); await fakeSocial(sent)(c); } });
   try {
-    await go(page, '/profile');
+    await go(page, '/profile?cfg=atualizacao');
     const ver = page.locator('.pf-row', { hasText: 'Versão instalada' });
     await ver.waitFor();
     for (let i = 0; i < 7; i++) await ver.click();

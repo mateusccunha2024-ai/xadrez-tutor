@@ -62,3 +62,48 @@
 .st-l { background: var(--danger); }
 .st-line { display: flex; flex-direction: column; gap: 4px; }
 .st-line__h { display: flex; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-sm); }
+
+/* ---- Engrenagem e painel de configurações ---- */
+.pf-gear { margin-left: auto; align-self: flex-start; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background .2s; }
+.pf-gear:hover, .pf-gear:focus-visible { background: var(--surface-3); transform: rotate(60deg); }
+.pf-gear:active { transform: rotate(90deg) scale(.92); }
+.cfg { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; }
+.cfg__fundo { position: absolute; inset: 0; background: rgb(0 0 0 / .45); animation: cfg-fade .25s ease both; }
+.cfg__painel { position: relative; display: flex; width: min(100%, 980px); height: 100%; background: var(--bg); box-shadow: -12px 0 40px rgb(0 0 0 / .35); overflow: hidden; outline: none; animation: cfg-entra .34s cubic-bezier(.32, .72, 0, 1) both; padding-top: var(--safe-top, 0); }
+.cfg__nav { flex: 0 0 300px; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto; }
+.cfg__topo { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-3); }
+.cfg__h { margin: 0; flex: 1; font-size: var(--fs-lg); }
+.cfg__x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; transition: background .2s; }
+.cfg__x:hover, .cfg__x:focus-visible { background: var(--surface-3); }
+.cfg__lista { list-style: none; margin: 0; padding: 0 var(--s-2) var(--s-4); display: flex; flex-direction: column; gap: 2px; }
+.cfg__item { position: relative; width: 100%; display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: var(--s-2) var(--s-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--text); font-family: var(--font); text-align: left; cursor: pointer; transition: background .2s, transform .15s; }
+.cfg__item:hover { background: var(--surface-2); }
+.cfg__item:active { transform: scale(.98); }
+.cfg__item::before { content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 0; border-radius: 4px; background: var(--accent); transform: translateY(-50%); transition: height .25s cubic-bezier(.34, 1.56, .64, 1); }
+.cfg__item--on { background: var(--accent-soft, var(--surface-2)); }
+.cfg__item--on::before { height: 60%; }
+.cfg__ico { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--surface-3); color: var(--accent); transition: background .2s, color .2s; }
+.cfg__item--on .cfg__ico { background: var(--accent); color: var(--text-on-accent); }
+.cfg__txt { display: flex; flex-direction: column; min-width: 0; }
+.cfg__txt small { color: var(--text-muted); font-size: var(--fs-xs); }
+.cfg__conteudo { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.cfg__topo--det .cfg__x:first-child { display: none; }
+.cfg__secao { padding: 0 var(--s-4) var(--s-6); animation: cfg-secao .28s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes cfg-fade { from { opacity: 0; } }
+@keyframes cfg-entra { from { transform: translateX(100%); } }
+@keyframes cfg-secao { from { opacity: 0; transform: translateY(10px); } }
+/* Celular: lista primeiro; ao tocar numa seção, ela desliza por cima da lista. */
+@media (max-width: 719px) {
+  .cfg__painel { display: block; }
+  .cfg__nav { position: absolute; inset: 0; border-right: 0; transition: transform .32s cubic-bezier(.32, .72, 0, 1), opacity .32s; }
+  .cfg__conteudo { position: absolute; inset: 0; background: var(--bg); transform: translateX(100%); transition: transform .32s cubic-bezier(.32, .72, 0, 1); }
+  .cfg--det .cfg__nav { transform: translateX(-25%); opacity: 0; pointer-events: none; }
+  .cfg--det .cfg__conteudo { transform: none; }
+  .cfg__topo--det .cfg__x:first-child { display: grid; }
+  .cfg__topo--det .cfg__x:last-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfg__fundo, .cfg__painel, .cfg__secao { animation: none; }
+  .cfg__nav, .cfg__conteudo, .cfg__item::before, .pf-gear { transition: none; }
+}
+@media (min-width: 720px) { .cfg__nav .cfg__x { display: none; } }

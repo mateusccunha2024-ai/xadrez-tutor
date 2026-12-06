@@ -1,5 +1,9 @@
 # Changelog
 
+## Configurações com barra lateral (2026-12-06)
+- Engrenagem no Perfil abre o painel de Configurações: barra lateral com Geral, Tabuleiro e peças, Som e voz, Notificações, Premium, Backup e dados, Atualização e sobre.
+- No celular: lista → seção deslizando por cima; no tablet: lista ao lado do conteúdo. Animações suaves (respeita "reduzir movimento").
+
 ## Avisos com o app fechado e lição no tablet (2026-12-06)
 - Avisos com o app fechado no mesmo esquema do StomperBTC: um serviço do Android (notificação fixa discreta) consulta o servidor a cada 30 s e avisa de mensagem, foto, áudio, desafio, pedido de amizade, amizade aceita, ligação perdida e "sua vez" nas partidas diárias. Volta sozinho depois de reiniciar o celular. Liga/desliga em Perfil → "Avisos com o app fechado". Não precisa de Firebase.
 - Tablet em pé: lição com tabuleiro e explicação lado a lado, professor em cima do texto; deitado: tabuleiro do tamanho da tela.

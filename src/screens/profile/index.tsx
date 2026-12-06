@@ -7,7 +7,9 @@ import { resetPuzzles } from '../../services';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
-import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
+import { Button, Card, Modal, Mascot, Skeleton, Toast, IconSettings } from '../../ui';
+import { useLocation } from '../../app/router';
+import { ConfigPanel } from './Config';
 import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
 import { avisosFechadoPreferido, salvarAvisosFechado, sincronizarAvisos } from '../../platform/sistema';
 import { ativarPush, desativarCom, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado } from '../../platform/push';
@@ -36,6 +38,7 @@ export default function Profile() {
   const [data, setData] = useState<Data | null>(null);
   const [erro, setErro] = useState(false);
   const [aviso, setAviso] = useState<Aviso>(null);
+  const loc = useLocation();
   const reload = () => load().then(setData).catch(() => setErro(true));
 
   useEffect(() => { void reload(); }, []);
@@ -50,10 +53,11 @@ export default function Profile() {
       <h1 class="screen-title">Perfil</h1>
       <div class="pf-head">
         <Mascot expression="feliz" size={72} decorative />
-        <div>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div class="pf-name">{p.nome}</div>
           <div class="pf-sub">Rating estimado <b style={{ color: 'var(--text)' }}>{p.ratingEstimado}</b> · {nivelNome(p.ratingEstimado)}</div>
         </div>
+        <a class="pf-gear" href="#/profile?cfg=menu" aria-label="Configurações"><IconSettings width={26} height={26} /></a>
       </div>
 
       <div class="pf-stats">
@@ -77,12 +81,16 @@ export default function Profile() {
       </Card>
 
       <Stats snap={snap} />
-      <Collection games={snap.games} />
 
-      <PremiumCard setAviso={setAviso} />
-      <Settings onChange={reload} />
-      <Updates />
-      <Backup setAviso={setAviso} onImported={reload} />
+      {loc.query.cfg !== undefined && (
+        <ConfigPanel secao={loc.query.cfg} onClose={() => location.replace('#/profile')}>
+          {(sec) => sec === 'tabuleiro' ? <Collection games={snap.games} />
+            : sec === 'premium' ? <PremiumCard setAviso={setAviso} />
+            : sec === 'backup' ? <Backup setAviso={setAviso} onImported={reload} />
+            : sec === 'atualizacao' ? <Updates />
+            : <Settings onChange={reload} secao={sec === 'som' || sec === 'notif' ? sec : 'geral'} />}
+        </ConfigPanel>
+      )}
 
       {aviso && <Toast message={aviso.msg} tone={aviso.tone} onClose={() => setAviso(null)} autoCloseMs={6000} />}
     </div>
@@ -258,7 +266,7 @@ function Notificacoes() {
   );
 }
 
-function Settings({ onChange }: { onChange: () => void }) {
+function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 'som' | 'notif' }) {
   const store = getSettings();
   const [s, setS] = useState(store.get());
   useEffect(() => store.subscribe(() => setS(store.get())), []);
@@ -274,8 +282,24 @@ function Settings({ onChange }: { onChange: () => void }) {
     }
   }
 
+  if (secao === 'som') return (
+    <Card title="Som e voz">
+      <div class="stack" style={{ gap: 'var(--s-2)' }}>
+        <Switch label="Som das peças e mensagens" checked={s.som} onChange={(v) => store.update({ som: v })} />
+        <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
+      </div>
+    </Card>
+  );
+  if (secao === 'notif') return (
+    <Card title="Notificações">
+      <div class="stack" style={{ gap: 'var(--s-2)' }}>
+        <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
+        <Notificacoes />
+      </div>
+    </Card>
+  );
   return (
-    <Card title="Configurações">
+    <Card title="Geral">
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <div class="stack" style={{ gap: 'var(--s-2)' }}>
           <span id="meta-l">Meta diária</span>
@@ -299,10 +323,6 @@ function Settings({ onChange }: { onChange: () => void }) {
             ))}
           </div>
         </div>
-        <Switch label="Som" checked={s.som} onChange={(v) => store.update({ som: v })} />
-        <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
-        <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
-        <Notificacoes />
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>
