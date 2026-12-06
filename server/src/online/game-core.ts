@@ -71,6 +71,8 @@ export interface Hooks {
   criarRevanche(s: GameState): Promise<string>;
   /** `receptor` bloqueou `emissor`? */
   bloqueou(receptor: Cor, emissor: Cor): Promise<boolean>;
+  /** Relê a idade/amizade dos dois (texto livre e figurinhas). */
+  chatLivre?(): Promise<{ textoLivre: boolean; amigos: boolean }>;
 }
 
 export function novoEstado(init: GameInit): GameState {
@@ -291,6 +293,22 @@ export class GameCore {
     return r.length > 40;
   }
 
+  /** Alguém confirmou 13+ durante a partida: libera o texto livre e avisa os dois. */
+  private async atualizarChat(now: number): Promise<void> {
+    const s = this.s;
+    if ((s.textoLivre && s.amigos) || !this.h.chatLivre) return;
+    const r = await this.h.chatLivre();
+    // só libera (idade "13+" nunca volta atrás); não muda nada no meio da partida para menos
+    const livre = r.textoLivre && !s.textoLivre;
+    const amigos = r.textoLivre && r.amigos && !s.amigos;
+    if (!livre && !amigos) return;
+    if (livre) s.textoLivre = true;
+    if (amigos) s.amigos = true;
+    await this.h.salvar(s);
+    this.h.send('b', this.estado(now));
+    this.h.send('p', this.estado(now));
+  }
+
   async mensagem(cor: Cor, raw: string, now: number) {
     if (raw.length > (raw.startsWith('{"t":"figurinha"') ? 90_000 : 512)) return this.erro(cor, 'mensagem_grande');
     // chat (frases, texto, figurinha) é ilimitado; o limite de ritmo vale só para lances e ações da partida
@@ -402,7 +420,10 @@ export class GameCore {
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'msg', de: cor, id: m.id });
         return;
       }
+      case 'chat':
+        return this.atualizarChat(now);
       case 'texto': {
+        if (!s.textoLivre) await this.atualizarChat(now);
         if (!s.textoLivre) return this.erro(cor, 'so_frases');
         const texto = limparTexto(m.texto);
         if (texto === null || [...texto].length > MAX_TEXTO) return this.erro(cor, 'texto_invalido');
@@ -410,6 +431,7 @@ export class GameCore {
         return;
       }
       case 'figurinha': {
+        if (!s.textoLivre || !s.amigos) await this.atualizarChat(now);
         if (!s.textoLivre || !s.amigos) return this.erro(cor, 'so_amigos');
         const bytes = base64Bytes(m.img);
         if (!bytes || !figurinhaValida(bytes).ok) return this.erro(cor, 'figurinha_invalida');

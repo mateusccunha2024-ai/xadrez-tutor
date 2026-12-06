@@ -3,7 +3,7 @@ import { agora, CONECTAR_MS, LIMPEZA_MS, REENVIO_MAX, REENVIO_MS, TEMPO } from '
 import { jsonRes, lerJson, type DOState2, type WsLike } from './do';
 import { analisarCor } from './fair';
 import { GameCore, novoEstado, type Cor, type GameInit, type GameState, type Hooks } from './game-core';
-import { contaStub, criarJogo } from './jogos';
+import { contaStub, criarJogo, podeTextoLivre } from './jogos';
 import { notificarConta } from '../push';
 import type { DiariaRef, Fim } from './protocol';
 import { rotuloRitmo } from './protocol';
@@ -59,6 +59,11 @@ export class Game {
         const em = emissor === 'b' ? s.brancas : s.pretas;
         const r = await contaStub(env, rec.id).fetch('https://conta/bloqueou', { method: 'POST', body: JSON.stringify({ id: em.id }) });
         return ((await r.json()) as { bloqueou: boolean }).bloqueou;
+      },
+      chatLivre: async () => {
+        const s = await this.state.storage.get<GameState>('s');
+        if (!s || !env.CONTAS) return { textoLivre: false, amigos: false };
+        return podeTextoLivre(env, s.brancas.id, s.pretas.id);
       },
     };
   }

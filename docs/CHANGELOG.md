@@ -1,5 +1,10 @@
 # Changelog
 
+## Chat da partida: texto livre de verdade (2026-12-06)
+- O chat só caía nas frases prontas porque o texto livre exige que os dois confirmem ter 13+, e quem nunca abriu Amigos não tinha respondido. Agora o próprio chat da partida pergunta "Você tem 13 anos ou mais?".
+- Ao confirmar, o servidor libera o texto livre na hora, sem esperar a próxima partida. Os dois recebem o campo de escrever, e a mensagem chega exatamente como foi escrita (só palavrões são mascarados).
+- Menores de 13 continuam só com frases prontas.
+
 ## Em partida: não pode ser desafiado (2026-12-06)
 - Quem está numa partida ao vivo aparece como "em partida" para os amigos; o botão Desafiar some e fica só "Assistir partida" (se a pessoa compartilha a atividade).
 - O servidor recusa desafios para quem está jogando e bloqueia aceitar link de desafio enquanto você ou quem desafiou está em outra partida.

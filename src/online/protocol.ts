@@ -111,6 +111,8 @@ export type MsgCliente =
   | { t: 'revanche' }
   | { t: 'msg'; id: string }
   | { t: 'texto'; texto: string }
+  /** Reconfere se o texto livre já vale (alguém acabou de confirmar a idade). */
+  | { t: 'chat' }
   /** Figurinha (imagem WebP/PNG ≤ 60 KB em base64): só entre amigos 13+ (Estado.amigos). */
   | { t: 'figurinha'; img: string }
   /** Keepalive: o servidor responde {t:'pong', c} com a mesma marca `c` (o app mede o RTT). `rtt` = último RTT medido (ms). */

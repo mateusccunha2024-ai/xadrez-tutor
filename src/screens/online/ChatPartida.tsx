@@ -9,13 +9,16 @@ import PickerFigurinhas from '../../figurinhas/Picker';
 interface Props {
   msgs: MsgChat[];
   modo: ModoChat;
+  /** Minha idade (13+) neste aparelho: null = ainda não respondi. */
+  idade?: boolean | null;
+  onIdade?(maior13: boolean): void;
   onFrase(id: string): void;
   onTexto(t: string): void;
   onFigurinha(f: Figurinha): void;
 }
 
 /** Chat abaixo do tabuleiro: texto livre (os dois 13+), figurinhas (amigos 13+) e, para os demais, um botão compacto "Frases". */
-export default function ChatPartida({ msgs, modo, onFrase, onTexto, onFigurinha }: Props) {
+export default function ChatPartida({ msgs, modo, idade = null, onIdade, onFrase, onTexto, onFigurinha }: Props) {
   const [t, setT] = useState('');
   const [painel, setPainel] = useState<'frases' | 'fig' | null>(null);
   const lista = useRef<HTMLOListElement>(null);
@@ -66,7 +69,17 @@ export default function ChatPartida({ msgs, modo, onFrase, onTexto, onFigurinha 
           </>
         )}
       </form>
-      {!modo.campo && <p class="on__note">Para sua segurança, esta partida só permite frases prontas. Texto livre exige que os dois confirmem ter 13 anos ou mais.</p>}
+      {!modo.campo && idade === null && onIdade && (
+        <div class="on__chatidade" role="group" aria-label="Liberar chat escrito">
+          <p class="on__note">Para escrever mensagens, confirme: você tem 13 anos ou mais?</p>
+          <div class="on__row">
+            <Button size="sm" onClick={() => onIdade(true)}>Sim, tenho 13+</Button>
+            <Button size="sm" variant="ghost" onClick={() => onIdade(false)}>Não</Button>
+          </div>
+        </div>
+      )}
+      {!modo.campo && idade === true && <p class="on__note">O chat escrito libera quando o adversário também confirmar ter 13 anos ou mais. Até lá, use as frases.</p>}
+      {!modo.campo && idade === false && <p class="on__note">Para sua segurança, você usa só frases prontas.</p>}
       {modo.campo && !modo.figurinhas && <p class="on__note">Figurinhas só entre amigos (13+).</p>}
     </section>
   );

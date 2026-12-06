@@ -17,6 +17,8 @@ import '../profile/profile.css';
 import ChatPartida from './ChatPartida';
 import { addChat, lerChat, textoErroJogo, type MsgChat } from '../../online/chatJogo';
 import { chatDesconhecidos, modoChat } from '../../online/prefsChat';
+import { lerIdade, salvarIdade } from '../../social/state';
+import { social } from '../../social/api';
 import { dataUrl, validarFigurinha, type Figurinha } from '../../figurinhas/logica';
 import { lancesSan, materialDoFen, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
 
@@ -280,6 +282,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const [recebido, setRecebido] = useState(0);
   const [agora, setAgora] = useState(Date.now());
   const [conexao, setConexao] = useState<'conectado' | 'reconectando' | 'caiu'>('reconectando');
+  const [idade, setIdade] = useState<boolean | null>(() => lerIdade());
+  const chatConferido = useRef(false);
   const [aviso, setAviso] = useState('');
   const [chat, setChat] = useState<MsgChat[]>(() => lerChat(jogo.id));
   const [seguranca, setSeguranca] = useState(false);
@@ -356,6 +360,13 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     else api.me(conta.token).then((m) => onRating(m.rating)).catch(() => {});
   }, [est?.fim]);
 
+  // já confirmou 13+ neste aparelho: garante que o servidor sabe e pede para reconferir o chat (uma vez por partida)
+  useEffect(() => {
+    if (conexao !== 'conectado' || !est || est.textoLivre || idade !== true || chatConferido.current) return;
+    chatConferido.current = true;
+    void social.idade(true).catch(() => undefined).then(() => canal.current?.enviar({ t: 'chat' }));
+  }, [conexao, idade, !!est, !!est?.textoLivre]);
+
   if (!est) {
     return (
       <div class="on">
@@ -381,6 +392,10 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       avatar={voce ? lerAvatarLocal() : null} contaId={est.ids?.[c]} />
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
+  async function responderIdade(v: boolean) {
+    try { await social.idade(v); salvarIdade(v); setIdade(v); if (v) enviar({ t: 'chat' }); }
+    catch (x) { setAviso((x as Error).message || 'Não foi possível salvar agora.'); }
+  }
   const mover = (from: string, to: string, promo?: string) => {
     if (!minhaVez) return;
     const uci = from + to + (promo ?? '');
@@ -451,6 +466,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       <ChatPartida
         msgs={chat}
         modo={modo}
+        idade={idade}
+        onIdade={(v) => void responderIdade(v)}
         onFrase={(id) => { const f = FRASES.find((x) => x.id === id); enviar({ t: 'msg', id }); if (f) novaMsg({ quem: conta.apelido, meu: true, texto: f.texto, ts: Date.now() }); }}
         onTexto={(texto) => { enviar({ t: 'texto', texto }); novaMsg({ quem: conta.apelido, meu: true, texto, ts: Date.now() }); }}
         onFigurinha={(f: Figurinha) => { enviar({ t: 'figurinha', img: f.b64 }); novaMsg({ quem: conta.apelido, meu: true, texto: 'Figurinha', ts: Date.now(), img: dataUrl(f) }); }}

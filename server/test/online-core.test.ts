@@ -59,7 +59,7 @@ function mk(ritmo: Ritmo = '3+2', valendo = false) {
     brancas: { id: 'A', apelido: 'Ana', rating: 1500, rd: 350, vol: 0.06 },
     pretas: { id: 'B', apelido: 'Beto', rating: 1500, rd: 350, vol: 0.06 },
   };
-  const env = { s: novoEstado(init), t: t0, alarme: null as number | null, fimChamado: 0, bloqueios: new Set<string>() };
+  const env = { s: novoEstado(init), t: t0, alarme: null as number | null, fimChamado: 0, bloqueios: new Set<string>(), livre: { textoLivre: false, amigos: false } };
   const msgs: Record<Cor, any[]> = { b: [], p: [] };
   const h: Hooks = {
     send: (c, m) => { msgs[c].push(m); },
@@ -68,6 +68,7 @@ function mk(ritmo: Ritmo = '3+2', valendo = false) {
     aoTerminar: async () => { env.fimChamado++; return undefined; },
     criarRevanche: async () => 'novo-jogo',
     bloqueou: async (r, e) => env.bloqueios.has(`${r}>${e}`),
+    chatLivre: async () => env.livre,
   };
   // uma instância só, como o Durable Object (o estado também é gravado a cada operação)
   const unico = new GameCore(env.s, h);
@@ -285,6 +286,19 @@ describe('partida online: núcleo do servidor', () => {
     const antes = g.msgs.p.length;
     await g.enviar('b', { t: 'texto', texto: 'oi' }, 5000);
     expect(g.msgs.p.length).toBe(antes);
+  });
+
+  it('chat livre: confirmou 13+ durante a partida → libera e a mensagem chega igual', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'chat' }, 5000);
+    expect(g.core().s.textoLivre).toBeUndefined();
+    g.env.livre = { textoLivre: true, amigos: false };
+    await g.enviar('p', { t: 'chat' }, 5000);
+    expect(g.ultimo('b', 'estado').textoLivre).toBe(true);
+    expect(g.ultimo('p', 'estado').textoLivre).toBe(true);
+    await g.enviar('b', { t: 'texto', texto: 'Que abertura é essa? 😄' }, 5000);
+    expect(g.ultimo('p', 'texto')).toEqual({ t: 'texto', de: 'b', texto: 'Que abertura é essa? 😄' });
   });
 
   it('figurinha: só amigos 13+, só WebP/PNG até 60 KB, sem limite', async () => {
