@@ -22,6 +22,9 @@ export const REENVIO_MS = 60_000; // resultado que não chegou à conta: tenta d
 export const REENVIO_MAX = 60; // ... por até ~1 h
 export const MAX_FRASES = 20;
 export const FRASE_INTERVALO_MS = 2_000;
+/** Chat livre na partida (só amigos 13+): máximo por jogador e intervalo mínimo. */
+export const MAX_TEXTOS = 120;
+export const TEXTO_INTERVALO_MS = 1_000;
 export const MAX_OFERTAS_EMPATE = 3;
 
 export const agora = (env: Env): number => (env.clock ?? Date.now)();

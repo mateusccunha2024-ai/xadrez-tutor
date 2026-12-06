@@ -268,6 +268,24 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.msgs.p.length).toBe(antes);
   });
 
+  it('chat livre: só com textoLivre (amigos 13+), palavrão mascarado, limite e bloqueio', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'texto', texto: 'oi Beto' }, 5000);
+    expect(g.ultimo('b', 'erro').msg).toBe('so_frases');
+    (g.core() as unknown as { s: { textoLivre?: boolean } }).s.textoLivre = true;
+    await g.enviar('b', { t: 'texto', texto: '  boa   sorte, merda!  ' }, 5000);
+    expect(g.ultimo('p', 'texto')).toEqual({ t: 'texto', de: 'b', texto: 'boa sorte, ******' });
+    await g.enviar('b', { t: 'texto', texto: 'de novo' }, 100); // rápido demais
+    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    await g.enviar('b', { t: 'texto', texto: 'x'.repeat(201) }, 5000);
+    expect(g.ultimo('b', 'erro').msg).toBe('texto_invalido');
+    g.env.bloqueios.add('p>b');
+    const antes = g.msgs.p.length;
+    await g.enviar('b', { t: 'texto', texto: 'oi' }, 5000);
+    expect(g.msgs.p.length).toBe(antes);
+  });
+
   it('limite de taxa de mensagens por conexão e mensagem gigante', async () => {
     const g = mk();
     await iniciar(g);

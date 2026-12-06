@@ -1,8 +1,9 @@
 import { Chess } from 'chess.js';
 import {
-  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_OFERTAS_EMPATE, TEMPO,
+  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_TEXTOS, TEXTO_INTERVALO_MS, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
-import type { Estado, Fim, LanceMsg, MsgServidor, Ritmo } from './protocol';
+import { MAX_TEXTO, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
+import { limparTexto } from '../social/filtro';
 
 /** Crédito máximo de latência (ms) devolvido ao jogador no relógio de partidas ao vivo (metade do RTT que o app informa). */
 export const LAG_MAX_MS = 300;
@@ -25,6 +26,8 @@ export interface GameInit {
   brancas: JogadorInfo;
   pretas: JogadorInfo;
   criadoEm: number;
+  /** Chat livre liberado: os dois jogadores são amigos aceitos e têm 13+ (calculado ao criar o jogo). */
+  textoLivre?: boolean;
 }
 export interface LanceReg {
   uci: string;
@@ -46,6 +49,7 @@ export interface GameState extends GameInit {
   revanche: { b: boolean; p: boolean };
   novaId?: string;
   frases: { b: number; p: number };
+  textos?: { b: number; p: number };
   /** Partida diária: prazo (ms epoch) do lance de quem está na vez. Ausente nas partidas ao vivo. */
   prazo?: number | null;
 }
@@ -100,6 +104,7 @@ export class GameCore {
   private chess: Chess;
   private recentes: Record<Cor, number[]> = { b: [], p: [] };
   private ultimaFrase: Record<Cor, number> = { b: 0, p: 0 };
+  private ultimoTexto: Record<Cor, number> = { b: 0, p: 0 };
   /** Crédito de latência por jogador (ms), vindo dos pings do app. Só na memória. */
   private lag: Record<Cor, number> = { b: 0, p: 0 };
   /** Dias por lance (0 = partida ao vivo). */
@@ -139,6 +144,7 @@ export class GameCore {
     };
     if (this.dias && !this.s.fim && this.s.prazo != null) e.prazo = this.s.prazo;
     if (this.s.fim) e.fim = this.s.fim;
+    if (this.s.textoLivre) e.textoLivre = true;
     if (this.s.ofertaEmpate && !this.s.fim) e.empate = this.s.ofertaEmpate;
     if (this.s.fim) {
       const r = (['b', 'p'] as Cor[]).filter((c) => this.s.revanche[c]);
@@ -391,6 +397,18 @@ export class GameCore {
         s.frases[cor]++;
         this.ultimaFrase[cor] = now;
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'msg', de: cor, id: m.id });
+        await this.commit();
+        return;
+      }
+      case 'texto': {
+        if (!s.textoLivre) return this.erro(cor, 'so_frases');
+        const texto = limparTexto(m.texto);
+        if (texto === null || [...texto].length > MAX_TEXTO) return this.erro(cor, 'texto_invalido');
+        const n = (s.textos ??= { b: 0, p: 0 });
+        if (n[cor] >= MAX_TEXTOS || now - this.ultimoTexto[cor] < TEXTO_INTERVALO_MS) return this.erro(cor, 'devagar');
+        n[cor]++;
+        this.ultimoTexto[cor] = now;
+        if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'texto', de: cor, texto });
         await this.commit();
         return;
       }

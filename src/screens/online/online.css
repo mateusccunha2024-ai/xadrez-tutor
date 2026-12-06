@@ -33,3 +33,12 @@
 .on__bars--1 { color: var(--danger); }
 .on__perfil { display: flex; align-items: center; gap: var(--s-3); }
 .on__perfil .on__who { margin: 0; }
+.on__chat { display: flex; flex-direction: column; gap: var(--s-2); }
+.on__chatlista { list-style: none; margin: 0; padding: var(--s-2); max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-1); background: var(--surface-2, rgba(127,127,127,.08)); border-radius: 12px; }
+.on__chatmsg { overflow-wrap: anywhere; font-size: var(--fs-sm, .9rem); }
+.on__chatmsg b { color: var(--accent); margin-right: 4px; }
+.on__chatmsg--meu b { color: var(--text-muted); }
+.on__chatform { display: flex; gap: var(--s-2); }
+.on__chatinput { flex: 1; min-width: 0; min-height: var(--tap, 44px); padding: 0 var(--s-3); border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,.35)); background: var(--surface, transparent); color: inherit; font: inherit; }
+.on__chatfrases { display: flex; gap: var(--s-1); overflow-x: auto; padding-bottom: 2px; }
+.on__chatfrases > * { flex: 0 0 auto; }

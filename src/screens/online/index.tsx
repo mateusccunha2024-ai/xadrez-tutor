@@ -14,6 +14,8 @@ import EditarPerfil, { sincronizarAvatarOnline } from '../profile/EditarPerfil';
 import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
 import '../profile/profile.css';
+import ChatPartida from './ChatPartida';
+import { addChat, lerChat, textoErroJogo, type MsgChat } from '../../online/chatJogo';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
@@ -92,7 +94,7 @@ const ICONE_GRUPO: Record<RitmoGrupo, string> = { bullet: 'bolt', blitz: 'clock'
 
 function Avisos() {
   return (
-    <p class="on__note">Fair play: durante a partida online o Clever Hans, o motor e as dicas ficam desligados. Não há chat livre, só frases prontas. Veja a política de privacidade.</p>
+    <p class="on__note">Fair play: durante a partida online o Clever Hans, o motor e as dicas ficam desligados. Chat na partida: com desconhecidos só frases prontas; entre amigos (13+) dá para escrever. Veja a política de privacidade.</p>
   );
 }
 
@@ -277,6 +279,9 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const [conexao, setConexao] = useState<'conectado' | 'reconectando' | 'caiu'>('reconectando');
   const [aviso, setAviso] = useState('');
   const [frase, setFrase] = useState<{ texto: string } | null>(null);
+  const [chat, setChat] = useState<MsgChat[]>(() => lerChat(jogo.id));
+  const chatRef = useRef(chat);
+  const novaMsg = (m: MsgChat) => { chatRef.current = addChat(chatRef.current, m, jogo.id); setChat(chatRef.current); };
   const [bloqueados, setBloqueados] = useState<string[]>(() => lerBloqueados());
   const [confirma, setConfirma] = useState<'desistir' | 'denunciar' | null>(null);
   const [registro, setRegistro] = useState<Registro | null>(null);
@@ -300,16 +305,18 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           otRef.current = r.o;
           if (r.sync) canal.current?.enviar({ t: 'sync', ply: r.o.confirmado?.ply ?? -1 });
           if (m.t !== 'erro' && r.o.exibido) { estRef.current = r.o.exibido; setEst(r.o.exibido); setRecebido(Date.now()); setAviso(''); }
-          else if (m.t === 'erro') { estRef.current = r.o.exibido; if (r.o.exibido) setEst(r.o.exibido); setAviso(m.msg); }
+          else if (m.t === 'erro') { estRef.current = r.o.exibido; if (r.o.exibido) setEst(r.o.exibido); setAviso(textoErroJogo(m.msg)); }
         }
         else if (m.t === 'revanche') onNovo(m.jogoId);
-        else if (m.t === 'msg') {
+        else if (m.t === 'msg' || m.t === 'texto') {
           const e = estRef.current;
           const meu = e ? minhaCor(e, conta.apelido, conta.id) : null;
           const quem = m.de === conta.apelido || m.de === conta.id || m.de === meu ? null : (e ? (meu === 'b' ? e.pretas : e.brancas) : m.de);
           if (quem === null || bloqRef.current.includes(quem)) return;
-          const f = FRASES.find((x) => x.id === m.id);
-          if (f) setFrase({ texto: `${quem}: ${f.texto}` });
+          const texto = m.t === 'texto' ? m.texto : FRASES.find((x) => x.id === m.id)?.texto;
+          if (!texto) return;
+          setFrase({ texto: `${quem}: ${texto}` });
+          novaMsg({ quem, meu: false, texto, ts: Date.now() });
         }
       },
     });
@@ -424,16 +431,16 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         </Card>
       )}
 
-      <section class="on__sec" aria-label="Frases prontas">
-        <h2 class="on__h2">Frases prontas</h2>
-        <div class="on__row">
-          {FRASES.map((f) => (<Button key={f.id} size="sm" variant="ghost" onClick={() => enviar({ t: 'msg', id: f.id })}>{f.texto}</Button>))}
-        </div>
-      </section>
+      <ChatPartida
+        msgs={chat}
+        textoLivre={!!est.textoLivre}
+        onFrase={(id) => { const f = FRASES.find((x) => x.id === id); enviar({ t: 'msg', id }); if (f) novaMsg({ quem: conta.apelido, meu: true, texto: f.texto, ts: Date.now() }); }}
+        onTexto={(texto) => { enviar({ t: 'texto', texto }); novaMsg({ quem: conta.apelido, meu: true, texto, ts: Date.now() }); }}
+      />
       <section class="on__sec" aria-label="Segurança">
         <div class="on__row">
           <Button size="sm" variant="ghost" onClick={() => setConfirma('denunciar')}>Denunciar</Button>
-          <Button size="sm" variant="ghost" disabled={bloqueados.includes(op)} onClick={() => { setBloqueados(bloquear(op)); api.bloquear(conta.token, jogo.id).catch(() => {}); setAviso(`${op} bloqueado: você não vê mais as frases dele.`); }}>
+          <Button size="sm" variant="ghost" disabled={bloqueados.includes(op)} onClick={() => { setBloqueados(bloquear(op)); api.bloquear(conta.token, jogo.id).catch(() => {}); setAviso(`${op} bloqueado: você não vê mais as mensagens dele.`); }}>
             {bloqueados.includes(op) ? 'Bloqueado' : 'Bloquear'}
           </Button>
         </div>

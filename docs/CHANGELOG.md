@@ -1,5 +1,8 @@
 # Changelog
 
+## Chat dentro da partida online (2026-12-06)
+- Partidas públicas e desafios agora têm um chat com histórico, mostrando o apelido online de quem fala. Com desconhecidos: só frases prontas (agora 14). Entre amigos aceitos, os dois com 13+: dá para escrever (até 200 caracteres, palavrões mascarados, limite de ritmo). Bloquear continua escondendo as mensagens; nada fica guardado no servidor.
+
 ## Novo nome: Metchess (2026-12-06)
 - O app passa a se chamar Metchess (ícone na tela inicial, telas, notificações, widget e compartilhamentos). Mesmo app e mesmo pacote: atualiza por cima e mantém todo o progresso. A pasta de backup continua Documentos/XadrezTutor para não perder os backups antigos.
 

@@ -25,8 +25,9 @@ e não vende dados.
   partida já terminou (Fair Play) e guarda essas posições em cache por até 24 horas; não guarda suas análises.
 - **Jogo online (opcional, quando o servidor estiver ativado):** para jogar contra outras pessoas, o servidor guarda o
   apelido que você escolher (sem e-mail nem dados pessoais), um token aleatório do aparelho, seu rating online, os
-  lances e o tempo de cada partida e as denúncias recebidas. O adversário vê só o seu apelido. Não há chat livre: só
-  frases prontas. Você pode denunciar e bloquear (o bloqueio fica no aparelho). Durante a partida o professor, o motor
+  lances e o tempo de cada partida e as denúncias recebidas. O adversário vê só o seu apelido. No chat da partida, com
+  desconhecidos há só frases prontas; entre amigos aceitos, os dois com 13+, dá para escrever (palavrões são mascarados e
+  as mensagens não ficam guardadas no servidor). Você pode denunciar e bloquear (o bloqueio fica no aparelho). Durante a partida o professor, o motor
   e as dicas ficam desligados (Fair Play); o servidor marca para revisão humana precisão anormal e tempo por lance,
   sem banir automaticamente. O servidor limita a taxa de pedidos por IP e por aparelho para evitar abusos, e usa o
   IP só para isso.

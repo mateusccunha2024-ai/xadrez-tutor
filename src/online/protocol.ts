@@ -43,7 +43,7 @@ export function rotuloRitmo(r: string): string {
   return d ? (d === 1 ? '1 dia' : `${d} dias`) : r;
 }
 
-/** Frases prontas (não há chat livre). */
+/** Frases prontas (todas as partidas). Texto livre só entre amigos 13+ (Estado.textoLivre). */
 export const FRASES: { id: string; texto: string }[] = [
   { id: 'boa-partida', texto: 'Boa partida!' },
   { id: 'boa-sorte', texto: 'Boa sorte!' },
@@ -53,7 +53,15 @@ export const FRASES: { id: string; texto: string }[] = [
   { id: 'tempo', texto: 'Vamos com calma?' },
   { id: 'revanche', texto: 'Revanche?' },
   { id: 'gg', texto: 'Bem jogado!' },
+  { id: 'oi', texto: 'Olá!' },
+  { id: 'pensando', texto: 'Deixa eu pensar…' },
+  { id: 'boa-defesa', texto: 'Boa defesa!' },
+  { id: 'por-pouco', texto: 'Foi por pouco!' },
+  { id: 'valeu', texto: 'Valeu pela partida!' },
+  { id: 'ate-mais', texto: 'Até a próxima!' },
 ];
+/** Tamanho máximo de uma mensagem livre no chat da partida. */
+export const MAX_TEXTO = 200;
 
 // ---------- HTTP ----------
 export interface ContaReq { apelido: string }
@@ -99,6 +107,7 @@ export type MsgCliente =
   | { t: 'desistir' }
   | { t: 'revanche' }
   | { t: 'msg'; id: string }
+  | { t: 'texto'; texto: string }
   /** Keepalive: o servidor responde {t:'pong', c} com a mesma marca `c` (o app mede o RTT). `rtt` = último RTT medido (ms). */
   | { t: 'ping'; c: number; rtt?: number }
   /** Pede o estado completo se o `ply` do app estiver diferente do servidor. */
@@ -133,6 +142,8 @@ export interface Estado {
   empate?: 'b' | 'p';
   /** Quem já pediu revanche (só depois do fim). */
   revanche?: ('b' | 'p')[];
+  /** Chat livre liberado (os dois são amigos e têm 13+). Sem isso, só frases prontas. */
+  textoLivre?: boolean;
 }
 /** Lance compacto (v2): uci + relógios + ply. Só vai a quem conectou com `v=2`; os outros recebem o Estado completo. */
 export interface LanceMsg {
@@ -144,5 +155,6 @@ export type MsgServidor =
   | { t: 'pong'; c: number; ts: number }
   | { t: 'erro'; msg: string }
   | { t: 'msg'; de: string; id: string }
+  | { t: 'texto'; de: string; texto: string }
   | { t: 'empate'; de: 'b' | 'p' }
   | { t: 'revanche'; jogoId: string };
