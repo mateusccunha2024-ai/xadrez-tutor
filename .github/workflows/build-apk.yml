@@ -101,6 +101,8 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
+          # A Play Store não permite autoatualização: tira a permissão de instalar pacotes só neste pacote.
+          sed -i '/REQUEST_INSTALL_PACKAGES/d' android/app/src/main/AndroidManifest.xml
           VITE_CANAL=play VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$(node scripts/make-update-json.mjs '${{ github.repository }}' '${{ github.run_number }}')" \
             VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
           npx cap sync android

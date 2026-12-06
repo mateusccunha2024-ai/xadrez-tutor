@@ -1,5 +1,11 @@
 # Changelog
 
+## Atualização automática (2026-12-06)
+- O app procura versão nova sozinho, baixa em segundo plano (com barrinha de progresso) e abre o instalador do Android: é só confirmar.
+- Na primeira vez o Android pede a permissão "Permitir desta fonte"; depois, só o Instalar.
+- O APK baixado é apagado assim que a versão nova abre. Se o download falhar, oferece baixar pelo navegador.
+- Só na versão do GitHub; o pacote da Play Store não leva essa permissão.
+
 ## Fase K: tabuleiro novo, mensagens estilo Instagram, tablet, ritmos e ping (2026-12-06)
 - Tabuleiro: 4 novos tabuleiros (Madeira clássica, Verde torneio, Azul gelo, Noite) e 2 conjuntos de peças próprios (Lume e Cristal), com prévia no Perfil; números e letras no canto das casas, na cor contrastante.
 - Animações mais suaves: pouso, captura, xeque com brilho pulsando, destaque do último lance e selo de fim de partida.

@@ -1,42 +1,104 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
 import { checkForUpdates, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
+import { atualizarAgora, autoAtualizavel, instalarBaixado, limparAntigas, pedirPermissaoInstalar, type ResultadoAtualizacao } from '../platform/atualizador';
 import { openExternal } from '../platform/inappbrowser';
 import { resetPuzzles } from '../services';
 
 const kv = () => localStorage;
 
-/** Procura atualização uns segundos depois de abrir o app e avisa se houver versão nova. */
+/**
+ * Procura atualização uns segundos depois de abrir o app (e a cada volta para a tela, respeitando o intervalo).
+ * No app Android do GitHub: baixa sozinho e abre o instalador do Android, que só pede a confirmação.
+ * Em outros casos (Play Store, navegador): mostra o aviso com o botão de baixar.
+ */
 export function UpdateNotice() {
   const [m, setM] = useState<Manifest | null>(null);
   useEffect(() => {
+    void limparAntigas();
     const checar = async () => {
       const r = await checkForUpdates(kv());
       if (r.contentUpdated) resetPuzzles();
       if (r.notify && r.manifest) setM(r.manifest);
     };
     const t = window.setTimeout(() => void checar(), 4000);
-    // confere de novo quando o app volta para a tela (respeita o intervalo entre consultas)
     const vis = () => { if (!document.hidden) void checar(); };
     document.addEventListener('visibilitychange', vis);
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, []);
   if (!m) return null;
+  if (autoAtualizavel()) return <AutoUpdate key={m.versionCode} manifest={m} onFim={() => setM(null)} />;
   return <UpdateDialog manifest={m} onClose={() => { skipVersion(kv(), m.versionCode); setM(null); }} onDownload={() => setM(null)} />;
 }
 
-export function UpdateDialog({ manifest: m, onClose, onDownload }: { manifest: Manifest; onClose: () => void; onDownload?: () => void }) {
+type Fase = { t: 'baixando'; pct: number } | { t: 'permissao' } | { t: 'erro' } | { t: 'pronto' };
+
+function useAtualizacao(m: Manifest, iniciar: boolean) {
+  const [fase, setFase] = useState<Fase | null>(iniciar ? { t: 'baixando', pct: 0 } : null);
+  const rodando = useRef(false);
+  const tratar = (r: ResultadoAtualizacao) => setFase(r === 'instalando' ? { t: 'pronto' } : r === 'permissao' ? { t: 'permissao' } : { t: 'erro' });
+  const comecar = async () => {
+    if (rodando.current) return;
+    rodando.current = true;
+    setFase({ t: 'baixando', pct: 0 });
+    tratar(await atualizarAgora(m, (pct) => setFase({ t: 'baixando', pct })));
+    rodando.current = false;
+  };
+  useEffect(() => { if (iniciar) void comecar(); }, []);
+  // voltou dos ajustes com a permissão dada: abre o instalador de novo
+  useEffect(() => {
+    if (fase?.t !== 'permissao') return;
+    const vis = () => { if (!document.hidden) void instalarBaixado().then(tratar); };
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [fase?.t]);
+  return { fase, comecar };
+}
+
+/** Baixa sozinho e chama o instalador; na tela só aparece o progresso e, se preciso, o pedido de permissão. */
+function AutoUpdate({ manifest: m, onFim }: { manifest: Manifest; onFim: () => void }) {
+  const { fase } = useAtualizacao(m, true);
+  if (!fase || fase.t === 'pronto') return null;
+  if (fase.t === 'baixando') return <div class="upd-pill" role="status" aria-live="polite">Baixando a versão {m.versionName}… {fase.pct}%<i style={{ width: `${fase.pct}%` }} /></div>;
+  if (fase.t === 'permissao') return <PedidoPermissao m={m} onClose={() => { skipVersion(kv(), m.versionCode); onFim(); }} />;
+  return <UpdateDialog manifest={m} onClose={() => { skipVersion(kv(), m.versionCode); onFim(); }} onDownload={onFim} forcarNavegador />;
+}
+
+function PedidoPermissao({ m, onClose }: { m: Manifest; onClose: () => void }) {
+  return (
+    <Modal title={`Versão ${m.versionName} pronta`} onClose={onClose}
+      actions={<><Button variant="ghost" onClick={onClose}>Agora não</Button><Button onClick={() => void pedirPermissaoInstalar()}>Permitir</Button></>}>
+      <p>Para o app se atualizar sozinho, o Android pede uma permissão uma única vez: ative <strong>Permitir desta fonte</strong> e volte para o app.</p>
+      <p class="upd-dica">Depois, a cada versão nova, é só tocar em Instalar.</p>
+    </Modal>
+  );
+}
+
+export function UpdateDialog({ manifest: m, onClose, onDownload, forcarNavegador }: { manifest: Manifest; onClose: () => void; onDownload?: () => void; forcarNavegador?: boolean }) {
+  const auto = autoAtualizavel() && !forcarNavegador;
+  const { fase, comecar } = useAtualizacao(m, false);
+  useEffect(() => { if (auto && fase?.t === 'pronto') (onDownload ?? onClose)(); }, [fase?.t]);
+  if (auto && fase?.t === 'permissao') return <PedidoPermissao m={m} onClose={onClose} />;
+  if (auto && fase?.t === 'pronto') return null;
+  const falhou = fase?.t === 'erro';
+  const pct = fase?.t === 'baixando' ? fase.pct : null;
+  const rotulo = CANAL === 'play' ? 'Abrir a Play Store' : pct !== null ? `Baixando… ${pct}%` : auto && !falhou ? 'Atualizar' : 'Baixar pelo navegador';
   return (
     <Modal
-      title={`Nova versão ${m.versionName}`}
+      title={forcarNavegador ? 'Não deu para baixar pelo app' : `Nova versão ${m.versionName}`}
       onClose={onClose}
       actions={<>
         <Button variant="ghost" onClick={onClose}>Agora não</Button>
-        <Button onClick={() => { openExternal(updateTarget(m)); (onDownload ?? onClose)(); }}>{CANAL === 'play' ? 'Abrir a Play Store' : 'Baixar e instalar'}</Button>
+        <Button disabled={pct !== null} onClick={() => {
+          if (auto && !falhou) { void comecar(); return; }
+          openExternal(updateTarget(m)); (onDownload ?? onClose)();
+        }}>{rotulo}</Button>
       </>}
     >
       {m.notas.length > 0 && <ul class="upd-notas">{m.notas.map((n) => <li key={n}>{n}</li>)}</ul>}
-      {CANAL !== 'play' && <p class="upd-dica">O download abre no navegador. Depois toque no arquivo e confirme a instalação. Seu progresso continua salvo.</p>}
+      {(forcarNavegador || falhou) && <p class="upd-dica">Baixe pelo navegador, toque no arquivo e confirme a instalação. Seu progresso continua salvo.</p>}
+      {CANAL !== 'play' && !auto && !forcarNavegador && !falhou && <p class="upd-dica">O download abre no navegador. Depois toque no arquivo e confirme a instalação. Seu progresso continua salvo.</p>}
+      {auto && !falhou && <p class="upd-dica">O app baixa a versão nova e o Android só pede para confirmar a instalação. Seu progresso continua salvo.</p>}
     </Modal>
   );
 }
