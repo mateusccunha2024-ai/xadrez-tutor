@@ -121,22 +121,22 @@ conquistas, temas.
 
 ## Fase L — sugestões mais inovadoras (2026-12-06) — lista completa em docs/SUGESTOES_100.md
 Design visual
-- [ ] L1. Peças com sombra e leve 3D que acompanham a inclinação do celular (giroscópio), com opção de desligar.
-- [ ] L2. Mapa de calor das casas onde você mais erra, sobreposto ao tabuleiro.
-- [ ] L3. Clever Hans com acessórios desbloqueáveis por conquistas.
-- [ ] L4. Widget Android com o puzzle do dia.
-- [ ] L5. Cartão de compartilhar gerado (posição + frase) para status/stories.
-- [ ] L6. Mapa da Escola com cenário diferente por nível.
-- [ ] L7. Peças que reagem (rei treme em xeque, cavalo empina no garfo).
+- [x] L1. Peças com sombra e leve 3D que acompanham a inclinação do celular (giroscópio), com opção de desligar.
+- [x] L2. Mapa de calor das casas onde você mais erra, sobreposto ao tabuleiro.
+- [x] L3. Clever Hans com acessórios desbloqueáveis por conquistas.
+- [x] L4. Widget Android com o puzzle do dia.
+- [x] L5. Cartão de compartilhar gerado (posição + frase) para status/stories.
+- [x] L6. Mapa da Escola com cenário diferente por nível.
+- [x] L7. Peças que reagem (rei treme em xeque, cavalo empina no garfo).
 Interface e mecanismos
-- [ ] L8. Jogar falando os lances, sem internet.
-- [ ] L9. Fotografar um tabuleiro físico e reconhecer a posição.
-- [ ] L10. Duelo de puzzles assíncrono com amigos.
-- [ ] L11. Bot que imita o seu próprio estilo.
-- [ ] L12. "Pensar alto": áudio explicando o lance e o coach comenta.
-- [ ] L13. Montar uma posição e achar puzzles e lições parecidos.
-- [ ] L14. Detector de "tilt" que sugere pausa ou treino leve.
-- [ ] L15. Lembrete inteligente que aprende o melhor horário.
-- [ ] L16. "Lance da turma": amigos votam no lance contra o bot.
-- [ ] L17. Puzzles novos gerados a partir dos seus erros.
-- [ ] L18. Espelhar o tabuleiro na TV (modo aula).
+- [x] L8. Jogar falando os lances, sem internet.
+- [x] L9. Fotografar um tabuleiro físico e reconhecer a posição.
+- [x] L10. Duelo de puzzles assíncrono com amigos.
+- [x] L11. Bot que imita o seu próprio estilo.
+- [x] L12. "Pensar alto": áudio explicando o lance e o coach comenta.
+- [x] L13. Montar uma posição e achar puzzles e lições parecidos.
+- [x] L14. Detector de "tilt" que sugere pausa ou treino leve.
+- [x] L15. Lembrete inteligente que aprende o melhor horário.
+- [x] L16. "Lance da turma": amigos votam no lance contra o bot.
+- [x] L17. Puzzles novos gerados a partir dos seus erros.
+- [x] L18. Espelhar o tabuleiro na TV (modo aula).

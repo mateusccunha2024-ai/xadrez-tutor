@@ -9,6 +9,8 @@ import { applyTheme } from './ui/themes';
 import { applyCollection } from './ui/collection';
 import { getSettings } from './platform/settings';
 import { reagendarLembrete } from './platform/reminder';
+import { ajusteAoAbrir } from './platform/horarioInteligente';
+import { ouvirAberturaWidget } from './platform/widget';
 import { iniciarPush } from './platform/push';
 import { pushServidor } from './app/PushPrompt';
 
@@ -19,5 +21,10 @@ settings.subscribe(aplicar);
 
 render(<App />, document.getElementById('app')!);
 
+// Lembrete inteligente: anota a abertura e, com o modo ligado, ajusta o horário (só local).
+const ajuste = ajusteAoAbrir(localStorage, settings.get().lembrete);
+if (ajuste) settings.update({ lembrete: { ...settings.get().lembrete, ...ajuste } });
 void reagendarLembrete(settings.get().lembrete);
+// Toque no widget do puzzle do dia (Android): abre a rota enviada pelo widget.
+void ouvirAberturaWidget((rota) => { window.location.hash = rota; });
 void iniciarPush(pushServidor);

@@ -17,3 +17,4 @@ export { MOVE_CLASS, MOVE_CLASS_ORDER, moveClassA11y } from './moves';
 export type { MoveClass } from './moves';
 export * from './icons';
 export { TextMoves } from './TextMoves';
+export { ModoAula } from './ModoAula';

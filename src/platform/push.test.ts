@@ -54,6 +54,7 @@ describe('toque na notificação', () => {
   it('rotas', () => {
     expect(rotaDaNotificacao({ tipo: 'msg', conversa: conv })).toBe(`#/amigos?c=${conv}`);
     expect(rotaDaNotificacao({ tipo: 'pedido' })).toBe('#/amigos');
+    expect(rotaDaNotificacao({ tipo: 'duelo' })).toBe('#/amigos?aba=duelos');
     expect(rotaDaNotificacao({ tipo: 'msg', conversa: '../x' })).toBe('#/amigos');
     expect(rotaDaNotificacao(undefined)).toBe('#/amigos');
   });

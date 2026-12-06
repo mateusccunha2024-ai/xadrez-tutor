@@ -1,3 +1,5 @@
+import { compartilharCartao, fraseDoCartao } from '../../platform/cartao';
+import { registrarErro } from '../../ui/mapaCalor';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, CoachBubble, Skeleton, EmptyState, Toast } from '../../ui';
 import { challengeShareText, shareText, type StepMark } from '../../platform/share';
@@ -5,6 +7,8 @@ import type { Expression } from '../../ui';
 import { checkMove, pickPuzzle, themeName, type Puzzle } from '../../content/puzzles';
 import { frase, sanPt } from '../../coach';
 import { getProgress, getPuzzles } from '../../services';
+import { gravarEvento } from '../../progress/tilt';
+import { puzzlesDeErros, PREFIXO_ERRO } from '../../progress/erroPuzzles';
 import {
   applyPuzzleResult, applyUciFen, kv, legalDests, loadPuzzleState, mainTheme, minutesSince, savePuzzleState,
   sanLine, themeChoices, toUci, type PuzzleState,
@@ -13,9 +17,9 @@ import {
 type Phase = 'intro' | 'play' | 'wait' | 'done';
 interface Msg { text: string; mood: Expression }
 
-interface Props { initialTheme?: string; puzzleId?: string; challenge?: boolean }
+interface Props { initialTheme?: string; puzzleId?: string; challenge?: boolean; /** L17: usa só os erros do aluno como puzzles. */ meusErros?: boolean }
 
-export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props = {}) {
+export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErros }: Props = {}) {
   const [pool, setPool] = useState<Puzzle[] | null>(null);
   const [error, setError] = useState('');
   const [state, setState] = useState<PuzzleState | null>(null);
@@ -45,7 +49,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     (async () => {
       try {
         const progress = getProgress();
-        const [p, prof, w] = await Promise.all([getPuzzles(), progress.getProfile(), progress.weakestThemes(3)]);
+        const [p, prof, w] = await Promise.all([meusErros ? progress.allTraining().then((it) => puzzlesDeErros(it, 1000)) : getPuzzles(), progress.getProfile(), progress.weakestThemes(3)]);
         if (!alive) return;
         const s = loadPuzzleState(kv(), prof.ratingEstimado);
         setPool(p); setState(s); setWeak(w);
@@ -69,7 +73,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     setFen(pz.preFen); setPhase('intro');
     setMsg({ text: 'Veja o lance do adversário…', mood: 'pensando' });
     later(() => {
-      setFen(pz.fen); setLast([pz.opponentMove.slice(0, 2), pz.opponentMove.slice(2, 4)]);
+      setFen(pz.fen); setLast(pz.opponentMove ? [pz.opponentMove.slice(0, 2), pz.opponentMove.slice(2, 4)] : undefined);
       setPhase('play');
       const lado = pz.color === 'white' ? 'brancas' : 'pretas';
       const repeat = !!forced && s.done.includes(forced.id);
@@ -84,12 +88,13 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     if (run.current.settled || !state) return;
     run.current.settled = true;
     const ns = applyPuzzleResult(state, pz, score);
+    gravarEvento(kv(), { t: Date.now(), k: score === 0 ? 'erro' : 'acerto' });
     savePuzzleState(kv(), ns);
     setDelta(ns.rating - state.rating);
     setState(ns);
     const progress = getProgress();
     void progress.registerActivity(new Date(), minutesSince(run.current.start), 1).catch(() => {});
-    if (score === 0) {
+    if (score === 0 && !pz.id.startsWith(PREFIXO_ERRO)) {
       void progress.addMistake({ fen: pz.fen, bestMove: pz.moves[0], theme: run.current.theme }).catch(() => {});
     }
   }
@@ -99,6 +104,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
     const uci = toUci(from, to, promo);
     const res = checkMove(puzzle, step, uci);
     if (!res.correct) {
+      registrarErro(to);
       run.current.stepFailed = true;
       if (!run.current.failed) { run.current.failed = true; settle(puzzle, 0); }
       setMsg({ text: `${frase('quase', seed.current)} Tente outro lance.`, mood: 'alerta' });
@@ -184,7 +190,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
         ))}
       </div>
       {exhausted || !puzzle ? (
-        <EmptyState title="Acabaram os puzzles" text={theme ? 'Você já fez todos deste tema. Escolha outro tema.' : 'Você já fez todos os puzzles disponíveis. Volte amanhã!'} mood="feliz" />
+        <EmptyState title={meusErros ? 'Sem erros para treinar' : 'Acabaram os puzzles'} text={meusErros ? 'Jogue e analise partidas: os lances em que você errou viram puzzles aqui.' : theme ? 'Você já fez todos deste tema. Escolha outro tema.' : 'Você já fez todos os puzzles disponíveis. Volte amanhã!'} mood="feliz" />
       ) : (
         <>
           <div class="turn">Puzzle {puzzle.rating}{phase === 'done' && ` · ${puzzle.themes.slice(0, 3).map(themeName).join(' · ')}`}</div>
@@ -204,6 +210,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge }: Props 
           {phase === 'done' ? (
             <div class="stack">
               {challenge && <Button full variant="secondary" onClick={() => void compartilhar()}>Compartilhar resultado</Button>}
+              <Button full variant="ghost" onClick={() => void compartilharCartao(fen, fraseDoCartao(Date.now()), puzzle.color).then((o) => { if (o === 'copied') setToast('Copiado!'); else if (o === 'failed') setToast('Não consegui compartilhar agora.'); })}>Compartilhar posição (imagem)</Button>
               <Button full onClick={() => next(pool, state, theme)}>Próximo puzzle</Button>
             </div>
           ) : (

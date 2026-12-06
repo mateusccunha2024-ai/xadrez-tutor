@@ -125,6 +125,7 @@ public class AvisosService extends Service {
             if (conversas(rc, eu, p, ed, !p.getBoolean("base_c", false))) ed.putBoolean("base_c", true);
             if (amizades(ra, p, ed, !p.getBoolean("base_a", false))) ed.putBoolean("base_a", true);
             if (diarias(rd, p, ed, !p.getBoolean("base_d", false))) ed.putBoolean("base_d", true);
+            if (tudo != null && duelos(tudo.optJSONObject("duelos"), p, ed, !p.getBoolean("base_u", false))) ed.putBoolean("base_u", true);
             ed.apply();
         } catch (Throwable ignorada) {
             // (Throwable: uma falha inesperada não pode matar o agendador para sempre)
@@ -220,6 +221,28 @@ public class AvisosService extends Service {
     }
 
     // ---------- notificação ----------
+
+    /** Duelos de puzzle: novo desafio recebido ou resultado pronto (campo opcional de /online/avisos). */
+    private boolean duelos(JSONObject r, SharedPreferences p, SharedPreferences.Editor ed, boolean primeira) throws Exception {
+        JSONObject antes = new JSONObject(p.getString("duelos", "{}"));
+        JSONObject agora = new JSONObject();
+        JSONArray pend = r == null ? null : r.optJSONArray("pendentes");
+        JSONArray res = r == null ? null : r.optJSONArray("resultados");
+        if (pend != null) for (int i = 0; i < pend.length(); i++) {
+            JSONObject d = pend.getJSONObject(i);
+            String k = "p" + d.optString("id");
+            agora.put(k, 1);
+            if (!primeira && !antes.has(k)) avisar("Duelo de puzzles", d.optString("de", "Um amigo") + " te desafiou para um duelo de puzzles", "duelo", "", "", "", "", "", "");
+        }
+        if (res != null) for (int i = 0; i < res.length(); i++) {
+            JSONObject d = res.getJSONObject(i);
+            String k = "r" + d.optString("id");
+            agora.put(k, 1);
+            if (!primeira && !antes.has(k)) avisar("Duelo terminado", "Saiu o resultado do duelo com " + d.optString("outro", "seu amigo"), "duelo", "", "", "", "", "", "");
+        }
+        ed.putString("duelos", agora.toString());
+        return true;
+    }
 
     private void avisar(String titulo, String corpo, String tipo, String conversa, String codigo, String ritmo, String valendo, String apelido, String jogoId) {
         if (primeiroPlano) return; // o app na tela já mostra

@@ -12,6 +12,7 @@ import {
 } from './protocol';
 import type { SocRec } from './soc';
 import { notificarConta } from '../push';
+import { handleDuelo } from './duelo';
 
 type Cors = Record<string, string>;
 const MSGS: Partial<Record<CodigoErroSocial, string>> = {
@@ -182,6 +183,12 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
 
   // tudo abaixo exige a resposta da idade
   if (meuSoc.maior13 === null) return falha('idade_nao_informada', 403, cors);
+
+  // ---- duelos de puzzle (L10) e lance da turma (L16) ----
+  if (path.startsWith('/duelos') || path.startsWith('/turma')) {
+    const rd = await handleDuelo(request, path, env, deps, cors, eu, meuSoc);
+    if (rd) return rd;
+  }
 
   // ---- código de convite ----
   if (path === '/codigo' && metodo === 'POST') {

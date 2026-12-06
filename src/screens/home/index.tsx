@@ -9,6 +9,7 @@ import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton, Icone } 
 import { loadMetodo, proximaLicao } from '../train/escolaMetodo';
 import { kv } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
+import { atualizarWidgetPuzzle } from '../../platform/widget';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
 import { NewMedalToast } from '../profile/Achievements';
@@ -26,6 +27,7 @@ async function load(): Promise<Data> {
   try {
     const puzzles = await getPuzzles();
     desafio = dailyPuzzle(puzzles, dayKey(new Date()));
+    if (desafio) void atualizarWidgetPuzzle({ id: desafio.id, fen: desafio.fen }); // widget da tela inicial do Android
     plan = await buildTodayPlan(
       progress,
       {

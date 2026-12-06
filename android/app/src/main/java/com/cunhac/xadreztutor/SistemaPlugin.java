@@ -110,6 +110,20 @@ public class SistemaPlugin extends Plugin {
         return r;
     }
 
+    // ---------- widget do puzzle do dia (PuzzleWidget) ----------
+
+    /** {fen, titulo, rota}: guarda a posição do puzzle do dia e redesenha o widget. */
+    @PluginMethod
+    public void salvarPuzzleDoDia(PluginCall call) {
+        String fen = call.getString("fen", "");
+        if (fen == null || fen.split(" ").length < 2) {
+            call.reject("Posição inválida");
+            return;
+        }
+        PuzzleWidget.gravar(getContext(), fen, call.getString("titulo", ""), call.getString("rota", ""));
+        call.resolve();
+    }
+
     // ---------- avisos com o app fechado (AvisosService) ----------
 
     @Override
@@ -128,6 +142,13 @@ public class SistemaPlugin extends Plugin {
 
     /** Toque numa notificação do AvisosService: manda os dados para o app abrir a conversa/partida certa. */
     private void entregarToque(Intent i) {
+        if (i != null && i.hasExtra("xt_rota")) {
+            // toque no widget do puzzle do dia: o app abre a rota indicada
+            JSObject r = new JSObject();
+            r.put("rota", i.getStringExtra("xt_rota"));
+            i.removeExtra("xt_rota");
+            notifyListeners("abrirRota", r, true);
+        }
         if (i == null || !i.hasExtra("xt_tipo")) return;
         JSObject d = new JSObject();
         for (String k : new String[] { "tipo", "conversa", "codigo", "ritmo", "valendo", "apelido", "jogoId" }) {

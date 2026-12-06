@@ -9,6 +9,10 @@ import { Button } from './Button';
 import { Modal } from './Modal';
 import { getSettings } from '../platform/settings';
 import { animacoesAtivas } from './motion';
+import { ligarParalaxe } from './paralaxe';
+import { garfosDeCavalo, reiEmXeque } from './reacoes';
+import { intensidade } from './mapaCalor';
+import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
 import { PROMO_CHOICES, endMarks, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
@@ -29,6 +33,8 @@ export interface BoardProps {
   label?: string;
   /** Jogada antecipada: com `movable` = sua cor, dá para preparar o lance na vez do adversário; ele sai assim que o adversário joga. */
   premove?: boolean;
+  /** Mapa de calor: casa → quantidade (ex.: erros). Desenhado por cima, sem atrapalhar o toque. */
+  heat?: Record<string, number>;
 }
 
 /** Wrapper do chessground (Preact). Setas/destaques/orientação vêm de props. */
@@ -37,7 +43,9 @@ function turnOf(fen: string): 'white' | 'black' {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white';
 }
 
-export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false }: BoardProps) {
+export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false, heat }: BoardProps) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const [fx3d, setFx3d] = useState(() => getSettings().get().paralaxe);
   const host = useRef<HTMLDivElement>(null);
   const cg = useRef<Api | null>(null);
   const fenRef = useRef(fen);
@@ -75,8 +83,36 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       const on = animacoesAtivas(getSettings().get().animacoes);
       cg.current?.set({ animation: { enabled: on, duration: on ? 230 : 0 } });
     });
-    return () => { un(); cg.current?.destroy(); cg.current = null; };
+    const un2 = getSettings().subscribe(() => setFx3d(getSettings().get().paralaxe));
+    return () => { un(); un2(); cg.current?.destroy(); cg.current = null; };
   }, []);
+
+  // parallax: só com a opção ligada, animações ligadas e sem pedido de movimento reduzido
+  useEffect(() => {
+    if (!fx3d || !raiz.current || !animacoesAtivas(getSettings().get().animacoes)) return;
+    return ligarParalaxe(raiz.current);
+  }, [fx3d]);
+
+  // peças que reagem: rei em xeque treme, cavalo em garfo empina
+  useEffect(() => {
+    const aplicar = () => {
+      const el = host.current;
+      if (!el) return;
+      el.querySelectorAll('piece.xt-treme, piece.xt-empina').forEach((p) => p.classList.remove('xt-treme', 'xt-empina'));
+      const rei = reiEmXeque(fen, !!check);
+      const garfos = new Set(garfosDeCavalo(fen));
+      if (!rei && !garfos.size) return;
+      el.querySelectorAll('piece').forEach((p) => {
+        const k = (p as unknown as { cgKey?: string }).cgKey;
+        if (!k) return;
+        if (k === rei) p.classList.add('xt-treme');
+        else if (garfos.has(k)) p.classList.add('xt-empina');
+      });
+    };
+    const t1 = setTimeout(aplicar, 30);
+    const t2 = setTimeout(aplicar, 320); // depois da animação do lance
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [fen, check]);
 
   useEffect(() => {
     // som do lance: só quando o último lance muda junto com a posição
@@ -112,9 +148,10 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const pick = (p: PromoPiece) => { const m = pending!; setPending(null); onMoveRef.current?.(m.from, m.to, p); };
 
   return (
-    <div class="board" role="group" aria-label={label}>
+    <div class={`board${fx3d ? ' board--3d' : ''}`} ref={raiz} role="group" aria-label={label}>
       <div class="board__host" ref={host} />
       {fx && (() => { const p = squarePos(fx.sq, orientation); return <span key={fx.n} class={`bfx bfx--${fx.kind}`} style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" onAnimationEnd={() => setFx(null)} />; })()}
+      {heat && (() => { const mx = Math.max(0, ...Object.values(heat)); return Object.entries(heat).map(([sq, n]) => { const p = squarePos(sq, orientation); const a = intensidade(n, mx); return a > 0 ? <span key={sq} class="bheat" style={{ left: `${p.left}%`, top: `${p.top}%`, opacity: 0.25 + a * 0.6 }} aria-hidden="true" /> : null; }); })()}
       {endMarks(fen).map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
       {pending && (
         <Modal title="Promover o peão para…" onClose={cancel} actions={<Button variant="ghost" onClick={cancel}>Cancelar</Button>}>

@@ -30,6 +30,8 @@ export interface Settings {
   lembrete: Lembrete;
   /** Animações e movimentos suaves (padrão: ligado). */
   animacoes: boolean;
+  /** Peças com sombra e leve 3D que acompanham a inclinação do celular (padrão: ligado). */
+  paralaxe: boolean;
   /** Tamanho da letra em % (80–140, padrão 100). */
   fonte: number;
   /** Tamanho do layout (botões, espaços, área de toque) em % (85–130, padrão 100). */
@@ -77,7 +79,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, fonte: 100, layout: 100 };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, fonte: 100, layout: 100 };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -106,6 +108,7 @@ export function parseSettings(raw: string | null): Settings {
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
       lembrete: parseLembrete(j.lembrete),
       animacoes: j.animacoes !== false,
+      paralaxe: j.paralaxe !== false,
       fonte: j.fonte === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.fonte, FONTE),
       layout: j.layout === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.layout, LAYOUT),
       compra:

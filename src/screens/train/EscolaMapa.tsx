@@ -22,7 +22,7 @@ export function MapaTrilha({ estado, href }: { estado: MetodoEstado; href: (n: n
         const dom = dominadasDoNivel(estado, n);
         const txt = feito ? 'concluído' : atual === n.n ? 'seu nível' : liberado ? 'aberto' : 'bloqueado';
         return (
-          <li key={n.id} class={`mapa__item mapa__item--${cls}${k % 2 ? ' mapa__item--dir' : ''}${novos.includes(n.n) ? ' mapa__item--novo' : ''}`}>
+          <li key={n.id} data-cen={n.n} class={`mapa__item mapa__item--${cls}${k % 2 ? ' mapa__item--dir' : ''}${novos.includes(n.n) ? ' mapa__item--novo' : ''}`}>
             <a class="mapa__no" href={href(n.n)} aria-label={`Nível ${n.n}, ${n.nome}, ${faixaNivel(n)}, ${txt}`} aria-current={atual === n.n ? 'step' : undefined}>
               <span class="mapa__disc" aria-hidden="true"><Icone de={feito ? 'check' : liberado ? n.peca : 'lock'} /></span>
               <span class="mapa__txt">

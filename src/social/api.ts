@@ -13,7 +13,7 @@ export class SocialError extends ApiError {
 const S = '/online/social';
 const ADM = '/online/admin';
 
-async function req<T>(metodo: string, caminho: string, tokenOu: string | (() => string), corpo?: unknown, raw?: { body: Blob; type: string }): Promise<T> {
+export async function req<T>(metodo: string, caminho: string, tokenOu: string | (() => string), corpo?: unknown, raw?: { body: Blob; type: string }): Promise<T> {
   const token = typeof tokenOu === 'function' ? tokenOu() : tokenOu;
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   let body: BodyInit | undefined;
@@ -31,7 +31,7 @@ async function req<T>(metodo: string, caminho: string, tokenOu: string | (() => 
   return j as T;
 }
 
-function tk(): string {
+export function tk(): string {
   const c = lerConta();
   if (!c) throw new SocialError(401, 'Crie sua conta em Jogar online primeiro.', 'nao_autorizado');
   return c.token;

@@ -11,6 +11,7 @@ import { Button, Card, Modal, Mascot, Skeleton, Toast, IconSettings } from '../.
 import { useLocation } from '../../app/router';
 import { ConfigPanel } from './Config';
 import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
+import { inteligenteLigado, lerHist, salvarInteligente, sugerirHorario, textoSugestao, horarioAjustado } from '../../platform/horarioInteligente';
 import { avisosFechadoPreferido, salvarAvisosFechado, sincronizarAvisos, sistemaDisponivel, testarLembreteNativo } from '../../platform/sistema';
 import { ativarPush, desativarCom, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
@@ -25,8 +26,10 @@ import EditarPerfil from './EditarPerfil';
 import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
 import Achievements from './Achievements';
+import Acessorios from './Acessorios';
 import Collection from './Collection';
 import Stats from './Stats';
+import MapaErros from './MapaErros';
 import './profile.css';
 
 interface Data { snap: Snapshot; fracos: string[] }
@@ -81,6 +84,7 @@ export default function Profile() {
       </div>
 
       <Achievements snap={snap} />
+      <Acessorios snap={snap} />
 
       <Card title="Temas para melhorar">
         {fracos.length ? (
@@ -95,6 +99,7 @@ export default function Profile() {
       </Card>
 
       <Stats snap={snap} />
+      <MapaErros />
 
       {loc.query.cfg !== undefined && (
         <ConfigPanel secao={loc.query.cfg} onClose={() => location.replace('#/profile')}>
@@ -195,7 +200,15 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; minuto: number }; onChange: (l: { ativo: boolean; hora: number; minuto: number }) => void }) {
   const [aviso, setAviso] = useState('');
+  const [inteligente, setInteligente] = useState(() => inteligenteLigado(localStorage));
+  const sugestao = sugerirHorario(lerHist(localStorage));
   const pad = (n: number) => String(n).padStart(2, '0');
+  function alternarInteligente(v: boolean) {
+    setInteligente(v); salvarInteligente(localStorage, v);
+    const novo = v ? horarioAjustado(valor, sugestao) : null;
+    if (novo) { const l = { ativo: true, ...novo }; onChange(l); void aplicarLembrete(l); setAviso(`Horário ajustado para ${pad(novo.hora)}:${pad(novo.minuto)}, pelos horários em que você costuma treinar.`); }
+    else if (v) setAviso(sugestao ? 'Seu horário já combina com o seu hábito. Ele muda sozinho se o hábito mudar.' : 'Ainda estou aprendendo seu horário. Use o app alguns dias e eu ajusto.');
+  }
   async function alternar(v: boolean) {
     setAviso('');
     if (!v) { onChange({ ...valor, ativo: false }); void aplicarLembrete({ ...valor, ativo: false }); return; }
@@ -213,6 +226,7 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
     const [h, m] = (e.target as HTMLInputElement).value.split(':').map(Number);
     if (!Number.isInteger(h) || !Number.isInteger(m)) return;
     const l = { ativo: true, hora: h, minuto: m };
+    if (inteligente) { setInteligente(false); salvarInteligente(localStorage, false); } // horário escolhido à mão vale mais
     onChange(l); void aplicarLembrete(l);
   }
   return (
@@ -223,6 +237,15 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
           <span>Horário do lembrete</span>
           <input type="time" value={`${pad(valor.hora)}:${pad(valor.minuto)}`} onChange={hora} style={{ minHeight: '44px' }} />
         </label>
+      )}
+      {valor.ativo && (
+        <>
+          <Switch label="Horário inteligente" checked={inteligente} onChange={alternarInteligente} />
+          <div class="pf-note">
+            O app anota só neste aparelho a que horas você abre o Xadrez Tutor. Com o horário inteligente ligado, o lembrete passa a chegar um pouquinho antes do seu horário de costume.
+            {sugestao ? ` Pelo seu uso, o horário ideal seria ${textoSugestao(sugestao)}.` : ' Ainda sem dados suficientes: use o app por alguns dias.'}
+          </div>
+        </>
       )}
       {valor.ativo && sistemaDisponivel() && (
         <Button variant="ghost" size="sm" onClick={async () => setAviso((await testarLembreteNativo()) ? 'Lembrete de teste enviado: confira a barra de notificações.' : 'As notificações do app estão desligadas. Ative em "Notificações do app" acima.')}>Testar agora</Button>
@@ -352,6 +375,8 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
         )}
         <Switch label="Animações" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
         <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Movimentos suaves nas telas e no tabuleiro</small>
+        <Switch label="Peças em 3D" checked={s.paralaxe} onChange={(v) => store.update({ paralaxe: v })} />
+        <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Sombra nas peças e leve movimento ao inclinar o celular</small>
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>

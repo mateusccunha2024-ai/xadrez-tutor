@@ -1,3 +1,6 @@
+import { Acessorios } from './MascotAcessorios';
+import { lerEquipados, type Equipados } from '../platform/acessorios';
+
 export type Expression = 'neutro' | 'feliz' | 'pensando' | 'alerta';
 
 export const EXPRESSIONS: Expression[] = ['neutro', 'feliz', 'pensando', 'alerta'];
@@ -12,11 +15,14 @@ export interface MascotProps {
   size?: number;
   /** true = só decoração (alt vazio). */
   decorative?: boolean;
+  /** Acessórios a mostrar; padrão = os escolhidos pelo aluno no Perfil. */
+  acessorios?: Equipados;
 }
 
 /** Mascote "Clever Hans" na expressão pedida. */
-export function Mascot({ expression = 'neutro', size = 64, decorative = false }: MascotProps) {
-  return (
+export function Mascot({ expression = 'neutro', size = 64, decorative = false, acessorios }: MascotProps) {
+  const eq = acessorios ?? lerEquipados(typeof localStorage === 'undefined' ? null : localStorage);
+  const img = (
     <img
       class="mascot"
       style={{ borderRadius: '50%', objectFit: 'cover' }}
@@ -26,5 +32,12 @@ export function Mascot({ expression = 'neutro', size = 64, decorative = false }:
       alt={decorative ? '' : `Clever Hans, ${expression}`}
       decoding="async"
     />
+  );
+  if (!eq.cabeca && !eq.rosto && !eq.pescoco) return img;
+  return (
+    <span class="mascot-wrap" style={{ width: size, height: size }}>
+      {img}
+      <Acessorios equipados={eq} />
+    </span>
   );
 }

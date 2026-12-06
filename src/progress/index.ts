@@ -20,6 +20,9 @@ export interface GameSummary {
   opponentKey?: string;
   /** Se false, não altera o rating (ex.: partida com dica ilimitada). Padrão true. */
   rated?: boolean;
+  /** Lances em UCI e duração em minutos (usados pelo bot Espelho). */
+  uci?: string[];
+  minutes?: number;
 }
 
 export interface ProgressOptions {
@@ -133,6 +136,11 @@ export class Progress {
       const items = (await this.store.entries<TrainingItem>('mistakes')).map(([, v]) => v);
       return dueItems(items, this.now().getTime(), limit);
     });
+  }
+
+  /** Todos os erros salvos (vencidos ou não), para virar puzzles. */
+  allTraining(): Promise<TrainingItem[]> {
+    return this.serial(async () => (await this.store.entries<TrainingItem>('mistakes')).map(([, v]) => v));
   }
 
   recordTrainingResult(id: string, correct: boolean): Promise<TrainingItem> {

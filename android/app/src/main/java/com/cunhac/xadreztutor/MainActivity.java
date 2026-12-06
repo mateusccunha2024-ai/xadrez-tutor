@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AtualizadorPlugin.class);
         registerPlugin(SistemaPlugin.class);
+        registerPlugin(FalaPlugin.class);
         super.onCreate(savedInstanceState);
         // Fonte grande do Android em tablet quebrava o layout: acompanha o ajuste do sistema, mas no máximo 115%.
         try {

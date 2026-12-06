@@ -1,5 +1,14 @@
 # Changelog
 
+## Fase L: 18 novidades inovadoras (2026-12-06)
+- Tabuleiro: peças em 3D com sombra que acompanham a inclinação do celular (Perfil → "Peças em 3D" para desligar); rei treme em xeque e cavalo empina no garfo; mapa de calor das casas onde você mais erra (Perfil); cartão de imagem para compartilhar o puzzle; Modo aula (TV) na análise, para espelhar com "Transmitir tela".
+- Clever Hans ganha 8 acessórios liberados por conquistas (Perfil → Acessórios). Mapa da Escola com cenário próprio em cada nível.
+- Treinar: aba "Parecidos" (monte uma posição e veja puzzles e lições parecidos), aba "Erros viram puzzles" (posições das suas revisões) e aviso gentil de "tilt" depois de várias derrotas/erros seguidos.
+- Bot Espelho: depois de 3 partidas, um bot que joga com as suas aberturas e o seu estilo.
+- Jogar contra bot: "Falar lance" (reconhecimento de fala do aparelho, funciona sem internet com o pacote pt-BR baixado) e "Pensar alto" (explique seu plano e o coach comenta, sem entregar o lance).
+- Widget Android com o puzzle do dia. Lembrete com "Horário inteligente" que aprende quando você costuma treinar. "Montar com foto" na análise: a foto fica por baixo do editor para você montar a posição (reconhecimento manual).
+- Amigos: aba Duelos — duelo de puzzles assíncrono (5 puzzles, vence quem acerta mais; empate, quem for mais rápido; expira em 7 dias) e "Lance da turma" (amigos votam no seu lance contra o bot). Aviso no celular quando chega um duelo ou sai o resultado.
+
 ## Temas das conversas, ouvir áudio antes de mandar, foto de perfil e troca de nome (2026-12-06)
 - Conversas: 14 temas (Pôr do sol, Oceano, Floresta, Aurora, Lava, Lavanda, Menta, Algodão-doce, Noite estrelada, Tabuleiro, Grafite, Limão, Cereja, Ouro) em ⋯ → "Tema da conversa" (cores dos balões e fundo; guardado neste aparelho).
 - Áudio: ao soltar o botão do microfone, o áudio fica em prévia para ouvir, apagar ou enviar.

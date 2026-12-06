@@ -46,8 +46,13 @@ export const PERSONALIDADES: readonly Personalidade[] = [
   { id: 'vera', nome: 'Vera', avatar: '👑', rating: 1900, estilo: 'classico', descricao: 'Clássica: equilibrada e precisa, quase sempre o melhor lance.', pesos: { captura: 5, xeque: 0, troca: 10, seguranca: 10, peao: 5 }, multiPv: 2, tolerancia: 20, distracao: 0, skill: 18, depth: 12, movetimeMs: 1100 },
 ];
 
+/** Bots criados em tempo de execução (ex.: "Espelho", que imita o aluno). */
+let extras: Personalidade[] = [];
+export function registrarExtras(lista: Personalidade[]): void { extras = lista; }
+export const todasPersonalidades = (): Personalidade[] => [...PERSONALIDADES, ...extras];
+
 export function personalidadePorId(id: string): Personalidade | undefined {
-  return PERSONALIDADES.find((p) => p.id === id);
+  return PERSONALIDADES.find((p) => p.id === id) ?? extras.find((p) => p.id === id);
 }
 
 const VALOR: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };

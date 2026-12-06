@@ -1,3 +1,4 @@
+import { registrarErro } from '../../ui/mapaCalor';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, Card, CoachBubble, Skeleton, EmptyState, Icone } from '../../ui';
 import { checkMove, pickPuzzle, type Puzzle } from '../../content/puzzles';
@@ -96,6 +97,7 @@ export default function RushTab() {
     const uci = toUci(from, to, promo);
     const res = checkMove(puzzle, run.current.step, uci);
     if (!res.correct) {
+      registrarErro(to);
       setMsg('Errou!');
       if (info.lives !== null) {
         run.current.lives -= 1; setLives(run.current.lives);

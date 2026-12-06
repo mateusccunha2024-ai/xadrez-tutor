@@ -81,6 +81,7 @@ export interface DadosPush { tipo?: string; conversa?: string; codigo?: string; 
 export function rotaDaNotificacao(d: DadosPush | undefined): string {
   if (!d) return '#/amigos';
   if (d.tipo === 'vez') return '#/online';
+  if (d.tipo === 'duelo') return '#/amigos?aba=duelos';
   if ((d.tipo === 'msg' || d.tipo === 'desafio') && d.conversa && /^[a-f0-9]{24}$/.test(d.conversa)) return `#/amigos?c=${d.conversa}`;
   return '#/amigos';
 }

@@ -10,12 +10,13 @@ import {
   addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
 } from '../../social/state';
 import Chat from './Chat';
+import Duelos from './Duelos';
 import { Avatar } from './ui';
 import './social.css';
 
 export const msgErro = (e: unknown) => (e instanceof SocialError ? erroAmigavel(e.codigo, e.message) : 'Algo deu errado. Tente de novo.');
 
-type Aba = 'amigos' | 'conversas' | 'pedidos';
+type Aba = 'amigos' | 'conversas' | 'duelos' | 'pedidos';
 
 export default function Social() {
   if (!onlineConfigurado()) {
@@ -44,12 +45,13 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   const { query } = useLocation();
   const [est, setEst] = useState<EstadoSocial | null>(null);
   const [convs, setConvs] = useState<ResumoConversa[]>([]);
-  const [aba, setAba] = useState<Aba>('amigos');
+  const [aba, setAba] = useState<Aba>(query.aba === 'duelos' ? 'duelos' : 'amigos');
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [carregando, setCarregando] = useState(true);
   const vivo = useRef(true);
   const [precisaIdade, setPrecisaIdade] = useState(false);
+  const [duelosVez, setDuelosVez] = useState(0);
 
   async function responderIdade(v: boolean) {
     try { await social.idade(v); salvarIdade(v); setPrecisaIdade(false); setCarregando(true); await recarregar(); } catch (x) { setErro(msgErro(x)); }
@@ -99,13 +101,14 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
     <div class="so">
       <h1 class="so__h1">Amigos</h1>
       <div class="so__tabs" role="tablist" aria-label="Seções">
-        {([['amigos', 'Amigos'], ['conversas', 'Conversas'], ['pedidos', `Pedidos${pendentes ? ` (${pendentes})` : ''}`]] as [Aba, string][]).map(([k, n]) => (
+        {([['amigos', 'Amigos'], ['conversas', 'Conversas'], ['duelos', `Duelos${duelosVez ? ` (${duelosVez})` : ''}`], ['pedidos', `Pedidos${pendentes ? ` (${pendentes})` : ''}`]] as [Aba, string][]).map(([k, n]) => (
           <button key={k} type="button" role="tab" aria-selected={aba === k} class="so__tab" onClick={() => setAba(k)}>{n}</button>
         ))}
       </div>
       {erro && <p class="so__error" role="alert">{erro}</p>}
       {aba === 'amigos' && <Amigos est={est} conta={conta} maior13={maior13} onMudou={recarregar} onAviso={setAviso} onErro={setErro} />}
       {aba === 'conversas' && <Conversas convs={convs} conta={conta} amigos={est.amigos} maior13={maior13} onMudou={recarregar} onErro={setErro} />}
+      {aba === 'duelos' && <Duelos amigos={est.amigos} onErro={setErro} onAviso={setAviso} onBadge={setDuelosVez} />}
       {aba === 'pedidos' && <Pedidos est={est} onMudou={recarregar} onErro={setErro} />}
       <Privacidade maior13={maior13} onMudou={recarregar} onErro={setErro} />
       {aviso && <Toast message={aviso} onClose={() => setAviso('')} />}

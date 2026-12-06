@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sanPt } from '../../coach';
 import { evalBarPercent, formatEval } from '../../chess/eval';
 import { legalDests } from '../../analysis/moments';
-import { Board, Button, Card, EvalBar, Toast, Icone } from '../../ui';
+import { Board, Button, Card, EvalBar, Toast, Icone, ModoAula } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine } from '../../services';
+import { comprimirImagem } from '../../social/media';
 import {
   deleteStudy, fenAt, fenFromPlacement, loadStudies, parseImport, pgnOf, placementFromFen, playAt, saveStudy, squareFromPoint,
   validateBuilt, type Estudo, type Placement,
@@ -34,6 +35,9 @@ export default function AnalysisBoard() {
   const [name, setName] = useState('');
   const [toast, setToast] = useState('');
   const [building, setBuilding] = useState(false);
+  const [foto, setFoto] = useState<string | null>(null);
+  const fotoIn = useRef<HTMLInputElement>(null);
+  const [aula, setAula] = useState(false);
 
   const fen = useMemo(() => fenAt(start, sans, idx), [start, sans, idx]);
   const dests = useMemo(() => legalDests(fen), [fen]);
@@ -77,6 +81,18 @@ export default function AnalysisBoard() {
     setIdx(idx + 1);
   }
 
+  async function escolherFoto(e: Event) {
+    const inp = e.target as HTMLInputElement;
+    const arq = inp.files?.[0];
+    inp.value = '';
+    if (!arq) return;
+    try {
+      const blob = await comprimirImagem(arq);
+      setFoto((antiga) => { if (antiga) URL.revokeObjectURL(antiga); return URL.createObjectURL(blob); });
+      setBuilding(true);
+    } catch { setToast('Não consegui abrir essa foto. Tente outra.'); }
+  }
+
   function load() {
     const r = parseImport(text);
     if (!r.ok) { setError(r.error); return; }
@@ -104,13 +120,17 @@ export default function AnalysisBoard() {
       <Builder
         initial={fen}
         flipped={flipped}
-        onCancel={() => setBuilding(false)}
-        onUse={(f) => { setStart(f); setSans([]); setIdx(0); setBuilding(false); setError(''); }}
+        foto={foto}
+        onCancel={() => { setBuilding(false); setFoto(null); }}
+        onUse={(f) => { setStart(f); setSans([]); setIdx(0); setBuilding(false); setFoto(null); setError(''); }}
       />
     );
   }
 
   const orientation = flipped ? 'black' : 'white';
+  if (aula) {
+    return <ModoAula fen={fen} orientation={orientation} lastMove={lastMove} legenda={idx > 0 ? `${Math.ceil(idx / 2)}${idx % 2 ? '.' : '...'} ${sans[idx - 1]}` : 'Posição inicial'} onAnterior={idx > 0 ? () => setIdx(idx - 1) : undefined} onProximo={idx < sans.length ? () => setIdx(idx + 1) : undefined} onFechar={() => setAula(false)} />;
+  }
   return (
     <div class="stack ab">
       <h1 class="screen-title">Tabuleiro de análise</h1>
@@ -146,7 +166,11 @@ export default function AnalysisBoard() {
         <Button variant={engineOn ? 'primary' : 'secondary'} aria-pressed={engineOn} onClick={() => setEngineOn(!engineOn)}>{engineOn ? 'Motor ligado' : 'Motor desligado'}</Button>
         <Button variant="secondary" onClick={() => setFlipped(!flipped)}>Virar tabuleiro</Button>
         <Button variant="secondary" onClick={() => setBuilding(true)}>Montar posição</Button>
+        <Button variant="secondary" onClick={() => fotoIn.current?.click()}>Montar com foto</Button>
+        <input ref={fotoIn} type="file" accept="image/*" hidden onChange={(e) => void escolherFoto(e)} />
+        <Button variant="secondary" onClick={() => setAula(true)}>Modo aula (TV)</Button>
       </div>
+      <p class="muted">Montar com foto: escolha uma foto do tabuleiro de verdade e monte as peças por cima dela. O app não reconhece as peças sozinho: o reconhecimento é manual.</p>
       {engineOn && over && <p class="muted">A partida acabou nesta posição.</p>}
 
       <section class="stack" aria-labelledby="ab-imp">
@@ -186,12 +210,15 @@ export default function AnalysisBoard() {
   );
 }
 
-function Builder({ initial, flipped, onCancel, onUse }: { initial: string; flipped: boolean; onCancel: () => void; onUse: (fen: string) => void }) {
+function Builder({ initial, flipped, foto, onCancel, onUse }: { initial: string; flipped: boolean; foto?: string | null; onCancel: () => void; onUse: (fen: string) => void }) {
   const [placement, setPlacement] = useState<Placement>(() => placementFromFen(initial));
   const [turn, setTurn] = useState<'w' | 'b'>(initial.split(' ')[1] === 'b' ? 'b' : 'w');
   const [tool, setTool] = useState<string>('P'); // peça ou '' = borracha
   const [error, setError] = useState('');
+  const [opac, setOpac] = useState(55);
   const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (foto && placement.size > 0 && initial === START) setPlacement(new Map()); }, []); // com foto, começa vazio: as peças são as da foto
+  useEffect(() => () => { if (foto) URL.revokeObjectURL(foto); }, [foto]);
   const fen = fenFromPlacement(placement, turn);
   const orientation = flipped ? 'black' : 'white';
 
@@ -214,10 +241,19 @@ function Builder({ initial, flipped, onCancel, onUse }: { initial: string; flipp
   return (
     <div class="stack ab">
       <h1 class="screen-title">Montar posição</h1>
-      <p class="muted">Escolha uma peça e toque na casa para colocá-la. A borracha tira a peça da casa.</p>
-      <div ref={wrap} class="ab__edit" onClick={tap as any}>
-        <Board fen={fen} orientation={orientation} label="Tabuleiro para montar a posição" />
+      <p class="muted">{foto ? 'A foto fica por baixo do tabuleiro. Copie as peças da foto: escolha uma peça e toque na casa. O reconhecimento é manual: o app não identifica as peças sozinho. Ajuste a transparência para enxergar a foto.' : 'Escolha uma peça e toque na casa para colocá-la. A borracha tira a peça da casa.'}</p>
+      <div ref={wrap} class={foto ? 'ab__edit ab__edit--foto' : 'ab__edit'} onClick={tap as any}>
+        {foto && <img class="ab__foto" src={foto} alt="Foto do tabuleiro físico" />}
+        <div class="ab__fotoboard" style={foto ? { opacity: opac / 100 } : undefined}>
+          <Board fen={fen} orientation={orientation} label="Tabuleiro para montar a posição" />
+        </div>
       </div>
+      {foto && (
+        <label class="pf-row">
+          <span>Transparência do tabuleiro</span>
+          <input type="range" min={20} max={90} step={5} value={opac} aria-label="Visibilidade do tabuleiro sobre a foto" onInput={(e) => setOpac(Number((e.target as HTMLInputElement).value))} />
+        </label>
+      )}
       <div class="ab__pal" role="radiogroup" aria-label="Peça a colocar">
         {PALETTE.map((p) => (
           <button key={p} type="button" role="radio" aria-checked={tool === p} class="ab__pc" aria-label={`${p === p.toUpperCase() ? 'Branco' : 'Preto'}: ${NOME[p.toLowerCase()]}`} onClick={() => setTool(p)}><Icone de={GLYPH[p]} size={26} class={p === p.toUpperCase() ? undefined : 'ico-solid'} /></button>
@@ -234,7 +270,7 @@ function Builder({ initial, flipped, onCancel, onUse }: { initial: string; flipp
         <Button variant="secondary" onClick={() => { setPlacement(placementFromFen(START)); setTurn('w'); setError(''); }}>Posição inicial</Button>
         <Button variant="secondary" onClick={() => { setPlacement(new Map()); setError(''); }}>Limpar</Button>
       </div>
-      <Button size="lg" full onClick={use}>Usar esta posição</Button>
+      <Button size="lg" full onClick={use}>{foto ? 'Analisar esta posição' : 'Usar esta posição'}</Button>
       <Button variant="ghost" full onClick={onCancel}>Cancelar</Button>
     </div>
   );

@@ -7,6 +7,7 @@ import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './
 import { isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
 import { handleAdminSocial } from '../social/admin';
+import { avisosDuelos } from '../social/duelo';
 import { handleSocial, limparRelacao, soc, suspensa } from '../social/routes';
 import { detectarMime } from '../social/midia';
 
@@ -216,7 +217,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       } catch { return null; }
     };
     const [conversas, estado] = await Promise.all([sub('/online/social/conversas'), sub('/online/social/estado')]);
-    return resp({ conversas, estado, me: { id: eu.id, diarias: eu.diarias ?? [] } }, 200, cors);
+    // campo opcional novo (compatível): duelos de puzzle pendentes/resultados
+    const duelos = env.CHATS ? await avisosDuelos(env, eu.id, now) : undefined;
+    return resp({ conversas, estado, me: { id: eu.id, diarias: eu.diarias ?? [] }, ...(duelos ? { duelos } : {}) }, 200, cors);
   }
 
   if (path === '/online/me' && metodo === 'GET') {

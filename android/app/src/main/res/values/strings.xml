@@ -4,4 +4,6 @@
     <string name="title_activity_main">Xadrez Tutor</string>
     <string name="package_name">com.cunhac.xadreztutor</string>
     <string name="custom_url_scheme">com.cunhac.xadreztutor</string>
+    <string name="widget_titulo">Puzzle do dia</string>
+    <string name="widget_desc">Puzzle do dia do Xadrez Tutor: toque para resolver.</string>
 </resources>

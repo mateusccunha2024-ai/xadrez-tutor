@@ -7,12 +7,17 @@ import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
 import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval';
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
-import { PERSONALIDADES, descreverCandidatos, escolherLance, personalidadePorId } from '../../bots/personalities';
+import { descreverCandidatos, escolherLance, personalidadePorId, todasPersonalidades } from '../../bots/personalities';
+import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
+import { ID_ESPELHO, lanceDoLivro } from '../../bots/estilo';
+
+carregarEspelho();
 import {
   MAX_DIARIAS, STATUS_TEXTO, atualizarDiaria, diaKey, diariaParaJogo, loadDiarias, novaDiaria, removerDiaria, saveDiarias, statusDiaria,
   type Diaria,
 } from './diarias';
 import { useLocation } from '../../app/router';
+import { BotaoFalarLance, PensarAlto, useFalaDisponivel } from './VozPanel';
 import '../../ui/hub.css';
 import './play.css';
 import {
@@ -62,6 +67,8 @@ export default function Play() {
   const [liveOn, setLiveOn] = useState(() => localStorage.getItem(LIVE_KEY) === '1');
   const [teacher, setTeacher] = useState<{ text: string; options?: { id: string; label: string }[] } | null>(null);
   const [diarias, setDiarias] = useState<Diaria[]>(() => loadDiarias(localStorage));
+  const falaOk = useFalaDisponivel();
+  const [pensando, setPensando] = useState(false);
 
   const game = session?.game ?? null;
 
@@ -143,11 +150,16 @@ export default function Play() {
         const bot = await getMaia(g.opponent.rating);
         uci = (await bot.pickMove(g.fenHistory())).uci;
       } else if (g.opponent.kind === 'persona') {
-        const pers = personalidadePorId(g.opponent.id) ?? PERSONALIDADES[0];
+        const pers = personalidadePorId(g.opponent.id) ?? todasPersonalidades()[0];
+        const perfil = pers.id === ID_ESPELHO ? perfilSalvo() : null;
+        const livro = perfil ? lanceDoLivro(perfil, fen, g.plies, new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))) : null;
+        if (livro) uci = livro;
+        else {
         const engine = await getEngine();
         const r = await engine.analyze(fen, { depth: pers.depth, movetimeMs: pers.movetimeMs, skill: pers.skill, multiPv: pers.multiPv });
         const lines = r.lines ?? (r.bestMove ? [{ uci: r.bestMove, scoreCp: r.scoreCp, mate: r.mate }] : []);
         uci = escolherLance(descreverCandidatos(fen, lines), pers) ?? r.bestMove;
+        }
       } else {
         const lv = LEVELS.find((l) => l.id === (g.opponent as { level: number }).level) ?? LEVELS[0];
         const engine = await getEngine();
@@ -198,7 +210,10 @@ export default function Play() {
           color: g.player,
           moves: Math.ceil(g.plies / 2),
           rated: g.rated,
+          uci: g.uciMoves(),
+          minutes: g.minutes(),
         });
+        void progress.listGames().then(async (gs) => atualizarEspelho(gs, (await progress.getProfile()).ratingEstimado)).catch(() => {});
         await progress.registerActivity(new Date(), g.minutes());
         window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
@@ -425,7 +440,7 @@ export default function Play() {
           <div class="seg" role="radiogroup" aria-label="Tipo de adversário">
             <button type="button" role="radio" aria-checked={opp.kind === 'stockfish'} class="seg__btn" onClick={() => setOpp({ kind: 'stockfish', level: opp.kind === 'stockfish' ? opp.level : 1 })}>Computador</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'maia'} class="seg__btn" onClick={() => setOpp({ kind: 'maia', rating: opp.kind === 'maia' ? opp.rating : 1100 })}>Bot humano</button>
-            <button type="button" role="radio" aria-checked={opp.kind === 'persona'} class="seg__btn" onClick={() => setOpp({ kind: 'persona', id: opp.kind === 'persona' ? opp.id : PERSONALIDADES[0].id })}>Personagens</button>
+            <button type="button" role="radio" aria-checked={opp.kind === 'persona'} class="seg__btn" onClick={() => setOpp({ kind: 'persona', id: opp.kind === 'persona' ? opp.id : todasPersonalidades()[0].id })}>Personagens</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'amigo'} class="seg__btn" onClick={() => setOpp({ kind: 'amigo' })}>Amigo</button>
           </div>
           {opp.kind === 'amigo' ? (
@@ -433,7 +448,7 @@ export default function Play() {
           ) : opp.kind === 'persona' ? (
             <>
               <div class="persona-grid" role="radiogroup" aria-label="Personagem">
-                {PERSONALIDADES.map((p) => (
+                {todasPersonalidades().map((p) => (
                   <button key={p.id} type="button" role="radio" aria-checked={opp.id === p.id} class="persona" onClick={() => setOpp({ kind: 'persona', id: p.id })}>
                     <span class="persona__avatar" aria-hidden="true"><Icone de={p.avatar} size={28} /></span>
                     <span class="persona__nome">{p.nome}</span>
@@ -585,8 +600,11 @@ export default function Play() {
                 ? <Button variant="secondary" onClick={leaveGame}>Guardar e sair</Button>
                 : <Button variant="secondary" onClick={() => void askHint()} disabled={!game.isPlayerTurn || thinking || hintLoading}>{hintLoading ? 'Pensando…' : hint ? 'Fechar dica' : 'Dica'}</Button>}
             <Button variant="secondary" onClick={undo} disabled={!game.canUndo || thinking}>Desfazer</Button>
+            {falaOk && !friend && !dailyLocked && <BotaoFalarLance fen={game.fen} desligado={!game.isPlayerTurn || thinking} onLance={onPlayerMove} onMsg={setToast} />}
+            {!friend && !dailyLocked && <Button variant="secondary" onClick={() => setPensando((p) => !p)} disabled={!game.isPlayerTurn || thinking}>Pensar alto</Button>}
             <Button variant="ghost" onClick={() => setConfirmResign(true)}>{friend ? `Desistir (${sideName})` : 'Desistir'}</Button>
           </div>
+          {pensando && game.isPlayerTurn && !thinking && <PensarAlto fen={game.fen} comFala={falaOk} onComentario={(t) => setTeacher({ text: t })} onFechar={() => setPensando(false)} />}
           {confirmResign && (
             <Card title={friend ? `As ${sideName} desistem?` : 'Desistir da partida?'}>
               <div class="row">
