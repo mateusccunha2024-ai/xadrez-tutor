@@ -9,6 +9,9 @@ import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
 import { aplicarLembrete } from '../../platform/reminder';
+import { ativarPush, desativarCom, lerEstado, pushNativo, salvarEstado } from '../../platform/push';
+import { pushServidor } from '../../app/PushPrompt';
+import { lerConta } from '../../online/api';
 import {
   buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, manage, METAS, nivelNome, ratingSeries, restore,
   currentPlan, type Availability, type MetaMin, type Snapshot,
@@ -197,6 +200,28 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
   );
 }
 
+function Notificacoes() {
+  const [e, setE] = useState(lerEstado);
+  const [aviso, setAviso] = useState('');
+  if (!pushNativo() || e.indisponivel) return null;
+  async function alternar(v: boolean) {
+    setAviso('');
+    if (!v) { await desativarCom(pushServidor); setE(lerEstado()); return; }
+    if (!lerConta()) { setAviso('Crie sua conta em Jogar online para receber avisos de amigos.'); return; }
+    salvarEstado({ perguntou: true });
+    const r = await ativarPush(pushServidor);
+    setE(lerEstado());
+    if (r === 'negado') setAviso('Permissão de notificação negada. Ative nas configurações do celular.');
+    else if (r === 'indisponivel') setAviso('Notificações indisponíveis neste aparelho.');
+  }
+  return (
+    <>
+      <Switch label="Notificações" checked={e.ativo} onChange={(v) => void alternar(v)} />
+      {aviso && <div class="pf-note" role="status">{aviso}</div>}
+    </>
+  );
+}
+
 function Settings({ onChange }: { onChange: () => void }) {
   const store = getSettings();
   const [s, setS] = useState(store.get());
@@ -241,6 +266,7 @@ function Settings({ onChange }: { onChange: () => void }) {
         <Switch label="Som" checked={s.som} onChange={(v) => store.update({ som: v })} />
         <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
         <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
+        <Notificacoes />
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>

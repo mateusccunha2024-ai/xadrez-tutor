@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LICOES, NIVEL_NOME, TRILHAS, licaoPorId, type Licao, type Nivel } from '../../content/escola';
-import { Card } from '../../ui';
 import { filtrarLicoes, loadEscola } from './escola';
 import { kv } from './logic';
 import EscolaLesson, { Stars } from './EscolaLesson';
@@ -9,6 +8,9 @@ import './escolaCurriculo.css';
 import { useLocation } from '../../app/router';
 import Curriculo from './EscolaCurriculo';
 import Metodo from './EscolaMetodo';
+import EscolaInicio from './EscolaInicio';
+import { loadMetodo } from './escolaMetodo';
+import '../../ui/hub.css';
 
 const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'todos', nome: 'Todos' },
@@ -17,50 +19,57 @@ const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'avancado', nome: NIVEL_NOME.avancado },
 ];
 
-type Sub = 'biblioteca' | 'curriculo' | 'metodo';
-const SUBS: { id: Sub; nome: string }[] = [{ id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }];
+type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo';
+const SUBS: { id: Sub; nome: string }[] = [{ id: 'inicio', nome: 'Escola' }, { id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }];
 
 export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   const { query } = useLocation();
-  const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === query.sub)?.id ?? 'biblioteca') as Sub);
+  const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === query.sub)?.id ?? (lessonId ? 'biblioteca' : 'inicio')) as Sub);
+  const [trilha, setTrilha] = useState<string | null>(null);
   useEffect(() => { const q = SUBS.find((s) => s.id === query.sub)?.id; if (q) setSub(q); }, [query.sub, query.nivel, query.licao]);
   const [open, setOpen] = useState<Licao | null>(() => (lessonId ? licaoPorId(lessonId) ?? null : null));
   const [prog, setProg] = useState(() => loadEscola(kv()));
   const [nivel, setNivel] = useState<Nivel | 'todos'>('todos');
   const [busca, setBusca] = useState('');
-  const lista = useMemo(() => filtrarLicoes(nivel, busca), [nivel, busca]);
+  const lista = useMemo(() => filtrarLicoes(nivel, busca).filter((l) => !trilha || l.trilha === trilha), [nivel, busca, trilha]);
 
+  const subnav = (
+    <div class="escola__subnav" role="group" aria-label="Seções da Escola">
+      {SUBS.map((s) => <button key={s.id} type="button" class="chip" aria-pressed={sub === s.id} onClick={() => { setSub(s.id); setTrilha(null); }}>{s.nome}</button>)}
+    </div>
+  );
+  if (sub === 'inicio') {
+    const contagem: Record<string, { ok: number; total: number }> = {};
+    for (const t of TRILHAS) { const ls = LICOES.filter((l) => l.trilha === t.id); contagem[t.id] = { ok: ls.filter((l) => (prog[l.id] ?? 0) > 0).length, total: ls.length }; }
+    return (
+      <div class="escola">
+        <EscolaInicio
+          estado={loadMetodo(kv())}
+          feitas={LICOES.filter((l) => (prog[l.id] ?? 0) > 0).length}
+          total={LICOES.length}
+          estrelas={Object.values(prog).reduce((a, b) => a + b, 0)}
+          contagem={contagem}
+          onBiblioteca={(t) => { setTrilha(t ?? null); setSub('biblioteca'); }}
+          onMetodo={() => setSub('metodo')}
+          onCurriculo={() => setSub('curriculo')}
+        />
+      </div>
+    );
+  }
   if (sub !== 'biblioteca') {
     return (
       <div class="escola">
-        <div class="escola__subnav" role="group" aria-label="Seções da Escola">
-          {SUBS.map((s) => <button key={s.id} type="button" class="chip" aria-pressed={sub === s.id} onClick={() => setSub(s.id)}>{s.nome}</button>)}
-        </div>
+        {subnav}
         {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao }} /> : <Metodo />}
       </div>
     );
   }
   if (open) return <EscolaLesson key={open.id} licao={open} onExit={() => { setOpen(null); setProg(loadEscola(kv())); }} />;
 
-  const feitas = LICOES.filter((l) => (prog[l.id] ?? 0) > 0).length;
-  const estrelas = Object.values(prog).reduce((a, b) => a + b, 0);
   return (
     <div class="escola">
-      <Card tone="accent">
-        <div class="escola__hero">
-          <div>
-            <div class="module__title">Escola do Clever Hans</div>
-            <div class="module__sub">Aberturas, gambitos, estratégia e fundamentos. Tudo offline, jogando contra o treinador.</div>
-          </div>
-          <div class="escola__score" aria-label={`${feitas} de ${LICOES.length} lições concluídas, ${estrelas} estrelas`}>
-            <strong>{feitas}/{LICOES.length}</strong><span>lições</span>
-            <span class="escola__stars-total">★ {estrelas}</span>
-          </div>
-        </div>
-      </Card>
-      <div class="escola__subnav" role="group" aria-label="Seções da Escola">
-        {SUBS.map((s) => <button key={s.id} type="button" class="chip" aria-pressed={sub === s.id} onClick={() => setSub(s.id)}>{s.nome}</button>)}
-      </div>
+      {subnav}
+      <h2 class="hub-sec__h">Biblioteca{trilha ? ` · ${TRILHAS.find((t) => t.id === trilha)?.nome ?? ''}` : ''}</h2>
       <div class="escola__tools">
         <input class="escola__search" type="search" placeholder="Buscar lição (ex.: siciliana, centro)" aria-label="Buscar lição" value={busca} onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
         <div class="chips" role="group" aria-label="Filtrar por nível">

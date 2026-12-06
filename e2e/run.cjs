@@ -155,6 +155,13 @@ scenario('2. Jogar: partida vs Computador nível 1, dica, desistir, análise', a
     await expectHash(page, /^#\/review/, 'ir para análise');
     await page.getByText('Lances por tipo').waitFor({ timeout: 120000 });
     assert(await page.getByText('precisão').count() >= 2, 'resumo da análise sem precisão');
+    // Análise com o professor: explicação, outras opções e variante clicável
+    await page.getByRole('heading', { name: 'Outras opções' }).first().waitFor({ timeout: 120000 });
+    await page.getByText(/é o melhor porque|mais sólido/).first().waitFor({ timeout: 20000 });
+    await page.locator('.xp__alt').first().click();
+    await btn(page, 'Voltar à partida').waitFor();
+    await btn(page, 'Próximo lance da variante').waitFor();
+    await btn(page, 'Voltar à partida').click();
   } finally { await ctx.close(); }
 });
 
@@ -298,6 +305,9 @@ scenario('8. Escola: lista, aprender e praticar', async () => {
     await go(page, '/train?aba=escola');
     await page.getByRole('tab', { name: 'Escola', selected: true }).waitFor();
     await page.getByText('Escola do Clever Hans').waitFor();
+    await page.getByRole('link', { name: 'Continuar' }).waitFor();
+    await page.getByRole('heading', { name: 'Plano de hoje' }).waitFor();
+    await btn(page, /^Biblioteca/).first().click();
     await page.getByRole('searchbox', { name: 'Buscar lição' }).fill('london');
     await page.locator('.escola__card').first().click();
     await page.getByRole('heading', { name: 'Sistema London' }).waitFor();

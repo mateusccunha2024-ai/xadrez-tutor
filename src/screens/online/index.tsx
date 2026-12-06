@@ -8,6 +8,7 @@ import {
   resultadoPara, salvarRegistro, ultimoLance, type Cor, type Registro,
 } from '../../online/state';
 import { setReviewInput } from '../review/state';
+import { useLocation } from '../../app/router';
 import './online.css';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
@@ -90,7 +91,8 @@ function Avisos() {
 }
 
 function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typeof jogoAtual>): void }) {
-  const [ritmo, setRitmo] = useState<Ritmo>('5+0');
+  const { query } = useLocation();
+  const [ritmo, setRitmo] = useState<Ritmo>(() => (RITMOS.includes(query.ritmo as Ritmo) ? (query.ritmo as Ritmo) : '5+0'));
   const [valendo, setValendo] = useState(true);
   const [fila, setFila] = useState(false);
   const [codigo, setCodigo] = useState('');

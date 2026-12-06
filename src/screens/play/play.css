@@ -24,3 +24,10 @@
 .daily-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
 .daily-item { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .daily-item__main { flex: 1 1 auto; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+/* setup: níveis e bots em grade de 2 colunas (3-4 no tablet), mesma altura */
+.opts, .persona-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+@media (min-width: 700px) { .opts, .persona-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .opts, .persona-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.opts > .opt { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 76px; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); }
+.opts > .opt[role='switch'] { grid-column: 1 / -1; }
+.persona { min-height: 112px; justify-content: center; border-radius: var(--r-lg); }

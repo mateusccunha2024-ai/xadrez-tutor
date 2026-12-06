@@ -34,18 +34,21 @@ export interface ContaRec {
   suspensao?: { ate: number | null; em: number; motivo?: string };
   /** Fase J: última vez que a conta apareceu (presença online). */
   visto?: number;
+  /** Tokens FCM (até 3, o mais novo primeiro). */
+  push?: { token: string; plataforma: string; em: number }[];
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
-export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes'>;
+export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push'>;
 
 const MAX_HISTORICO = 30;
 const MAX_BLOQUEADOS = 100;
 const ATIVO_MS = 2 * 3600_000;
 
 function publico(c: ContaRec): ContaInfo {
-  const { tokenHash: _t, denunciantes: _d, ...resto } = c;
+  const { tokenHash: _t, denunciantes: _d, push: _p, ...resto } = c;
   void _t;
   void _d;
+  void _p;
   return resto;
 }
 
@@ -114,6 +117,23 @@ export class Conta {
       }
       case '/dados':
         return jsonRes(publico(c));
+      case '/push/add': {
+        if (typeof b.token !== 'string' || b.token.length < 20 || b.token.length > 4096) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const lista = (c.push ?? []).filter((x) => x.token !== b.token);
+        c.push = [{ token: b.token, plataforma: 'android', em: agora(this.env) }, ...lista].slice(0, 3);
+        await this.gravar(c);
+        return jsonRes({ ok: true, total: c.push.length });
+      }
+      case '/push/del': {
+        c.push = (c.push ?? []).filter((x) => x.token !== b.token);
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
+      case '/push/alvo': {
+        // quem manda push consulta: tokens, se esta conta bloqueou o remetente e a faixa de idade
+        const s = await this.state.storage.get<{ maior13: boolean | null }>('soc');
+        return jsonRes({ tokens: (c.push ?? []).map((x) => x.token), bloqueou: c.bloqueados.some((x) => x.id === b.de), maior13: s?.maior13 ?? null });
+      }
       case '/ativo': {
         // partida nova começou
         c.ativo = { jogoId: String(b.jogoId), ate: agora(this.env) + ATIVO_MS };

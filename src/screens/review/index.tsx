@@ -10,6 +10,7 @@ import {
 } from './state';
 import { onlineComment } from './online';
 import { KeyMoments } from './KeyMoments';
+import { ExplainPanel, type ExplainView } from './Explain';
 import '../play/play.css';
 import './review.css';
 
@@ -132,6 +133,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
     return first ? first.ply - 1 : 0;
   });
   const [tutor, setTutor] = useState(false);
+  const [view, setView] = useState<ExplainView | null>(null);
 
   const m = lances[sel];
   const arrows = useMemo(() => (m ? moveArrows(m) : []), [m]);
@@ -187,8 +189,9 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
         <h2 id="mv-h" class="sec-title">Lance a lance</h2>
         {m && (
           <>
-            <Board fen={m.fenBefore} orientation={orientation} arrows={arrows} lastMove={lastMv} label={`Posição antes do lance ${pairLabel(m.ply)} ${sanPt(m.san)}`} />
+            <Board fen={view?.fen ?? m.fenBefore} orientation={orientation} arrows={view ? view.arrows : arrows} lastMove={view?.last ?? lastMv} label={view ? 'Variante do professor' : `Posição antes do lance ${pairLabel(m.ply)} ${sanPt(m.san)}`} />
             <MoveDetail m={m} student={student} />
+            <ExplainPanel key={m.ply} m={m} onView={setView} />
             <div class="row rv__nav">
               <Button variant="secondary" onClick={() => setSel((s) => Math.max(0, s - 1))} disabled={sel === 0} aria-label="Lance anterior">‹ Anterior</Button>
               <span class="muted" aria-live="polite">{sel + 1} / {lances.length}</span>

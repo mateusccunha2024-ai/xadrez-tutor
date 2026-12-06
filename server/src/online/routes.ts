@@ -134,6 +134,13 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
   if (path.startsWith('/online/social/')) return handleSocial(request, env, deps, cors, eu);
 
+  if (path === '/online/push' && (metodo === 'POST' || metodo === 'DELETE')) {
+    const b = await corpo(request);
+    if (!b || typeof b.token !== 'string' || b.token.length < 20 || b.token.length > 4096) return falha('corpo_invalido', 400, cors);
+    const r = await contaStub(env, eu.id).fetch(metodo === 'POST' ? 'https://conta/push/add' : 'https://conta/push/del', { method: 'POST', body: JSON.stringify({ token: b.token }) });
+    return resp(await r.json(), r.status, cors);
+  }
+
   if (path === '/online/me' && metodo === 'GET') {
     // quem espera na fila só consulta /me até aparecer jogoId: isto mantém a entrada viva na fila
     if (!eu.ativo) await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });

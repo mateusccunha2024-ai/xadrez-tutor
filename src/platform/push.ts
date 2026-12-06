@@ -1,0 +1,127 @@
+// Notificações fora do app (Firebase Cloud Messaging via @capacitor/push-notifications). Só no app nativo.
+// Sem google-services.json o register() falha: marcamos "indisponível" e escondemos o pedido.
+import { Capacitor } from '@capacitor/core';
+
+const KEY = 'xt.push';
+export interface EstadoPush {
+  /** O cartão "Permitir notificações?" já foi mostrado (uma vez só). */
+  perguntou: boolean;
+  /** Push ligado neste aparelho. */
+  ativo: boolean;
+  /** Último token FCM enviado ao servidor. */
+  token?: string;
+  /** FCM não configurado neste build (register falhou). */
+  indisponivel?: boolean;
+}
+export type ResultadoPush = 'ativo' | 'negado' | 'indisponivel';
+
+type KV = Pick<Storage, 'getItem' | 'setItem'>;
+const kv = (): KV | null => { try { return globalThis.localStorage ?? null; } catch { return null; } };
+
+export function lerEstado(s: KV | null = kv()): EstadoPush {
+  try {
+    const j = JSON.parse(s?.getItem(KEY) || 'null');
+    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, indisponivel: j?.indisponivel === true };
+  } catch { return { perguntou: false, ativo: false }; }
+}
+export function salvarEstado(e: Partial<EstadoPush>, s: KV | null = kv()): EstadoPush {
+  const novo = { ...lerEstado(s), ...e };
+  try { s?.setItem(KEY, JSON.stringify(novo)); } catch { /* sem storage */ }
+  return novo;
+}
+
+/** Parte do plugin que usamos (permite plugin falso nos testes). */
+export interface PushApi {
+  checkPermissions(): Promise<{ receive: string }>;
+  requestPermissions(): Promise<{ receive: string }>;
+  register(): Promise<void>;
+  addListener(ev: string, cb: (x: any) => void): Promise<{ remove(): Promise<void> }>;
+}
+export interface PushServidor {
+  registrar(token: string): Promise<unknown>;
+  remover(token: string): Promise<unknown>;
+}
+
+/** Pede permissão, registra no FCM e manda o token ao servidor. Nunca lança. */
+export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = kv(), esperaMs = 10_000): Promise<ResultadoPush> {
+  const remover: { remove(): Promise<void> }[] = [];
+  try {
+    let perm = (await api.checkPermissions()).receive;
+    if (perm !== 'granted') perm = (await api.requestPermissions()).receive;
+    if (perm !== 'granted') { salvarEstado({ ativo: false }, s); return 'negado'; }
+    const token = await new Promise<string | null>((ok) => {
+      const t = setTimeout(() => ok(null), esperaMs);
+      const fim = (v: string | null) => { clearTimeout(t); ok(v); };
+      void api.addListener('registration', (x) => fim(typeof x?.value === 'string' ? x.value : null)).then((h) => remover.push(h));
+      void api.addListener('registrationError', () => fim(null)).then((h) => remover.push(h));
+      api.register().catch(() => fim(null));
+    });
+    if (!token) { salvarEstado({ ativo: false, indisponivel: true }, s); return 'indisponivel'; }
+    await srv.registrar(token);
+    salvarEstado({ ativo: true, token, indisponivel: false }, s);
+    return 'ativo';
+  } catch {
+    salvarEstado({ ativo: false }, s);
+    return 'indisponivel';
+  } finally {
+    for (const h of remover) void h.remove().catch(() => {});
+  }
+}
+
+export async function desativarCom(srv: PushServidor, s: KV | null = kv()): Promise<void> {
+  const { token } = lerEstado(s);
+  salvarEstado({ ativo: false, token: undefined }, s);
+  if (token) { try { await srv.remover(token); } catch { /* sem rede: o servidor limpa token morto sozinho */ } }
+}
+
+export interface DadosPush { tipo?: string; conversa?: string; codigo?: string; ritmo?: string; valendo?: string; apelido?: string }
+
+/** Para onde ir ao tocar na notificação. */
+export function rotaDaNotificacao(d: DadosPush | undefined): string {
+  if (!d) return '#/amigos';
+  if ((d.tipo === 'msg' || d.tipo === 'desafio') && d.conversa && /^[a-f0-9]{24}$/.test(d.conversa)) return `#/amigos?c=${d.conversa}`;
+  return '#/amigos';
+}
+
+export const EVENTO_DESAFIO_PUSH = 'xt-push-desafio';
+
+/** Trata o toque: navega e, se for desafio, pede o pop-up de aceitar. */
+export function aoTocar(d: DadosPush | undefined, nav: (hash: string) => void = (h) => { location.hash = h; }, emitir: (nome: string, det: unknown) => void = (n, det) => window.dispatchEvent(new CustomEvent(n, { detail: det }))): void {
+  nav(rotaDaNotificacao(d));
+  if (d?.tipo === 'desafio' && d.codigo) emitir(EVENTO_DESAFIO_PUSH, { codigo: d.codigo, ritmo: d.ritmo ?? '10+0', valendo: d.valendo === '1', apelido: d.apelido ?? 'Seu amigo' });
+}
+
+/** O cartão deve aparecer? (nativo, FCM disponível, ainda não perguntou, tem conta) */
+export function devePerguntar(nativo: boolean, temConta: boolean, e: EstadoPush = lerEstado()): boolean {
+  return nativo && temConta && !e.perguntou && !e.ativo && !e.indisponivel;
+}
+export const pushNativo = (): boolean => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
+
+async function carregar(): Promise<PushApi | null> {
+  try {
+    if (!pushNativo()) return null;
+    const m = await import('@capacitor/push-notifications');
+    return m.PushNotifications as unknown as PushApi;
+  } catch { return null; }
+}
+
+export async function ativarPush(srv: PushServidor): Promise<ResultadoPush> {
+  const api = await carregar();
+  return api ? ativarCom(api, srv) : 'indisponivel';
+}
+
+/** Ao abrir o app: escuta toques nas notificações e renova o token (ele pode mudar). */
+export async function iniciarPush(srv: PushServidor): Promise<void> {
+  const api = await carregar();
+  if (!api) return;
+  try {
+    await api.addListener('pushNotificationActionPerformed', (a) => aoTocar(a?.notification?.data));
+    const e = lerEstado();
+    if (!e.ativo) return;
+    if ((await api.checkPermissions()).receive !== 'granted') { salvarEstado({ ativo: false }); return; }
+    await api.addListener('registration', (x) => {
+      if (typeof x?.value === 'string' && x.value !== lerEstado().token) { salvarEstado({ token: x.value }); void srv.registrar(x.value).catch(() => {}); }
+    });
+    await api.register();
+  } catch { /* sem push: segue */ }
+}

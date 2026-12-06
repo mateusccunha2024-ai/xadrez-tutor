@@ -110,6 +110,27 @@ Conta suspensa recebe 403 `conta_suspensa` (com `ate`) em tudo, menos `GET /onli
 
 **Custo (grátis):** cada mensagem é 1 requisição de WebSocket (conta 1 para cada 20) e 1 gravação no SQLite do objeto; mídia ≤ 1 MB fica no objeto até expirar. Pouco uso de KV (só denúncias e códigos de convite). Sem R2.
 
+## Notificações (Firebase)
+
+Avisos fora do app (mensagem de amigo, desafio, pedido de amizade e amizade aceita) via Firebase Cloud Messaging (FCM). Sem a configuração abaixo o app funciona igual: o pedido de permissão some e o servidor não envia nada.
+
+**Passo a passo (uma vez):**
+1. Console do Firebase: crie um projeto, adicione um app Android com o pacote `com.cunhac.xadreztutor` e baixe o `google-services.json`.
+2. Firebase, Configurações do projeto, Contas de serviço, "Gerar nova chave privada": baixa um JSON.
+3. No GitHub, Settings, Secrets and variables, Actions, crie dois segredos:
+   - `GOOGLE_SERVICES_JSON`: conteúdo inteiro do `google-services.json` (o CI grava em `android/app/google-services.json` antes do build do app).
+   - `FCM_SERVICE_ACCOUNT`: conteúdo inteiro do JSON da conta de serviço (o CI publica no Worker com `wrangler secret put FCM_SERVICE_ACCOUNT`).
+4. Na API Google Cloud do projeto, confirme que "Firebase Cloud Messaging API" está ativa.
+
+**Como funciona:**
+- App: um cartão "Permitir notificações?" aparece uma vez (depois de criar a conta ou ao abrir Amigos). Também há o interruptor Perfil, Notificações. Ao permitir, o app pega o token FCM e manda `POST /online/push {token, plataforma:'android'}`; ao desligar, `DELETE /online/push {token}`.
+- Se o build não tem `google-services.json`, o `register()` falha: o app marca "indisponível" e esconde o pedido.
+- Servidor (`server/src/push.ts`): guarda até 3 tokens por conta; assina um JWT RS256 com WebCrypto a partir de `FCM_SERVICE_ACCOUNT`, troca por access token OAuth2 (cache de 50 min) e envia pela API HTTP v1. Token que o FCM recusa (404/UNREGISTERED) é removido.
+- Quem recebe: membros sem a conversa aberta (sem WebSocket), que não bloquearam o remetente. Menor de 13 (ou idade não informada) só recebe frase pronta, desafio e amizade aceita.
+- Texto curto e sem mídia: `Ana: 📷 Foto`, `Ana: 🎤 Áudio`, texto truncado em 80 caracteres.
+- Tocar na notificação abre a conversa (mensagem), o pop-up de desafio (desafio) ou Amigos (pedido/amizade).
+- O lembrete diário continua sendo notificação local, independente disso.
+
 ## Texto para docs/PRIVACIDADE.md (copiar e colar)
 > **Jogo online.** Ao jogar online você escolhe um apelido (único, sem dados pessoais) e o aparelho recebe um código aleatório. O servidor guarda: apelido,
 > rating, histórico das últimas 30 partidas, lista de bloqueados, e, de cada partida, os lances com o tempo de cada um (30 dias). Denúncias guardam

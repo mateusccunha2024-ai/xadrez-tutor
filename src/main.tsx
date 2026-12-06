@@ -6,6 +6,8 @@ import { applyTheme } from './ui/themes';
 import { applyCollection } from './ui/collection';
 import { getSettings } from './platform/settings';
 import { reagendarLembrete } from './platform/reminder';
+import { iniciarPush } from './platform/push';
+import { pushServidor } from './app/PushPrompt';
 
 const settings = getSettings();
 const aplicar = () => { const st = settings.get(); applyTheme(st.tema); applyCollection(st); };
@@ -15,3 +17,4 @@ settings.subscribe(aplicar);
 render(<App />, document.getElementById('app')!);
 
 void reagendarLembrete(settings.get().lembrete);
+void iniciarPush(pushServidor);

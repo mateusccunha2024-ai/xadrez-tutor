@@ -39,6 +39,19 @@ async function tts() {
   return nativo;
 }
 
+let vozIdx: number | undefined | null = null;
+/** Voz de "mordomo": masculina pt-BR se o aparelho tiver (Google: pt-br-x-ptd), senão a padrão pt-BR, mais grave e calma. */
+async function vozMordomo(n: NonNullable<Awaited<ReturnType<typeof tts>>>): Promise<number | undefined> {
+  if (vozIdx !== null) return vozIdx;
+  try {
+    const { voices } = await n.getSupportedVoices();
+    const pt = voices.map((v, i) => ({ v, i })).filter(({ v }) => /pt[-_]br/i.test(v.lang));
+    const m = pt.find(({ v }) => /ptd|male|mascul/i.test(`${v.name} ${v.voiceURI}`)) ?? pt.find(({ v }) => /ptd|ptc/i.test(v.voiceURI));
+    vozIdx = m?.i;
+  } catch { vozIdx = undefined; }
+  return vozIdx;
+}
+
 /** Limpa o texto para falar (tira emojis e símbolos que o leitor soletraria). */
 export function textoFalado(t: string): string {
   return t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/[*_#>|]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -53,7 +66,8 @@ export async function speak(text: string, opts: { force?: boolean; onEnd?: () =>
     const n = await tts();
     if (n) {
       await n.stop().catch(() => undefined);
-      void n.speak({ text: fala, lang: 'pt-BR', rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback' })
+      const voice = await vozMordomo(n);
+      void n.speak({ text: fala, lang: 'pt-BR', rate: 0.9, pitch: 0.82, volume: 1.0, category: 'playback', ...(voice !== undefined ? { voice } : {}) })
         .then(() => opts.onEnd?.(), () => opts.onEnd?.());
       return true;
     }
@@ -64,7 +78,8 @@ export async function speak(text: string, opts: { force?: boolean; onEnd?: () =>
     s.cancel();
     const u = new SpeechSynthesisUtterance(fala);
     u.lang = 'pt-BR';
-    u.rate = 0.98;
+    u.rate = 0.9;
+    u.pitch = 0.82;
     const v = pickVoice(await loadVoices(), 'pt-BR');
     if (v) u.voice = v as SpeechSynthesisVoice;
     if (opts.onEnd) { u.onend = opts.onEnd; u.onerror = opts.onEnd; }

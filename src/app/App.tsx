@@ -6,6 +6,7 @@ import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
 import { DesafioWatcher } from './DesafioWatcher';
+import { PushPrompt } from './PushPrompt';
 import { autoBackup } from '../platform/backup';
 import { migrarVoz } from '../platform/voice';
 
@@ -36,6 +37,7 @@ export function App() {
       <UnlockWatcher />
       <SocialWatcher />
       <DesafioWatcher />
+      <PushPrompt />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
     </div>
   );

@@ -5,7 +5,8 @@ import { AREAS, NIVEIS, type Exercicio, type LicaoNivel, type NivelCurriculo } f
 import { botDoNivel } from '../../bots/treino';
 import { Chess } from 'chess.js';
 import { kv } from './logic';
-import { aprovado, loadMetodo, nivelAtual, nomeTema, PROVA_MIN, provaDoNivel, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
+import { aprovado, loadMetodo, nomeTema, PROVA_MIN, provaDoNivel, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
+import { TrilhaNiveis } from './EscolaInicio';
 import Exercicios from './EscolaExercicios';
 import PartidaBot from './EscolaPartida';
 
@@ -72,26 +73,10 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
       </div>
     );
   }
-  const recomendado = nivelAtual(estado);
   return (
     <div class="curr">
       <p class="muted">Oito níveis, do primeiro lance ao nível de grande mestre. Cada lição tem explicação, exercícios graduados e uma partida contra o bot do nível. Passe de nível acertando a prova.</p>
-      <ul class="escola__grid curr__niveis">
-        {NIVEIS.map((n) => {
-          const feitas = n.licoes.filter((l) => estado.licoes[l.id] !== undefined).length;
-          const prova = estado.provas[String(n.n)];
-          return (
-            <li key={n.id}>
-              <button type="button" class={`escola__card${prova !== undefined && prova >= PROVA_MIN * 100 ? ' escola__card--done' : ''}`} onClick={() => setV({ t: 'nivel', n: n.n })} aria-label={`Nível ${n.n}, ${n.nome}, ${faixa(n)}`}>
-                <span class="escola__card-top"><span class="escola__nivel">Nível {n.n}</span>{recomendado === n.n && <span class="escola__lado">Recomendado</span>}</span>
-                <span class="escola__card-title"><span aria-hidden="true">{n.peca} </span>{n.nome}</span>
-                <span class="escola__card-sum">{faixa(n)}</span>
-                <span class="muted">{feitas}/{n.licoes.length} lições{prova !== undefined ? ` · prova ${Math.round(prova)}%` : ''}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <TrilhaNiveis estado={estado} onPick={(n) => setV({ t: 'nivel', n })} detalhe />
     </div>
   );
 }

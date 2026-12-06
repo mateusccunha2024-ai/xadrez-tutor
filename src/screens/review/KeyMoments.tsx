@@ -8,10 +8,12 @@ import { Board, Button, Card, CoachBubble, MoveBadge } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine } from '../../services';
 import { pairLabel } from './state';
+import { ExplainPanel, type ExplainView } from './Explain';
 
 type Mode =
   | { k: 'idle' }
   | { k: 'retry'; fen: string; busy: boolean; verdict: RetryVerdict | null; played: string | null }
+  | { k: 'explain' }
   | { k: 'plan'; busy: boolean; steps: PvStep[]; i: number; fail: boolean };
 
 const PLAN_DEPTH = 12;
@@ -29,6 +31,7 @@ export function KeyMoments({ moments }: { moments: MoveReview[] }) {
 
 function Moment({ m }: { m: MoveReview }) {
   const [mode, setMode] = useState<Mode>({ k: 'idle' });
+  const [view, setView] = useState<ExplainView | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   const orientation = m.cor === 'w' ? 'white' : 'black';
@@ -86,6 +89,7 @@ function Moment({ m }: { m: MoveReview }) {
     if (next) arrows = [{ from: next.from, to: next.to, tone: 'green' }];
     else if (cur) arrows = [{ from: cur.from, to: cur.to, tone: 'green' }];
   }
+  if (mode.k === 'explain' && view) { fen = view.fen; arrows = view.arrows as typeof arrows; last = view.last; }
   const retrying = mode.k === 'retry' && mode.verdict === null && !mode.busy;
   const feedback = mode.k === 'retry' && mode.verdict ? retryFeedback(mode.verdict, bestSan) : null;
 
@@ -108,6 +112,7 @@ function Moment({ m }: { m: MoveReview }) {
             label={`Posição antes do lance ${pairLabel(m.ply)} ${sanPt(m.san)}`}
           />
         )}
+        {mode.k === 'explain' && <ExplainPanel m={m} onView={setView} />}
         {mode.k === 'retry' && (
           <>
             {mode.busy && <p class="muted" aria-live="polite">Conferindo seu lance…</p>}
@@ -125,7 +130,8 @@ function Moment({ m }: { m: MoveReview }) {
             {mode.k === 'retry' ? 'Recomeçar' : 'Tentar de novo'}
           </Button>
           <Button variant="secondary" onClick={() => void showPlan()} disabled={mode.k === 'plan' && mode.busy}>Mostrar o melhor plano</Button>
-          {mode.k !== 'idle' && <Button variant="ghost" onClick={() => setMode({ k: 'idle' })}>Fechar</Button>}
+          <Button variant="secondary" onClick={() => setMode({ k: 'explain' })} disabled={mode.k === 'explain'}>Explicar com o professor</Button>
+          {mode.k !== 'idle' && <Button variant="ghost" onClick={() => { setView(null); setMode({ k: 'idle' }); }}>Fechar</Button>}
         </div>
       </div>
     </Card>

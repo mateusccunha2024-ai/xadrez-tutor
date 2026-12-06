@@ -13,6 +13,7 @@ import {
   type Diaria,
 } from './diarias';
 import { useLocation } from '../../app/router';
+import '../../ui/hub.css';
 import './play.css';
 import {
   MAIA_RATINGS, PlayGame, hintAdvance, hintView, liveClassify, liveVerdict, liveWarning, nextSeed, opponentKey, opponentName, opponentRating, parseOpponent,
@@ -42,6 +43,7 @@ export default function Play() {
 
   const { query } = useLocation();
   const [opp, setOpp] = useState<Opponent>(() => {
+    if (query.opp === 'amigo') return { kind: 'amigo' };
     const n = Number(query.nivel);
     if (LEVELS.some((l) => l.id === n)) return { kind: 'stockfish', level: n };
     return parseOpponent(localStorage.getItem(OPP_KEY));
@@ -399,8 +401,26 @@ export default function Play() {
       <div class="stack">
         <h1 class="screen-title">Jogar</h1>
         <CoachBubble mood="feliz" text="Escolha com quem você quer jogar. Se travar, é só pedir uma dica!" />
+        <section class="hub-hero" aria-labelledby="pl-online">
+          <div class="hub-hero__top">
+            <span class="hub-hero__ico" aria-hidden="true">🌐</span>
+            <div>
+              <h2 id="pl-online" class="hub-hero__t">Jogar online</h2>
+              <p class="hub-hero__s">Contra pessoas de verdade, com relógio.</p>
+            </div>
+          </div>
+          <div class="hub-hero__row" role="group" aria-label="Ritmo rápido">
+            {(['1+0', '3+2', '5+0', '10+0'] as const).map((r) => (
+              <a key={r} class="hub-chip" href={`#/online?ritmo=${encodeURIComponent(r)}`} aria-label={`Partida online de ${parseInt(r, 10)} min`}>{parseInt(r, 10)}<small>&nbsp;min</small></a>
+            ))}
+          </div>
+          <div class="hub-hero__actions">
+            <a class="hub-hero__btn" href="#/online">Jogar online</a>
+            <a class="hub-hero__btn hub-hero__btn--alt" href="#/online">Desafiar amigo</a>
+          </div>
+        </section>
         <section class="stack" aria-labelledby="opp-h">
-          <h2 id="opp-h" class="sec-title">Adversário</h2>
+          <h2 id="opp-h" class="hub-sec__h">Jogar contra o computador</h2>
           <div class="seg" role="radiogroup" aria-label="Tipo de adversário">
             <button type="button" role="radio" aria-checked={opp.kind === 'stockfish'} class="seg__btn" onClick={() => setOpp({ kind: 'stockfish', level: opp.kind === 'stockfish' ? opp.level : 1 })}>Computador</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'maia'} class="seg__btn" onClick={() => setOpp({ kind: 'maia', rating: opp.kind === 'maia' ? opp.rating : 1100 })}>Bot humano</button>
@@ -446,7 +466,7 @@ export default function Play() {
           )}
         </section>
         {opp.kind !== 'amigo' && <section class="stack" aria-labelledby="color-h">
-          <h2 id="color-h" class="sec-title">Sua cor</h2>
+          <h2 id="color-h" class="hub-sec__h">Sua cor</h2>
           <div class="seg" role="radiogroup" aria-label="Sua cor">
             {([['w', 'Brancas'], ['b', 'Pretas'], ['r', 'Sorteio']] as const).map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={colorPref === k} class="seg__btn" onClick={() => setColorPref(k)}>{label}</button>
@@ -455,7 +475,7 @@ export default function Play() {
         </section>}
         {opp.kind !== 'amigo' && (
           <section class="stack" aria-labelledby="live-h">
-            <h2 id="live-h" class="sec-title">Professor ao vivo</h2>
+            <h2 id="live-h" class="hub-sec__h">Professor ao vivo</h2>
             <button type="button" role="switch" aria-checked={liveOn} class="opt" onClick={() => setLiveOn((v) => !v)}>
               <span class="opt__main">{liveOn ? 'Ligado' : 'Desligado'}</span>
               <span class="opt__sub">avisa de ameaças e lances ruins</span>
@@ -465,7 +485,7 @@ export default function Play() {
         )}
         <Button size="lg" full onClick={() => void start()}>Começar a partida</Button>
         <section class="stack" aria-labelledby="daily-h">
-          <h2 id="daily-h" class="sec-title">Partidas diárias</h2>
+          <h2 id="daily-h" class="hub-sec__h">Partidas diárias</h2>
           <p class="muted">Um lance por dia contra o bot, no seu ritmo. Até {MAX_DIARIAS} partidas ao mesmo tempo.</p>
           {diarias.length > 0 && (
             <ul class="daily-list">
@@ -483,8 +503,13 @@ export default function Play() {
           )}
           <Button variant="secondary" full onClick={newDaily} disabled={opp.kind === 'amigo' || diarias.length >= MAX_DIARIAS}>Nova partida diária</Button>
         </section>
-        <Button variant="secondary" full href="#/online">Jogar online</Button>
-        <Button variant="ghost" full href="#/analise-livre">Tabuleiro de análise</Button>
+        <section class="hub-sec" aria-labelledby="more-h">
+          <h2 id="more-h" class="hub-sec__h">Mais formas de jogar</h2>
+          <ul class="hub-grid">
+            <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true">🔍</span><span class="tile__t">Tabuleiro de análise</span><span class="tile__s">Estude posições livremente</span></a></li>
+            <li><button type="button" class="tile" onClick={() => void start({ kind: 'amigo' })}><span class="tile__ico" aria-hidden="true">👥</span><span class="tile__t">Amigo no mesmo aparelho</span><span class="tile__s">Dois jogadores, um celular</span></button></li>
+          </ul>
+        </section>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
       </div>
     );

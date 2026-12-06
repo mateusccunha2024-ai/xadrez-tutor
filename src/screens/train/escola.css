@@ -38,3 +38,24 @@
 .escola__progress { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
 .escola__progress i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .escola__sans { word-break: break-word; font-size: var(--fs-sm); }
+.escola__hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.escola__nivel-atual { font-size: var(--fs-lg); font-weight: 800; }
+.escola__hero + .escola__continuar { margin-top: var(--s-4); }
+.escola__continuar { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; margin-top: var(--s-4); padding: var(--s-2) var(--s-4); border-radius: var(--r-md); background: var(--accent); color: var(--text-on-accent); font-size: 1.125rem; font-weight: 800; text-decoration: none; }
+.escola__continuar small { font-size: var(--fs-sm); font-weight: 600; }
+.escola__continuar:focus-visible, .escola__link:focus-visible, .trail__node:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.escola__link { min-height: var(--tap); margin-top: var(--s-2); padding: 0 var(--s-2); background: none; border: 0; color: var(--accent); font-weight: 700; font-family: var(--font); font-size: var(--fs-sm); cursor: pointer; text-align: left; }
+.trail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+@media (max-width: 520px) { .trail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.trail > li { display: flex; }
+.trail__node { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 120px; padding: var(--s-3) var(--s-2); border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-family: var(--font); cursor: pointer; text-align: center; }
+.trail__node--now { border: 2px solid var(--accent); background: var(--accent-soft); }
+.trail__node--done { background: var(--surface-2); }
+.trail__node--locked { opacity: .7; }
+.trail__disc { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); font-size: 1.5rem; margin-bottom: var(--s-1); }
+.trail__node--open .trail__disc, .trail__node--now .trail__disc { background: var(--accent); color: var(--text-on-accent); }
+.trail__node--done .trail__disc { background: var(--accent-strong); color: var(--text-on-accent); font-weight: 800; }
+.trail__n { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 700; }
+.trail__nome { font-weight: 800; font-size: var(--fs-md); }
+.trail__stars { color: var(--accent); letter-spacing: 2px; }
+.trail__det { color: var(--text-muted); font-size: var(--fs-xs); }

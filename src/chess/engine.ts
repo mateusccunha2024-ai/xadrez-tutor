@@ -21,6 +21,8 @@ export interface EngineLine {
   uci: string;
   scoreCp: number | null;
   mate: number | null;
+  /** Variante completa (UCI) da linha, quando o motor informa. */
+  pv?: string[];
 }
 
 export interface AnalysisResult {
@@ -163,7 +165,7 @@ export class Engine {
       if (info && this.current) {
         const idx = info.multipv ?? 1;
         if (idx === 1) this.last = { scoreCp: info.scoreCp, mate: info.mate, pv: info.pv };
-        if (info.pv[0]) this.lines.set(idx, { uci: info.pv[0], scoreCp: info.scoreCp, mate: info.mate });
+        if (info.pv[0]) this.lines.set(idx, { uci: info.pv[0], scoreCp: info.scoreCp, mate: info.mate, pv: info.pv });
       }
       return;
     }

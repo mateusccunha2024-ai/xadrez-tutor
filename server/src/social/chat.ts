@@ -3,6 +3,7 @@ import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2, type WsLike } from '../online/do';
 import { limparTexto, nomeGrupoValido } from './filtro';
 import { midiaValida } from './midia';
+import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
   APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
   SOCIAL_FRASES, STUN, TEMPORARIAS_MS,
@@ -131,8 +132,27 @@ export class Chat {
     }
     await this.st.put(kMsg(msg.id), msg);
     await this.salvar(m);
-    if (difundir) this.enviar({ t: 'msg', m: msg });
+    if (difundir) {
+      this.enviar({ t: 'msg', m: msg });
+      await this.avisarFora(m, msg);
+    }
     return msg;
+  }
+  /** Push para quem não está com esta conversa aberta (melhor esforço, nunca lança). */
+  private async avisarFora(m: Meta, msg: Mensagem) {
+    try {
+      if (!msg.de || msg.tipo === 'sistema' || msg.tipo === 'ligacao' || !this.env.FCM_SERVICE_ACCOUNT) return;
+      const tipo: TipoPush = msg.tipo === 'desafio' ? 'desafio' : msg.tipo === 'frase' ? 'frase' : 'msg';
+      const { titulo, corpo } = corpoMensagem(msg, m.tipo === 'grupo' ? m.nome : undefined);
+      const dados: Record<string, string> = { tipo: tipo === 'desafio' ? 'desafio' : 'msg', conversa: m.id, de: msg.de, apelido: msg.apelido };
+      if (msg.desafio) Object.assign(dados, { codigo: msg.desafio.codigo, ritmo: msg.desafio.ritmo, valendo: msg.desafio.valendo ? '1' : '0' });
+      for (const mb of m.membros) {
+        if (mb.id === msg.de || this.state.getWebSockets(mb.id).length > 0) continue;
+        await notificarConta(this.env, mb.id, tipo, msg.de, { titulo, corpo, dados });
+      }
+    } catch {
+      // push nunca atrapalha a mensagem
+    }
   }
   private alarmeEm: number | null = null;
   private async agendar(quando: number) {

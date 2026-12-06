@@ -56,6 +56,8 @@ export const api = {
   criarDesafio: (token: string, ritmo: Ritmo) => chamar<DesafioResp>('POST', '/online/desafio', { ritmo }, token),
   aceitarDesafio: (token: string, codigo: string) => chamar<DesafioAceitoResp>('POST', `/online/desafio/${encodeURIComponent(codigo)}`, undefined, token),
   statusDesafio: (token: string, codigo: string) => chamar<DesafioStatusResp>('GET', `/online/desafio/${encodeURIComponent(codigo)}`, undefined, token),
+  registrarPush: (token: string, pushToken: string) => chamar<unknown>('POST', '/online/push', { token: pushToken, plataforma: 'android' }, token),
+  removerPush: (token: string, pushToken: string) => chamar<unknown>('DELETE', '/online/push', { token: pushToken }, token),
   bloquear: (token: string, jogoId: string) => chamar<unknown>('POST', '/online/bloquear', { jogoId }, token),
   /** Denúncia (melhor esforço): o servidor guarda para revisão; falha não atrapalha a partida. */
   denunciar: (token: string, jogoId: string, motivo: MotivoDenuncia) => chamar<unknown>('POST', '/online/denuncia', { jogoId, motivo }, token),

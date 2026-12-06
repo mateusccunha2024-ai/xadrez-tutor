@@ -10,3 +10,4 @@ android/local.properties
 public/models/*.onnx
 dist-update/
 coverage/
+android/app/google-services.json

@@ -1,5 +1,11 @@
 # Changelog
 
+## Professor explica, novo design e notificações (2026-12-06)
+- Análise com o professor: por que o melhor lance é bom (fatos da posição + linha animada), 3 outras opções com variante e por que são piores, e a refutação do seu erro.
+- Novo design: Início e Jogar com "Jogar online" no topo e "Contra o computador" em grade; Escola com tela inicial (nível, Continuar, plano de hoje, trilha dos 8 níveis, biblioteca).
+- Voz do Clever Hans mais grave e calma (masculina quando o aparelho tiver).
+- Notificações fora do app (Firebase): mensagens, desafios e pedidos de amizade; liga em Perfil → Notificações.
+
 ## Animações do tabuleiro (2026-12-05)
 - Peça "pousa" com um leve quique e onda na casa; captura com brilho e a peça capturada encolhendo; xeque com o rei pulsando em vermelho.
 - Último lance destacado com fade, pontos de destino surgindo, peça levantada com sombra ao arrastar, jogada antecipada em azul.

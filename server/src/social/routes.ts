@@ -11,6 +11,7 @@ import {
   type AmigoInfo, type CodigoErroSocial, type Mensagem, type ResumoConversa,
 } from './protocol';
 import type { SocRec } from './soc';
+import { notificarConta } from '../push';
 
 type Cors = Record<string, string>;
 const MSGS: Partial<Record<CodigoErroSocial, string>> = {
@@ -207,6 +208,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
       // ele já tinha pedido: aceitar
       await contaStub(env, eu.id).fetch('https://conta/soc/aceitar', post({ id: alvo.id, apelido: alvo.apelido }));
       await contaStub(env, alvo.id).fetch('https://conta/soc/amigo-add', post({ id: eu.id, apelido: eu.apelido }));
+      await notificarConta(env, alvo.id, 'amizade', eu.id, { titulo: 'Clever Hans', corpo: `${eu.apelido} aceitou seu pedido de amizade`, dados: { tipo: 'amizade' } });
       return resp({ estado: 'amigos' }, 200, cors);
     }
     const r = (await (await contaStub(env, alvo.id).fetch('https://conta/soc/recebido', post({ id: eu.id, apelido: eu.apelido }))).json()) as { estado: 'enviado' | 'amigos' };
@@ -214,6 +216,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     else {
       const e = await contaStub(env, eu.id).fetch('https://conta/soc/enviado', post({ id: alvo.id, apelido: alvo.apelido, add: true }));
       if (e.status !== 200) return falha('limite_pedidos', 400, cors);
+      await notificarConta(env, alvo.id, 'pedido', eu.id, { titulo: 'Clever Hans', corpo: `${eu.apelido} quer ser seu amigo`, dados: { tipo: 'pedido' } });
     }
     return resp({ estado: r.estado }, 200, cors);
   }
@@ -227,6 +230,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
       const r = await contaStub(env, eu.id).fetch('https://conta/soc/aceitar', post({ id: ped.id, apelido: ped.apelido }));
       if (r.status !== 200) return resp(await r.json(), r.status, cors);
       await contaStub(env, ped.id).fetch('https://conta/soc/amigo-add', post({ id: eu.id, apelido: eu.apelido }));
+      await notificarConta(env, ped.id, 'amizade', eu.id, { titulo: 'Clever Hans', corpo: `${eu.apelido} aceitou seu pedido de amizade`, dados: { tipo: 'amizade' } });
       return resp({ estado: 'amigos' }, 200, cors);
     }
     if (op === 'recusar') {

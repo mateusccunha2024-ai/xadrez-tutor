@@ -6,12 +6,16 @@ import { useLocation } from '../../app/router';
 import { getProgress, getPuzzles } from '../../services';
 import { dayKey } from '../../progress/habit';
 import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton } from '../../ui';
+import { loadMetodo, proximaLicao } from '../train/escolaMetodo';
+import { kv } from '../train/logic';
+import { LEVELS } from '../../chess/levels';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
 import { NewMedalToast } from '../profile/Achievements';
+import '../../ui/hub.css';
 import './home.css';
 
-interface Data { snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number }
+interface Data { prox: { nivel: number; id: string; titulo: string } | null; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number }
 
 async function load(): Promise<Data> {
   const progress = getProgress();
@@ -35,7 +39,9 @@ async function load(): Promise<Data> {
   } catch {
     plan = null; // sem puzzles: a tela segue com atalhos
   }
-  return { snap, plan, desafio, meta };
+  let prox: Data['prox'] = null;
+  try { prox = proximaLicao(loadMetodo(kv())); } catch { prox = null; }
+  return { snap, plan, desafio, meta, prox };
 }
 
 export default function Home() {
@@ -72,7 +78,7 @@ function HomeScreen() {
     );
   }
 
-  const { snap, plan, desafio, meta } = data;
+  const { snap, plan, desafio, meta, prox } = data;
   const g = greeting(new Date().getHours(), snap.streak, snap.profile.nome);
   const pct = Math.min(100, (snap.hojeMin / meta) * 100);
   const cumpriu = snap.hojeMin >= meta;
@@ -86,6 +92,60 @@ function HomeScreen() {
         <SpeakButton text={g.text} />
       </div>
 
+      <section class="hub-hero" aria-labelledby="h-online">
+        <div class="hub-hero__top">
+          <span class="hub-hero__ico" aria-hidden="true">🌐</span>
+          <div>
+            <h2 id="h-online" class="hub-hero__t">Jogar online</h2>
+            <p class="hub-hero__s">Escolha um ritmo e entre na fila.</p>
+          </div>
+        </div>
+        <div class="hub-hero__row" role="group" aria-label="Ritmo rápido">
+          {([['1+0', '1 min'], ['3+2', '3 min'], ['5+0', '5 min'], ['10+0', '10 min']] as const).map(([r, t]) => (
+            <a key={r} class="hub-chip" href={`#/online?ritmo=${encodeURIComponent(r)}`} aria-label={`Partida online de ${t}`}>{t.replace(' min', '')}<small>&nbsp;min</small></a>
+          ))}
+        </div>
+        <div class="hub-hero__actions">
+          <a class="hub-hero__btn" href="#/online">Jogar online</a>
+          <a class="hub-hero__btn hub-hero__btn--alt" href="#/online">Desafiar amigo</a>
+        </div>
+      </section>
+
+      <section class="hub-sec" aria-labelledby="h-pc">
+        <h2 id="h-pc" class="hub-sec__h">Jogar contra o computador</h2>
+        <ul class="hub-grid">
+          {LEVELS.map((l) => (
+            <li key={l.id}><a class="tile" href={`#/play?nivel=${l.id}`}><span class="tile__ico" aria-hidden="true">{['♙', '♘', '♗', '♖', '♕'][l.id - 1] ?? '♟'}</span><span class="tile__t">{l.nome}</span><span class="tile__s">Nível {l.id}</span></a></li>
+          ))}
+          <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true">🤖</span><span class="tile__t">{COACH_NAME} e bots</span><span class="tile__s">Personagens e bots humanos</span></a></li>
+        </ul>
+      </section>
+
+      <section class="hub-sec" aria-labelledby="h-more">
+        <h2 id="h-more" class="hub-sec__h">Mais formas de jogar</h2>
+        <ul class="hub-grid">
+          <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true">🔍</span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>
+          <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true">📅</span><span class="tile__t">Partidas diárias</span><span class="tile__s">Um lance por dia</span></a></li>
+          <li><a class="tile" href="#/play?opp=amigo"><span class="tile__ico" aria-hidden="true">👥</span><span class="tile__t">Amigo no aparelho</span><span class="tile__s">Dois jogadores, um celular</span></a></li>
+        </ul>
+      </section>
+
+      <section class="hub-sec" aria-labelledby="h-treino">
+        <h2 id="h-treino" class="hub-sec__h">Seu treino</h2>
+        <div class="hub-stats">
+          <Card href={prox ? `#/train?aba=escola&sub=curriculo&nivel=${prox.nivel}&licao=${encodeURIComponent(prox.id)}` : '#/train?aba=escola'}>
+            <div class="shortcut"><span class="shortcut__k">🎓 Continuar lição</span><span class="shortcut__v">{prox ? prox.titulo : 'Abrir a Escola'}</span></div>
+          </Card>
+          {desafio ? (
+            <Card href={`#/train?aba=puzzles&id=${encodeURIComponent(desafio.id)}&desafio=1`}>
+              <div class="shortcut"><span class="shortcut__k">★ Desafio do dia</span><span class="shortcut__v">Um puzzle novo por dia</span></div>
+            </Card>
+          ) : (
+            <Card href="#/train?aba=puzzles">
+              <div class="shortcut"><span class="shortcut__k">★ Puzzles</span><span class="shortcut__v">Treine táticas</span></div>
+            </Card>
+          )}
+        </div>
       <Card tone="accent">
         <div class="lesson">
           <div class="lesson__top">
@@ -122,20 +182,7 @@ function HomeScreen() {
         </div>
       </Card>
 
-      <div class="shortcuts">
-        <Card href="#/play">
-          <div class="shortcut"><span class="shortcut__k">♞ Jogar</span><span class="shortcut__v">Partida contra o {COACH_NAME}</span></div>
-        </Card>
-        {desafio ? (
-          <Card href={`#/train?aba=puzzles&id=${encodeURIComponent(desafio.id)}&desafio=1`}>
-            <div class="shortcut"><span class="shortcut__k">★ Desafio do dia</span><span class="shortcut__v">Um puzzle novo por dia</span></div>
-          </Card>
-        ) : (
-          <Card href="#/train?aba=puzzles">
-            <div class="shortcut"><span class="shortcut__k">★ Puzzles</span><span class="shortcut__v">Treine táticas</span></div>
-          </Card>
-        )}
-      </div>
+      </section>
     </div>
   );
 }
