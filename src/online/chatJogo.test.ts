@@ -24,7 +24,7 @@ describe('chat da partida', () => {
     const s = mem();
     s.setItem('xt.chat.jogo.j1', '{"x":1}');
     expect(lerChat('j1', s)).toEqual([]);
-    expect(textoErroJogo('so_frases')).toMatch(/frases prontas/);
+    expect(textoErroJogo('so_frases')).toMatch(/Chat indisponível/);
     expect(textoErroJogo('outro')).toBe('outro');
   });
 });

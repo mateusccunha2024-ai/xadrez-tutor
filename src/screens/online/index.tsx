@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, EmptyState, Icone, Toast } from '../../ui';
+import { Board, Button, Card, EmptyState, Icone, Modal, Toast } from '../../ui';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
@@ -283,6 +283,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const [agora, setAgora] = useState(Date.now());
   const [conexao, setConexao] = useState<'conectado' | 'reconectando' | 'caiu'>('reconectando');
   const [idade, setIdade] = useState<boolean | null>(() => lerIdade());
+  const idadeRef = useRef(idade);
+  const [perguntaFechada, setPerguntaFechada] = useState(false);
   const chatConferido = useRef(false);
   const [aviso, setAviso] = useState('');
   const [chat, setChat] = useState<MsgChat[]>(() => lerChat(jogo.id));
@@ -318,7 +320,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         else if (m.t === 'msg' || m.t === 'texto' || m.t === 'figurinha') {
           const e = estRef.current;
           const modo = modoChat(e ?? {}, chatDesconhecidos());
-          if (!modo.ver) return; // "Chat com desconhecidos" desligado: não mostra mensagens de quem não é amigo
+          if (!modo.ver || idadeRef.current === false) return; // chat desligado (desconhecidos ou menor de 13)
           const meu = e ? minhaCor(e, conta.apelido, conta.id) : null;
           const quem = m.de === conta.apelido || m.de === conta.id || m.de === meu ? null : (e ? (meu === 'b' ? e.pretas : e.brancas) : m.de);
           if (quem === null || bloqRef.current.includes(quem)) return;
@@ -393,8 +395,9 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
-    try { await social.idade(v); salvarIdade(v); setIdade(v); if (v) enviar({ t: 'chat' }); }
-    catch (x) { setAviso((x as Error).message || 'Não foi possível salvar agora.'); }
+    salvarIdade(v); setIdade(v); idadeRef.current = v; chatConferido.current = true;
+    try { await social.idade(v); } catch { /* tenta de novo na próxima partida */ }
+    if (v) enviar({ t: 'chat' });
   }
   const mover = (from: string, to: string, promo?: string) => {
     if (!minhaVez) return;
@@ -463,12 +466,20 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         </Card>
       )}
 
+      {idade === null && !perguntaFechada && !est.fim && (
+        <Modal title="Chat da partida" onClose={() => setPerguntaFechada(true)}
+          actions={<>
+            <Button variant="ghost" onClick={() => { setPerguntaFechada(true); void responderIdade(false); }}>Não, sou menor</Button>
+            <Button onClick={() => { setPerguntaFechada(true); void responderIdade(true); }}>Sim, tenho 13+</Button>
+          </>}>
+          <p>Você tem 13 anos ou mais? Se sim, o chat fica liberado. Se não, a partida segue normal, só que sem chat.</p>
+        </Modal>
+      )}
       <ChatPartida
         msgs={chat}
         modo={modo}
         idade={idade}
         onIdade={(v) => void responderIdade(v)}
-        onFrase={(id) => { const f = FRASES.find((x) => x.id === id); enviar({ t: 'msg', id }); if (f) novaMsg({ quem: conta.apelido, meu: true, texto: f.texto, ts: Date.now() }); }}
         onTexto={(texto) => { enviar({ t: 'texto', texto }); novaMsg({ quem: conta.apelido, meu: true, texto, ts: Date.now() }); }}
         onFigurinha={(f: Figurinha) => { enviar({ t: 'figurinha', img: f.b64 }); novaMsg({ quem: conta.apelido, meu: true, texto: 'Figurinha', ts: Date.now(), img: dataUrl(f) }); }}
       />

@@ -337,18 +337,21 @@ const fakeOnline = (sent) => async (ctx) => {
     if (u.pathname === '/online/fila' && q.method() === 'POST') { sent.push('fila'); return json({ esperando: true }); }
     if (u.pathname === '/online/fila') return json({});
     if (u.pathname === '/online/bloquear') { sent.push('bloquear'); return json({ ok: true }); }
+    if (u.pathname === '/online/social/idade') { sent.push('idade:' + JSON.parse(q.postData()).maior13); return json({ maior13: JSON.parse(q.postData()).maior13 }); }
     if (u.pathname === '/online/denuncia') { sent.push('denuncia'); return json({ ok: true }); }
     return json({ erro: 'não encontrado' }, 404);
   });
   await ctx.routeWebSocket(/fake\.online\.test\/online\/jogo\/g1/, (ws) => {
-    const estado = (fen, pgn, vez, fim) => ws.send(JSON.stringify({ t: 'estado', fen, pgn, brancas: 'Tester', pretas: 'Bot', relogio: { b: 300000, p: 300000 }, vez, ...(fim ? { fim } : {}) }));
+    let livre = false; let ult = [FEN0, '', 'b'];
+    const estado = (fen, pgn, vez, fim) => { ult = [fen, pgn, vez]; ws.send(JSON.stringify({ t: 'estado', fen, pgn, brancas: 'Tester', pretas: 'Bot', relogio: { b: 300000, p: 300000 }, vez, ...(livre ? { textoLivre: true } : {}), ...(fim ? { fim } : {}) })); };
     estado(FEN0, '', 'b');
     ws.onMessage((raw) => {
       const m = JSON.parse(String(raw));
       sent.push('ws:' + m.t + (m.uci ? ':' + m.uci : '') + (m.id ? ':' + m.id : ''));
       if (m.t === 'lance') { estado(FEN1, '1. e4', 'p'); setTimeout(() => estado(FEN2, '1. e4 e5', 'b'), 300); }
       if (m.t === 'desistir') estado(FEN2, '1. e4 e5', 'b', { resultado: '0-1', motivo: 'desistencia' });
-      if (m.t === 'msg') ws.send(JSON.stringify({ t: 'msg', de: 'Bot', id: 'boa-sorte' }));
+      if (m.t === 'chat') { livre = true; estado(...ult); }
+      if (m.t === 'texto') ws.send(JSON.stringify({ t: 'texto', de: 'Bot', texto: 'Recebi: ' + m.texto }));
     });
   });
 };
@@ -363,7 +366,7 @@ scenario('9a. Online: sem servidor configurado, explica que não foi ativado', a
   } finally { await ctx.close(); }
 });
 
-scenario('9b. Online: conta, fila, partida com relógio, frases, desistir e análise (servidor falso)', async () => {
+scenario('9b. Online: conta, fila, partida com relógio, chat, desistir e análise (servidor falso)', async () => {
   const sent = [];
   const { ctx, page } = await newCtx({ routes: async (c) => {
     await c.addInitScript(() => localStorage.setItem('xt.online.url', 'https://fake.online.test'));
@@ -377,14 +380,16 @@ scenario('9b. Online: conta, fila, partida com relógio, frases, desistir e aná
     await btn(page, 'Procurar adversário').click();
     await page.getByText('Procurando adversário…').waitFor();
     await page.getByText('Sua vez').waitFor({ timeout: 15000 });
+    await page.getByRole('dialog', { name: 'Chat da partida' }).getByRole('button', { name: 'Sim, tenho 13+' }).click();
     assert(await page.getByLabel(/Relógio das brancas/).textContent().then((t) => /^[45]:\d\d$/.test(t.trim())), 'relógio inesperado');
     assert(await btn(page, 'Dica', { exact: true }).count() === 0, 'dica visível em partida online');
     await clickMove(page, 'e2', 'e4', 'white');
     await page.getByText(/Vez de Bot/).waitFor();
     await page.getByText('Sua vez').waitFor();
-    await page.getByRole('button', { name: 'Frases prontas' }).click();
-    await btn(page, 'Boa sorte!').click();
-    await page.locator('.on__chatmsg', { hasText: 'Bot' }).filter({ hasText: 'Boa sorte!' }).first().waitFor();
+    assert(await page.getByRole('button', { name: 'Frases prontas' }).count() === 0, 'frases prontas ainda aparecem');
+    await page.getByLabel('Mensagem', { exact: true }).fill('Que abertura é essa? 😄');
+    await btn(page, 'Enviar').click();
+    await page.locator('.on__chatmsg', { hasText: 'Bot' }).filter({ hasText: 'Recebi: Que abertura é essa? 😄' }).first().waitFor();
     await page.getByRole('button', { name: 'Segurança', exact: true }).click();
     await btn(page, 'Bloquear').click();
     await btn(page, 'Denunciar').click();
@@ -396,7 +401,7 @@ scenario('9b. Online: conta, fila, partida com relógio, frases, desistir e aná
     await page.waitForFunction(() => localStorage.getItem('xt.online.hist'));
     const hist = await page.evaluate(() => JSON.parse(localStorage.getItem('xt.online.hist')));
     assert(hist.length === 1 && hist[0].resultado === 0 && hist[0].adversario === 'Bot', 'histórico online não salvou a partida');
-    for (const k of ['conta:Tester', 'fila', 'ws:lance:e2e4', 'ws:msg:boa-sorte', 'ws:desistir', 'denuncia', 'bloquear']) assert(sent.includes(k), `servidor falso não recebeu ${k}: ${sent.join(',')}`);
+    for (const k of ['conta:Tester', 'fila', 'ws:lance:e2e4', 'ws:texto', 'ws:desistir', 'denuncia', 'bloquear']) assert(sent.includes(k), `servidor falso não recebeu ${k}: ${sent.join(',')}`);
     await btn(page, 'Analisar com o professor').click();
     await expectHash(page, /^#\/review/, 'ir para a análise');
   } finally { await ctx.close(); }

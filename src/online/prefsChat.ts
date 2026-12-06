@@ -15,13 +15,11 @@ export interface ModoChat {
   campo: boolean;
   /** Botão de figurinhas (amigos 13+). */
   figurinhas: boolean;
-  /** Botão compacto "Frases" (quem não tem texto livre). */
-  frases: boolean;
 }
-/** Regras do chat da partida: menores de 13 (ou idade desconhecida) só frases; estranhos só se a preferência permitir. */
+/** Regras do chat da partida: chat escrito quando os dois confirmaram 13+; sem frases prontas. Estranhos só se a preferência permitir. */
 export function modoChat(est: { textoLivre?: boolean; amigos?: boolean }, desconhecidos: boolean): ModoChat {
   const amigos = !!est.amigos && !!est.textoLivre;
   const ver = desconhecidos || amigos;
   const texto = !!est.textoLivre;
-  return { ver, campo: ver && texto, figurinhas: amigos, frases: ver && !texto };
+  return { ver, campo: ver && texto, figurinhas: amigos };
 }

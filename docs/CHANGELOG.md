@@ -1,5 +1,10 @@
 # Changelog
 
+## Chat da partida: pergunta de idade ao entrar, sem frases prontas (2026-12-06)
+- Ao entrar na partida aparece "Você tem 13 anos ou mais?". Quem responde Sim ganha o chat escrito normal, e a mensagem chega exatamente como foi escrita.
+- Quem responde Não joga normalmente, sem chat nenhum. As frases prontas foram removidas do chat da partida.
+- O chat só abre entre dois jogadores que confirmaram 13+. Com um menor de 13, a partida fica sem chat para os dois.
+
 ## Chat da partida: texto livre de verdade (2026-12-06)
 - O chat só caía nas frases prontas porque o texto livre exige que os dois confirmem ter 13+, e quem nunca abriu Amigos não tinha respondido. Agora o próprio chat da partida pergunta "Você tem 13 anos ou mais?".
 - Ao confirmar, o servidor libera o texto livre na hora, sem esperar a próxima partida. Os dois recebem o campo de escrever, e a mensagem chega exatamente como foi escrita (só palavrões são mascarados).

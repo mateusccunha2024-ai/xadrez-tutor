@@ -16,16 +16,16 @@ describe('preferência "Chat com desconhecidos"', () => {
 
 describe('modo do chat da partida', () => {
   it('menor de 13 ou idade desconhecida: só frases', () => {
-    expect(modoChat({}, true)).toEqual({ ver: true, campo: false, figurinhas: false, frases: true });
+    expect(modoChat({}, true)).toEqual({ ver: true, campo: false, figurinhas: false });
   });
   it('13+ confirmado, desconhecidos: texto livre sem figurinha', () => {
-    expect(modoChat({ textoLivre: true }, true)).toEqual({ ver: true, campo: true, figurinhas: false, frases: false });
+    expect(modoChat({ textoLivre: true }, true)).toEqual({ ver: true, campo: true, figurinhas: false });
   });
   it('amigos 13+: texto e figurinhas', () => {
     expect(modoChat({ textoLivre: true, amigos: true }, true)).toMatchObject({ campo: true, figurinhas: true });
   });
   it('preferência desligada esconde estranhos, mas não amigos', () => {
-    expect(modoChat({ textoLivre: true }, false)).toEqual({ ver: false, campo: false, figurinhas: false, frases: false });
+    expect(modoChat({ textoLivre: true }, false)).toEqual({ ver: false, campo: false, figurinhas: false });
     expect(modoChat({}, false).ver).toBe(false);
     expect(modoChat({ textoLivre: true, amigos: true }, false)).toMatchObject({ ver: true, campo: true, figurinhas: true });
   });

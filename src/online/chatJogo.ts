@@ -23,7 +23,7 @@ export function addChat(lista: MsgChat[], m: MsgChat, jogoId: string, s: Pick<St
 
 const ERROS: Record<string, string> = {
   devagar: 'Calma: espere um pouquinho antes de mandar outra mensagem.',
-  so_frases: 'Nesta partida o chat é só com frases prontas.',
+  so_frases: 'Chat indisponível nesta partida.',
   texto_invalido: 'Mensagem vazia ou longa demais (máx. 200 caracteres).',
   frase_invalida: 'Frase não reconhecida.',
   so_amigos: 'Figurinhas só entre amigos com 13 anos ou mais.',
