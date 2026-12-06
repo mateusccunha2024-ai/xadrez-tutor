@@ -10,6 +10,10 @@ import {
 import { setReviewInput } from '../review/state';
 import { useLocation } from '../../app/router';
 import './online.css';
+import EditarPerfil, { sincronizarAvatarOnline } from '../profile/EditarPerfil';
+import { Avatar } from '../social/ui';
+import { lerAvatarLocal } from '../../social/avatar';
+import '../profile/profile.css';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
@@ -50,9 +54,9 @@ function OnlineAtivo() {
     window.addEventListener('xt-online-jogo', f);
     return () => window.removeEventListener('xt-online-jogo', f);
   }, []);
-  if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); }} />;
+  if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); const av = lerAvatarLocal(); if (av) void sincronizarAvatarOnline(av); }} />;
   if (jogo) return <Partida key={jogo.id} conta={conta} jogo={jogo} onSair={sair} onNovo={(id) => entrar({ ...jogo, id })} onRating={(r) => { const c = { ...conta, rating: r }; salvarConta(c); setConta(c); }} />;
-  return <Lobby conta={conta} onJogo={entrar} />;
+  return <Lobby conta={conta} onJogo={entrar} onConta={(c) => { salvarConta(c); setConta(c); }} />;
 }
 
 function CriarConta({ onOk }: { onOk(c: ContaLocal): void }) {
@@ -92,7 +96,9 @@ function Avisos() {
   );
 }
 
-function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typeof jogoAtual>): void }) {
+function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNullable<typeof jogoAtual>): void; onConta(c: ContaLocal): void }) {
+  const [editar, setEditar] = useState(false);
+  const [avatar, setAvatar] = useState(lerAvatarLocal);
   const { query } = useLocation();
   const [ritmo, setRitmo] = useState<Ritmo>(() => (RITMOS.includes(query.ritmo as Ritmo) ? (query.ritmo as Ritmo) : RITMO_PADRAO));
   const [valendo, setValendo] = useState(true);
@@ -161,8 +167,23 @@ function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typ
     <div class="on">
       <h1 class="on__h1">Jogar online</h1>
       <Card>
-        <p class="on__who"><strong>{conta.apelido}</strong> <span class="chip" aria-label={`Rating online ${rating}`}>Rating {rating}</span></p>
+        <div class="on__perfil">
+          <button type="button" class="pf-avbtn" aria-label="Editar perfil online: apelido e foto" onClick={() => setEditar(true)}>
+            <Avatar nome={conta.apelido} tam={52} avatar={avatar} />
+            <span class="pf-avbtn__lapis" aria-hidden="true">✎</span>
+          </button>
+          <p class="on__who"><strong>{conta.apelido}</strong> <span class="chip" aria-label={`Rating online ${rating}`}>Rating {rating}</span></p>
+        </div>
       </Card>
+      {editar && (
+        <EditarPerfil titulo="Perfil online" rotuloNome="Apelido" nome={conta.apelido} maxNome={16}
+          dicaNome="3 a 16 letras, números, _ . ou -. Dá para trocar uma vez a cada 7 dias. O id, o rating e os amigos continuam."
+          salvarNome={async (n) => {
+            try { const r = await api.trocarApelido(conta.token, n); onConta({ ...conta, apelido: r.apelido }); return ''; }
+            catch (x) { return msgErro(x); }
+          }}
+          onClose={() => { setEditar(false); setAvatar(lerAvatarLocal()); }} />
+      )}
       <section class="on__sec" aria-label="Partida rápida">
         <h2 class="on__h2">Ritmo</h2>
         <div class="on__grupos" role="radiogroup" aria-label="Ritmo">
@@ -284,7 +305,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         else if (m.t === 'revanche') onNovo(m.jogoId);
         else if (m.t === 'msg') {
           const e = estRef.current;
-          const meu = e ? minhaCor(e, conta.apelido) : null;
+          const meu = e ? minhaCor(e, conta.apelido, conta.id) : null;
           const quem = m.de === conta.apelido || m.de === conta.id || m.de === meu ? null : (e ? (meu === 'b' ? e.pretas : e.brancas) : m.de);
           if (quem === null || bloqRef.current.includes(quem)) return;
           const f = FRASES.find((x) => x.id === m.id);
@@ -305,7 +326,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     if (!est?.fim || salvo.current) return;
     salvo.current = true;
     setPartidaOnline(false);
-    const cor = minhaCor(est, conta.apelido);
+    const cor = minhaCor(est, conta.apelido, conta.id);
     if (!cor) return;
     const r: Registro = {
       id: jogo.id, em: Date.now(), ritmo: jogo.ritmo, adversario: cor === 'b' ? est.pretas : est.brancas, cor,
@@ -328,7 +349,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     );
   }
 
-  const cor: Cor = minhaCor(est, conta.apelido) ?? 'b';
+  const cor: Cor = minhaCor(est, conta.apelido, conta.id) ?? 'b';
   const rel = relogioAgora(est, recebido, agora, (rtt ?? 0) / 2);
   const minhaVez = !est.fim && est.vez === cor;
   const op = cor === 'b' ? est.pretas : est.brancas;

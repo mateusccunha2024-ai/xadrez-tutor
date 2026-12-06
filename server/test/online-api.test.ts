@@ -554,3 +554,46 @@ describe('K3: ritmos novos, diárias e pools de rating', () => {
     expect(me.ratings.bullet).toBe(1500);
   });
 });
+
+describe('apelido novo e foto de perfil', () => {
+  it('troca o apelido: id e token continuam, o novo fica reservado e o antigo não acha mais a conta', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const r = await s.req('POST', '/online/apelido', { apelido: 'Rainha_A' }, a.token);
+    expect(r.status).toBe(200);
+    expect(r.j.apelido).toBe('Rainha_A');
+    expect((await s.req('GET', '/online/me', undefined, a.token)).j.apelido).toBe('Rainha_A');
+    // ninguém cria conta com o apelido reservado
+    expect((await s.req('POST', '/online/conta', { apelido: 'rainha.a' })).status).toBe(409);
+    // outro jogador não pega o mesmo apelido
+    expect((await s.req('POST', '/online/apelido', { apelido: 'Rainha_A' }, b.token)).j.codigo).toBe('apelido_em_uso');
+    // de novo antes de 7 dias: recusado
+    expect((await s.req('POST', '/online/apelido', { apelido: 'Torre_A' }, a.token)).j.codigo).toBe('renomear_cedo');
+    // depois de 7 dias pode, e o apelido anterior (reserva) fica livre
+    s.t.now += 8 * 86_400_000;
+    expect((await s.req('POST', '/online/apelido', { apelido: 'Torre_A' }, a.token)).status).toBe(200);
+    s.t.now += 8 * 86_400_000;
+    expect((await s.req('POST', '/online/apelido', { apelido: 'Rainha_A' }, b.token)).status).toBe(200);
+    // apelido ofensivo recusado
+    s.t.now += 8 * 86_400_000;
+    expect((await s.req('POST', '/online/apelido', { apelido: 'x' }, a.token)).j.codigo).toBe('apelido_invalido');
+  });
+
+  it('avatar pronto para todos; foto só com 13+ e só amigos veem', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    expect((await s.req('POST', '/online/avatar', { preset: 'rei-azul' }, a.token)).j.avatar).toBe('p:rei-azul');
+    expect((await s.req('POST', '/online/avatar', { preset: '../x' }, a.token)).status).toBe(400);
+    // PNG mínimo
+    const png = btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(40).fill(0)));
+    expect((await s.req('POST', '/online/avatar', { foto: png }, a.token)).j.codigo).toBe('foto_menor');
+    await s.req('POST', '/online/social/idade', { maior13: true }, a.token);
+    const f = await s.req('POST', '/online/avatar', { foto: png }, a.token);
+    expect(f.j.avatar).toMatch(/^f:/);
+    expect((await s.req('POST', '/online/avatar', { foto: btoa('nao e imagem') }, a.token)).j.codigo).toBe('foto_invalida');
+    expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, a.token)).j.foto).toBe(png);
+    expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).status).toBe(403);
+  });
+});

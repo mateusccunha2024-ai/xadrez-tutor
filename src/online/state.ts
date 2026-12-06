@@ -77,7 +77,8 @@ export function qualidadeRtt(ms: number | null): 0 | 1 | 2 | 3 {
   return ms < 120 ? 3 : ms < 300 ? 2 : 1;
 }
 
-export function minhaCor(e: Estado, apelido: string): Cor | null {
+export function minhaCor(e: Estado, apelido: string, id?: string): Cor | null {
+  if (id && e.ids) return e.ids.b === id ? 'b' : e.ids.p === id ? 'p' : null;
   if (e.brancas === apelido) return 'b';
   if (e.pretas === apelido) return 'p';
   return null;

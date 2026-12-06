@@ -131,6 +131,7 @@ export class GameCore {
       pgn: this.chess.pgn(),
       brancas: this.s.brancas.apelido,
       pretas: this.s.pretas.apelido,
+      ids: { b: this.s.brancas.id, p: this.s.pretas.id },
       relogio: { b: Math.round(this.restante('b', now)), p: Math.round(this.restante('p', now)) },
       vez: this.vez,
       ply: this.s.lances.length,

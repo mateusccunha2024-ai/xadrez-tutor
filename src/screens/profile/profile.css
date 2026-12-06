@@ -116,3 +116,19 @@
 .pf-escala__ctl .chipbtn:disabled { opacity: .4; }
 .pf-escala__previa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3); border: 1px dashed var(--border); border-radius: var(--r-md); background: var(--surface-2); }
 .pf-escala__previa span:not(.chip) { flex: 1 1 100%; }
+
+/* Editar perfil (nome + foto/avatar) */
+.ep { display: flex; flex-direction: column; gap: var(--s-3); }
+.ep__topo { display: flex; align-items: center; gap: var(--s-4); }
+.ep__fotobtns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ep__nome { display: flex; flex-direction: column; gap: var(--s-1); }
+.ep__linha { display: flex; gap: var(--s-2); }
+.ep__input { flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.ep__presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; max-height: 220px; overflow-y: auto; padding: 2px; }
+.ep__preset { display: grid; place-items: center; min-height: 52px; border: 2px solid transparent; border-radius: 50%; background: none; padding: 2px; cursor: pointer; }
+.ep__preset[aria-checked="true"] { border-color: var(--accent); }
+.ep__dica { color: var(--text-muted); }
+.ep__msg { font-size: var(--fs-sm); color: var(--accent); }
+.ep__msg--erro { color: var(--danger); }
+.pf-avbtn { position: relative; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.pf-avbtn__lapis { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent); font-size: 14px; border: 2px solid var(--bg); }

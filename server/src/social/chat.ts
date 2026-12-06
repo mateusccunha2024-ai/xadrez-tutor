@@ -343,6 +343,16 @@ export class Chat {
 
     // --- internas do servidor (sem x-conta de membro) ---
     switch (p) {
+      case '/renomear': {
+        // apelido novo de um membro (troca de nome na aba online)
+        const mb = this.membro(m, String(b.id));
+        if (mb && typeof b.apelido === 'string' && b.apelido) {
+          mb.apelido = b.apelido.slice(0, 40);
+          await this.salvar(m);
+          await this.difundirResumo(m);
+        }
+        return jsonRes({ ok: true });
+      }
       case '/flag': {
         if (this.atualizarFlag(m, String(b.id), b.maior13 === true ? '1' : '0')) {
           await this.salvar(m);

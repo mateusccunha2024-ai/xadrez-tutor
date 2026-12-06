@@ -65,6 +65,8 @@ export interface AmigoInfo {
   id: string;
   apelido: string;
   online: boolean;
+  /** Avatar: 'p:<preset>' ou 'f:<versão>' (foto, só amigos veem). */
+  avatar?: string;
   /** em partida agora (jogoId) — para "assistir"/status. */
   jogoId?: string;
   rating: number;

@@ -1,6 +1,9 @@
 // Peças visuais do social: avatar, ícones (SVG próprios), áudio em pílula e tela de ligação.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { IconBack, IconCamera, IconClock, IconImage, IconMic, IconPhone, IconSend, IconTrash, IconVideo } from '../../ui/icons';
+import './social.css';
+import { Icone, IconBack, IconCamera, IconClock, IconImage, IconMic, IconPhone, IconSend, IconTrash, IconVideo } from '../../ui/icons';
+import { api, lerConta } from '../../online/api';
+import { lerPreset } from '../../social/avatar';
 import { barrasOnda, duracaoTexto, iniciais, matizDoNome } from '../../social/state';
 
 type IP = { size?: number; class?: string };
@@ -27,12 +30,42 @@ export const IcCameraOff = (p: IP) => svg(p, <path d="M3 7h10a2 2 0 012 2v6a2 2 
 export const IcAlto = (p: IP) => svg(p, <><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" /><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11" /></>);
 export const IcDesligar = (p: IP) => svg(p, <path d="M3 14.5c5-4.5 13-4.5 18 0l-2.3 2.3-3.2-1.6v-2.4a11 11 0 00-7 0v2.4l-3.2 1.6z" />, true);
 
-export function Avatar({ nome, tam = 44, online, class: cls }: { nome: string; tam?: number; online?: boolean; class?: string }) {
+const fotos = new Map<string, string>();
+const pedindo = new Map<string, Promise<string | null>>();
+/** Foto de um amigo ('f:<versão>'): busca uma vez e guarda na memória. */
+function useFoto(contaId: string | undefined, avatar: string | undefined): string | null {
+  const local = avatar?.startsWith('f:data:image/') ? avatar.slice(2) : null;
+  const chave = !local && contaId && avatar?.startsWith('f:') ? `${contaId}|${avatar}` : '';
+  const [url, setUrl] = useState<string | null>(() => local ?? (chave ? fotos.get(chave) ?? null : null));
+  useEffect(() => {
+    if (local) { setUrl(local); return; }
+    if (!chave) { setUrl(null); return; }
+    if (fotos.has(chave)) { setUrl(fotos.get(chave)!); return; }
+    const conta = lerConta();
+    if (!conta) return;
+    let vivo = true;
+    let p = pedindo.get(chave);
+    if (!p) {
+      p = api.fotoDe(conta.token, contaId!).then((f) => { const u = `data:${f.mime};base64,${f.foto}`; fotos.set(chave, u); return u; }).catch(() => null).finally(() => pedindo.delete(chave));
+      pedindo.set(chave, p);
+    }
+    void p.then((u) => { if (vivo) setUrl(u); });
+    return () => { vivo = false; };
+  }, [chave, local]);
+  return url;
+}
+
+export function Avatar({ nome, tam = 44, online, class: cls, avatar, contaId }: { nome: string; tam?: number; online?: boolean; class?: string; avatar?: string | null; contaId?: string }) {
   const h = matizDoNome(nome);
+  const foto = useFoto(contaId, avatar ?? undefined);
+  const preset = lerPreset(avatar ?? undefined);
+  const fundo = foto ? `center / cover no-repeat url("${foto}")`
+    : preset ? `linear-gradient(135deg, ${preset.cores[0]}, ${preset.cores[1]})`
+    : `linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 50) % 360} 75% 48%))`;
   return (
     <span class={`so__av${cls ? ' ' + cls : ''}`} aria-hidden="true"
-      style={{ width: `${tam}px`, height: `${tam}px`, fontSize: `${Math.round(tam * 0.38)}px`, background: `linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 50) % 360} 75% 48%))` }}>
-      {iniciais(nome)}
+      style={{ width: `${tam}px`, height: `${tam}px`, fontSize: `${Math.round(tam * 0.38)}px`, background: fundo }}>
+      {foto ? null : preset ? <Icone de={preset.icone} size={Math.round(tam * 0.58)} class="ico-solid" /> : iniciais(nome)}
       {online !== undefined && <span class={`so__av-dot${online ? ' so__av-dot--on' : ''}`} />}
     </span>
   );

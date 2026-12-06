@@ -1,8 +1,7 @@
 import type { Env } from '../types';
 import { safeEqual } from '../util';
 import type { ContaInfo } from '../online/conta';
-import { contaStub } from '../online/jogos';
-import { idDaConta } from '../online/nick';
+import { contaPorApelido as porApelido, contaStub } from '../online/jogos';
 import type { DenunciaSocialRec } from './protocol';
 import type { SocRec } from './soc';
 
@@ -24,8 +23,7 @@ async function corpo(request: Request): Promise<Record<string, any> | null> {
 
 async function contaPorApelido(env: Env, apelido: unknown): Promise<ContaInfo | null> {
   if (typeof apelido !== 'string' || apelido.length < 3 || apelido.length > 40) return null;
-  const r = await contaStub(env, await idDaConta(apelido.trim())).fetch('https://conta/dados', post());
-  return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+  return porApelido(env, apelido);
 }
 
 /** Moderação social (Bearer ADMIN_SECRET). Devolve null se não for rota admin social; segredo errado = 404 (não revela que existe). */

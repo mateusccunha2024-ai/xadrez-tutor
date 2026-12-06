@@ -3,6 +3,7 @@ import { agora, TEMPO } from './config';
 import { ratingDoPool, type ContaInfo } from './conta';
 import type { GameInit, JogadorInfo } from './game-core';
 import { ehDiaria, poolDoRitmo, type Ritmo } from './protocol';
+import { chaveApelido, idDaConta } from './nick';
 
 export function novoId(): string {
   return [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -14,6 +15,21 @@ export const JOGO_ID_RE = /^[a-f0-9]{24}$/;
 export function jogadorDe(c: Pick<ContaInfo, 'id' | 'apelido' | 'rating' | 'rd' | 'vol' | 'pools'>, ritmo?: Ritmo): JogadorInfo {
   const r = ritmo ? ratingDoPool(c, poolDoRitmo(ritmo)) : c;
   return { id: c.id, apelido: c.apelido, rating: r.rating, rd: r.rd, vol: r.vol };
+}
+
+/** Conta pelo apelido (segue a reserva de quem trocou de apelido). */
+export async function contaPorApelido(env: Env, apelido: string): Promise<ContaInfo | null> {
+  const id = await idDaConta(apelido.trim());
+  let r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+  if (r.status === 404) {
+    const a = await contaStub(env, id).fetch('https://conta/alias', { method: 'POST', body: '{}' });
+    if (a.status !== 200) return null;
+    r = await contaStub(env, ((await a.json()) as { dono: string }).dono).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+  }
+  if (r.status !== 200) return null;
+  const c = (await r.json()) as ContaInfo;
+  // apelido antigo (a conta original guarda o apelido velho só como id): só vale o apelido atual
+  return chaveApelido(c.apelido) === chaveApelido(apelido.trim()) ? c : null;
 }
 
 export function contaStub(env: Env, id: string) {

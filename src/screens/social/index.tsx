@@ -186,7 +186,7 @@ function Amigos({ est, conta, maior13, onMudou, onAviso, onErro }: {
           <ul class="so__list" aria-label="Lista de amigos">
             {est.amigos.map((a) => (
               <li key={a.id} class="so__item">
-                <Avatar nome={a.apelido} tam={46} online={a.online} />
+                <Avatar nome={a.apelido} tam={46} online={a.online} avatar={a.avatar} contaId={a.id} />
                 <button type="button" class="so__who" onClick={() => void conversar(a)}>
                   <b>{a.apelido}</b>
                   <span class="so__sub">{a.jogoId ? 'em partida' : a.online ? 'online agora' : 'offline'} · rating {a.rating}</span>
@@ -250,7 +250,8 @@ function Conversas({ convs, conta, amigos, maior13, onMudou, onErro }: {
             {convs.map((c) => (
               <li key={c.id}>
                 <a class={`so__item so__link so__conv${c.naoLidas > 0 ? ' so__conv--new' : ''}`} href={`#/amigos?c=${encodeURIComponent(c.id)}`}>
-                  <Avatar nome={nomeConversa(c, meuId)} tam={52} online={c.tipo === 'dm' ? !!amigos.find((x) => x.id === c.membros.find((m) => m.id !== meuId)?.id)?.online : undefined} />
+                  <Avatar nome={nomeConversa(c, meuId)} tam={52} online={c.tipo === 'dm' ? !!amigos.find((x) => x.id === c.membros.find((m) => m.id !== meuId)?.id)?.online : undefined}
+                    {...(c.tipo === 'dm' ? (() => { const a = amigos.find((x) => x.id === c.membros.find((m) => m.id !== meuId)?.id); return a ? { avatar: a.avatar, contaId: a.id } : {}; })() : {})} />
                   <span class="so__who">
                     <b>{nomeConversa(c, meuId)}{c.tipo === 'grupo' ? ` · ${c.membros.length}` : ''}</b>
                     <span class="so__sub so__prev">{c.ultima?.de === meuId ? 'Você: ' : ''}{resumoMsg(c.ultima)}</span>

@@ -85,6 +85,17 @@ export class Progress {
     });
   }
 
+  /** Troca o nome mostrado no Perfil (1–24 caracteres; vazio = "Aluno"). */
+  setNome(nome: string): Promise<Profile> {
+    return this.serial(async () => {
+      const p = await this.profile();
+      const n = nome.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Aluno';
+      const next: Profile = { ...p, nome: n };
+      await this.store.put('profile', PROFILE_KEY, next);
+      return next;
+    });
+  }
+
   /** Idempotente por id: salvar a mesma partida de novo atualiza o registro mas não soma rating outra vez. */
   saveGameSummary(g: Omit<GameSummary, 'id' | 'playedAt'> & { id?: string; playedAt?: number }): Promise<GameSummary> {
     return this.serial(async () => {

@@ -21,6 +21,9 @@ import {
 } from '../../platform';
 import { importBackup, saveBackupFile } from '../../platform/backup';
 import { FONTE, LAYOUT } from '../../platform/settings';
+import EditarPerfil from './EditarPerfil';
+import { Avatar } from '../social/ui';
+import { lerAvatarLocal } from '../../social/avatar';
 import Achievements from './Achievements';
 import Collection from './Collection';
 import Stats from './Stats';
@@ -41,6 +44,8 @@ export default function Profile() {
   const [aviso, setAviso] = useState<Aviso>(null);
   const loc = useLocation();
   const reload = () => load().then(setData).catch(() => setErro(true));
+  const [editar, setEditar] = useState(false);
+  const [avatarLocal, setAvatarLocal] = useState(lerAvatarLocal);
 
   useEffect(() => { void reload(); }, []);
 
@@ -53,11 +58,19 @@ export default function Profile() {
     <div class="stack">
       <h1 class="screen-title">Perfil</h1>
       <div class="pf-head">
-        <Mascot expression="feliz" size={72} decorative />
+        <button type="button" class="pf-avbtn" aria-label="Editar perfil: nome e foto" onClick={() => setEditar(true)}>
+          {avatarLocal ? <Avatar nome={p.nome} tam={72} avatar={avatarLocal} /> : <Mascot expression="feliz" size={72} decorative />}
+          <span class="pf-avbtn__lapis" aria-hidden="true">✎</span>
+        </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div class="pf-name">{p.nome}</div>
           <div class="pf-sub">Rating estimado <b style={{ color: 'var(--text)' }}>{p.ratingEstimado}</b> · {nivelNome(p.ratingEstimado)}</div>
         </div>
+        {editar && (
+          <EditarPerfil titulo="Editar perfil" rotuloNome="Nome" nome={p.nome} maxNome={24} dicaNome="Aparece no seu perfil e nas mensagens do professor."
+            salvarNome={async (n) => { try { await getProgress().setNome(n); void reload(); return ''; } catch { return 'Não deu para salvar o nome.'; } }}
+            onClose={() => { setEditar(false); setAvatarLocal(lerAvatarLocal()); }} />
+        )}
         <a class="pf-gear" href="#/profile?cfg=menu" aria-label="Configurações"><IconSettings width={26} height={26} /></a>
       </div>
 

@@ -144,3 +144,13 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__rb--green { background: #22c55e; }
 .so__rb--red svg { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) { .so__av--pulso, .so__rec-dot { animation: none; } }
+
+/* temas da conversa */
+.so--chat { background: var(--so-fundo, transparent); background-attachment: fixed; }
+.so__temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
+.so__tema { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--s-2); border: 2px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; min-height: var(--tap); }
+.so__tema[aria-checked="true"] { border-color: var(--accent); }
+.so__tema-sw { width: 56px; height: 40px; border-radius: 10px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 6px; border: 1px solid var(--border); }
+.so__tema-sw i { width: 26px; height: 14px; border-radius: 8px; }
+.so__pill--previa { padding-left: 4px; gap: 4px; }
+.so__pill--previa .so__aud { flex: 1; min-width: 0; }

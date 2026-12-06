@@ -3,8 +3,7 @@ import type { Deps, Env } from '../types';
 import { sha256Hex } from '../util';
 import { isRitmo } from '../online/config';
 import { MAX_DIARIAS, type ContaInfo } from '../online/conta';
-import { contaStub, novoId } from '../online/jogos';
-import { idDaConta } from '../online/nick';
+import { contaPorApelido, contaStub, novoId } from '../online/jogos';
 import { ehDiaria } from '../online/protocol';
 import { nomeGrupoValido } from './filtro';
 import {
@@ -69,7 +68,7 @@ const dia = (now: number) => Math.floor(now / 86_400_000);
 
 export const suspensa = (c: Pick<ContaInfo, 'suspensao'>, now: number) => !!c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now);
 
-async function soc(env: Env, id: string): Promise<SocRec> {
+export async function soc(env: Env, id: string): Promise<SocRec> {
   return (await (await contaStub(env, id).fetch('https://conta/soc/get', post())).json()) as SocRec;
 }
 async function dados(env: Env, id: string): Promise<ContaInfo | null> {
@@ -137,7 +136,7 @@ async function resolverCodigo(env: Env, codigo: string): Promise<ContaInfo | nul
     return id ? dados(env, id) : null;
   }
   if (c.length < 3 || c.length > 40) return null;
-  return dados(env, await idDaConta(c));
+  return contaPorApelido(env, c);
 }
 
 /** Rotas /online/social/*. `eu` já foi autenticado e não está suspenso. */
@@ -172,7 +171,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
         meuSoc.amigos.map(async (a): Promise<AmigoInfo | null> => {
           const c = await dados(env, a.id);
           if (!c) return null;
-          return { id: c.id, apelido: c.apelido, online: now - (c.visto ?? 0) < PRESENCA_MS, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : undefined, rating: Math.round(c.rating) };
+          return { id: c.id, apelido: c.apelido, avatar: c.avatar, online: now - (c.visto ?? 0) < PRESENCA_MS, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : undefined, rating: Math.round(c.rating) };
         }),
       )
     ).filter((x): x is AmigoInfo => !!x);

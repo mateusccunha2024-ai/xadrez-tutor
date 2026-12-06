@@ -3,11 +3,16 @@ import type { Deps, Env } from '../types';
 import { intVar, safeEqual } from '../util';
 import { MAX_DIARIAS, ratingDoPool, type ContaInfo } from './conta';
 import { ehDiaria, POOLS } from './protocol';
-import { contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
+import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
 import { isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
 import { handleAdminSocial } from '../social/admin';
-import { handleSocial, limparRelacao, suspensa } from '../social/routes';
+import { handleSocial, limparRelacao, soc, suspensa } from '../social/routes';
+import { detectarMime } from '../social/midia';
+
+const RENOMEAR_MS = 7 * 86_400_000;
+const MAX_AVATAR_BYTES = 150_000;
+const AVATAR_PRESET_RE = /^[a-z]{2,10}-[a-z]{2,10}$/;
 
 type Cors = Record<string, string>;
 
@@ -38,6 +43,10 @@ const MSGS: Record<string, string> = {
   nao_encontrado: 'Não encontrado.',
   conta_suspensa: 'Sua conta está suspensa pela moderação.',
   ja_em_partida: 'Você já está em uma partida.',
+  renomear_cedo: 'Você trocou de apelido há pouco. Dá para trocar de novo 7 dias depois da última troca.',
+  foto_menor: 'Para menores de 13 anos, só os avatares prontos.',
+  foto_invalida: 'Foto inválida (use JPG, PNG ou WebP de até 150 KB).',
+  sem_permissao: 'Sem permissão.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -143,6 +152,61 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp(await r.json(), r.status, cors);
   }
 
+  // ---- trocar o apelido (o id da conta não muda; o apelido novo fica reservado para esta conta) ----
+  if (path === '/online/apelido' && metodo === 'POST') {
+    const b = await corpo(request);
+    const v = validarApelido(b?.apelido);
+    if (!v.ok) return falha(v.codigo, 400, cors);
+    if (v.apelido === eu.apelido) return resp(eu, 200, cors);
+    if (eu.renomeadoEm && now - eu.renomeadoEm < RENOMEAR_MS) return falha('renomear_cedo', 429, cors);
+    const novoId = await idDaConta(v.apelido);
+    let alias: string | undefined;
+    if (novoId !== eu.id) {
+      const r = await contaStub(env, novoId).fetch('https://conta/reservar', { method: 'POST', body: JSON.stringify({ dono: eu.id }) });
+      if (r.status !== 200) return falha('apelido_em_uso', 409, cors);
+      alias = novoId;
+    }
+    if (eu.alias && eu.alias !== alias) await contaStub(env, eu.alias).fetch('https://conta/liberar', { method: 'POST', body: JSON.stringify({ dono: eu.id }) });
+    const r = await contaStub(env, eu.id).fetch('https://conta/renomear', { method: 'POST', body: JSON.stringify({ apelido: v.apelido, alias }) });
+    // conversas: o nome novo aparece para os amigos (mensagens antigas guardam o nome da época)
+    if (env.CHATS) {
+      try {
+        const s = await soc(env, eu.id);
+        await Promise.all(s.conversas.map((cv) => env.CHATS!.get(env.CHATS!.idFromName(cv.id)).fetch('https://chat/renomear', { method: 'POST', body: JSON.stringify({ id: eu.id, apelido: v.apelido }) })));
+      } catch { /* melhor esforço */ }
+    }
+    return resp(await r.json(), 200, cors);
+  }
+
+  // ---- foto de perfil / avatar pronto ----
+  if (path === '/online/avatar' && (metodo === 'POST' || metodo === 'DELETE')) {
+    if (metodo === 'DELETE') return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ remover: true }) })).json(), 200, cors);
+    const b = await corpo(request);
+    if (!b) return falha('corpo_invalido', 400, cors);
+    if (typeof b.preset === 'string') {
+      if (!AVATAR_PRESET_RE.test(b.preset)) return falha('corpo_invalido', 400, cors);
+      return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ preset: b.preset }) })).json(), 200, cors);
+    }
+    if (typeof b.foto !== 'string' || b.foto.length > Math.ceil(MAX_AVATAR_BYTES / 3) * 4 + 8) return falha('foto_invalida', 400, cors);
+    if (!env.CHATS || (await soc(env, eu.id)).maior13 !== true) return falha('foto_menor', 403, cors);
+    let bytes: Uint8Array;
+    try { bytes = Uint8Array.from(atob(b.foto), (ch) => ch.charCodeAt(0)); } catch { return falha('foto_invalida', 400, cors); }
+    const mime = detectarMime(bytes, 'imagem');
+    if (!mime || bytes.byteLength > MAX_AVATAR_BYTES) return falha('foto_invalida', 400, cors);
+    if (!(await counterOp(env, `avatar:${eu.id}:${Math.floor(now / 86_400_000)}`, { op: 'incr', limit: 10, ttl: 172_800 })).ok) return falha('muitas_requisicoes', 429, cors);
+    return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ foto: b.foto, mime }) })).json(), 200, cors);
+  }
+  const av = /^\/online\/avatar\/([a-f0-9]{16})$/.exec(path);
+  if (av && metodo === 'GET') {
+    // foto só para a própria conta e para amigos
+    const alvo = av[1];
+    if (alvo !== eu.id && (!env.CHATS || !(await soc(env, eu.id)).amigos.some((x) => x.id === alvo))) return falha('sem_permissao', 403, cors);
+    const r = await contaStub(env, alvo).fetch('https://conta/avatar/foto', { method: 'POST', body: '{}' });
+    if (r.status !== 200) return falha('nao_encontrado', 404, cors);
+    const f = (await r.json()) as { foto: string; mime: string };
+    return resp(f, 200, { ...cors, 'cache-control': 'private, max-age=86400' });
+  }
+
   // um pedido só para o serviço de avisos do Android (conversas + amizades + partidas diárias), a cada 30 s
   if (path === '/online/avisos' && metodo === 'GET') {
     const sub = async (p: string): Promise<unknown> => {
@@ -165,6 +229,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         suspensao: suspensa(eu, now) ? eu.suspensao : undefined,
         ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
         diarias: eu.diarias ?? [],
+        avatar: eu.avatar, renomeadoEm: eu.renomeadoEm,
       },
       200,
       cors,
@@ -287,11 +352,8 @@ async function resolverAlvo(env: Env, eu: ContaInfo, b: Record<string, any>): Pr
   }
   if (typeof b.apelido === 'string') {
     const v = validarApelido(b.apelido);
-    const id = await idDaConta(v.ok ? v.apelido : b.apelido.slice(0, 40));
-    if (id === eu.id) return null;
-    const r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
-    if (r.status !== 200) return null;
-    const c = (await r.json()) as ContaInfo;
+    const c = await contaPorApelido(env, v.ok ? v.apelido : b.apelido.slice(0, 40));
+    if (!c || c.id === eu.id) return null;
     return { id: c.id, apelido: c.apelido };
   }
   return null;

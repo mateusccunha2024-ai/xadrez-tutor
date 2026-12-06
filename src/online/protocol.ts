@@ -70,6 +70,10 @@ export interface MeResp {
   ratings?: Partial<Record<PoolRating, number>>;
   /** Partidas diárias em andamento ("minhas partidas diárias"). */
   diarias?: DiariaRef[];
+  /** Avatar: 'p:<preset>' ou 'f:<versão>'. */
+  avatar?: string;
+  /** Última troca de apelido (ms epoch): dá para trocar de novo 7 dias depois. */
+  renomeadoEm?: number;
 }
 export interface DiariaRef {
   jogoId: string; adversario: string; ritmo: Ritmo; cor: 'b' | 'p';
@@ -112,6 +116,8 @@ export interface Estado {
   pgn: string;
   brancas: string;
   pretas: string;
+  /** Ids das contas (para achar a própria cor mesmo depois de trocar o apelido). Ausente em servidores antigos. */
+  ids?: { b: string; p: string };
   /** Tempo restante em ms: b = brancas, p = pretas. */
   relogio: { b: number; p: number };
   /** De quem é a vez: 'b' brancas, 'p' pretas. */

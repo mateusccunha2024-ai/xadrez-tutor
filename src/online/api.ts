@@ -62,6 +62,11 @@ export const api = {
   statusDesafio: (token: string, codigo: string) => chamar<DesafioStatusResp>('GET', `/online/desafio/${encodeURIComponent(codigo)}`, undefined, token),
   registrarPush: (token: string, pushToken: string) => chamar<unknown>('POST', '/online/push', { token: pushToken, plataforma: 'android' }, token),
   removerPush: (token: string, pushToken: string) => chamar<unknown>('DELETE', '/online/push', { token: pushToken }, token),
+  trocarApelido: (token: string, apelido: string) => chamar<MeResp>('POST', '/online/apelido', { apelido }, token),
+  avatarPreset: (token: string, preset: string) => chamar<{ avatar: string | null }>('POST', '/online/avatar', { preset }, token),
+  avatarFoto: (token: string, foto: string) => chamar<{ avatar: string | null }>('POST', '/online/avatar', { foto }, token),
+  removerAvatar: (token: string) => chamar<{ avatar: null }>('DELETE', '/online/avatar', undefined, token),
+  fotoDe: (token: string, id: string) => chamar<{ foto: string; mime: string }>('GET', `/online/avatar/${encodeURIComponent(id)}`, undefined, token),
   bloquear: (token: string, jogoId: string) => chamar<unknown>('POST', '/online/bloquear', { jogoId }, token),
   /** Denúncia (melhor esforço): o servidor guarda para revisão; falha não atrapalha a partida. */
   denunciar: (token: string, jogoId: string, motivo: MotivoDenuncia) => chamar<unknown>('POST', '/online/denuncia', { jogoId, motivo }, token),

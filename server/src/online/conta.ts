@@ -38,6 +38,11 @@ export interface ContaRec {
   suspensao?: { ate: number | null; em: number; motivo?: string };
   /** Fase J: última vez que a conta apareceu (presença online). */
   visto?: number;
+  /** Apelido trocado: id do Durable Object que reserva o apelido novo (o id da conta não muda). */
+  alias?: string;
+  renomeadoEm?: number;
+  /** Foto/avatar: 'p:<preset>' ou 'f:<versão>' (a foto fica no storage 'av'). */
+  avatar?: string;
   /** Tokens FCM (até 3, o mais novo primeiro). */
   push?: { token: string; plataforma: string; em: number }[];
 }
@@ -80,8 +85,22 @@ export class Conta {
     if (b === null) return jsonRes({ codigo: 'corpo_invalido' }, 400);
     const c = await this.ler();
 
+    // ---- reserva de apelido trocado (este Durable Object não é conta: guarda só {dono}) ----
+    if (path === '/reservar' || path === '/liberar' || path === '/alias') {
+      const a = await this.state.storage.get<{ dono: string }>('alias');
+      if (path === '/alias') return a ? jsonRes({ dono: a.dono }) : jsonRes({ codigo: 'conta_inexistente' }, 404);
+      if (typeof b.dono !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+      if (path === '/liberar') {
+        if (a?.dono === b.dono) await this.state.storage.delete('alias');
+        return jsonRes({ ok: true });
+      }
+      if (c || (a && a.dono !== b.dono)) return jsonRes({ codigo: 'apelido_em_uso' }, 409);
+      await this.state.storage.put('alias', { dono: b.dono });
+      return jsonRes({ ok: true });
+    }
+
     if (path === '/criar') {
-      if (c) return jsonRes({ codigo: 'apelido_em_uso' }, 409);
+      if (c || (await this.state.storage.get('alias'))) return jsonRes({ codigo: 'apelido_em_uso' }, 409);
       if (typeof b.id !== 'string' || typeof b.apelido !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
       const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
       const rec: ContaRec = {
@@ -128,6 +147,29 @@ export class Conta {
       }
       case '/dados':
         return jsonRes(publico(c));
+      case '/renomear': {
+        if (typeof b.apelido !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        c.apelido = b.apelido;
+        if (typeof b.alias === 'string') c.alias = b.alias; else delete c.alias;
+        c.renomeadoEm = agora(this.env);
+        await this.gravar(c);
+        return jsonRes(publico(c));
+      }
+      case '/avatar': {
+        // {preset} | {foto: base64, mime} | {remover:true}
+        if (b.remover === true) { delete c.avatar; await this.state.storage.delete('av'); }
+        else if (typeof b.preset === 'string') { c.avatar = `p:${b.preset}`; await this.state.storage.delete('av'); }
+        else if (typeof b.foto === 'string' && typeof b.mime === 'string') {
+          await this.state.storage.put('av', { foto: b.foto, mime: b.mime });
+          c.avatar = `f:${agora(this.env).toString(36)}`;
+        } else return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        await this.gravar(c);
+        return jsonRes({ avatar: c.avatar ?? null });
+      }
+      case '/avatar/foto': {
+        const f = await this.state.storage.get<{ foto: string; mime: string }>('av');
+        return f ? jsonRes(f) : jsonRes({ codigo: 'midia_inexistente' }, 404);
+      }
       case '/push/add': {
         if (typeof b.token !== 'string' || b.token.length < 20 || b.token.length > 4096) return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const lista = (c.push ?? []).filter((x) => x.token !== b.token);

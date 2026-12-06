@@ -1,5 +1,11 @@
 # Changelog
 
+## Temas das conversas, ouvir áudio antes de mandar, foto de perfil e troca de nome (2026-12-06)
+- Conversas: 14 temas (Pôr do sol, Oceano, Floresta, Aurora, Lava, Lavanda, Menta, Algodão-doce, Noite estrelada, Tabuleiro, Grafite, Limão, Cereja, Ouro) em ⋯ → "Tema da conversa" (cores dos balões e fundo; guardado neste aparelho).
+- Áudio: ao soltar o botão do microfone, o áudio fica em prévia para ouvir, apagar ou enviar.
+- Foto de perfil: toque no avatar do Perfil ou da aba Online. 36 avatares prontos (peças e cores) ou uma foto (recortada em quadrado). No online a foto só aparece para amigos e só para quem tem 13+; menores usam os avatares prontos.
+- Nome: troca do nome do Perfil; na aba Online, troca do apelido (validado, uma vez a cada 7 dias). Id, rating, amigos e partidas continuam; o apelido novo fica reservado e o nome aparece atualizado nas conversas.
+
 ## Lembrete diário nativo (2026-12-06)
 - O lembrete diário agora usa um alarme próprio do Android (antes: plugin de notificações locais, que sem permissão de "alarme exato" podia atrasar horas ou não aparecer). Sem alarme exato, o app vai conferindo cada vez mais perto do horário (precisão de ~10 min); com o serviço de avisos ligado ele também confere a cada 30 s. Volta sozinho depois de reiniciar o celular ou mudar o fuso/horário.
 - Botão "Testar agora" no Lembrete diário para conferir se a notificação chega.

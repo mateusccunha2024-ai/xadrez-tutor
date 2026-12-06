@@ -112,6 +112,8 @@ export interface Estado {
   pgn: string;
   brancas: string;
   pretas: string;
+  /** Ids das contas (para achar a própria cor mesmo depois de trocar o apelido). Ausente em servidores antigos. */
+  ids?: { b: string; p: string };
   /** Tempo restante em ms: b = brancas, p = pretas. */
   relogio: { b: number; p: number };
   /** De quem é a vez: 'b' brancas, 'p' pretas. */

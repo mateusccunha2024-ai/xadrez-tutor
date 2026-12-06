@@ -11,8 +11,9 @@ import {
   APAGAR_PARA_TODOS_MS, DIGITANDO_MS, MAX_TEXTO, MOTIVOS_SOCIAL, SOCIAL_FRASES,
   type AmigoInfo, type Mensagem, type MotivoDenunciaSocial, type MsgSocialServidor, type ResumoConversa, type Temporarias,
 } from '../../social/protocol';
+import { lerTemaChat, salvarTemaChat, TEMAS_CHAT } from '../../social/temas';
 import { agruparBolhas, duracaoTexto, fraseTexto, gestoGravacao, horaCurta, lerLimpos, limparLocal, mesclar, nomeConversa, outroMembro, resumoMsg, textoPresenca, textoValido, visiveis } from '../../social/state';
-import { Avatar, AudioPilula, IcCamera, IcEnviar, IcFone, IcGaleria, IcLixo, IcMais, IcMic, IcRelogio, IcVideo, IcVoltar, TelaLigacao } from './ui';
+import { Avatar, AudioPilula, IcPausa, IcCamera, IcEnviar, IcFone, IcGaleria, IcLixo, IcMais, IcMic, IcRelogio, IcVideo, IcVoltar, TelaLigacao } from './ui';
 import { msgErro } from './index';
 import { abrirPartidaOnline } from '../online';
 
@@ -34,9 +35,13 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [menu, setMenu] = useState(false);
+  const [tema, setTema] = useState(() => lerTemaChat(convId));
+  const [escolherTema, setEscolherTema] = useState(false);
   const [denunciar, setDenunciar] = useState<number | 'conversa' | null>(null);
   const [apagarId, setApagarId] = useState<number | null>(null);
   const [gravando, setGravando] = useState(false);
+  // áudio gravado esperando: ouvir antes de mandar, apagar ou enviar
+  const [previa, setPrevia] = useState<{ blob: Blob; dur: number; url: string } | null>(null);
   const [grav_, setGrav_] = useState({ ms: 0, niveis: [] as number[], gesto: 'normal' as 'normal' | 'cancelar' | 'travar', travado: false });
   const [aberto, setAberto] = useState<number | null>(null);
   const ponteiro = useRef({ x: 0, y: 0, ativo: false, t0: 0, travado: false });
@@ -173,8 +178,17 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     if (cancelar) { g.cancelar(); return; }
     try {
       const r = await g.parar();
-      if (r) await enviarAudio(r.blob, r.dur);
+      if (r) setPrevia({ blob: r.blob, dur: r.dur, url: URL.createObjectURL(r.blob) });
     } catch (x) { setErro(x instanceof Error && !('codigo' in x) ? x.message : msgErro(x)); }
+  }
+  function descartarPrevia() {
+    setPrevia((p) => { if (p) URL.revokeObjectURL(p.url); return null; });
+  }
+  async function enviarPrevia() {
+    const p = previa;
+    if (!p) return;
+    descartarPrevia();
+    await enviarAudio(p.blob, p.dur);
   }
   async function enviarAudio(b: Blob, dur: number) {
     try { const m = await social.enviarMidia(convId, 'audio', b, dur); setMsgs((a) => mesclar(a, [m])); somEnvio(); } catch (x) { setErro(msgErro(x)); }
@@ -215,10 +229,10 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const comTexto = texto.trim().length > 0;
 
   return (
-    <div class="so so--chat">
+    <div class="so so--chat" style={{ '--so-grad': tema.grad, '--so-fundo': tema.fundo } as Record<string, string>}>
       <header class="so__chead">
         <button type="button" class="so__ib" aria-label="Voltar" onClick={onVoltar}><IcVoltar /></button>
-        <Avatar nome={titulo} tam={38} online={dm && estado === 'conectado' ? !!amigoDm?.online : undefined} />
+        <Avatar nome={titulo} tam={38} online={dm && estado === 'conectado' ? !!amigoDm?.online : undefined} avatar={dm ? amigoDm?.avatar : undefined} contaId={dm ? amigoDm?.id : undefined} />
         <div class="so__ctitle">
           <b>{titulo}</b>
           <span class="so__sub" role="status">{presenca}</span>
@@ -289,14 +303,19 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
               {SOCIAL_FRASES.slice(0, 5).map((f) => <button key={f.id} type="button" class="so__chip" onClick={() => void enviarFrase(f.id)}>{f.texto}</button>)}
             </div>
             <form class="so__compose" onSubmit={enviarTexto}>
-              {!gravando && (
+              {!gravando && !previa && (
                 <label class="so__cam" aria-label="Tirar foto e enviar">
                   <IcCamera size={22} />
                   <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => void escolherImagem(e)} />
                 </label>
               )}
-              <div class={`so__pill${gravando ? ' so__pill--rec' : ''}`}>
-                {gravando ? (
+              <div class={`so__pill${gravando ? ' so__pill--rec' : ''}${previa ? ' so__pill--previa' : ''}`}>
+                {previa ? (
+                  <>
+                    <button type="button" class="so__pi" aria-label="Apagar áudio" onClick={descartarPrevia}><IcLixo size={20} /></button>
+                    <AudioPilula url={previa.url} dur={previa.dur} seed={Math.round(previa.dur * 1000)} />
+                  </>
+                ) : gravando ? (
                   <>
                     {grav_.travado && <button type="button" class="so__pi" aria-label="Descartar gravação" onClick={() => void pararGravar(true)}><IcLixo size={20} /></button>}
                     <span class="so__rec-dot" aria-hidden="true" />
@@ -304,7 +323,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
                     <span class="so__live" aria-hidden="true">
                       {Array.from({ length: 24 }, (_, k) => grav_.niveis[grav_.niveis.length - 24 + k] ?? 0).map((v, k) => <i key={k} style={{ height: `${Math.round(14 + v * 86)}%` }} />)}
                     </span>
-                    {!grav_.travado && <span class={`so__rec-hint${grav_.gesto === 'cancelar' ? ' so__rec-hint--x' : ''}`}>{grav_.gesto === 'cancelar' ? 'Solte para cancelar' : '‹ cancelar · ↑ travar'}</span>}
+                    {!grav_.travado && <span class={`so__rec-hint${grav_.gesto === 'cancelar' ? ' so__rec-hint--x' : ''}`}>{grav_.gesto === 'cancelar' ? 'Solte para cancelar' : '‹ cancelar · solte para ouvir'}</span>}
                   </>
                 ) : (
                   <>
@@ -319,10 +338,11 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
                   </>
                 )}
               </div>
-              {comTexto ? <button type="submit" class="so__send" aria-label="Enviar"><IcEnviar size={22} /></button>
-                : gravando && grav_.travado ? <button type="button" class="so__send" aria-label="Enviar áudio" onClick={() => void pararGravar()}><IcEnviar size={22} /></button>
+              {previa ? <button type="button" class="so__send" aria-label="Enviar áudio" onClick={() => void enviarPrevia()}><IcEnviar size={22} /></button>
+                : comTexto ? <button type="submit" class="so__send" aria-label="Enviar"><IcEnviar size={22} /></button>
+                : gravando && grav_.travado ? <button type="button" class="so__send" aria-label="Parar e ouvir" onClick={() => void pararGravar()}><IcPausa size={22} /></button>
                 : gravacaoSuportada() && (
-                  <button type="button" class={`so__mic${gravando ? ' so__mic--on' : ''}`} aria-label={gravando ? 'Solte para enviar o áudio' : 'Segure para gravar áudio'}
+                  <button type="button" class={`so__mic${gravando ? ' so__mic--on' : ''}`} aria-label={gravando ? 'Solte para ouvir o áudio' : 'Segure para gravar áudio'}
                     onPointerDown={(e) => void comecarGravar(e)} onPointerMove={moverGravar} onPointerUp={soltarGravar} onPointerCancel={() => void pararGravar(true)}
                     onContextMenu={(e) => e.preventDefault()}>
                     <IcMic size={24} />
@@ -349,10 +369,24 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             <select id="so-temp" class="so__input" value={resumo?.temporarias ?? 'off'} onChange={(e) => void mudarTemp((e.target as HTMLSelectElement).value as Temporarias)}>
               {(Object.keys(TEMP_TXT) as Temporarias[]).map((k) => <option key={k} value={k}>{TEMP_TXT[k]}</option>)}
             </select>
+            <Button full variant="secondary" onClick={() => { setMenu(false); setEscolherTema(true); }}>Tema da conversa</Button>
             <Button full variant="secondary" onClick={limparChat}>Limpar chat (só para mim)</Button>
             <Button full variant="secondary" onClick={() => { setMenu(false); setDenunciar('conversa'); }}>Denunciar conversa</Button>
             {resumo?.tipo === 'grupo' && <GrupoGestao resumo={resumo} conta={conta} amigos={amigos} souAdmin={souAdmin} convId={convId} onErro={setErro} onAviso={setAviso} />}
             {resumo?.tipo === 'grupo' && <Button full variant="ghost" onClick={() => void sair()}>Sair do grupo</Button>}
+          </div>
+        </Modal>
+      )}
+      {escolherTema && (
+        <Modal title="Tema da conversa" onClose={() => setEscolherTema(false)} actions={<Button onClick={() => setEscolherTema(false)}>Pronto</Button>}>
+          <p class="so__note">Muda as cores só neste aparelho.</p>
+          <div class="so__temas" role="radiogroup" aria-label="Temas">
+            {TEMAS_CHAT.map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={tema.id === t.id} class="so__tema" onClick={() => { setTema(t); salvarTemaChat(convId, t.id); }}>
+                <span class="so__tema-sw" style={{ background: t.fundo === 'transparent' ? 'var(--surface-2)' : t.fundo }}><i style={{ background: t.grad }} /></span>
+                <span>{t.nome}</span>
+              </button>
+            ))}
           </div>
         </Modal>
       )}

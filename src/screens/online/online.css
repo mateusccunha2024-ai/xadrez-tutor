@@ -31,3 +31,5 @@
 .on__bars--3 { color: var(--accent); }
 .on__bars--2 { color: var(--mv-imprecisao); }
 .on__bars--1 { color: var(--danger); }
+.on__perfil { display: flex; align-items: center; gap: var(--s-3); }
+.on__perfil .on__who { margin: 0; }
