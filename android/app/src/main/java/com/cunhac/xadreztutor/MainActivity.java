@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SistemaPlugin.class);
         registerPlugin(FalaPlugin.class);
         super.onCreate(savedInstanceState);
+        // canal de avisos pronto desde a 1ª abertura: o push do Firebase usa o mesmo canal (pop-up + tela de bloqueio)
+        try { AvisosService.canais(this); } catch (Exception ignorada) { /* segue */ }
         // Fonte grande do Android em tablet quebrava o layout: acompanha o ajuste do sistema, mas no máximo 115%.
         try {
             android.webkit.WebSettings ws = getBridge().getWebView().getSettings();

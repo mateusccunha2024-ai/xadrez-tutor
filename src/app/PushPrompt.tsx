@@ -9,7 +9,7 @@ import {
 
 /** Servidor de push com a conta salva neste aparelho. */
 export const pushServidor = {
-  registrar: async (t: string) => { const c = lerConta(); if (c) await api.registrarPush(c.token, t); },
+  registrar: async (t: string) => { const c = lerConta(); if (!c) throw new Error('sem conta online'); await api.registrarPush(c.token, t); },
   remover: async (t: string) => { const c = lerConta(); if (c) await api.removerPush(c.token, t); },
 };
 

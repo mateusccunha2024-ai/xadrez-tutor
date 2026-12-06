@@ -1,7 +1,7 @@
 // Avisos na barra do Android vindos do próprio app (sem Firebase): usados quando o app está aberto em segundo plano.
 // Com o app fechado quem avisa é o push do servidor (Firebase), se configurado.
 import { Capacitor } from '@capacitor/core';
-import { aoTocar, FCM_CONFIGURADO, type DadosPush } from './push';
+import { aoTocar, FCM_CONFIGURADO, lerEstado, type DadosPush } from './push';
 import { avisosNativosLigados, ouvirToquesAvisos, sincronizarAvisos } from './sistema';
 import { baseUrl, lerConta } from '../online/api';
 
@@ -38,8 +38,9 @@ export async function avisar(titulo: string, corpo: string, dados: DadosPush = {
 /** Ao abrir o app: tocar num aviso local leva para a conversa/partida certa (igual ao push). */
 export async function iniciarAvisos(): Promise<void> {
   void ouvirToquesAvisos((d) => aoTocar(d));
-  // com o Firebase configurado o push do servidor avisa; sem ele, o serviço nativo (como no StomperBTC)
-  const sync = () => { if (!document.hidden) void sincronizarAvisos(FCM_CONFIGURADO ? null : lerConta(), baseUrl()); };
+  // push do Firebase ligado neste aparelho: ele avisa. Senão (sem Firebase, token não registrou), o serviço nativo
+  // consulta o servidor (como no StomperBTC): assim sempre tem quem avise.
+  const sync = () => { if (!document.hidden) void sincronizarAvisos(FCM_CONFIGURADO && lerEstado().ativo ? null : lerConta(), baseUrl()); };
   sync();
   document.addEventListener('visibilitychange', sync);
   const api = await ln();

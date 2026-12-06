@@ -33,14 +33,19 @@ describe('escolha de quem recebe', () => {
     expect(deveEnviar('msg', { ...base, bloqueou: true })).toBe(false);
     expect(deveEnviar('msg', base)).toBe(true);
   });
-  it('menor de 13 (ou idade desconhecida) só recebe tipos permitidos', () => {
-    for (const m of [false, null]) {
-      expect(deveEnviar('msg', { ...base, maior13: m })).toBe(false);
-      expect(deveEnviar('pedido', { ...base, maior13: m })).toBe(false);
-      expect(deveEnviar('frase', { ...base, maior13: m })).toBe(true);
-      expect(deveEnviar('desafio', { ...base, maior13: m })).toBe(true);
-      expect(deveEnviar('amizade', { ...base, maior13: m })).toBe(true);
-    }
+  it('menor de 13 só recebe tipos permitidos; idade desconhecida recebe tudo', () => {
+    expect(deveEnviar('msg', { ...base, maior13: false })).toBe(false);
+    expect(deveEnviar('pedido', { ...base, maior13: false })).toBe(false);
+    for (const t of ['frase', 'desafio', 'amizade'] as const) expect(deveEnviar(t, { ...base, maior13: false })).toBe(true);
+    for (const t of ['msg', 'pedido', 'frase', 'desafio', 'amizade', 'vez'] as const) expect(deveEnviar(t, { ...base, maior13: null })).toBe(true);
+  });
+  it('respeita as categorias desligadas em Perfil → Notificações (o teste sempre passa)', () => {
+    const a = { ...base, maior13: true, off: ['msg', 'amizade'] };
+    expect(deveEnviar('msg', a)).toBe(false);
+    expect(deveEnviar('frase', a)).toBe(false);
+    expect(deveEnviar('pedido', a)).toBe(false);
+    expect(deveEnviar('desafio', a)).toBe(true);
+    expect(deveEnviar('teste', a)).toBe(true);
   });
 });
 

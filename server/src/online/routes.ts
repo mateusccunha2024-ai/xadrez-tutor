@@ -1,3 +1,4 @@
+import { lerConfig, notificarConta } from '../push';
 import { counterOp, ipRateLimit } from '../limits';
 import type { Deps, Env } from '../types';
 import { intVar, safeEqual } from '../util';
@@ -156,6 +157,22 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if (!b || typeof b.token !== 'string' || b.token.length < 20 || b.token.length > 4096) return falha('corpo_invalido', 400, cors);
     const r = await contaStub(env, eu.id).fetch(metodo === 'POST' ? 'https://conta/push/add' : 'https://conta/push/del', { method: 'POST', body: JSON.stringify({ token: b.token }) });
     return resp(await r.json(), r.status, cors);
+  }
+
+  // Perfil → Notificações: categorias desligadas e "Testar notificação" (manda um push para os aparelhos desta conta)
+  if (path === '/online/push/prefs' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || !Array.isArray(b.off)) return falha('corpo_invalido', 400, cors);
+    const r = await contaStub(env, eu.id).fetch('https://conta/push/prefs', { method: 'POST', body: JSON.stringify({ off: b.off }) });
+    return resp(await r.json(), r.status, cors);
+  }
+  if (path === '/online/push/teste' && metodo === 'POST') {
+    if (!lerConfig(env)) return resp({ enviado: false, motivo: 'sem_firebase' }, 200, cors);
+    const alvo = (await (await contaStub(env, eu.id).fetch('https://conta/push/alvo', { method: 'POST', body: JSON.stringify({ de: '' }) })).json()) as { tokens: string[] };
+    const n = alvo.tokens.length;
+    if (!n) return resp({ enviado: false, motivo: 'sem_aparelho' }, 200, cors);
+    await notificarConta(env, eu.id, 'teste', eu.id, { titulo: 'Metchess', corpo: 'Notificação de teste: está tudo funcionando! ♞', dados: { tipo: 'teste' } });
+    return resp({ enviado: true, aparelhos: n }, 200, cors);
   }
 
   // ---- trocar o apelido (o id da conta não muda; o apelido novo fica reservado para esta conta) ----

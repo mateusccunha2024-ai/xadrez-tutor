@@ -1,5 +1,20 @@
 # Changelog
 
+## Notificações: tudo notifica + tela de configuração (2026-12-06)
+- Por que não notificava:
+  - desde o Firebase o serviço reserva ficava desligado;
+  - o push só ligava tocando "Permitir" num cartão que aparece uma vez só, e quem instalou antes do Firebase ficou marcado como "indisponível";
+  - o servidor não mandava push de mensagem para quem não tinha informado a idade.
+- Como ficou:
+  - Com a permissão do Android dada, o push liga sozinho a cada abertura do app (e ao criar a conta).
+  - Se o Firebase não registrar, o serviço reserva do app avisa.
+- Canal novo "Mensagens e desafios" (avisos2): importância alta (pop-up), visível na tela de bloqueio, som e vibração. O push do servidor usa prioridade máxima e visibilidade pública. Com o app aberto o push também aparece.
+- Perfil → Notificações:
+  - mostra a permissão e como os avisos chegam;
+  - liga e desliga "Tudo" ou cada tipo (Mensagens, Desafios, Amizades, Sua vez, Duelos), com efeito no servidor e no aparelho;
+  - botões "Ajustes do Android" e "Testar notificação" (o servidor manda um push de teste);
+  - interruptor do serviço reserva.
+
 ## Início animado, figurinhas de vídeo e áudio corrigido (2026-12-06)
 - Tela inicial com movimento:
   - peças de xadrez subindo devagar no fundo;

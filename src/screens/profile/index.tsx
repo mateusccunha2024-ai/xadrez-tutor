@@ -12,10 +12,11 @@ import { useLocation } from '../../app/router';
 import { ConfigPanel } from './Config';
 import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
 import { inteligenteLigado, lerHist, salvarInteligente, sugerirHorario, textoSugestao, horarioAjustado } from '../../platform/horarioInteligente';
-import { avisosFechadoPreferido, salvarAvisosFechado, sincronizarAvisos, sistemaDisponivel, testarLembreteNativo } from '../../platform/sistema';
-import { ativarPush, desativarCom, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado } from '../../platform/push';
+import { avisosFechadoPreferido, prefsAvisosNativo, salvarAvisosFechado, sincronizarAvisos, sistemaDisponivel, testarAvisoNativo, testarLembreteNativo } from '../../platform/sistema';
+import { alternar as alternarNotif, CATEGORIAS_NOTIF, lerNotifOff, salvarNotifOff, type CategoriaNotif } from '../../platform/notifPrefs';
+import { abrirAjustesNotificacao, ativarPush, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, type NotifEstado } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
-import { baseUrl, lerConta } from '../../online/api';
+import { api, baseUrl, lerConta } from '../../online/api';
 import {
   buy, chartPoints, describeUnavailable, getAvailability, getSettings, loadSnapshot, manage, METAS, nivelNome, ratingSeries, restore,
   currentPlan, type Availability, type MetaMin, type Snapshot,
@@ -262,47 +263,70 @@ function Notificacoes() {
   const [aviso, setAviso] = useState('');
   const [perm, setPerm] = useState<NotifEstado | null>(null);
   const [fechado, setFechado] = useState(avisosFechadoPreferido);
+  const [off, setOff] = useState<CategoriaNotif[]>(lerNotifOff);
+  const [testando, setTestando] = useState(false);
   useEffect(() => {
-    const ler = () => { if (!document.hidden) void notificacoesAtivas().then(setPerm); };
+    const ler = () => { if (!document.hidden) { void notificacoesAtivas().then(setPerm); setE(lerEstado()); } };
     ler();
     document.addEventListener('visibilitychange', ler);
     return () => document.removeEventListener('visibilitychange', ler);
   }, []);
-  if (!pushNativo()) return null;
+  if (!pushNativo()) return <div class="pf-note">As notificações funcionam no app Android.</div>;
   async function ativarPermissao() {
     setAviso('');
     const r = await pedirNotificacoes();
     setPerm(await notificacoesAtivas());
-    if (r !== 'sim') setAviso('Ligue as notificações do Metchess na tela do Android e volte para o app.');
+    if (r !== 'sim') { setAviso('Ligue as notificações do Metchess na tela do Android e volte para o app.'); return; }
+    if (FCM_CONFIGURADO && lerConta()) { await ativarPush(pushServidor); setE(lerEstado()); }
+    void sincronizarAvisos(lerConta(), baseUrl());
   }
-  const permissao = (
-    <div class="pf-row">
-      <span>Notificações do app: <strong>{perm === 'sim' ? 'ligadas' : perm ? 'desligadas' : '…'}</strong></span>
-      {perm && perm !== 'sim' && <Button size="sm" onClick={() => void ativarPermissao()}>Ativar</Button>}
-    </div>
-  );
-  if (!FCM_CONFIGURADO || e.indisponivel) return (
-    <>
-      {permissao}
-      <Switch label="Avisos com o app fechado" checked={fechado} onChange={(v) => { salvarAvisosFechado(v); setFechado(v); void sincronizarAvisos(lerConta(), baseUrl()); }} />
-      <div class="pf-note">Mensagens, desafios, pedidos de amizade e sua vez nas partidas diárias. Fica uma notificação fixa discreta enquanto estiver ligado.{!lerConta() && ' Crie sua conta em Jogar online para receber avisos.'}</div>
-      {aviso && <div class="pf-note" role="status">{aviso}</div>}
-    </>
-  );
-  async function alternar(v: boolean) {
-    setAviso('');
-    if (!v) { await desativarCom(pushServidor); setE(lerEstado()); return; }
-    if (!lerConta()) { setAviso('Crie sua conta em Jogar online para receber avisos de amigos.'); return; }
-    salvarEstado({ perguntou: true });
-    const r = await ativarPush(pushServidor);
-    setE(lerEstado());
-    if (r === 'negado') setAviso('Permissão de notificação negada. Ative nas configurações do celular.');
-    else if (r === 'indisponivel') setAviso('Notificações indisponíveis neste aparelho.');
+  function mudarCategoria(id: CategoriaNotif, v: boolean) {
+    const novo = salvarNotifOff(alternarNotif(off, id, v));
+    setOff(novo);
+    void prefsAvisosNativo(novo);
+    const c = lerConta();
+    if (c) void api.prefsPush(c.token, novo).catch(() => setAviso('Sem conexão: a mudança vale neste aparelho e vai ao servidor na próxima vez.'));
   }
+  async function testar() {
+    setAviso(''); setTestando(true);
+    try {
+      const c = lerConta();
+      if (FCM_CONFIGURADO && lerEstado().ativo && c) {
+        const r = await api.testarPush(c.token);
+        if (r.enviado) { setAviso('Enviado pelo servidor. Deve aparecer em alguns segundos (barra, pop-up e tela de bloqueio).'); return; }
+      }
+      const ok = await testarAvisoNativo();
+      setAviso(ok ? 'Notificação de teste mostrada. Se não apareceu em pop-up, toque em "Ajustes do Android".' : 'O Android bloqueou a notificação. Toque em "Ativar" ou em "Ajustes do Android".');
+    } catch { setAviso('Não consegui testar agora. Confira a internet.'); }
+    finally { setTestando(false); }
+  }
+  const tudoLigado = off.length === 0;
   return (
     <>
-      {permissao}
-      <Switch label="Avisos de amigos com o app fechado" checked={e.ativo} onChange={(v) => void alternar(v)} />
+      <div class="pf-row">
+        <span>Permissão do Android: <strong>{perm === 'sim' ? 'ligada' : perm ? 'desligada' : '…'}</strong></span>
+        {perm && perm !== 'sim' && <Button size="sm" onClick={() => void ativarPermissao()}>Ativar</Button>}
+      </div>
+      <div class="pf-note">
+        Entrega: <strong>{FCM_CONFIGURADO && e.ativo ? 'instantânea (Firebase)' : fechado ? 'pelo serviço do app (a cada 30 s)' : 'desligada com o app fechado'}</strong>
+        {!lerConta() && '. Crie sua conta em Jogar online para receber avisos de amigos.'}
+      </div>
+      <h3 class="pf-sub">O que notificar</h3>
+      <Switch label="Tudo" checked={tudoLigado} onChange={(v) => { const novo = v ? [] : CATEGORIAS_NOTIF.map((c) => c.id); setOff(salvarNotifOff(novo)); void prefsAvisosNativo(novo); const c = lerConta(); if (c) void api.prefsPush(c.token, novo).catch(() => {}); }} />
+      {CATEGORIAS_NOTIF.map((c) => (
+        <div key={c.id}>
+          <Switch label={c.nome} checked={!off.includes(c.id)} onChange={(v) => mudarCategoria(c.id, v)} />
+          <div class="pf-note">{c.desc}</div>
+        </div>
+      ))}
+      <h3 class="pf-sub">Como aparece</h3>
+      <div class="pf-note">As notificações chegam na barra de cima, em pop-up e na tela de bloqueio, com som e vibração. Se alguma dessas não aparecer, abra os ajustes do Android e deixe "Mensagens e desafios" como Urgente/Pop-up e "Mostrar na tela de bloqueio".</div>
+      <div class="pf-row">
+        <Button size="sm" variant="secondary" onClick={() => void abrirAjustesNotificacao()}>Ajustes do Android</Button>
+        <Button size="sm" disabled={testando} onClick={() => void testar()}>{testando ? 'Testando…' : 'Testar notificação'}</Button>
+      </div>
+      <Switch label="Serviço reserva com o app fechado" checked={fechado} onChange={(v) => { salvarAvisosFechado(v); setFechado(v); void sincronizarAvisos(FCM_CONFIGURADO && lerEstado().ativo ? null : lerConta(), baseUrl()); }} />
+      <div class="pf-note">Usado quando o Firebase não está disponível no aparelho: consulta o servidor a cada 30 s e deixa uma notificação fixa discreta.</div>
       {aviso && <div class="pf-note" role="status">{aviso}</div>}
     </>
   );

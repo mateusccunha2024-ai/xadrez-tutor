@@ -1,3 +1,4 @@
+import { lerNotifOff } from './notifPrefs';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 /** Plugin nativo (android/.../SistemaPlugin.java): permissão de notificações sem depender do Firebase. */
@@ -52,8 +53,10 @@ export async function abrirAjustesNotificacoesNativo(): Promise<boolean> {
 
 // ---------- Avisos com o app fechado (android/.../AvisosService.java, como no StomperBTC) ----------
 interface AvisosNativo {
-  ligarAvisos(o: { url: string; token: string; eu: string }): Promise<void>;
+  ligarAvisos(o: { url: string; token: string; eu: string; off?: string }): Promise<void>;
   desligarAvisos(): Promise<void>;
+  prefsAvisos(o: { off: string }): Promise<void>;
+  testarAviso(): Promise<{ ok: boolean }>;
   addListener(ev: 'avisoTocado', cb: (d: Record<string, string>) => void): Promise<unknown>;
 }
 const Avisos = registerPlugin<AvisosNativo>('Sistema');
@@ -80,7 +83,7 @@ export async function sincronizarAvisos(conta: { id: string; token: string } | n
       servicoLigado = false;
       return false;
     }
-    await Avisos.ligarAvisos({ url, token: conta.token, eu: conta.id });
+    await Avisos.ligarAvisos({ url, token: conta.token, eu: conta.id, off: lerNotifOff().join(',') });
     servicoLigado = true;
     return true;
   } catch { servicoLigado = false; return false; }
@@ -118,4 +121,15 @@ export function aoReceberImagens(cb: () => void): () => void {
   let morto = false;
   void Sistema.addListener('compartilhado', cb).then((x) => { if (morto) void x.remove(); else h = x; }).catch(() => {});
   return () => { morto = true; void h?.remove(); };
+}
+
+/** Categorias desligadas também no serviço nativo (que avisa com o app fechado). */
+export async function prefsAvisosNativo(off: string[]): Promise<void> {
+  if (!sistemaDisponivel()) return;
+  try { await Avisos.prefsAvisos({ off: off.join(',') }); } catch { /* APK antigo */ }
+}
+/** Mostra uma notificação de teste direto no aparelho (pop-up + tela de bloqueio). null = não é Android. */
+export async function testarAvisoNativo(): Promise<boolean | null> {
+  if (!sistemaDisponivel()) return null;
+  try { return (await Avisos.testarAviso()).ok; } catch { return null; }
 }

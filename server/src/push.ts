@@ -3,11 +3,19 @@ import type { Env } from './types';
 import { b64urlEncode } from './util';
 
 export const MAX_TOKENS = 3;
-export type TipoPush = 'msg' | 'frase' | 'desafio' | 'pedido' | 'amizade' | 'vez';
+/** Canal Android dos avisos (AvisosService.CH_AVISOS). */
+export const CANAL_PUSH = 'avisos2';
+export type TipoPush = 'msg' | 'frase' | 'desafio' | 'pedido' | 'amizade' | 'vez' | 'teste';
+/** Grupos que a pessoa liga/desliga em Perfil → Notificações. */
+export type CategoriaPush = 'msg' | 'desafio' | 'amizade' | 'vez';
+export const CATEGORIAS_PUSH: CategoriaPush[] = ['msg', 'desafio', 'amizade', 'vez'];
+export function categoriaPush(t: TipoPush): CategoriaPush | null {
+  return t === 'msg' || t === 'frase' ? 'msg' : t === 'pedido' || t === 'amizade' ? 'amizade' : t === 'teste' ? null : t;
+}
 /** Menores de 13 anos só recebem estes tipos (nada com texto livre nem pedido de desconhecido). */
-export const TIPOS_MENOR: TipoPush[] = ['frase', 'desafio', 'amizade', 'vez'];
+export const TIPOS_MENOR: TipoPush[] = ['frase', 'desafio', 'amizade', 'vez', 'teste'];
 export interface PushMsg { titulo: string; corpo: string; dados: Record<string, string> }
-export interface ContaAlvo { tokens: string[]; bloqueou: boolean; maior13: boolean | null }
+export interface ContaAlvo { tokens: string[]; bloqueou: boolean; maior13: boolean | null; off?: string[] }
 
 const ESCOPO = 'https://www.googleapis.com/auth/firebase.messaging';
 
@@ -27,7 +35,10 @@ export function lerConfig(env: Pick<Env, 'FCM_SERVICE_ACCOUNT'>): ServiceAccount
 /** Escolhe quem recebe: tem token, não bloqueou o remetente, e (se menor de 13) o tipo é permitido. */
 export function deveEnviar(tipo: TipoPush, a: ContaAlvo): boolean {
   if (a.tokens.length === 0 || a.bloqueou) return false;
-  if (a.maior13 !== true && !TIPOS_MENOR.includes(tipo)) return false;
+  // menor de 13 confirmado: só avisos sem texto livre. Idade ainda não informada: avisa tudo (o chat já é filtrado).
+  if (a.maior13 === false && !TIPOS_MENOR.includes(tipo)) return false;
+  const cat = categoriaPush(tipo);
+  if (cat && a.off?.includes(cat)) return false;
   return true;
 }
 
@@ -98,7 +109,11 @@ export async function enviarFcm(sa: ServiceAccount, tokens: string[], msg: PushM
         method: 'POST',
         headers: { authorization: `Bearer ${at}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          message: { token, notification: { title: msg.titulo, body: msg.corpo }, data: msg.dados, android: { priority: 'HIGH', notification: { channel_id: 'avisos' } } },
+          // canal "avisos2": importância alta (pop-up), visível na tela de bloqueio, som e vibração
+          message: {
+            token, notification: { title: msg.titulo, body: msg.corpo }, data: msg.dados,
+            android: { priority: 'HIGH', notification: { channel_id: CANAL_PUSH, notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC', default_sound: true, default_vibrate_timings: true } },
+          },
         }),
       });
       if (r.status === 404) invalidos.push(token);
@@ -117,7 +132,7 @@ export async function enviarFcm(sa: ServiceAccount, tokens: string[], msg: PushM
 export async function notificarConta(env: Env, destino: string, tipo: TipoPush, de: string, msg: PushMsg, f: typeof fetch = fetch): Promise<void> {
   try {
     const sa = lerConfig(env);
-    if (!sa || !env.CONTAS || destino === de) return;
+    if (!sa || !env.CONTAS || (destino === de && tipo !== 'teste')) return;
     const stub = env.CONTAS.get(env.CONTAS.idFromName(destino));
     const r = await stub.fetch('https://conta/push/alvo', { method: 'POST', body: JSON.stringify({ de }) });
     if (r.status !== 200) return;

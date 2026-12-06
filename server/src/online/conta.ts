@@ -1,3 +1,4 @@
+import { CATEGORIAS_PUSH } from '../push';
 import type { Env } from '../types';
 import { b64urlEncode, safeEqual, sha256Hex } from '../util';
 import { agora } from './config';
@@ -48,6 +49,8 @@ export interface ContaRec {
   avatar?: string;
   /** Tokens FCM (até 3, o mais novo primeiro). */
   push?: { token: string; plataforma: string; em: number }[];
+  /** Categorias de push desligadas pela pessoa (Perfil → Notificações). */
+  pushOff?: string[];
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push'>;
@@ -188,7 +191,13 @@ export class Conta {
       case '/push/alvo': {
         // quem manda push consulta: tokens, se esta conta bloqueou o remetente e a faixa de idade
         const s = await this.state.storage.get<{ maior13: boolean | null }>('soc');
-        return jsonRes({ tokens: (c.push ?? []).map((x) => x.token), bloqueou: c.bloqueados.some((x) => x.id === b.de), maior13: s?.maior13 ?? null });
+        return jsonRes({ tokens: (c.push ?? []).map((x) => x.token), bloqueou: c.bloqueados.some((x) => x.id === b.de), maior13: s?.maior13 ?? null, off: c.pushOff ?? [] });
+      }
+      case '/push/prefs': {
+        const off = Array.isArray(b.off) ? [...new Set(b.off.filter((x: unknown) => typeof x === 'string' && (CATEGORIAS_PUSH as string[]).includes(x)))] as string[] : [];
+        if (off.length) c.pushOff = off; else delete c.pushOff;
+        await this.gravar(c);
+        return jsonRes({ off, tokens: (c.push ?? []).length });
       }
       case '/atividade': {
         // {mostrar:boolean} liga/desliga a opção; {nivel, licao, ate} grava o sinal (ignorado com a opção desligada: o servidor não guarda)

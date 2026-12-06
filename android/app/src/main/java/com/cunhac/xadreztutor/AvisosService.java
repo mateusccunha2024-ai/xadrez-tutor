@@ -32,7 +32,8 @@ import java.util.concurrent.TimeUnit;
  */
 public class AvisosService extends Service {
     static final String PREFS = "xt_avisos";
-    static final String CH_AVISOS = "avisos";
+    /** "avisos2": o canal antigo foi criado sem tela de bloqueio/vibração e o Android não deixa mudar isso depois. */
+    static final String CH_AVISOS = "avisos2";
     static final String CH_SERVICO = "servico";
     private static final long INTERVALO_S = 30;
     /** O app está na tela? Então quem avisa é o próprio app (toast); aqui só atualiza o que já foi visto. */
@@ -44,8 +45,14 @@ public class AvisosService extends Service {
     static void canais(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        try { nm.deleteNotificationChannel("avisos"); } catch (Exception ignorada) { /* já não existe */ }
         NotificationChannel a = new NotificationChannel(CH_AVISOS, "Mensagens e desafios", NotificationManager.IMPORTANCE_HIGH);
-        a.setDescription("Mensagens, desafios, pedidos de amizade e sua vez nas partidas");
+        a.setDescription("Mensagens, desafios, pedidos de amizade, duelos e sua vez nas partidas");
+        a.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        a.enableVibration(true);
+        a.setVibrationPattern(new long[] { 0, 250, 120, 250 });
+        a.enableLights(true);
+        a.setShowBadge(true);
         nm.createNotificationChannel(a);
         NotificationChannel s = new NotificationChannel(CH_SERVICO, "Avisos em segundo plano", NotificationManager.IMPORTANCE_MIN);
         s.setDescription("Notificação fixa enquanto os avisos com o app fechado estão ligados");
@@ -244,8 +251,39 @@ public class AvisosService extends Service {
         return true;
     }
 
+    /** Categoria (Perfil → Notificações) de cada tipo de aviso. */
+    static String categoria(String tipo) {
+        if ("pedido".equals(tipo) || "amizade".equals(tipo)) return "amizade";
+        if ("frase".equals(tipo)) return "msg";
+        return tipo;
+    }
+
+    static boolean desligado(Context c, String tipo) {
+        String off = "," + c.getSharedPreferences(PREFS, MODE_PRIVATE).getString("off", "") + ",";
+        return off.contains("," + categoria(tipo) + ",");
+    }
+
+    /** "Testar notificação" em Perfil → Notificações: mostra um aviso no mesmo canal (pop-up + tela de bloqueio). */
+    static boolean testar(Context c) {
+        canais(c);
+        PendingIntent pi = PendingIntent.getActivity(c, 8999, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_AVISOS) : new Notification.Builder(c);
+        Notification n = estilo(b).setSmallIcon(R.drawable.ic_stat_xt).setContentTitle("Metchess")
+            .setContentText("Notificação de teste: está tudo funcionando! ♞").setContentIntent(pi).setAutoCancel(true).build();
+        try { c.getSystemService(NotificationManager.class).notify(8999, n); return true; } catch (SecurityException semPermissao) { return false; }
+    }
+
+    /** Pop-up e tela de bloqueio também no Android antigo (sem canais). */
+    @SuppressWarnings("deprecation")
+    static Notification.Builder estilo(Notification.Builder b) {
+        b.setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(true);
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_MAX).setDefaults(Notification.DEFAULT_ALL);
+        return b;
+    }
+
     private void avisar(String titulo, String corpo, String tipo, String conversa, String codigo, String ritmo, String valendo, String apelido, String jogoId) {
         if (primeiroPlano) return; // o app na tela já mostra
+        if (desligado(this, tipo)) return; // a pessoa desligou esse tipo em Perfil → Notificações
         int id = proximoId = proximoId >= 9999 ? 9000 : proximoId + 1;
         Intent abrir = new Intent(this, MainActivity.class);
         abrir.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -258,7 +296,7 @@ public class AvisosService extends Service {
         abrir.putExtra("xt_jogoId", jogoId);
         PendingIntent pi = PendingIntent.getActivity(this, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_AVISOS) : new Notification.Builder(this);
-        Notification n = b.setSmallIcon(R.drawable.ic_stat_xt)
+        Notification n = estilo(b).setSmallIcon(R.drawable.ic_stat_xt)
             .setContentTitle(titulo)
             .setContentText(corpo)
             .setStyle(new Notification.BigTextStyle().bigText(corpo))

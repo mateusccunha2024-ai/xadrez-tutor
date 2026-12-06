@@ -1,6 +1,7 @@
 .pf-head { display: flex; align-items: center; gap: var(--s-4); }
 .pf-name { font-size: var(--fs-xl); font-weight: 800; }
 .pf-sub { color: var(--text-muted); font-size: var(--fs-sm); }
+h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: .75rem; }
 .pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); gap: var(--s-2); }
 .pf-stat { min-width: 0; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3); text-align: center; }
 .pf-stat__v { font-size: var(--fs-lg); font-weight: 800; }

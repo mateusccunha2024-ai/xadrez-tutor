@@ -1,3 +1,5 @@
+import { ativarPush } from '../../platform/push';
+import { pushServidor } from '../../app/PushPrompt';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, EmptyState, Icone, Modal, Toast } from '../../ui';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
@@ -61,7 +63,7 @@ function OnlineAtivo() {
     window.addEventListener('xt-online-jogo', f);
     return () => window.removeEventListener('xt-online-jogo', f);
   }, []);
-  if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); const av = lerAvatarLocal(); if (av) void sincronizarAvatarOnline(av); }} />;
+  if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); const av = lerAvatarLocal(); if (av) void sincronizarAvatarOnline(av); void ativarPush(pushServidor); }} />;
   if (jogo) return <Partida key={jogo.id} conta={conta} jogo={jogo} onSair={sair} onNovo={(id) => entrar({ ...jogo, id })} onRating={(r) => { const c = { ...conta, rating: r }; salvarConta(c); setConta(c); }} />;
   return <Lobby conta={conta} onJogo={entrar} onConta={(c) => { salvarConta(c); setConta(c); }} />;
 }

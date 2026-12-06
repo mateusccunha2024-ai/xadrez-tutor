@@ -175,7 +175,8 @@ public class SistemaPlugin extends Plugin {
         }
         SharedPreferences p = getContext().getSharedPreferences(AvisosService.PREFS, Context.MODE_PRIVATE);
         boolean mudouConta = !token.equals(p.getString("token", ""));
-        SharedPreferences.Editor ed = p.edit().putBoolean("ligado", true).putString("url", url).putString("token", token).putString("eu", eu == null ? "" : eu);
+        String off = call.getString("off", "");
+        SharedPreferences.Editor ed = p.edit().putBoolean("ligado", true).putString("url", url).putString("token", token).putString("eu", eu == null ? "" : eu).putString("off", off == null ? "" : off);
         // conta nova ou avisos que estavam desligados: recomeça a linha de base (não avisa o que já existia)
         if (mudouConta || !p.getBoolean("ligado", false)) ed.putBoolean("base_c", false).putBoolean("base_a", false).putBoolean("base_d", false);
         ed.apply();
@@ -185,6 +186,21 @@ public class SistemaPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Não deu para ligar os avisos: " + e.getMessage());
         }
+    }
+
+    /** Categorias desligadas (msg, desafio, amizade, vez, duelo), separadas por vírgula. */
+    @PluginMethod
+    public void prefsAvisos(PluginCall call) {
+        String off = call.getString("off", "");
+        getContext().getSharedPreferences(AvisosService.PREFS, Context.MODE_PRIVATE).edit().putString("off", off == null ? "" : off).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void testarAviso(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ok", AvisosService.testar(getContext()));
+        call.resolve(r);
     }
 
     @PluginMethod

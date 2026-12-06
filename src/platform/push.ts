@@ -99,7 +99,7 @@ export function aoTocar(d: DadosPush | undefined, nav: (hash: string) => void = 
 
 /** O cartão deve aparecer? (nativo, FCM disponível, ainda não perguntou, tem conta) */
 export function devePerguntar(nativo: boolean, temConta: boolean, e: EstadoPush = lerEstado()): boolean {
-  return nativo && temConta && !e.perguntou && !e.ativo && !e.indisponivel;
+  return nativo && temConta && !e.perguntou && !e.ativo && (!e.indisponivel || FCM_CONFIGURADO);
 }
 export const pushNativo = (): boolean => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
 
@@ -125,11 +125,12 @@ export async function iniciarPush(srv: PushServidor): Promise<void> {
   if (!api) return;
   try {
     await api.addListener('pushNotificationActionPerformed', (a) => aoTocar(a?.notification?.data));
-    const e = lerEstado();
-    if (!e.ativo) return;
+    // Permissão dada = push ligado, sem depender do cartão "Permitir" (que só aparece uma vez) nem de uma marca
+    // "indisponível" antiga (APK de antes do Firebase). O token vai ao servidor a cada abertura (idempotente).
     if ((await api.checkPermissions()).receive !== 'granted') { salvarEstado({ ativo: false }); return; }
     await api.addListener('registration', (x) => {
-      if (typeof x?.value === 'string' && x.value !== lerEstado().token) { salvarEstado({ token: x.value }); void srv.registrar(x.value).catch(() => {}); }
+      if (typeof x?.value !== 'string') return;
+      void srv.registrar(x.value).then(() => salvarEstado({ ativo: true, token: x.value, indisponivel: false, perguntou: true })).catch(() => {});
     });
     await api.register();
   } catch { /* sem push: segue */ }
