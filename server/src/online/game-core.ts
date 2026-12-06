@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import {
-  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_FIGURINHAS, FIGURINHA_INTERVALO_MS, MAX_TEXTOS, TEXTO_INTERVALO_MS, MAX_OFERTAS_EMPATE, TEMPO,
+  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
 import { MAX_TEXTO, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
 import { limparTexto } from '../social/filtro';
@@ -107,9 +107,6 @@ function podeDarMate(chess: Chess, cor: Cor): boolean {
 export class GameCore {
   private chess: Chess;
   private recentes: Record<Cor, number[]> = { b: [], p: [] };
-  private ultimaFrase: Record<Cor, number> = { b: 0, p: 0 };
-  private ultimoTexto: Record<Cor, number> = { b: 0, p: 0 };
-  private ultimaFigurinha: Record<Cor, number> = { b: 0, p: 0 };
   /** Crédito de latência por jogador (ms), vindo dos pings do app. Só na memória. */
   private lag: Record<Cor, number> = { b: 0, p: 0 };
   /** Dias por lance (0 = partida ao vivo). */
@@ -296,7 +293,9 @@ export class GameCore {
 
   async mensagem(cor: Cor, raw: string, now: number) {
     if (raw.length > (raw.startsWith('{"t":"figurinha"') ? 90_000 : 512)) return this.erro(cor, 'mensagem_grande');
-    if (this.limite(cor, now)) return this.erro(cor, 'devagar');
+    // chat (frases, texto, figurinha) é ilimitado; o limite de ritmo vale só para lances e ações da partida
+    const ehChat = /^\{"t":"(msg|texto|figurinha)"/.test(raw);
+    if (!ehChat && this.limite(cor, now)) return this.erro(cor, 'devagar');
     let m: any;
     try {
       m = JSON.parse(raw);
@@ -400,35 +399,21 @@ export class GameCore {
       }
       case 'msg': {
         if (typeof m.id !== 'string' || !FRASES.some((f) => f.id === m.id)) return this.erro(cor, 'frase_invalida');
-        if (s.frases[cor] >= MAX_FRASES || now - this.ultimaFrase[cor] < FRASE_INTERVALO_MS) return this.erro(cor, 'devagar');
-        s.frases[cor]++;
-        this.ultimaFrase[cor] = now;
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'msg', de: cor, id: m.id });
-        await this.commit();
         return;
       }
       case 'texto': {
         if (!s.textoLivre) return this.erro(cor, 'so_frases');
         const texto = limparTexto(m.texto);
         if (texto === null || [...texto].length > MAX_TEXTO) return this.erro(cor, 'texto_invalido');
-        const n = (s.textos ??= { b: 0, p: 0 });
-        if (n[cor] >= MAX_TEXTOS || now - this.ultimoTexto[cor] < TEXTO_INTERVALO_MS) return this.erro(cor, 'devagar');
-        n[cor]++;
-        this.ultimoTexto[cor] = now;
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'texto', de: cor, texto });
-        await this.commit();
         return;
       }
       case 'figurinha': {
         if (!s.textoLivre || !s.amigos) return this.erro(cor, 'so_amigos');
         const bytes = base64Bytes(m.img);
         if (!bytes || !figurinhaValida(bytes).ok) return this.erro(cor, 'figurinha_invalida');
-        const n = (s.figurinhas ??= { b: 0, p: 0 });
-        if (n[cor] >= MAX_FIGURINHAS || now - this.ultimaFigurinha[cor] < FIGURINHA_INTERVALO_MS) return this.erro(cor, 'devagar');
-        n[cor]++;
-        this.ultimaFigurinha[cor] = now;
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'figurinha', de: cor, img: m.img });
-        await this.commit();
         return;
       }
       default:

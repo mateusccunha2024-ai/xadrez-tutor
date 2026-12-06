@@ -1,7 +1,7 @@
 import { counterOp } from '../limits';
 import type { Deps, Env } from '../types';
 import { sha256Hex } from '../util';
-import { isRitmo } from '../online/config';
+import { DESAFIO_INTERVALO_MS, isRitmo } from '../online/config';
 import { MAX_DIARIAS, type ContaInfo } from '../online/conta';
 import { contaPorApelido, contaStub, novoId } from '../online/jogos';
 import { ehDiaria } from '../online/protocol';
@@ -54,6 +54,7 @@ const MSGS: Partial<Record<CodigoErroSocial, string>> = {
   idade_nao_informada: 'Responda primeiro: você tem 13 anos ou mais?',
   menor_restrito: 'Para menores de 13 anos só há frases prontas e desafios entre amigos.',
   so_amigos: 'Isso só é possível entre amigos.',
+  desafio_espere: 'Espere 5 segundos para mandar outro desafio.',
   ja_amigos: 'Vocês já são amigos.',
   proprio_usuario: 'Você não pode fazer isso com você mesmo.',
   bloqueado: 'Você bloqueou este jogador. Desbloqueie antes.',
@@ -330,12 +331,10 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
     const outro = await dados(env, b.id);
     if (!outro) return falha('usuario_inexistente', 404, cors);
-    if (!(await counterOp(env, `desafio:acc:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    if (!(await counterOp(env, `desafio:cd:${eu.id}:${Math.floor(now / DESAFIO_INTERVALO_MS)}`, { op: 'incr', limit: 1, ttl: 60 })).ok) return falha('desafio_espere', 429, cors);
     const codigo = codigoAleatorio();
     const valendo = b.valendo === true;
     await env.KV.put(`des:${codigo}`, JSON.stringify({ conta: eu.id, ritmo: b.ritmo, valendo }), { expirationTtl: 3600 });
-    const antigo = await env.KV.get(`descr:${eu.id}`);
-    if (antigo) await env.KV.delete(`des:${antigo}`);
     await env.KV.put(`descr:${eu.id}`, codigo, { expirationTtl: 3600 });
     const outroSoc = await soc(env, outro.id);
     await abrirDm(env, eu, meuSoc, outro, outroSoc);
@@ -434,7 +433,6 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     if (acao === 'midia' && metodo === 'POST') {
       const len = Number.parseInt(request.headers.get('content-length') ?? '0', 10);
       if (len > MAX_MIDIA_BYTES + 4096) return falha('midia_grande', 413, cors);
-      if (!(await limite('midia', 100))) return falha('muitas_requisicoes', 429, cors);
       const bytes = await request.arrayBuffer();
       if (bytes.byteLength > MAX_MIDIA_BYTES) return falha('midia_grande', 413, cors);
       const tipo = url.searchParams.get('tipo') ?? '';

@@ -45,15 +45,12 @@ const MSG_ERRO: Partial<Record<CodigoErroSocial, string>> = {
 const pad = (n: number, w = 10) => String(n).padStart(w, '0');
 const kMsg = (n: number) => `m:${pad(n)}`;
 const kExp = (exp: number, tipo: string, ref: string) => `e:${pad(exp, 15)}:${tipo}:${ref}`;
-const RATE_N = 8;
-const RATE_JANELA = 10_000;
 
 /** Durable Object: uma conversa (1:1 ou grupo). Mensagens e mídia ficam aqui (SQLite do DO); WebSocket com hibernação. */
 export class Chat {
   constructor(private state: DOState2, private env: Env) {}
 
   private meta: Meta | null | undefined;
-  private taxa = new Map<string, number[]>();
   private digitou = new Map<string, number>();
 
   private get st() {
@@ -169,17 +166,7 @@ export class Chat {
     this.alarmeEm = Math.max(quando, this.now() + 1);
     await this.st.setAlarm(this.alarmeEm);
   }
-  private checarTaxa(conta: string): boolean {
-    const t = this.now();
-    const l = (this.taxa.get(conta) ?? []).filter((x) => t - x < RATE_JANELA);
-    if (l.length >= RATE_N) {
-      this.taxa.set(conta, l);
-      return false;
-    }
-    l.push(t);
-    this.taxa.set(conta, l);
-    return true;
-  }
+
   private membro(m: Meta, id: string) {
     return m.membros.find((x) => x.id === id);
   }
@@ -197,7 +184,6 @@ export class Chat {
     const mb = this.membro(m, eu);
     if (!mb) return falha('nao_membro', 403);
     if (m.fechada) return falha('conversa_fechada', 403);
-    if (!this.checarTaxa(eu)) return falha('muitas_requisicoes', 429);
     if (v.frase !== undefined) {
       const f = SOCIAL_FRASES.find((x) => x.id === v.frase);
       if (!f) return falha('frase_invalida');
@@ -470,7 +456,6 @@ export class Chat {
       case '/midia': {
         if (m.fechada) return resp(falha('conversa_fechada', 403));
         if (this.restrita(m)) return resp(falha('menor_restrito', 403));
-        if (!this.checarTaxa(eu)) return resp(falha('muitas_requisicoes', 429));
         const bytes = new Uint8Array(await request.arrayBuffer());
         const v = midiaValida(bytes, request.headers.get('x-tipo'), request.headers.get('x-dur'));
         if (!v.ok) return resp(falha(v.codigo, v.codigo === 'midia_grande' ? 413 : 400));

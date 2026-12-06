@@ -174,17 +174,13 @@ describe('chat 1:1', () => {
     expect((await c.api('POST', `/conversa/${conv}/mensagem`, { texto: 'intruso' })).j.codigo).toBe('nao_membro');
     expect((await c.api('GET', `/conversa/${conv}/mensagens`)).status).toBe(403);
   });
-  it('limite de taxa por remetente', async () => {
+  it('mensagens sem limite: 150 seguidas passam', async () => {
     const s = setup();
     const a = await s.conta('Alfa1');
     const b = await s.conta('Beta1');
     await s.amigos(a, b);
     const conv = await s.dm(a, b);
-    let ultimo = 0;
-    for (let i = 0; i < 12; i++) ultimo = (await a.api('POST', `/conversa/${conv}/mensagem`, { texto: `a${i}` })).status;
-    expect(ultimo).toBe(429);
-    s.t.now += 11_000;
-    expect((await a.api('POST', `/conversa/${conv}/mensagem`, { texto: 'depois' })).status).toBe(201);
+    for (let i = 0; i < 150; i++) expect((await a.api('POST', `/conversa/${conv}/mensagem`, { texto: `a${i}` })).status).toBe(201);
   });
   it('apagar para todos só até 1 h e só o autor; limpar é só para mim', async () => {
     const s = setup();

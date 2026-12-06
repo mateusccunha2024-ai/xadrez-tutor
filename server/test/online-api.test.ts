@@ -190,6 +190,17 @@ describe('fila e desafio', () => {
     expect(de_novo.j).toMatchObject({ jogoId: j, jaEmPartida: true });
   });
 
+  it('desafio: no máximo 1 a cada 5 segundos', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    expect((await s.req('POST', '/online/desafio', { ritmo: '3+2' }, a.token)).status).toBe(201);
+    const r = await s.req('POST', '/online/desafio', { ritmo: '3+2' }, a.token);
+    expect(r.status).toBe(429);
+    expect(r.j.codigo).toBe('desafio_espere');
+    s.t.now += 5_000;
+    expect((await s.req('POST', '/online/desafio', { ritmo: '3+2' }, a.token)).status).toBe(201);
+  });
+
   it('DELETE /online/fila cancela também o desafio pendente', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');

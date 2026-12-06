@@ -253,13 +253,14 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.ultimo('p', 'revanche')).toEqual({ t: 'revanche', jogoId: 'novo-jogo' });
   });
 
-  it('frases prontas: só ids conhecidos, com limite, e bloqueio impede a entrega', async () => {
+  it('frases prontas: só ids conhecidos, sem limite, e bloqueio impede a entrega', async () => {
     const g = mk();
     await iniciar(g);
     await g.enviar('b', { t: 'msg', id: 'boa-sorte' }, 5000);
     expect(g.ultimo('p', 'msg')).toEqual({ t: 'msg', de: 'b', id: 'boa-sorte' });
-    await g.enviar('b', { t: 'msg', id: 'gg' }, 100); // rápido demais
-    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    for (let i = 0; i < 500; i++) await g.enviar('b', { t: 'msg', id: 'gg' }); // sem limite
+    expect(g.msgs.p.filter((m) => m.t === 'msg')).toHaveLength(501);
+    expect(g.ultimo('b', 'erro')).toBeUndefined();
     await g.enviar('b', { t: 'msg', id: 'texto livre aqui' }, 5000);
     expect(g.ultimo('b', 'erro').msg).toBe('frase_invalida');
     g.env.bloqueios.add('p>b'); // Beto bloqueou Ana
@@ -268,7 +269,7 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.msgs.p.length).toBe(antes);
   });
 
-  it('chat livre: só com textoLivre (amigos 13+), palavrão mascarado, limite e bloqueio', async () => {
+  it('chat livre: só com textoLivre (13+), palavrão mascarado, sem limite e bloqueio', async () => {
     const g = mk();
     await iniciar(g);
     await g.enviar('b', { t: 'texto', texto: 'oi Beto' }, 5000);
@@ -276,8 +277,8 @@ describe('partida online: núcleo do servidor', () => {
     (g.core() as unknown as { s: { textoLivre?: boolean } }).s.textoLivre = true;
     await g.enviar('b', { t: 'texto', texto: '  boa   sorte, merda!  ' }, 5000);
     expect(g.ultimo('p', 'texto')).toEqual({ t: 'texto', de: 'b', texto: 'boa sorte, ******' });
-    await g.enviar('b', { t: 'texto', texto: 'de novo' }, 100); // rápido demais
-    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    for (let i = 0; i < 500; i++) await g.enviar('b', { t: 'texto', texto: `m${i}` }); // sem limite
+    expect(g.ultimo('p', 'texto')).toEqual({ t: 'texto', de: 'b', texto: 'm499' });
     await g.enviar('b', { t: 'texto', texto: 'x'.repeat(201) }, 5000);
     expect(g.ultimo('b', 'erro').msg).toBe('texto_invalido');
     g.env.bloqueios.add('p>b');
@@ -286,7 +287,7 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.msgs.p.length).toBe(antes);
   });
 
-  it('figurinha: só amigos 13+, só WebP/PNG até 60 KB, com limite de ritmo', async () => {
+  it('figurinha: só amigos 13+, só WebP/PNG até 60 KB, sem limite', async () => {
     const png = (n: number) => { const u = new Uint8Array(n); u.set([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]); return Buffer.from(u).toString('base64'); };
     const g = mk();
     await iniciar(g);
@@ -298,8 +299,8 @@ describe('partida online: núcleo do servidor', () => {
     (g.core() as unknown as { s: { amigos?: boolean } }).s.amigos = true;
     await g.enviar('b', { t: 'figurinha', img: png(100) }, 5000);
     expect(g.ultimo('p', 'figurinha')).toMatchObject({ t: 'figurinha', de: 'b' });
-    await g.enviar('b', { t: 'figurinha', img: png(100) }, 100);
-    expect(g.ultimo('b', 'erro').msg).toBe('devagar');
+    for (let i = 0; i < 50; i++) await g.enviar('b', { t: 'figurinha', img: png(100) }); // sem limite
+    expect(g.msgs.p.filter((m) => m.t === 'figurinha')).toHaveLength(51);
     await g.enviar('b', { t: 'figurinha', img: png(61 * 1024) }, 9000);
     expect(g.ultimo('b', 'erro').msg).toBe('figurinha_invalida');
     await g.enviar('b', { t: 'figurinha', img: Buffer.from(new Uint8Array(100).fill(1)).toString('base64') }, 9000);

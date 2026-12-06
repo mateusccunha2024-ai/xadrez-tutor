@@ -4,7 +4,7 @@ import { intVar, safeEqual } from '../util';
 import { MAX_DIARIAS, ratingDoPool, type ContaInfo } from './conta';
 import { ehDiaria, POOLS } from './protocol';
 import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
-import { isRitmo } from './config';
+import { DESAFIO_INTERVALO_MS, isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
 import { handleAdminSocial } from '../social/admin';
 import { avisosDuelos } from '../social/duelo';
@@ -37,6 +37,7 @@ const MSGS: Record<string, string> = {
   muitas_contas: 'Muitas contas criadas deste lugar. Tente mais tarde.',
   desafio_inexistente: 'Desafio não encontrado ou expirado.',
   desafio_usado: 'Esse desafio já foi aceito.',
+  desafio_espere: 'Espere 5 segundos para mandar outro desafio.',
   proprio_desafio: 'Você não pode aceitar o próprio desafio.',
   partida_inexistente: 'Partida não encontrada.',
   usuario_inexistente: 'Jogador não encontrado.',
@@ -95,7 +96,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (!env.CONTAS || !env.GAMES || !env.FILA) return falha('online_desativado', 503, cors);
   const now = deps.now();
 
-  if (!(await ipRateLimit(env, ip, 'online', intVar(env.ONLINE_IP_PER_MINUTE, 120, 10, 10_000), now))) {
+  // mensagens do chat (texto, frase, áudio, foto, figurinha) não têm limite de quantidade
+  const ehMensagem = metodo === 'POST' && /^\/online\/social\/conversa\/[^/]+\/(mensagem|midia)$/.test(path);
+  if (!ehMensagem && !(await ipRateLimit(env, ip, 'online', intVar(env.ONLINE_IP_PER_MINUTE, 120, 10, 10_000), now))) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
@@ -136,7 +139,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   const eu = await autenticar(request, url, env);
   if (!eu) return falha('nao_autorizado', 401, cors);
   // limite por conta: 90 pedidos/min (a fila pergunta a cada ~3 s)
-  if (!(await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok) {
+  if (!ehMensagem && !(await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
@@ -270,7 +273,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     const b = await corpo(request);
     if (!b || !isRitmo(b.ritmo)) return falha('ritmo_invalido', 400, cors);
     if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
-    if (!(await counterOp(env, `desafio:acc:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    if (!(await counterOp(env, `desafio:cd:${eu.id}:${Math.floor(now / DESAFIO_INTERVALO_MS)}`, { op: 'incr', limit: 1, ttl: 60 })).ok) return falha('desafio_espere', 429, cors);
     const codigo = codigoAleatorio();
     await env.KV.put(`des:${codigo}`, JSON.stringify({ conta: eu.id, ritmo: b.ritmo, valendo: b.valendo === true }), { expirationTtl: 3600 });
     const antigo = await env.KV.get(`descr:${eu.id}`);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Mensagens sem limite e desafios a cada 5 s (2026-12-06)
+- Chat sem limite de quantidade: mensagens, frases, figurinhas, áudios e fotos podem ser mandados seguidos, quantos quiser (na partida e nas conversas). Continuam valendo o tamanho máximo, o filtro de palavrões e o bloqueio.
+- Desafios: em vez de no máximo 10 por hora, agora é 1 a cada 5 segundos. Desafios para amigos diferentes continuam todos valendo (o novo não cancela o anterior).
+
 ## Partida online: novo layout (2026-12-06)
 - Tabuleiro grande em celular e tablet em pé (duas colunas só em tela larga deitada), barras de jogador compactas com avatar e relógio (o relógio de quem está na vez fica verde; laranja com pouco tempo; vermelho piscando no fim), lista de lances, Empate/Desistir numa linha e Denunciar/Bloquear no escudo. Relógios conferidos: só o lado da vez perde tempo.
 
