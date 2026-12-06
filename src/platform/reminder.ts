@@ -1,6 +1,7 @@
 // Lembrete diário: UMA notificação local repetida todo dia. Só funciona no app nativo.
 import { Capacitor } from '@capacitor/core';
 import type { Lembrete } from './settings';
+import { garantirNotificacoesNativo } from './sistema';
 
 export const REMINDER_ID = 4101;
 export const REMINDER_TITLE = 'Clever Hans';
@@ -50,7 +51,8 @@ export async function aplicarCom(api: NotifApi, l: Lembrete, pedirPermissao: boo
       id: REMINDER_ID,
       title: REMINDER_TITLE,
       body: fraseDoDia(hoje),
-      schedule: { on: { hour: l.hora, minute: l.minuto }, every: 'day', allowWhileIdle: true },
+      // só "on": o Android repete todo dia nesse horário. Com "every" junto ele ignorava o horário (disparava 24 h depois de ligar).
+      schedule: { on: { hour: l.hora, minute: l.minuto }, allowWhileIdle: true },
     }],
   });
   return 'ativo';
@@ -65,10 +67,18 @@ async function carregar(): Promise<NotifApi | null> {
 }
 
 /** Liga/desliga/reagenda; pede permissão se ainda não houver. */
+/** Motivo da última falha (aparece no aviso do Perfil para diagnosticar). */
+export let ultimoErro = '';
+
 export async function aplicarLembrete(l: Lembrete): Promise<ResultadoLembrete> {
   const api = await carregar();
   if (!api) return 'indisponivel';
-  try { return await aplicarCom(api, l, true); } catch { return 'indisponivel'; }
+  if (l.ativo) {
+    // pedido do próprio Android (13+); se já foi negado de vez, abre os ajustes de notificação do app
+    const n = await garantirNotificacoesNativo();
+    if (n === 'nao' || n === 'ajustes') { try { await api.cancel({ notifications: [{ id: REMINDER_ID }] }); } catch { /* nada agendado */ } return 'negado'; }
+  }
+  try { return await aplicarCom(api, l, true); } catch (e) { ultimoErro = e instanceof Error ? e.message : String(e); return 'indisponivel'; }
 }
 
 /** Ao abrir o app: reagenda (renova o texto do dia) sem pedir permissão. */

@@ -1,5 +1,6 @@
 // Notificações fora do app (Firebase Cloud Messaging via @capacitor/push-notifications). Só no app nativo.
 // Sem google-services.json o register() falha: marcamos "indisponível" e escondemos o pedido.
+import { abrirAjustesNotificacoesNativo, estadoNotificacoesNativo, garantirNotificacoesNativo } from './sistema';
 import { Capacitor } from '@capacitor/core';
 
 const KEY = 'xt.push';
@@ -101,9 +102,12 @@ export function devePerguntar(nativo: boolean, temConta: boolean, e: EstadoPush 
 }
 export const pushNativo = (): boolean => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
 
+/** O APK só traz o Firebase quando o secret GOOGLE_SERVICES_JSON existe; sem ele, register() derrubaria o app. */
+export const FCM_CONFIGURADO = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FCM === '1';
+
 async function carregar(): Promise<PushApi | null> {
   try {
-    if (!pushNativo()) return null;
+    if (!pushNativo() || !FCM_CONFIGURADO) return null;
     const m = await import('@capacitor/push-notifications');
     return m.PushNotifications as unknown as PushApi;
   } catch { return null; }
@@ -146,6 +150,8 @@ export function notificacoesSuportadas(): boolean { return pushNativo() || typeo
 /** Estado atual da permissão de notificações. Nunca lança. */
 export async function notificacoesAtivas(): Promise<NotifEstado> {
   try {
+    const n = await estadoNotificacoesNativo();
+    if (n) return n;
     if (pushNativo()) {
       const api = await carregar();
       if (api) return mapearPermissao((await api.checkPermissions()).receive);
@@ -159,6 +165,9 @@ export async function notificacoesAtivas(): Promise<NotifEstado> {
 /** Pede a permissão do sistema; devolve o novo estado. */
 export async function pedirNotificacoes(): Promise<NotifEstado> {
   try {
+    // Android: pedido do próprio sistema (não depende do Firebase); se negado de vez, abre os ajustes do app.
+    const n = await garantirNotificacoesNativo();
+    if (n) return n === 'sim' ? 'sim' : 'nao';
     if (pushNativo()) {
       const api = await carregar();
       if (api) return mapearPermissao((await api.requestPermissions()).receive);
@@ -167,8 +176,9 @@ export async function pedirNotificacoes(): Promise<NotifEstado> {
   return 'nao';
 }
 /** Tenta abrir os ajustes de notificação do app (Android). Devolve false se não deu para abrir. */
-export function abrirAjustesNotificacao(pacote = 'com.cunhac.xadreztutor'): boolean {
+export async function abrirAjustesNotificacao(pacote = 'com.cunhac.xadreztutor'): Promise<boolean> {
   if (!pushNativo()) return false;
+  if (await abrirAjustesNotificacoesNativo()) return true;
   try {
     location.href = `intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE=${pacote};end`;
     return true;

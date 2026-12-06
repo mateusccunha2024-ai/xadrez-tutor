@@ -53,6 +53,7 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" | node -e 'JSON.parse(require("fs").readFileSync(0,"utf8"))'; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "FCM=1" >> "$GITHUB_ENV"
           else echo "Sem GOOGLE_SERVICES_JSON válido: notificações fora do app desligadas."; fi
 
       - name: Testes e build web
@@ -61,7 +62,7 @@ jobs:
           node scripts/fetch-maia.mjs
           npm test
           PUZZLES_ID=$(node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}")
-          VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$PUZZLES_ID" VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
+          VITE_FCM="${FCM:-}" VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$PUZZLES_ID" VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
           npx cap sync android
 
       - name: Chave de assinatura
@@ -103,7 +104,7 @@ jobs:
         run: |
           # A Play Store não permite autoatualização: tira a permissão de instalar pacotes só neste pacote.
           sed -i '/REQUEST_INSTALL_PACKAGES/d' android/app/src/main/AndroidManifest.xml
-          VITE_CANAL=play VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$(node scripts/make-update-json.mjs '${{ github.repository }}' '${{ github.run_number }}')" \
+          VITE_FCM="${FCM:-}" VITE_CANAL=play VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$(node scripts/make-update-json.mjs '${{ github.repository }}' '${{ github.run_number }}')" \
             VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
           npx cap sync android
           (cd android && ./gradlew --no-daemon bundleRelease)

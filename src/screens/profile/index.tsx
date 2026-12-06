@@ -8,8 +8,8 @@ import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import { Button, Card, Modal, Mascot, Skeleton, Toast } from '../../ui';
-import { aplicarLembrete } from '../../platform/reminder';
-import { ativarPush, desativarCom, lerEstado, pushNativo, salvarEstado } from '../../platform/push';
+import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
+import { ativarPush, desativarCom, FCM_CONFIGURADO, lerEstado, notificacoesAtivas, pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
 import { lerConta } from '../../online/api';
 import {
@@ -172,12 +172,19 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 
 function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; minuto: number }; onChange: (l: { ativo: boolean; hora: number; minuto: number }) => void }) {
   const [aviso, setAviso] = useState('');
+  const pad = (n: number) => String(n).padStart(2, '0');
   async function alternar(v: boolean) {
     setAviso('');
     if (!v) { onChange({ ...valor, ativo: false }); void aplicarLembrete({ ...valor, ativo: false }); return; }
     const r = await aplicarLembrete({ ...valor, ativo: true });
-    if (r === 'ativo') onChange({ ...valor, ativo: true });
-    else { onChange({ ...valor, ativo: false }); setAviso(r === 'negado' ? 'Permissão de notificação negada. Ative nas configurações do celular.' : 'Lembrete indisponível neste aparelho.'); }
+    if (r === 'ativo') { onChange({ ...valor, ativo: true }); setAviso(`Pronto! O Clever Hans te lembra todo dia às ${pad(valor.hora)}:${pad(valor.minuto)}.`); return; }
+    onChange({ ...valor, ativo: false });
+    if (r === 'negado') {
+      setAviso('Ligue as notificações do Xadrez Tutor na tela do Android e volte: o lembrete liga sozinho.');
+      // voltou dos ajustes: tenta de novo uma vez
+      const vis = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', vis); void alternar(true); };
+      document.addEventListener('visibilitychange', vis);
+    } else setAviso(`Não deu para ligar o lembrete neste aparelho.${ultimoErro ? ` (${ultimoErro})` : ''}`);
   }
   function hora(e: Event) {
     const [h, m] = (e.target as HTMLInputElement).value.split(':').map(Number);
@@ -185,7 +192,6 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
     const l = { ativo: true, hora: h, minuto: m };
     onChange(l); void aplicarLembrete(l);
   }
-  const pad = (n: number) => String(n).padStart(2, '0');
   return (
     <>
       <Switch label="Lembrete diário" checked={valor.ativo} onChange={alternar} />
@@ -203,7 +209,27 @@ function Lembrete({ valor, onChange }: { valor: { ativo: boolean; hora: number; 
 function Notificacoes() {
   const [e, setE] = useState(lerEstado);
   const [aviso, setAviso] = useState('');
-  if (!pushNativo() || e.indisponivel) return null;
+  const [perm, setPerm] = useState<NotifEstado | null>(null);
+  useEffect(() => {
+    const ler = () => { if (!document.hidden) void notificacoesAtivas().then(setPerm); };
+    ler();
+    document.addEventListener('visibilitychange', ler);
+    return () => document.removeEventListener('visibilitychange', ler);
+  }, []);
+  if (!pushNativo()) return null;
+  async function ativarPermissao() {
+    setAviso('');
+    const r = await pedirNotificacoes();
+    setPerm(await notificacoesAtivas());
+    if (r !== 'sim') setAviso('Ligue as notificações do Xadrez Tutor na tela do Android e volte para o app.');
+  }
+  const permissao = (
+    <div class="pf-row">
+      <span>Notificações do app: <strong>{perm === 'sim' ? 'ligadas' : perm ? 'desligadas' : '…'}</strong></span>
+      {perm && perm !== 'sim' && <Button size="sm" onClick={() => void ativarPermissao()}>Ativar</Button>}
+    </div>
+  );
+  if (!FCM_CONFIGURADO || e.indisponivel) return <>{permissao}{aviso && <div class="pf-note" role="status">{aviso}</div>}</>;
   async function alternar(v: boolean) {
     setAviso('');
     if (!v) { await desativarCom(pushServidor); setE(lerEstado()); return; }
@@ -216,7 +242,8 @@ function Notificacoes() {
   }
   return (
     <>
-      <Switch label="Notificações" checked={e.ativo} onChange={(v) => void alternar(v)} />
+      {permissao}
+      <Switch label="Avisos de amigos com o app fechado" checked={e.ativo} onChange={(v) => void alternar(v)} />
       {aviso && <div class="pf-note" role="status">{aviso}</div>}
     </>
   );

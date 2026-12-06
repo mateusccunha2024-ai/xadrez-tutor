@@ -28,7 +28,7 @@ describe('lembrete', () => {
     expect(n.id).toBe(REMINDER_ID);
     expect(n.title).toBe('Clever Hans');
     expect(n.schedule.on).toEqual({ hour: 8, minute: 30 });
-    expect(n.schedule.every).toBe('day');
+    expect(n.schedule.every).toBeUndefined();
   });
   it('pede permissão e respeita negativa', async () => {
     const f = fake('prompt', 'denied');

@@ -1,5 +1,11 @@
 # Changelog
 
+## Notificações e lembrete diário consertados (2026-12-06)
+- O app agora mostra o pedido de permissão do próprio Android para notificar (sem depender do Firebase); se a permissão já foi negada de vez, abre direto a tela de notificações do app.
+- Perfil: linha "Notificações do app: ligadas/desligadas" com botão Ativar.
+- Lembrete diário: tocava 24 h depois de ligar em vez de no horário escolhido; agora toca todo dia no horário certo. Se a permissão faltar, abre os ajustes e liga sozinho ao voltar.
+- Sem o Firebase configurado o app não tenta mais registrar push (evita travar).
+
 ## Atualização automática (2026-12-06)
 - O app procura versão nova sozinho, baixa em segundo plano (com barrinha de progresso) e abre o instalador do Android: é só confirmar.
 - Na primeira vez o Android pede a permissão "Permitir desta fonte"; depois, só o Instalar.
