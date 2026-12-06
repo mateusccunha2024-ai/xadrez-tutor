@@ -19,6 +19,8 @@ export interface JogadorInfo {
   rating: number;
   rd: number;
   vol: number;
+  /** Título equipado (id). */
+  titulo?: string;
 }
 export interface GameInit {
   id: string;
@@ -150,6 +152,7 @@ export class GameCore {
     if (this.dias && !this.s.fim && this.s.prazo != null) e.prazo = this.s.prazo;
     if (this.s.fim) e.fim = this.s.fim;
     if (this.s.textoLivre) e.textoLivre = true;
+    if (this.s.brancas.titulo || this.s.pretas.titulo) e.titulos = { b: this.s.brancas.titulo, p: this.s.pretas.titulo };
     if (this.s.amigos && this.s.textoLivre) e.amigos = true;
     if (this.s.ofertaEmpate && !this.s.fim) e.empate = this.s.ofertaEmpate;
     if (this.s.fim) {

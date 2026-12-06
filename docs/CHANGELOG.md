@@ -1,5 +1,14 @@
 # Changelog
 
+## Títulos (100) e Stockfish forte (2026-12-06)
+- 100 títulos com raridade (Comum, Raro, Épico, Lendário, Mítico):
+  - os primeiros são **Rei** (prova do nível Rei da Escola) e **Primeira Dama** (prova do nível Dama);
+  - os outros vêm das tarefas da Escola (provas, lições, partidas do mestre, posições dominadas, nota 100), puzzles, dias seguidos, partidas e vitórias contra o computador, um por nível do Stockfish, um por bot (Pipo, Dora, Rex, Lia, Nico, Vera e bots humanos), partidas, vitórias e rating online, estilo (precisão, vitórias de pretas, vitórias rápidas, empates) e coleção (até o Imperador do Metchess).
+- Perfil → Títulos: filtro Ganhos / A ganhar / Todos, barra de progresso e botão Equipar. Aviso "Novo título" no Início.
+- O título equipado aparece embaixo do nome no cartão do jogador nas partidas online (o servidor guarda só o id) e no lobby do Jogar online.
+- Stockfish: 3 níveis novos contra o computador: Avançado (~1800), Expert (~2200) e Máximo (força total).
+- Contadores online que não se perdem depois de 50 partidas no histórico (para os títulos).
+
 ## Notificações: tudo notifica + tela de configuração (2026-12-06)
 - Por que não notificava:
   - desde o Firebase o serviço reserva ficava desligado;

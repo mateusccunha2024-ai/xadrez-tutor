@@ -130,8 +130,26 @@ export const MAX_HIST = 50;
 export function lerHistorico(s: KV = localStorage): Registro[] {
   try { const a = JSON.parse(s.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
 }
+/** Contadores que não se perdem quando o histórico passa de 50 (usados pelos títulos). */
+export interface ContOnline { partidas: number; vitorias: number; maiorRating: number }
+const CONT_KEY = 'xt.online.cont';
+export function lerContOnline(s: Pick<Storage, 'getItem'> = localStorage): ContOnline {
+  try {
+    const j = JSON.parse(s.getItem(CONT_KEY) || '{}');
+    return { partidas: Number(j.partidas) || 0, vitorias: Number(j.vitorias) || 0, maiorRating: Number(j.maiorRating) || 0 };
+  } catch { return { partidas: 0, vitorias: 0, maiorRating: 0 }; }
+}
+export function anotarRatingOnline(r: number, s: KV = localStorage): void {
+  const c = lerContOnline(s);
+  if (r > c.maiorRating) { try { s.setItem(CONT_KEY, JSON.stringify({ ...c, maiorRating: Math.round(r) })); } catch { /* sem storage */ } }
+}
 export function salvarRegistro(r: Registro, s: KV = localStorage): Registro[] {
-  const l = lerHistorico(s).filter((x) => x.id !== r.id);
+  const antes = lerHistorico(s);
+  if (!antes.some((x) => x.id === r.id)) {
+    const c = lerContOnline(s);
+    try { s.setItem(CONT_KEY, JSON.stringify({ ...c, partidas: c.partidas + 1, vitorias: c.vitorias + (r.resultado === 1 ? 1 : 0) })); } catch { /* sem storage */ }
+  }
+  const l = antes.filter((x) => x.id !== r.id);
   l.unshift(r);
   const out = l.slice(0, MAX_HIST);
   try { s.setItem(HIST_KEY, JSON.stringify(out)); } catch { /* sem storage */ }

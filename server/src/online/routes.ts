@@ -202,6 +202,13 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
 
   // ---- foto de perfil / avatar pronto ----
+  // título equipado (o app calcula quais a pessoa ganhou; aqui só guarda o id para mostrar ao adversário)
+  if (path === '/online/titulo' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || (b.id !== null && (typeof b.id !== 'string' || !/^[a-z0-9-]{2,32}$/.test(b.id)))) return falha('corpo_invalido', 400, cors);
+    const r = await contaStub(env, eu.id).fetch('https://conta/titulo', { method: 'POST', body: JSON.stringify({ id: b.id }) });
+    return resp(await r.json(), r.status, cors);
+  }
   if (path === '/online/avatar' && (metodo === 'POST' || metodo === 'DELETE')) {
     if (metodo === 'DELETE') return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ remover: true }) })).json(), 200, cors);
     const b = await corpo(request);

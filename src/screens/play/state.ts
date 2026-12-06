@@ -19,7 +19,7 @@ export type Opponent =
   | { kind: 'amigo' };
 
 /** Rating aproximado de cada nível do Stockfish (para o cálculo do rating do aluno). */
-export const STOCKFISH_RATING: Record<number, number> = { 1: 500, 2: 800, 3: 1100, 4: 1300, 5: 1500 };
+export const STOCKFISH_RATING: Record<number, number> = { 1: 500, 2: 800, 3: 1100, 4: 1300, 5: 1500, 6: 1800, 7: 2200, 8: 2800 };
 
 /** Rating do adversário; 0 para partida entre amigos (marcador: não entra no Elo). */
 export function opponentRating(o: Opponent): number {

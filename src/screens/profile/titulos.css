@@ -1,0 +1,28 @@
+.tt-eq { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.tt-eq__k { color: var(--text-muted); font-size: var(--fs-sm); }
+.tt-eq__vazio { font-weight: 700; color: var(--text-muted); }
+.tt-dica { margin: var(--s-2) 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.tt-filtros { display: flex; gap: var(--s-1); margin-bottom: var(--s-2); flex-wrap: wrap; }
+.tt-f { font: inherit; font-size: var(--fs-sm); font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.tt-f--on { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+.tt-lista { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.tt-item { --tt: #9aa4b2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); opacity: .72; }
+.tt-item--on { opacity: 1; border-color: var(--tt); box-shadow: inset 3px 0 0 var(--tt); }
+.tt-item__ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.4rem; border-radius: 50%; background: color-mix(in srgb, var(--tt) 22%, transparent); }
+.tt-item__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tt-item__txt small { color: var(--text-muted); font-size: .75rem; }
+.tt-item__txt small:first-of-type { color: var(--tt); font-weight: 700; }
+.tt-item__como { color: var(--text-muted); }
+.tt-prog, .tt-usando { flex: none; font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); }
+.tt-usando { color: var(--tt); }
+.tt-barra { display: block; height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: 4px; }
+.tt-barra i { display: block; height: 100%; background: var(--tt); border-radius: 3px; }
+.tt--comum { --tt: #9aa4b2; }
+.tt--raro { --tt: #4ea8f0; }
+.tt--epico { --tt: #b57bff; }
+.tt--lendario { --tt: #f0a43a; }
+.tt--mitico { --tt: #ff5c8a; }
+/* selo do título (cartão do jogador online e Perfil) */
+.tt-selo { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; letter-spacing: .02em; color: var(--tt); border: 1px solid color-mix(in srgb, var(--tt) 60%, transparent); background: color-mix(in srgb, var(--tt) 14%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt--lendario.tt-selo, .tt--mitico.tt-selo { background: linear-gradient(90deg, color-mix(in srgb, var(--tt) 22%, transparent), color-mix(in srgb, var(--tt) 6%, transparent), color-mix(in srgb, var(--tt) 22%, transparent)); background-size: 200% 100%; animation: tt-brilho 3s linear infinite; }
+@keyframes tt-brilho { to { background-position: -200% 0; } }

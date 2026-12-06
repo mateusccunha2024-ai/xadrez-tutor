@@ -29,6 +29,7 @@ import { chatDesconhecidos, salvarChatDesconhecidos } from '../../online/prefsCh
 import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
 import Achievements from './Achievements';
+import Titulos from './Titulos';
 import Acessorios from './Acessorios';
 import Collection from './Collection';
 import Stats from './Stats';
@@ -86,6 +87,7 @@ export default function Profile() {
         <Stat v={p.nivelInicial} k="nível inicial" />
       </div>
 
+      <Titulos snap={snap} />
       <Achievements snap={snap} />
       <Acessorios snap={snap} />
 

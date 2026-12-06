@@ -47,6 +47,8 @@ export interface ContaRec {
   renomeadoEm?: number;
   /** Foto/avatar: 'p:<preset>' ou 'f:<versão>' (a foto fica no storage 'av'). */
   avatar?: string;
+  /** Título equipado (id da lista de títulos do app), mostrado aos adversários. */
+  titulo?: string;
   /** Tokens FCM (até 3, o mais novo primeiro). */
   push?: { token: string; plataforma: string; em: number }[];
   /** Categorias de push desligadas pela pessoa (Perfil → Notificações). */
@@ -160,6 +162,13 @@ export class Conta {
         c.renomeadoEm = agora(this.env);
         await this.gravar(c);
         return jsonRes(publico(c));
+      }
+      case '/titulo': {
+        if (b.id === null) delete c.titulo;
+        else if (typeof b.id === 'string' && /^[a-z0-9-]{2,32}$/.test(b.id)) c.titulo = b.id;
+        else return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        await this.gravar(c);
+        return jsonRes({ titulo: c.titulo ?? null });
       }
       case '/avatar': {
         // {preset} | {foto: base64, mime} | {remover:true}

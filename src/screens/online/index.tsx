@@ -1,3 +1,6 @@
+import { SeloTitulo, sincronizarTitulo } from '../profile/Titulos';
+import { lerEquipado } from '../../progress/titulos';
+import '../profile/titulos.css';
 import { ativarPush } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -7,7 +10,7 @@ import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
   apelidoValido, bloquear, destinos, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
-  qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, ultimoLance, type Cor, type Otimista, type Registro,
+  qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro,
 } from '../../online/state';
 import { setReviewInput } from '../review/state';
 import { useLocation } from '../../app/router';
@@ -64,7 +67,7 @@ function OnlineAtivo() {
     return () => window.removeEventListener('xt-online-jogo', f);
   }, []);
   if (!conta) return <CriarConta onOk={(c) => { salvarConta(c); setConta(c); const av = lerAvatarLocal(); if (av) void sincronizarAvatarOnline(av); void ativarPush(pushServidor); }} />;
-  if (jogo) return <Partida key={jogo.id} conta={conta} jogo={jogo} onSair={sair} onNovo={(id) => entrar({ ...jogo, id })} onRating={(r) => { const c = { ...conta, rating: r }; salvarConta(c); setConta(c); }} />;
+  if (jogo) return <Partida key={jogo.id} conta={conta} jogo={jogo} onSair={sair} onNovo={(id) => entrar({ ...jogo, id })} onRating={(r) => { const c = { ...conta, rating: r }; salvarConta(c); setConta(c); anotarRatingOnline(r); }} />;
   return <Lobby conta={conta} onJogo={entrar} onConta={(c) => { salvarConta(c); setConta(c); }} />;
 }
 
@@ -112,6 +115,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
   const [ritmo, setRitmo] = useState<Ritmo>(() => (RITMOS.includes(query.ritmo as Ritmo) ? (query.ritmo as Ritmo) : RITMO_PADRAO));
   const [valendo, setValendo] = useState(true);
   const [fila, setFila] = useState(false);
+  useEffect(() => { if (lerEquipado()) sincronizarTitulo(); }, []); // o adversário vê o título equipado
   const [codigo, setCodigo] = useState('');
   const [meuCodigo, setMeuCodigo] = useState('');
   const [erro, setErro] = useState('');
@@ -182,6 +186,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
             <span class="pf-avbtn__lapis" aria-hidden="true">✎</span>
           </button>
           <p class="on__who"><strong>{conta.apelido}</strong> <span class="chip" aria-label={`Rating online ${rating}`}>Rating {rating}</span></p>
+          <p class="on__who">{lerEquipado() ? <SeloTitulo id={lerEquipado()} /> : <span class="on__note">Sem título</span>} <a href="#/profile" class="on__note">Títulos</a></p>
         </div>
       </Card>
       {editar && (
@@ -393,7 +398,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const cartao = (c: Cor, nome: string, voce: boolean) => (
     <Cartao nome={nome} voce={voce} cor={c} rating={est.ratings?.[c]} ms={c === 'b' ? rel.b : rel.p} naVez={!est.fim && est.vez === c}
       nivel={diaria ? 'ok' : nivelTempo(c === 'b' ? rel.b : rel.p, baseMs)} mat={mat} diaria={diaria}
-      avatar={voce ? lerAvatarLocal() : null} contaId={est.ids?.[c]} />
+      avatar={voce ? lerAvatarLocal() : null} contaId={est.ids?.[c]} titulo={est.titulos?.[c] ?? (voce ? lerEquipado() ?? undefined : undefined)} />
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
@@ -513,9 +518,9 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   );
 }
 
-function Cartao({ nome, voce, cor, rating, ms, naVez, nivel, mat, diaria, avatar, contaId }: {
+function Cartao({ nome, voce, cor, rating, ms, naVez, nivel, mat, diaria, avatar, contaId, titulo }: {
   nome: string; voce: boolean; cor: Cor; rating?: number; ms: number; naVez: boolean; nivel: 'ok' | 'baixo' | 'critico'; mat: Material; diaria: boolean;
-  avatar: string | null; contaId?: string;
+  avatar: string | null; contaId?: string; titulo?: string;
 }) {
   const lado = cor === 'b' ? 'p' : 'b'; // as peças capturadas por este jogador são da cor oposta
   const cap = mat.capturadas[cor];
@@ -525,6 +530,7 @@ function Cartao({ nome, voce, cor, rating, ms, naVez, nivel, mat, diaria, avatar
       <Avatar nome={nome} tam={40} avatar={avatar} contaId={contaId} />
       <div class="on__quem">
         <span class="on__nome">{nome}{voce && <small> (você)</small>}</span>
+        {titulo && <SeloTitulo id={titulo} />}
         <span class="on__sub">{rating ? `Rating ${rating}` : cor === 'b' ? 'Brancas' : 'Pretas'}</span>
         <span class="on__cap" aria-label={cap.length ? `Capturou ${cap.length} peças${saldo > 0 ? `, ${saldo} pontos à frente` : ''}` : 'Nenhuma peça capturada'}>
           {cap.map((t, i) => <span key={i} aria-hidden="true">{SIMBOLO[lado][t]}</span>)}

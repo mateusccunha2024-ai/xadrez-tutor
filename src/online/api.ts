@@ -62,6 +62,7 @@ export const api = {
   statusDesafio: (token: string, codigo: string) => chamar<DesafioStatusResp>('GET', `/online/desafio/${encodeURIComponent(codigo)}`, undefined, token),
   registrarPush: (token: string, pushToken: string) => chamar<unknown>('POST', '/online/push', { token: pushToken, plataforma: 'android' }, token),
   removerPush: (token: string, pushToken: string) => chamar<unknown>('DELETE', '/online/push', { token: pushToken }, token),
+  titulo: (token: string, id: string | null) => chamar<{ titulo: string | null }>('POST', '/online/titulo', { id }, token),
   prefsPush: (token: string, off: string[]) => chamar<{ off: string[]; tokens: number }>('POST', '/online/push/prefs', { off }, token),
   testarPush: (token: string) => chamar<{ enviado: boolean; motivo?: string; aparelhos?: number }>('POST', '/online/push/teste', {}, token),
   trocarApelido: (token: string, apelido: string) => chamar<MeResp>('POST', '/online/apelido', { apelido }, token),

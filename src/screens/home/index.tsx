@@ -13,6 +13,7 @@ import { atualizarWidgetPuzzle } from '../../platform/widget';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
 import { NewMedalToast } from '../profile/Achievements';
+import { NovoTituloToast } from '../profile/Titulos';
 import '../../ui/hub.css';
 import './home.css';
 
@@ -98,6 +99,7 @@ function HomeScreen() {
       </div>
       <h1 class="sr-only">Início</h1>
       <NewMedalToast snap={snap} />
+      <NovoTituloToast snap={snap} />
       <div class="home-head">
         <CoachBubble text={g.text} mood={g.mood} />
         <SpeakButton text={g.text} />
@@ -129,7 +131,7 @@ function HomeScreen() {
         <h2 id="h-pc" class="hub-sec__h">Jogar contra o computador</h2>
         <ul class="hub-grid">
           {LEVELS.map((l) => (
-            <li key={l.id}><a class="tile" href={`#/play?nivel=${l.id}`}><span class="tile__ico" aria-hidden="true"><Icone de={['♙', '♘', '♗', '♖', '♕'][l.id - 1] ?? '♟'} /></span><span class="tile__t">{l.nome}</span><span class="tile__s">Nível {l.id}</span></a></li>
+            <li key={l.id}><a class="tile" href={`#/play?nivel=${l.id}`}><span class="tile__ico" aria-hidden="true"><Icone de={['♙', '♘', '♗', '♖', '♕', '♔', '★', '♚'][l.id - 1] ?? '♟'} /></span><span class="tile__t">{l.nome}</span><span class="tile__s">Nível {l.id}</span></a></li>
           ))}
           <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true"><Icone de="bot" /></span><span class="tile__t">{COACH_NAME} e bots</span><span class="tile__s">Personagens e bots humanos</span></a></li>
         </ul>
