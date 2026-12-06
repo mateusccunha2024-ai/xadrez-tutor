@@ -1,4 +1,5 @@
 // Mídia do chat: comprimir imagem (JPEG, máx. 1280 px, ≤ 1 MB) e gravar áudio (opus/webm, máx. 60 s, ≤ 1 MB).
+import { nivelMic } from './state';
 import { MAX_AUDIO_S, MAX_IMAGEM_PX, MAX_MIDIA_BYTES } from './protocol';
 
 /** Lado maior limitado a `max`, mantendo a proporção. Lógica pura (testável). */
@@ -31,7 +32,7 @@ export function gravacaoSuportada(): boolean {
 export interface Gravacao { parar(): Promise<{ blob: Blob; dur: number } | null>; cancelar(): void }
 
 /** Começa a gravar (segure o botão). Para sozinho aos 60 s. */
-export async function gravarAudio(aoLimite?: () => void): Promise<Gravacao> {
+export async function gravarAudio(aoLimite?: () => void, aoNivel?: (n: number) => void): Promise<Gravacao> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported?.(m));
   const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
@@ -40,7 +41,22 @@ export async function gravarAudio(aoLimite?: () => void): Promise<Gravacao> {
   rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
   rec.start();
   let fim: (() => void) | null = null;
-  const soltar = () => stream.getTracks().forEach((t) => t.stop());
+  // nível ao vivo do microfone para a onda animada (opcional)
+  let parar_ = () => {};
+  if (aoNivel) {
+    try {
+      const AC = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
+      if (AC) {
+        const ac = new AC(), an = ac.createAnalyser();
+        an.fftSize = 256;
+        ac.createMediaStreamSource(stream).connect(an);
+        const buf = new Uint8Array(an.fftSize);
+        const iv = setInterval(() => { an.getByteTimeDomainData(buf); aoNivel(nivelMic(buf)); }, 70);
+        parar_ = () => { clearInterval(iv); void ac.close().catch(() => {}); };
+      }
+    } catch { /* sem onda ao vivo */ }
+  }
+  const soltar = () => { parar_(); stream.getTracks().forEach((t) => t.stop()); };
   const timer = setTimeout(() => { aoLimite?.(); if (rec.state !== 'inactive') rec.stop(); }, MAX_AUDIO_S * 1000);
   rec.onstop = () => { clearTimeout(timer); soltar(); fim?.(); };
   const esperar = () => new Promise<void>((r) => { if (rec.state === 'inactive') r(); else { fim = r; } });

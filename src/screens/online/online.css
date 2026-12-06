@@ -23,3 +23,11 @@
 .on__clock--on { background: var(--accent-soft); color: var(--text); border: 2px solid var(--accent); }
 .on__turn, .on__frase { margin: 0; font-weight: 700; }
 .on__frase { color: var(--accent); }
+.on__grupos { display: flex; flex-direction: column; gap: var(--s-3); }
+.on__grupo { display: flex; flex-direction: column; gap: var(--s-2); }
+.on__gnome { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-xs); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.on__sinal { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); }
+.on__bars { display: inline-flex; color: var(--text-muted); }
+.on__bars--3 { color: var(--accent); }
+.on__bars--2 { color: var(--mv-imprecisao); }
+.on__bars--1 { color: var(--danger); }

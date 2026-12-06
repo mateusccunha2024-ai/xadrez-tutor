@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, Skeleton, Toast } from '../../ui';
+import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, Icone, Skeleton, Toast } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine, getMaia, getProgress } from '../../services';
 import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
@@ -403,16 +403,17 @@ export default function Play() {
         <CoachBubble mood="feliz" text="Escolha com quem você quer jogar. Se travar, é só pedir uma dica!" />
         <section class="hub-hero" aria-labelledby="pl-online">
           <div class="hub-hero__top">
-            <span class="hub-hero__ico" aria-hidden="true">🌐</span>
+            <span class="hub-hero__ico" aria-hidden="true"><Icone de="globe" size={22} /></span>
             <div>
               <h2 id="pl-online" class="hub-hero__t">Jogar online</h2>
               <p class="hub-hero__s">Contra pessoas de verdade, com relógio.</p>
             </div>
           </div>
           <div class="hub-hero__row" role="group" aria-label="Ritmo rápido">
-            {(['1+0', '3+2', '5+0', '10+0'] as const).map((r) => (
-              <a key={r} class="hub-chip" href={`#/online?ritmo=${encodeURIComponent(r)}`} aria-label={`Partida online de ${parseInt(r, 10)} min`}>{parseInt(r, 10)}<small>&nbsp;min</small></a>
+            {([['1+0', '1', 'min', '1 min'], ['3+2', '3+2', '', '3 mais 2'], ['10+0', '10', 'min', '10 min'], ['1d', '1', 'dia', '1 dia por lance']] as const).map(([r, n, u, a]) => (
+              <a key={r} class="hub-chip" href={`#/online?ritmo=${encodeURIComponent(r)}`} aria-label={`Partida online de ${a}`}>{n}{u && <small>&nbsp;{u}</small>}</a>
             ))}
+            <a class="hub-chip hub-chip--mais" href="#/online" aria-label="Todos os ritmos, de 1 minuto a 3 dias">Mais<small>&nbsp;ritmos</small></a>
           </div>
           <div class="hub-hero__actions">
             <a class="hub-hero__btn" href="#/online">Jogar online</a>
@@ -434,7 +435,7 @@ export default function Play() {
               <div class="persona-grid" role="radiogroup" aria-label="Personagem">
                 {PERSONALIDADES.map((p) => (
                   <button key={p.id} type="button" role="radio" aria-checked={opp.id === p.id} class="persona" onClick={() => setOpp({ kind: 'persona', id: p.id })}>
-                    <span class="persona__avatar" aria-hidden="true">{p.avatar}</span>
+                    <span class="persona__avatar" aria-hidden="true"><Icone de={p.avatar} size={28} /></span>
                     <span class="persona__nome">{p.nome}</span>
                     <span class="persona__sub">{p.rating} · {p.estilo}</span>
                   </button>
@@ -506,8 +507,8 @@ export default function Play() {
         <section class="hub-sec" aria-labelledby="more-h">
           <h2 id="more-h" class="hub-sec__h">Mais formas de jogar</h2>
           <ul class="hub-grid">
-            <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true">🔍</span><span class="tile__t">Tabuleiro de análise</span><span class="tile__s">Estude posições livremente</span></a></li>
-            <li><button type="button" class="tile" onClick={() => void start({ kind: 'amigo' })}><span class="tile__ico" aria-hidden="true">👥</span><span class="tile__t">Amigo no mesmo aparelho</span><span class="tile__s">Dois jogadores, um celular</span></button></li>
+            <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" size={22} /></span><span class="tile__t">Tabuleiro de análise</span><span class="tile__s">Estude posições livremente</span></a></li>
+            <li><button type="button" class="tile" onClick={() => void start({ kind: 'amigo' })}><span class="tile__ico" aria-hidden="true"><Icone de="people" size={22} /></span><span class="tile__t">Amigo no mesmo aparelho</span><span class="tile__s">Dois jogadores, um celular</span></button></li>
           </ul>
         </section>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { FairPlayError, partidaOnlineAtiva, setPartidaOnline } from './fairplay';
 import { apelidoValido, bloquear, destinos, formatarRelogio, lerBloqueados, lerHistorico, minhaCor, pgnParaUci, relogioAgora, resultadoPara, salvarRegistro, MAX_HIST, type Registro } from './state';
-import type { Estado } from './protocol';
+import type { Estado, LanceMsg } from './protocol';
+import { diasDoRitmo, ehDiaria, grupoDoRitmo, parseRitmo, poolDoRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo } from './protocol';
+import { aplicarLanceMsg, aplicarUci, jogarOtimista, otimistaVazio, qualidadeRtt, receberServidor } from './state';
+import { backoffMs } from './api';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 const est = (o: Partial<Estado> = {}): Estado => ({ t: 'estado', fen: new Chess().fen(), pgn: '', brancas: 'ana', pretas: 'beto', relogio: { b: 60000, p: 60000 }, vez: 'b', ...o });
@@ -41,5 +44,68 @@ describe('fair play', () => {
     setPartidaOnline(true); expect(partidaOnlineAtiva()).toBe(true);
     setPartidaOnline(false); expect(partidaOnlineAtiva()).toBe(false);
     expect(new FairPlayError().message).toMatch(/Motor desligado/);
+  });
+});
+
+describe('K3: ritmos', () => {
+  it('lista completa, grupos cobrem todos e o padrão continua 5+0', () => {
+    expect(RITMOS).toHaveLength(15);
+    expect(RITMO_GRUPOS.flatMap((g) => g.ritmos).sort()).toEqual([...RITMOS].sort());
+    expect(RITMO_GRUPOS.map((g) => g.nome)).toEqual(['Bullet', 'Blitz', 'Rápida', 'Clássica', 'Diária']);
+    expect(RITMO_PADRAO).toBe('5+0');
+    for (const antigo of ['1+0', '3+2', '5+0', '10+0', '15+10', '30+0']) expect(RITMOS).toContain(antigo);
+  });
+  it('parse, grupo, pool e rótulo', () => {
+    expect(parseRitmo('3+2')).toEqual({ baseMin: 3, incSeg: 2 });
+    expect(parseRitmo('30+20')).toEqual({ baseMin: 30, incSeg: 20 });
+    expect(parseRitmo('2d')).toBeNull();
+    expect(diasDoRitmo('3d')).toBe(3); expect(diasDoRitmo('5+0')).toBe(0);
+    expect(ehDiaria('1d')).toBe(true); expect(ehDiaria('10+0')).toBe(false);
+    expect(grupoDoRitmo('1+1')).toBe('bullet'); expect(grupoDoRitmo('5+3')).toBe('blitz'); expect(grupoDoRitmo('30+20')).toBe('classica');
+    expect(poolDoRitmo('30+0')).toBe('rapida'); expect(poolDoRitmo('2d')).toBe('diaria');
+    expect(rotuloRitmo('1d')).toBe('1 dia'); expect(rotuloRitmo('2d')).toBe('2 dias'); expect(rotuloRitmo('5+3')).toBe('5+3');
+  });
+  it('relógio longo (diária) e atraso do RTT', () => {
+    expect(formatarRelogio(2 * 86_400_000 + 3 * 3_600_000)).toBe('2d 3h');
+    expect(formatarRelogio(5 * 3_600_000 + 7 * 60_000)).toBe('5h 07m');
+    expect(relogioAgora(est(), 1000, 3000, 100)).toEqual({ b: 57900, p: 60000 });
+  });
+});
+
+describe('K3: lance otimista e lance compacto', () => {
+  const lance = (uci: string, ply: number, vez: 'b' | 'p'): LanceMsg => ({ t: 'lance', uci, ply, vez, relogio: { b: 50000, p: 59000 }, ts: 1 });
+  it('aplica um lance UCI e recusa ilegal', () => {
+    const n = aplicarUci(est({ ply: 0 }), 'e2e4')!;
+    expect(n.vez).toBe('p'); expect(n.ply).toBe(1); expect(n.pgn).toContain('e4');
+    expect(aplicarUci(est(), 'e2e5')).toBeNull();
+  });
+  it('lance compacto em sequência atualiza; fora de ordem pede sync', () => {
+    const e0 = est({ ply: 0 });
+    const e1 = aplicarLanceMsg(e0, lance('e2e4', 1, 'p'))!;
+    expect(e1.relogio).toEqual({ b: 50000, p: 59000 }); expect(e1.ply).toBe(1);
+    expect(aplicarLanceMsg(e1, lance('d2d4', 3, 'p'))).toBeNull();
+  });
+  it('otimista: mostra na hora, confirma com o lance do servidor', () => {
+    let o = receberServidor(otimistaVazio(), est({ ply: 0 })).o;
+    o = jogarOtimista(o, 'e2e4');
+    expect(o.pendente).toBe('e2e4'); expect(o.exibido!.vez).toBe('p'); expect(o.confirmado!.vez).toBe('b');
+    const r = receberServidor(o, lance('e2e4', 1, 'p'));
+    expect(r.rollback).toBe(false); expect(r.o.pendente).toBeNull(); expect(r.o.exibido!.ply).toBe(1);
+  });
+  it('otimista: erro do servidor desfaz o lance', () => {
+    let o = receberServidor(otimistaVazio(), est({ ply: 0 })).o;
+    o = jogarOtimista(o, 'e2e4');
+    const r = receberServidor(o, { t: 'erro', msg: 'lance_ilegal' });
+    expect(r.rollback).toBe(true); expect(r.o.pendente).toBeNull();
+    expect(r.o.exibido!.fen).toBe(new Chess().fen());
+  });
+  it('lance ilegal não vira otimista; lance sem estado base pede sync', () => {
+    const o = receberServidor(otimistaVazio(), est({ ply: 0 })).o;
+    expect(jogarOtimista(o, 'e2e5')).toBe(o);
+    expect(receberServidor(otimistaVazio(), lance('e2e4', 1, 'p')).sync).toBe(true);
+  });
+  it('sinal e backoff de reconexão', () => {
+    expect(qualidadeRtt(null)).toBe(0); expect(qualidadeRtt(50)).toBe(3); expect(qualidadeRtt(200)).toBe(2); expect(qualidadeRtt(900)).toBe(1);
+    expect([0, 1, 2, 3, 4, 5, 9].map(backoffMs)).toEqual([250, 500, 1000, 2000, 4000, 4000, 4000]);
   });
 });

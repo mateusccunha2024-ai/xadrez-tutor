@@ -6,6 +6,22 @@ import { PIECE_SETS, REWARDS, SONS_LANCE, earnedPrizes, unlockedBoards, unlocked
 import { playMoveSound } from '../../platform/sound';
 import { getSettings } from '../../platform/settings';
 import type { GameSummary } from '../../progress';
+import { squarePos } from '../../ui/board-logic';
+
+/** Posição de exemplo da prévia ao vivo (casa → arquivo da peça). */
+const PREVIEW: Record<string, string> = { e1: 'wK', d1: 'wQ', c3: 'wN', f2: 'wP', a1: 'wR', e8: 'bK', d8: 'bQ', f6: 'bN', e7: 'bP', h8: 'bR', c5: 'bB', g4: 'wB' };
+
+/** Prévia pequena do tabuleiro e das peças escolhidos (mostra a escolha na hora, antes de sair do Perfil). */
+function LivePreview({ board, pieces, fallback }: { board: string; pieces: string; fallback: string }) {
+  return (
+    <div class="pf-live" aria-hidden="true" style={{ backgroundImage: boardCss(board) ?? fallback }}>
+      {Object.entries(PREVIEW).map(([sq, f]) => {
+        const p = squarePos(sq, 'white');
+        return <img key={sq} src={`${base}pieces/${pieces}/${f}.svg`} alt="" style={{ left: `${p.left}%`, top: `${p.top}%` }} />;
+      })}
+    </div>
+  );
+}
 
 const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
 
@@ -29,6 +45,7 @@ export default function Collection({ games }: { games: GameSummary[] }) {
   return (
     <Card title={`Tabuleiro e peças · ${tem}/${total}`}>
       <div class="stack" style={{ gap: 'var(--s-3)' }}>
+        <LivePreview board={s.tabuleiro} pieces={s.pecas} fallback={boardImage(th['board-light'], th['board-dark'])} />
         <p class="pf-muted">Vença os bots para liberar novos modelos. Primeira vitória em cada nível libera um tabuleiro.</p>
         <span id="tab-l" class="pf-h">Tabuleiro</span>
         <div class="pf-themes" role="radiogroup" aria-labelledby="tab-l">

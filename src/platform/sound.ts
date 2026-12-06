@@ -1,5 +1,6 @@
 // Som de lance: uma peça de madeira batendo na outra, gerado com WebAudio (sem arquivos).
 import type { SomLance } from '../ui/collection';
+import { getSettings } from './settings';
 
 export type MoveSound = 'move' | 'capture' | 'check';
 
@@ -64,3 +65,30 @@ export function playMoveSound(kind: MoveSound, style: SomLance, somLigado = true
     else batida(ctx, t0, kind === 'check' ? 1.0 : 0.85, 1);
   } catch { /* sem áudio: segue sem som */ }
 }
+
+// ---- Sons do chat (originais, sintetizados) ----
+function tocarChat(fn: (c: AudioContext, t0: number) => void): void {
+  try {
+    if (!getSettings().get().som) return;
+    const AC = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
+    if (!AC) return;
+    ctx ??= new AC();
+    if (ctx.state === 'suspended') void ctx.resume();
+    fn(ctx, ctx.currentTime + 0.005);
+  } catch { /* sem áudio: segue sem som */ }
+}
+function nota(c: AudioContext, t: number, f0: number, f1: number, dur: number, vol: number): void {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+/** Mensagem enviada: "pop" suave subindo. */
+export function somEnvio(): void { tocarChat((c, t) => { nota(c, t, 520, 980, 0.12, 0.22); nota(c, t, 1040, 1960, 0.08, 0.05); }); }
+/** Mensagem recebida: dois toques de sino gentis. */
+export function somRecebido(): void { tocarChat((c, t) => { nota(c, t, 784, 784, 0.22, 0.18); nota(c, t + 0.11, 1175, 1175, 0.3, 0.16); }); }

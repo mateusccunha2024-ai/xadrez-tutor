@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { analisarCor } from '../src/online/fair';
 import { GameCore, novoEstado, type Cor, type GameState, type Hooks } from '../src/online/game-core';
 import { atualizar, esperado, faixaFila, INICIAL } from '../src/online/glicko';
+import type { Ritmo } from '../src/online/protocol';
+import { DIA_MS, TEMPO } from '../src/online/config';
+import { ehDiaria, grupoDoRitmo, poolDoRitmo, RITMOS } from '../src/online/protocol';
 import { chaveApelido, idDaConta, ofensivo, validarApelido } from '../src/online/nick';
 
 describe('Glicko-2', () => {
@@ -49,7 +52,7 @@ describe('apelidos', () => {
 });
 
 // ---------- partida (núcleo) com dois clientes simulados ----------
-function mk(ritmo: '1+0' | '3+2' = '3+2', valendo = false) {
+function mk(ritmo: Ritmo = '3+2', valendo = false) {
   const t0 = 1_000_000;
   const init = {
     id: 'g1', ritmo, valendo, criadoEm: t0,
@@ -86,7 +89,7 @@ describe('partida online: núcleo do servidor', () => {
     await iniciar(g);
     expect(g.ultimo('b').relogio).toEqual({ b: 180_000, p: 180_000 });
     await g.enviar('b', { t: 'lance', uci: 'f2f3' }, 3000);
-    expect(g.ultimo('p').relogio.b).toBe(179_000); // 180 - 3 + 2
+    expect(g.ultimo('p', 'lance').relogio.b).toBe(179_000); // 180 - 3 + 2
     await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 1000);
     await g.enviar('b', { t: 'lance', uci: 'g2g4' }, 1000);
     await g.enviar('p', { t: 'lance', uci: 'd8h4' }, 1000);
@@ -284,5 +287,131 @@ describe('Fair Play: marcação para revisão', () => {
     const humano = Array.from({ length: 40 }, (_, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: [800, 5200, 2300, 14_000, 1500, 7400, 3300][i % 7] * (1 + (i % 4)), legais: 30 }));
     expect(analisarCor(humano, 'b').sinais).toEqual([]);
     expect(analisarCor([], 'b').sinais).toEqual([]);
+  });
+});
+
+describe('K3: ritmos', () => {
+  it('todos os ritmos têm tempo; os antigos continuam iguais', () => {
+    expect(RITMOS).toHaveLength(15);
+    for (const r of RITMOS) expect(TEMPO[r].base).toBeGreaterThan(0);
+    expect(TEMPO['3+2']).toMatchObject({ base: 180_000, inc: 2000, dias: 0 });
+    expect(TEMPO['15+10']).toMatchObject({ base: 900_000, inc: 10_000 });
+    expect(TEMPO['30+20']).toMatchObject({ base: 1_800_000, inc: 20_000 });
+    expect(TEMPO['1d']).toMatchObject({ base: DIA_MS, inc: 0, dias: 1 });
+    expect(TEMPO['3d'].dias).toBe(3);
+  });
+  it('grupos e pools de rating', () => {
+    expect(grupoDoRitmo('2+1')).toBe('bullet');
+    expect(grupoDoRitmo('5+3')).toBe('blitz');
+    expect(grupoDoRitmo('15+10')).toBe('rapida');
+    expect(grupoDoRitmo('30+0')).toBe('classica');
+    expect(grupoDoRitmo('2d')).toBe('diaria');
+    expect(poolDoRitmo('30+20')).toBe('rapida');
+    expect(poolDoRitmo('1+1')).toBe('bullet');
+    expect(poolDoRitmo('3d')).toBe('diaria');
+    expect(ehDiaria('2d')).toBe(true);
+    expect(ehDiaria('5+0')).toBe(false);
+  });
+  it('incremento de 3 s em 5+3', async () => {
+    const g = mk('5+3');
+    await iniciar(g);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 10_000);
+    expect(g.ultimo('p', 'lance').relogio.b).toBe(293_000);
+  });
+});
+
+describe('K3: lance compacto e ordem da transmissão', () => {
+  it('o lance sai para os dois ANTES de gravar; traz uci, ply e relógios', async () => {
+    const g = mk('3+2');
+    await iniciar(g);
+    const log: string[] = [];
+    const send = g.h.send;
+    g.h.send = (c, m, l) => { log.push(`send:${m.t}:${c}`); send(c, m, l); };
+    const salvar = g.h.salvar;
+    g.h.salvar = async (s) => { log.push('salvar'); await salvar(s); };
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 2000);
+    expect(log).toEqual(['send:lance:b', 'send:lance:p', 'salvar']);
+    expect(g.ultimo('p', 'lance')).toMatchObject({ t: 'lance', uci: 'e2e4', ply: 1, vez: 'p', relogio: { b: 180_000, p: 180_000 } });
+  });
+  it('xeque-mate: lance compacto primeiro, depois o estado completo com fim', async () => {
+    const g = mk('3+2');
+    await iniciar(g);
+    for (const [c, u] of [['b', 'f2f3'], ['p', 'e7e5'], ['b', 'g2g4']] as const) await g.enviar(c, { t: 'lance', uci: u }, 1000);
+    const log: string[] = [];
+    const send = g.h.send;
+    g.h.send = (c, m, l) => { if (c === 'b') log.push(m.t); send(c, m, l); };
+    await g.enviar('p', { t: 'lance', uci: 'd8h4' }, 1000);
+    expect(log).toEqual(['lance', 'estado']);
+    expect(g.ultimo('b').fim?.motivo).toBe('xeque-mate');
+    expect(g.ultimo('b').ply).toBe(4);
+  });
+  it('ping responde pong com a mesma marca; sync só reenvia o estado se o ply difere', async () => {
+    const g = mk('3+2');
+    await iniciar(g);
+    await g.enviar('b', { t: 'ping', c: 1234, rtt: 80 }, 10);
+    expect(g.ultimo('b', 'pong')).toMatchObject({ c: 1234 });
+    const n = g.msgs.b.length;
+    await g.enviar('b', { t: 'sync', ply: 0 });
+    expect(g.msgs.b.length).toBe(n);
+    await g.enviar('b', { t: 'sync', ply: 5 });
+    expect(g.ultimo('b').ply).toBe(0);
+    expect(g.msgs.b.length).toBe(n + 1);
+  });
+  it('compensa a latência informada (metade do RTT, no máximo 300 ms)', async () => {
+    const g = mk('3+2');
+    await iniciar(g);
+    await g.enviar('b', { t: 'ping', c: 1, rtt: 400 }, 0);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 3000);
+    expect(g.ultimo('p', 'lance').relogio.b).toBe(180_000 - 3000 + 200 + 2000);
+  });
+});
+
+describe('K3: partidas diárias', () => {
+  it('prazo por lance, sem relógio correndo; jogador joga sem o adversário conectado', async () => {
+    const g = mk('2d');
+    await g.conectar('b');
+    expect(g.core().proximoPrazo()).toBe(g.env.s.criadoEm + 2 * DIA_MS);
+    const est = g.ultimo('b');
+    expect(est.prazo).toBe(g.env.s.criadoEm + 2 * DIA_MS);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 3600_000);
+    const t = g.env.t;
+    expect(g.ultimo('p', 'lance')).toMatchObject({ prazo: t + 2 * DIA_MS, vez: 'p' });
+    expect(g.env.alarme).toBe(t + 2 * DIA_MS);
+    expect(g.env.s.relogioTs).toBeNull();
+  });
+  it('não há abandono por desconexão nem aborto por falta de conexão', async () => {
+    const g = mk('1d');
+    await g.conectar('b');
+    await g.core().desconectar('b', g.env.t);
+    g.env.t += 3600_000 * 5;
+    await g.core().alarme(g.env.t);
+    expect(g.core().s.fim).toBeUndefined();
+  });
+  it('alarme no prazo: quem estava na vez perde por tempo (com 2+ lances)', async () => {
+    const g = mk('1d');
+    await g.conectar('b');
+    await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 1000);
+    await g.enviar('p', { t: 'lance', uci: 'e7e5' }, 1000);
+    const prazo = g.env.alarme as number;
+    await g.core().alarme(prazo - 1);
+    expect(g.core().s.fim).toBeUndefined();
+    await g.core().alarme(prazo);
+    expect(g.core().s.fim).toMatchObject({ resultado: '0-1', motivo: 'tempo' });
+    expect(g.ultimo('b').fim?.motivo).toBe('tempo');
+    expect(g.env.fimChamado).toBe(1);
+  });
+  it('sem lances suficientes o prazo estourado aborta a partida', async () => {
+    const g = mk('1d');
+    await g.core().alarme(g.env.s.criadoEm + DIA_MS + 1);
+    expect(g.core().s.fim).toMatchObject({ motivo: 'abortada' });
+  });
+  it('chama o gancho de diária (lista + push) a cada lance', async () => {
+    const g = mk('3d');
+    const vistos: number[] = [];
+    g.h.aoLanceDiaria = async (s) => { vistos.push(s.lances.length); };
+    await g.conectar('b');
+    await g.enviar('b', { t: 'lance', uci: 'd2d4' }, 1000);
+    await g.enviar('p', { t: 'lance', uci: 'd7d5' }, 1000);
+    expect(vistos).toEqual([1, 2]);
   });
 });

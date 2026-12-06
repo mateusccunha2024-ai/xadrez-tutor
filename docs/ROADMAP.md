@@ -108,3 +108,12 @@ conquistas, temas.
 ## Fase J (2026-12-05) — docs/FASE_J.md
 - [x] J1–J7. Amigos, chat, grupos, mídia, temporárias, ligação, idade, moderação.
 - [ ] Push com app fechado (Firebase) e TURN para ligações em redes restritas.
+
+## Afazeres guardados (2026-12-06)
+- [ ] Voz de mordomo gravada no Voice Studio (PC do Mateus via Remote Control): escolher modelo com licença comercial, amostra de 3 falas, gerar as 928 falas de public/voz/falas.json (npm run voz:falas) como public/voz/<id>.mp3 e listar os ids em public/voz/index.json.
+- [ ] Notificações fora do app: Mateus cria o projeto Firebase e os secrets GOOGLE_SERVICES_JSON e FCM_SERVICE_ACCOUNT.
+
+## Fase K (2026-12-06) — design, social estilo Instagram, tablet, ritmos e ping
+- [x] K1. Tabuleiro: peças, cores, coordenadas, animações fluidas; layout de tablet automático.
+- [x] K2. Mensagens e ligações com visual inspirado no Instagram, ícones de gravação, sons de envio/recebimento, letra "k" liberada no chat, pedido de notificação quando estiver desligada.
+- [x] K3. Ritmos de 1 minuto a 3 dias por lance; menos atraso nas partidas online.

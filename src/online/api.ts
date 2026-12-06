@@ -65,33 +65,66 @@ export const api = {
 
 export interface Canal { enviar(m: MsgCliente): void; fechar(): void }
 
-/** Abre o WebSocket da partida. Reconecta sozinho (até 5 vezes) se cair antes do fim. */
+export const PING_MS = 20_000;
+/** Reconexão rápida: 250 ms, 500, 1 s, 2 s, 4 s, 4 s… */
+export const backoffMs = (tentativa: number): number => Math.min(4000, 250 * 2 ** Math.max(0, tentativa));
+const MAX_TENTATIVAS = 40;
+
+/** Abre o WebSocket da partida (protocolo v2: lance compacto). Mede o RTT com ping/pong a cada ~20 s e reconecta sozinho com backoff curto. */
 export function abrirJogo(
   jogoId: string, token: string,
-  h: { onMsg(m: MsgServidor): void; onEstado(s: 'conectado' | 'reconectando' | 'caiu'): void },
+  h: { onMsg(m: MsgServidor): void; onEstado(s: 'conectado' | 'reconectando' | 'caiu'): void; onRtt?(ms: number): void },
   WS: typeof WebSocket = WebSocket,
 ): Canal {
   const wsBase = baseUrl().replace(/^http/, 'ws');
   let ws: WebSocket | null = null;
   let fechado = false;
   let tentativas = 0;
+  let rtt: number | undefined;
+  let ultimaMsg = 0;
+  let timerRe: ReturnType<typeof setTimeout> | undefined;
+  let timerPing: ReturnType<typeof setInterval> | undefined;
+  const pingar = () => {
+    if (!ws || ws.readyState !== 1) return;
+    // sem nenhuma resposta há muito tempo: a conexão morreu em silêncio; fecha para reconectar
+    if (ultimaMsg && Date.now() - ultimaMsg > PING_MS * 2.5) { ws.close(); return; }
+    ws.send(JSON.stringify({ t: 'ping', c: Date.now(), rtt }));
+  };
   const abrir = () => {
-    ws = new WS(`${wsBase}/online/jogo/${encodeURIComponent(jogoId)}?token=${encodeURIComponent(token)}`);
-    ws.onopen = () => { tentativas = 0; h.onEstado('conectado'); };
+    timerRe = undefined;
+    ws = new WS(`${wsBase}/online/jogo/${encodeURIComponent(jogoId)}?token=${encodeURIComponent(token)}&v=2`);
+    ws.onopen = () => {
+      tentativas = 0; ultimaMsg = Date.now(); h.onEstado('conectado');
+      pingar();
+      clearInterval(timerPing);
+      timerPing = setInterval(pingar, PING_MS);
+    };
     ws.onmessage = (e) => {
-      try { h.onMsg(JSON.parse(String(e.data)) as MsgServidor); } catch { /* mensagem inválida: ignora */ }
+      ultimaMsg = Date.now();
+      try {
+        const m = JSON.parse(String(e.data)) as MsgServidor;
+        if (m.t === 'pong') { rtt = Math.max(0, Date.now() - m.c); h.onRtt?.(rtt); return; }
+        h.onMsg(m);
+      } catch { /* mensagem inválida: ignora */ }
     };
     ws.onclose = () => {
+      clearInterval(timerPing);
       if (fechado) return;
-      if (tentativas >= 5) { h.onEstado('caiu'); return; }
-      tentativas++;
+      if (tentativas >= MAX_TENTATIVAS) { h.onEstado('caiu'); return; }
       h.onEstado('reconectando');
-      setTimeout(() => { if (!fechado) abrir(); }, 800 * tentativas);
+      timerRe = setTimeout(() => { if (!fechado) abrir(); }, backoffMs(tentativas++));
     };
   };
+  // voltou a internet: não espera o próximo ciclo
+  const online = () => { if (!fechado && timerRe !== undefined) { clearTimeout(timerRe); abrir(); } };
+  if (typeof window !== 'undefined') window.addEventListener('online', online);
   abrir();
   return {
     enviar: (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); },
-    fechar: () => { fechado = true; ws?.close(); },
+    fechar: () => {
+      fechado = true; clearInterval(timerPing); clearTimeout(timerRe);
+      if (typeof window !== 'undefined') window.removeEventListener('online', online);
+      ws?.close();
+    },
   };
 }

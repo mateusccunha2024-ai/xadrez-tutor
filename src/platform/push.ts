@@ -74,20 +74,24 @@ export async function desativarCom(srv: PushServidor, s: KV | null = kv()): Prom
   if (token) { try { await srv.remover(token); } catch { /* sem rede: o servidor limpa token morto sozinho */ } }
 }
 
-export interface DadosPush { tipo?: string; conversa?: string; codigo?: string; ritmo?: string; valendo?: string; apelido?: string }
+export interface DadosPush { tipo?: string; conversa?: string; codigo?: string; ritmo?: string; valendo?: string; apelido?: string; jogoId?: string }
 
 /** Para onde ir ao tocar na notificação. */
 export function rotaDaNotificacao(d: DadosPush | undefined): string {
   if (!d) return '#/amigos';
+  if (d.tipo === 'vez') return '#/online';
   if ((d.tipo === 'msg' || d.tipo === 'desafio') && d.conversa && /^[a-f0-9]{24}$/.test(d.conversa)) return `#/amigos?c=${d.conversa}`;
   return '#/amigos';
 }
 
 export const EVENTO_DESAFIO_PUSH = 'xt-push-desafio';
+/** Partida diária: "sua vez" abre o tabuleiro direto. */
+export const EVENTO_VEZ_PUSH = 'xt-push-vez';
 
 /** Trata o toque: navega e, se for desafio, pede o pop-up de aceitar. */
 export function aoTocar(d: DadosPush | undefined, nav: (hash: string) => void = (h) => { location.hash = h; }, emitir: (nome: string, det: unknown) => void = (n, det) => window.dispatchEvent(new CustomEvent(n, { detail: det }))): void {
   nav(rotaDaNotificacao(d));
+  if (d?.tipo === 'vez' && d.jogoId && /^[A-Za-z0-9_-]{4,64}$/.test(d.jogoId)) emitir(EVENTO_VEZ_PUSH, { jogoId: d.jogoId, ritmo: d.ritmo ?? '1d' });
   if (d?.tipo === 'desafio' && d.codigo) emitir(EVENTO_DESAFIO_PUSH, { codigo: d.codigo, ritmo: d.ritmo ?? '10+0', valendo: d.valendo === '1', apelido: d.apelido ?? 'Seu amigo' });
 }
 
@@ -124,4 +128,59 @@ export async function iniciarPush(srv: PushServidor): Promise<void> {
     });
     await api.register();
   } catch { /* sem push: segue */ }
+}
+
+// ---- Permissão de notificações (aviso ao abrir/voltar ao app) ----
+export type NotifEstado = 'sim' | 'nao' | 'perguntar';
+const SONECA_KEY = 'xt.push.soneca';
+export const SONECA_MS = 24 * 3600_000;
+
+/** Traduz o texto de permissão (Capacitor ou Notification): granted → sim; denied → nao; demais → perguntar. */
+export function mapearPermissao(p: string | undefined): NotifEstado {
+  if (p === 'granted') return 'sim';
+  if (p === 'denied') return 'nao';
+  return 'perguntar';
+}
+export function notificacoesSuportadas(): boolean { return pushNativo() || typeof Notification !== 'undefined'; }
+
+/** Estado atual da permissão de notificações. Nunca lança. */
+export async function notificacoesAtivas(): Promise<NotifEstado> {
+  try {
+    if (pushNativo()) {
+      const api = await carregar();
+      if (api) return mapearPermissao((await api.checkPermissions()).receive);
+      const ln = await import('@capacitor/local-notifications');
+      return mapearPermissao((await ln.LocalNotifications.checkPermissions()).display);
+    }
+    if (typeof Notification !== 'undefined') return mapearPermissao(Notification.permission);
+  } catch { /* cai no padrão */ }
+  return 'perguntar';
+}
+/** Pede a permissão do sistema; devolve o novo estado. */
+export async function pedirNotificacoes(): Promise<NotifEstado> {
+  try {
+    if (pushNativo()) {
+      const api = await carregar();
+      if (api) return mapearPermissao((await api.requestPermissions()).receive);
+    } else if (typeof Notification !== 'undefined') return mapearPermissao(await Notification.requestPermission());
+  } catch { /* nega */ }
+  return 'nao';
+}
+/** Tenta abrir os ajustes de notificação do app (Android). Devolve false se não deu para abrir. */
+export function abrirAjustesNotificacao(pacote = 'com.cunhac.xadreztutor'): boolean {
+  if (!pushNativo()) return false;
+  try {
+    location.href = `intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE=${pacote};end`;
+    return true;
+  } catch { return false; }
+}
+export function lerSoneca(s: Pick<Storage, 'getItem'> | null = kv()): number {
+  try { return Number(s?.getItem(SONECA_KEY)) || 0; } catch { return 0; }
+}
+export function adiarAviso(agora = Date.now(), s: Pick<Storage, 'setItem'> | null = kv()): void {
+  try { s?.setItem(SONECA_KEY, String(agora + SONECA_MS)); } catch { /* sem storage */ }
+}
+/** Mostra o aviso? Só se as notificações não estão ligadas, há suporte e a soneca de 24 h acabou. */
+export function deveAvisarNotificacao(estado: NotifEstado, soneca: number, agora = Date.now(), suportado = true): boolean {
+  return suportado && estado !== 'sim' && agora >= soneca;
 }

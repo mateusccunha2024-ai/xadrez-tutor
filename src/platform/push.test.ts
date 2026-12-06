@@ -64,3 +64,17 @@ describe('toque na notificação', () => {
     expect(ev[0][1]).toEqual({ codigo: 'ABC123', ritmo: '5+0', valendo: true, apelido: 'Ana' });
   });
 });
+
+describe('push "sua vez" (partida diária)', () => {
+  it('abre a partida ao tocar', () => {
+    const navs: string[] = []; const evs: Array<[string, unknown]> = [];
+    aoTocar({ tipo: 'vez', jogoId: '0123456789abcdef', ritmo: '2d' }, (h) => navs.push(h), (n, d) => evs.push([n, d]));
+    expect(navs).toEqual(['#/online']);
+    expect(evs).toEqual([['xt-push-vez', { jogoId: '0123456789abcdef', ritmo: '2d' }]]);
+  });
+  it('ignora id estranho', () => {
+    const evs: unknown[] = [];
+    aoTocar({ tipo: 'vez', jogoId: '../x' }, () => {}, (n) => evs.push(n));
+    expect(evs).toEqual([]);
+  });
+});

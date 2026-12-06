@@ -1,16 +1,17 @@
 import type { Env } from '../types';
-import { RITMOS, type Ritmo } from './protocol';
+import { diasDoRitmo, parseRitmo, RITMOS, type Ritmo } from './protocol';
 
 export { RITMOS, FRASES } from './protocol';
 
-export const TEMPO: Record<Ritmo, { base: number; inc: number }> = {
-  '1+0': { base: 60_000, inc: 0 },
-  '3+2': { base: 180_000, inc: 2_000 },
-  '5+0': { base: 300_000, inc: 0 },
-  '10+0': { base: 600_000, inc: 0 },
-  '15+10': { base: 900_000, inc: 10_000 },
-  '30+0': { base: 1_800_000, inc: 0 },
-};
+export const DIA_MS = 24 * 3600_000;
+/** base/inc em ms (a partir de "X+Y"); `dias` > 0 = diária (prazo por lance, sem relógio correndo). */
+export function tempoDe(r: Ritmo): { base: number; inc: number; dias: number } {
+  const dias = diasDoRitmo(r);
+  if (dias) return { base: dias * DIA_MS, inc: 0, dias };
+  const p = parseRitmo(r) ?? { baseMin: 5, incSeg: 0 };
+  return { base: p.baseMin * 60_000, inc: p.incSeg * 1000, dias: 0 };
+}
+export const TEMPO = Object.fromEntries(RITMOS.map((r) => [r, tempoDe(r)])) as Record<Ritmo, { base: number; inc: number; dias: number }>;
 
 export const isRitmo = (v: unknown): v is Ritmo => typeof v === 'string' && (RITMOS as string[]).includes(v);
 

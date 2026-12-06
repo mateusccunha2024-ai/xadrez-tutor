@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { Board, Button, Card, CoachBubble, TextMoves } from '../../ui';
+import { Board, Button, Card, CoachBubble, TextMoves, Icone } from '../../ui';
 import { getEngine } from '../../services';
 import { DRILLS, GOAL_TEXT, judge, loadFinais, saveStars, starsFor, type Drill, type PromoMark, type Verdict } from './finais';
 import { kv, legalDests, UCI_RE } from './logic';
 import './finais.css';
 
 const Stars = ({ n }: { n: number }) => (
-  <span class="stars" role="img" aria-label={`${n} de 3 estrelas`}>{[1, 2, 3].map((i) => <span key={i} class={i <= n ? 'stars__on' : 'stars__off'} aria-hidden="true">★</span>)}</span>
+  <span class="stars" role="img" aria-label={`${n} de 3 estrelas`}>{[1, 2, 3].map((i) => <span key={i} class={i <= n ? 'stars__on' : 'stars__off'} aria-hidden="true"><Icone de="star-fill" size={18} /></span>)}</span>
 );
 
 export default function FinaisTab() {

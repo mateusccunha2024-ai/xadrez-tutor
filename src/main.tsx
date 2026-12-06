@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import './ui/tokens.css';
 import './ui/ui.css';
+import './ui/icons.css';
 import { App } from './app/App';
 import { applyTheme } from './ui/themes';
 import { applyCollection } from './ui/collection';

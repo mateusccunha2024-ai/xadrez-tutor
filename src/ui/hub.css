@@ -21,6 +21,7 @@
 .hub-hero__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
 .hub-chip { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 800; text-decoration: none; font-family: var(--font); }
 .hub-chip:hover { border-color: var(--accent); }
+.hub-chip--mais { grid-column: 1 / -1; min-height: calc(var(--tap) * 0.8); color: var(--accent); font-weight: 700; }
 .hub-hero__btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; border-radius: var(--r-md); background: var(--accent); color: var(--text-on-accent); font-weight: 800; text-decoration: none; }
 .hub-hero__btn--alt { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); min-height: var(--tap); }
 @media (min-width: 700px) { .hub-hero__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); } }

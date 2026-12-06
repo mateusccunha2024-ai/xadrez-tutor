@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Board, Button, Card, CoachBubble } from '../../ui';
+import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { AREAS, NIVEIS, type Exercicio, type LicaoNivel, type NivelCurriculo } from '../../content/escola';
 import { botDoNivel } from '../../bots/treino';
@@ -45,8 +45,8 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
         <div class="escola-lesson__head">
           <button type="button" class="escola__back" onClick={() => setV({ t: 'niveis' })}>← Níveis</button>
           <div>
-            <h2 class="escola-lesson__title">Nível {nivel.n} · {nivel.nome} {nivel.peca}</h2>
-            <div class="module__sub">{faixa(nivel)} · bot do nível: {bot.avatar} {bot.nome} ({bot.rating})</div>
+            <h2 class="escola-lesson__title">Nível {nivel.n} · {nivel.nome} <Icone de={nivel.peca} size={20} class="ico-inline" /></h2>
+            <div class="module__sub">{faixa(nivel)} · bot do nível: <Icone de={bot.avatar} size={16} class="ico-inline" /> {bot.nome} ({bot.rating})</div>
           </div>
         </div>
         <p>{nivel.resumo}</p>
@@ -57,7 +57,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
               <li key={l.id}>
                 <button type="button" class={`escola__card${a !== undefined ? ' escola__card--done' : ''}`} onClick={() => setV({ t: 'licao', n: nivel.n, id: l.id })}>
                   <span class="escola__card-top"><span class="escola__nivel">{AREAS.find((x) => x.id === l.area)?.nome}</span><span class="escola__lado">{l.exercicios.length} exercícios</span></span>
-                  <span class="escola__card-title">{a !== undefined && <span class="escola__check" aria-hidden="true">✓</span>}{l.titulo}</span>
+                  <span class="escola__card-title">{a !== undefined && <span class="escola__check" aria-hidden="true"><Icone de="check" size={16} class="ico-inline" /></span>}{l.titulo}</span>
                   <span class="escola__card-sum">{l.objetivo}</span>
                   {a !== undefined && <span class="muted">Melhor: {a}/{l.exercicios.length} de primeira</span>}
                 </button>
@@ -67,7 +67,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
         </ul>
         <Card title="Prova de passagem" tone={prova !== undefined && prova >= PROVA_MIN * 100 ? 'accent' : undefined}>
           <p>{provaDoNivel(nivel).length} exercícios difíceis das lições. Acerte {Math.round(PROVA_MIN * 100)}% de primeira para passar ao nível {nivel.n + 1 <= NIVEIS.length ? nivel.n + 1 : 'final'}.</p>
-          {prova !== undefined && <p class="muted">Melhor resultado: {Math.round(prova)}%{prova >= PROVA_MIN * 100 ? ' · aprovado ✓' : ''}</p>}
+          {prova !== undefined && <p class="muted">Melhor resultado: {Math.round(prova)}%{prova >= PROVA_MIN * 100 ? <> · aprovado <Icone de="check" size={16} class="ico-inline" /></> : ''}</p>}
           <Button onClick={() => setV({ t: 'prova', n: nivel.n })}>Fazer a prova</Button>
         </Card>
       </div>
@@ -151,7 +151,7 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
   if (res) {
     const ok = aprovado(res.acertos, res.total);
     return (
-      <Card title={ok ? 'Aprovado! 🎉' : 'Quase lá'} tone={ok ? 'accent' : undefined}>
+      <Card title={ok ? 'Aprovado!' : 'Quase lá'} tone={ok ? 'accent' : undefined}>
         <p>Você acertou {res.acertos} de {res.total} de primeira ({Math.round((res.acertos / res.total) * 100)}%). {ok ? `Nível ${nivel.n} concluído.` : `Precisa de ${Math.round(PROVA_MIN * 100)}%. Revise as lições e tente de novo.`}</p>
         <div class="actions">
           {!ok && <Button onClick={() => setRes(null)}>Tentar de novo</Button>}

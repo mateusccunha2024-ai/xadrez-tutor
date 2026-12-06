@@ -4,7 +4,7 @@ import { api, lerConta, onlineConfigurado } from '../online/api';
 import { social } from '../social/api';
 import { lerIdade, lerPendentes, removerPendente } from '../social/state';
 import { abrirPartidaOnline } from '../screens/online';
-import { EVENTO_DESAFIO_PUSH } from '../platform/push';
+import { EVENTO_DESAFIO_PUSH, EVENTO_VEZ_PUSH } from '../platform/push';
 
 type Convite = { codigo: string; ritmo: string; valendo: boolean; apelido: string };
 const VISTOS = 'xt.desafios.vistos';
@@ -55,10 +55,12 @@ export function DesafioWatcher() {
     };
     const onPush = (e: Event) => { const d = (e as CustomEvent<Convite>).detail; if (d?.codigo && !vistos().includes(d.codigo)) setConvite(d); };
     window.addEventListener(EVENTO_DESAFIO_PUSH, onPush);
+    const onVez = (e: Event) => { const d = (e as CustomEvent<{ jogoId: string; ritmo: string }>).detail; if (d?.jogoId) abrirPartidaOnline(d.jogoId, d.ritmo); };
+    window.addEventListener(EVENTO_VEZ_PUSH, onVez);
     const t1 = setInterval(() => void enviados(), 3000);
     const t2 = setInterval(() => void recebidos(), 8000);
     void recebidos();
-    return () => { vivo = false; window.removeEventListener(EVENTO_DESAFIO_PUSH, onPush); clearInterval(t1); clearInterval(t2); };
+    return () => { vivo = false; window.removeEventListener(EVENTO_DESAFIO_PUSH, onPush); window.removeEventListener(EVENTO_VEZ_PUSH, onVez); clearInterval(t1); clearInterval(t2); };
   }, []);
 
   if (!convite) return null;

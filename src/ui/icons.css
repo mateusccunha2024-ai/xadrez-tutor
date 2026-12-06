@@ -1,0 +1,12 @@
+/* Conjunto único de ícones (src/ui/icons.tsx): traço fino, cor herdada. */
+.ico { display: inline-block; flex: none; vertical-align: middle; }
+.ico-inline { vertical-align: -0.2em; margin-right: 0.15em; }
+.ico-solid { fill: currentColor; }
+.tile__ico .ico, .hub-hero__ico .ico { width: 26px; height: 26px; }
+.tile__ico, .hub-hero__ico, .medal__icon, .trail__disc, .persona__avatar { display: inline-flex; align-items: center; justify-content: center; line-height: 1; color: var(--accent, currentColor); }
+.trail__stars { display: inline-flex; gap: 2px; color: #f5b301; }
+.escola__stars-total { color: #f5b301; }
+.streak-chip .ico { color: #ff7a1a; }
+.vidas { display: inline-flex; gap: 2px; color: #e5484d; vertical-align: middle; }
+.escola__check .ico { color: var(--ok, #2e9e5b); }
+.ab__pc .ico { width: 26px; height: 26px; }

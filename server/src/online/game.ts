@@ -1,10 +1,12 @@
 import type { Env } from '../types';
-import { agora, CONECTAR_MS, LIMPEZA_MS } from './config';
+import { agora, CONECTAR_MS, LIMPEZA_MS, TEMPO } from './config';
 import { jsonRes, lerJson, type DOState2, type WsLike } from './do';
 import { analisarCor } from './fair';
 import { GameCore, novoEstado, type Cor, type GameInit, type GameState, type Hooks } from './game-core';
 import { contaStub, criarJogo } from './jogos';
-import type { Fim } from './protocol';
+import { notificarConta } from '../push';
+import type { DiariaRef, Fim } from './protocol';
+import { rotuloRitmo } from './protocol';
 
 /** Durable Object: uma partida. Estado todo no storage; WebSockets com hibernação (não paga enquanto ninguém joga). */
 export class Game {
@@ -23,11 +25,15 @@ export class Game {
   private hooks(): Hooks {
     const env = this.env;
     return {
-      send: (cor, m) => {
-        const txt = JSON.stringify(m);
+      send: (cor, m, legado) => {
+        let txt: string | null = null;
+        let txtLegado: string | null = null;
         for (const ws of this.state.getWebSockets(cor)) {
           try {
-            ws.send(txt);
+            // v=2 entende o lance compacto; clientes antigos recebem o estado completo no lugar
+            const v = ((ws.deserializeAttachment?.() as { v?: number } | undefined)?.v) ?? 1;
+            if (m.t === 'lance' && v < 2 && legado) ws.send((txtLegado ??= JSON.stringify(legado())));
+            else ws.send((txt ??= JSON.stringify(m)));
           } catch {
             // socket morrendo: o evento de fechamento cuida
           }
@@ -40,6 +46,7 @@ export class Game {
         else await this.state.storage.setAlarm(Math.max(quando, agora(env) + 1));
       },
       aoTerminar: (s) => this.aoTerminar(s),
+      aoLanceDiaria: (s) => this.aoLanceDiaria(s),
       criarRevanche: (s) => criarJogo(env, s.pretas, s.brancas, s.ritmo, s.valendo, true),
       bloqueou: async (receptor, emissor) => {
         const s = await this.state.storage.get<GameState>('s');
@@ -50,6 +57,29 @@ export class Game {
         return ((await r.json()) as { bloqueou: boolean }).bloqueou;
       },
     };
+  }
+
+  /** Diária: atualiza "minhas partidas diárias" dos dois e manda o push "Sua vez" a quem deve jogar. Nunca lança. */
+  private async aoLanceDiaria(s: GameState): Promise<void> {
+    try {
+      if (s.fim) return; // /resultado já tira a partida da lista
+      const vez: Cor = s.lances.length % 2 === 0 ? 'b' : 'p';
+      for (const cor of ['b', 'p'] as Cor[]) {
+        const eu = cor === 'b' ? s.brancas : s.pretas;
+        const op = cor === 'b' ? s.pretas : s.brancas;
+        const ref: DiariaRef = { jogoId: s.id, adversario: op.apelido, ritmo: s.ritmo, cor, vez, prazo: s.prazo ?? 0, lances: s.lances.length, valendo: s.valendo };
+        await contaStub(this.env, eu.id).fetch('https://conta/diaria/set', { method: 'POST', body: JSON.stringify(ref) });
+      }
+      const dest = vez === 'b' ? s.brancas : s.pretas;
+      const de = vez === 'b' ? s.pretas : s.brancas;
+      await notificarConta(this.env, dest.id, 'vez', de.id, {
+        titulo: `Sua vez em ${de.apelido}`,
+        corpo: `Partida diária (${rotuloRitmo(s.ritmo)} por lance). Faça seu lance!`,
+        dados: { tipo: 'vez', jogoId: s.id, ritmo: s.ritmo },
+      });
+    } catch {
+      // melhor esforço
+    }
   }
 
   private async aoTerminar(s: GameState): Promise<Fim['rating'] | undefined> {
@@ -71,7 +101,7 @@ export class Game {
       out[cor] = (await r.json()) as { rating: number; delta: number };
     }
     // Fair Play: só marca para revisão
-    if (!abortada) {
+    if (!abortada && !(TEMPO[s.ritmo]?.dias)) {
       const tempos = s.lances.map((l, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: l.ms, legais: l.legais }));
       for (const cor of ['b', 'p'] as Cor[]) {
         const a = analisarCor(tempos, cor);
@@ -92,7 +122,7 @@ export class Game {
       if (await this.state.storage.get('s')) return jsonRes({ codigo: 'ja_existe' }, 409);
       this.core = new GameCore(novoEstado(init), this.hooks());
       await this.state.storage.put('s', this.core.s);
-      await this.state.storage.setAlarm(init.criadoEm + CONECTAR_MS);
+      await this.state.storage.setAlarm(this.core.proximoPrazo() ?? init.criadoEm + CONECTAR_MS);
       return jsonRes({ ok: true });
     }
     const core = await this.carregar();
@@ -113,14 +143,14 @@ export class Game {
       if (!cor) return jsonRes({ codigo: 'nao_autorizado' }, 403);
       if (request.headers.get('upgrade') !== 'websocket') return jsonRes({ codigo: 'precisa_websocket' }, 426);
       const pair = new (globalThis as any).WebSocketPair() as Record<number, WsLike>;
-      await this.ligar(pair[1], cor);
+      await this.ligar(pair[1], cor, request.headers.get('x-v') === '2' ? 2 : 1);
       return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
     }
     return jsonRes({ codigo: 'nao_encontrado' }, 404);
   }
 
   /** Liga um WebSocket do servidor a uma cor (separado de fetch() para ser testável). */
-  async ligar(ws: WsLike, cor: Cor): Promise<void> {
+  async ligar(ws: WsLike, cor: Cor, v = 1): Promise<void> {
     const core = await this.carregar();
     if (!core) return;
     for (const velho of this.state.getWebSockets(cor)) {
@@ -131,7 +161,7 @@ export class Game {
       }
     }
     this.state.acceptWebSocket(ws, [cor]);
-    ws.serializeAttachment?.({ cor });
+    ws.serializeAttachment?.({ cor, v });
     await core.conectar(cor, agora(this.env));
   }
 

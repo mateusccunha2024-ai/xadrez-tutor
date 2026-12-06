@@ -56,7 +56,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       orientation,
       turnColor: turnOf(fen),
       coordinates: true,
-      animation: { enabled: !reduced, duration: 220 },
+      animation: { enabled: !reduced, duration: 230 },
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true },
       premovable: { enabled: premove, showDests: true, castle: true },

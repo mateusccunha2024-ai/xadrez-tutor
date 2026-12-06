@@ -1,5 +1,5 @@
 import { NIVEIS, TRILHAS, type NivelCurriculo } from '../../content/escola';
-import { Card } from '../../ui';
+import { Card, Icone } from '../../ui';
 import { nivelAtual, nivelLiberado, planoDiario, proximaLicao, PROVA_MIN, type MetodoEstado } from './escolaMetodo';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
@@ -12,7 +12,7 @@ export function estrelasNivel(e: MetodoEstado, n: NivelCurriculo): number {
   return n.licoes.some((l) => e.licoes[l.id] !== undefined) ? 1 : 0;
 }
 
-const Estrelas = ({ n }: { n: number }) => <span class="trail__stars" aria-hidden="true">{[1, 2, 3].map((i) => (i <= n ? '★' : '☆')).join('')}</span>;
+const Estrelas = ({ n }: { n: number }) => <span class="trail__stars" aria-hidden="true">{[1, 2, 3].map((i) => <Icone key={i} de={i <= n ? 'star-fill' : 'star'} size={14} />)}</span>;
 
 /** Trilha visual dos 8 níveis (bloqueado/aberto/concluído + estrelas). Sempre navegável, para treino livre. */
 export function TrilhaNiveis({ estado, onPick, href, detalhe }: { estado: MetodoEstado; onPick?: (n: number) => void; href?: (n: number) => string; detalhe?: boolean }) {
@@ -29,7 +29,7 @@ export function TrilhaNiveis({ estado, onPick, href, detalhe }: { estado: Metodo
         const label = `Nível ${n.n}, ${n.nome}, ${faixaNivel(n)}, ${estadoTxt}`;
         const body = (
           <>
-            <span class="trail__disc" aria-hidden="true">{feito ? '✓' : liberado ? n.peca : '🔒'}</span>
+            <span class="trail__disc" aria-hidden="true"><Icone de={feito ? 'check' : liberado ? n.peca : 'lock'} /></span>
             <span class="trail__n">Nível {n.n}</span>
             <span class="trail__nome">{n.nome}</span>
             <Estrelas n={estrelasNivel(estado, n)} />
@@ -48,7 +48,7 @@ export function TrilhaNiveis({ estado, onPick, href, detalhe }: { estado: Metodo
   );
 }
 
-const ICONE_TRILHA: Record<string, string> = { fundamentos: '🧱', 'aberturas-brancas': '♔', 'aberturas-pretas': '♚', gambitos: '⚔️', estrategia: '🧭', armadilhas: '🪤' };
+const ICONE_TRILHA: Record<string, string> = { fundamentos: 'bricks', 'aberturas-brancas': 'king', 'aberturas-pretas': 'queen', gambitos: 'swords', estrategia: 'compass', armadilhas: 'trap' };
 
 interface Props {
   estado: MetodoEstado;
@@ -76,13 +76,13 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         <div class="escola__hero">
           <div class="escola__hero-main">
             <div class="module__title">Escola do Clever Hans</div>
-            <div class="escola__nivel-atual">Você está no nível {nivel.n} · {nivel.nome} <span aria-hidden="true">{nivel.peca}</span></div>
+            <div class="escola__nivel-atual">Você está no nível {nivel.n} · {nivel.nome} <Icone de={nivel.peca} size={18} class="ico-inline" /></div>
             <div class="escola__progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`Progresso no nível ${nivel.n}: ${feitasNivel} de ${nivel.licoes.length} lições`}><i style={{ width: `${pct}%` }} /></div>
             <div class="module__sub">{feitasNivel}/{nivel.licoes.length} lições{seguinte ? ` · depois, a prova abre o nível ${seguinte.n} (${seguinte.nome})` : ' · último nível'}</div>
           </div>
           <div class="escola__score" aria-label={`${feitas} de ${total} lições da biblioteca concluídas, ${estrelas} estrelas`}>
             <strong>{feitas}/{total}</strong><span>lições</span>
-            <span class="escola__stars-total">★ {estrelas}</span>
+            <span class="escola__stars-total"><Icone de="star-fill" size={14} class="ico-inline" /> {estrelas}</span>
           </div>
         </div>
         <a class="escola__continuar" href={hrefContinuar}>Continuar{prox ? <small>{prox.titulo}</small> : null}</a>
@@ -113,7 +113,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
             return (
               <li key={t.id}>
                 <button type="button" class="tile" onClick={() => onBiblioteca(t.id)}>
-                  <span class="tile__ico" aria-hidden="true">{ICONE_TRILHA[t.id] ?? '♟'}</span>
+                  <span class="tile__ico" aria-hidden="true"><Icone de={ICONE_TRILHA[t.id] ?? 'pawn'} /></span>
                   <span class="tile__t">{t.nome}</span>
                   <span class="tile__s">{c.ok}/{c.total} lições</span>
                 </button>
@@ -122,7 +122,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
           })}
           <li>
             <button type="button" class="tile" onClick={() => onBiblioteca()}>
-              <span class="tile__ico" aria-hidden="true">📚</span>
+              <span class="tile__ico" aria-hidden="true"><Icone de="books" /></span>
               <span class="tile__t">Biblioteca</span>
               <span class="tile__s">Todas as lições e busca</span>
             </button>
@@ -133,10 +133,10 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
       <section class="hub-sec" aria-labelledby="es-met">
         <h2 id="es-met" class="hub-sec__h">Método e treinos</h2>
         <ul class="hub-grid">
-          {[['🔁', 'Revisão', 'Posições que você errou'], ['👁️', 'Visualização', 'Veja e lembre'], ['🏆', 'Jogue como o mestre', 'Partidas famosas'], ['📈', 'Radar', 'Seus pontos fortes']].map(([ic, t, s]) => (
+          {[['repeat', 'Revisão', 'Posições que você errou'], ['eye', 'Visualização', 'Veja e lembre'], ['trophy', 'Jogue como o mestre', 'Partidas famosas'], ['trend', 'Radar', 'Seus pontos fortes']].map(([ic, t, s]) => (
             <li key={t}>
               <button type="button" class="tile" onClick={onMetodo}>
-                <span class="tile__ico" aria-hidden="true">{ic}</span><span class="tile__t">{t}</span><span class="tile__s">{s}</span>
+                <span class="tile__ico" aria-hidden="true"><Icone de={ic} /></span><span class="tile__t">{t}</span><span class="tile__s">{s}</span>
               </button>
             </li>
           ))}

@@ -44,6 +44,42 @@ const layer = (id: string, op = 1) => `<rect width="8" height="8" filter="url(#$
 export const BOARDS: BoardDef[] = [
   { id: 'tema', nome: 'Cores do tema', light: '#f0d9b5', dark: '#b58863', svg: null },
   {
+    id: 'classica', nome: 'Madeira clássica', light: '#f0d9b5', dark: '#b58863',
+    svg: () => build({
+      light: '#f0d9b5', dark: '#b58863',
+      defs: `<linearGradient id="cl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e4c4"/><stop offset="1" stop-color="#e8cd9f"/></linearGradient>`
+        + `<linearGradient id="cd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c0946d"/><stop offset="1" stop-color="#a77a54"/></linearGradient>`,
+      lightFill: 'url(#cl)', darkFill: 'url(#cd)',
+    }),
+  },
+  {
+    id: 'torneio', nome: 'Verde torneio', light: '#eeeed2', dark: '#6b9a4f',
+    svg: () => build({
+      light: '#eeeed2', dark: '#6b9a4f',
+      defs: `<linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4dc"/><stop offset="1" stop-color="#e4e4c6"/></linearGradient>`
+        + `<linearGradient id="td" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78a85a"/><stop offset="1" stop-color="#5e8b45"/></linearGradient>`,
+      lightFill: 'url(#tl)', darkFill: 'url(#td)',
+    }),
+  },
+  {
+    id: 'gelo', nome: 'Azul gelo', light: '#e6f1f8', dark: '#7fa6c4',
+    svg: () => build({
+      light: '#e6f1f8', dark: '#7fa6c4',
+      defs: `<linearGradient id="il" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f9fd"/><stop offset="1" stop-color="#d6e7f2"/></linearGradient>`
+        + `<linearGradient id="id" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb4d0"/><stop offset="1" stop-color="#6c93b3"/></linearGradient>`,
+      lightFill: 'url(#il)', darkFill: 'url(#id)',
+    }),
+  },
+  {
+    id: 'noite', nome: 'Noite', light: '#8b93b0', dark: '#3c4262',
+    svg: () => build({
+      light: '#8b93b0', dark: '#3c4262',
+      defs: `<linearGradient id="nl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#98a0bc"/><stop offset="1" stop-color="#7d86a4"/></linearGradient>`
+        + `<linearGradient id="nd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#454c6e"/><stop offset="1" stop-color="#323857"/></linearGradient>`,
+      lightFill: 'url(#nl)', darkFill: 'url(#nd)',
+    }),
+  },
+  {
     id: 'madeira', nome: 'Madeira com veios', light: '#ecc98e', dark: '#9a6535',
     svg: () => build({
       light: '#ecc98e', dark: '#9a6535',

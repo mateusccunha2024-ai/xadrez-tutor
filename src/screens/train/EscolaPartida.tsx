@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { Board, Button, Card, CoachBubble } from '../../ui';
+import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { botDoNivel } from '../../bots/treino';
 import { kv, legalDests, UCI_RE } from './logic';
@@ -94,7 +94,7 @@ export default function PartidaBot({ nivel, fen: inicio, lado, foco, onExit }: P
   return (
     <div class="escola-lesson__body">
       <div class="escola-lesson__board">
-        <div class="stats"><span>{bot.avatar} <strong>{bot.nome}</strong> · {bot.rating}</span></div>
+        <div class="stats"><span><Icone de={bot.avatar} size={16} class="ico-inline" /> <strong>{bot.nome}</strong> · {bot.rating}</span></div>
         <Board fen={fen} orientation={me} lastMove={last} check={game.current.inCheck()} movable={minhaVez ? me : undefined} dests={dests} onMove={onMove} label={`Partida contra ${bot.nome}`} />
       </div>
       <div class="escola-lesson__side">

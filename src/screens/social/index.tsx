@@ -10,6 +10,7 @@ import {
   addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
 } from '../../social/state';
 import Chat from './Chat';
+import { Avatar } from './ui';
 import './social.css';
 
 export const msgErro = (e: unknown) => (e instanceof SocialError ? erroAmigavel(e.codigo, e.message) : 'Algo deu errado. Tente de novo.');
@@ -185,10 +186,10 @@ function Amigos({ est, conta, maior13, onMudou, onAviso, onErro }: {
           <ul class="so__list" aria-label="Lista de amigos">
             {est.amigos.map((a) => (
               <li key={a.id} class="so__item">
-                <span class={`so__dot${a.online ? ' so__dot--on' : ''}`} role="img" aria-label={a.online ? 'online' : 'offline'} />
+                <Avatar nome={a.apelido} tam={46} online={a.online} />
                 <button type="button" class="so__who" onClick={() => void conversar(a)}>
                   <b>{a.apelido}</b>
-                  <span class="so__sub">{a.jogoId ? 'em partida' : a.online ? 'online' : 'offline'} · rating {a.rating}</span>
+                  <span class="so__sub">{a.jogoId ? 'em partida' : a.online ? 'online agora' : 'offline'} · rating {a.rating}</span>
                 </button>
                 <Button size="sm" variant="secondary" aria-label={`Opções de ${a.apelido}`} onClick={() => setAlvo(a)}>Opções</Button>
               </li>
@@ -248,15 +249,15 @@ function Conversas({ convs, conta, amigos, maior13, onMudou, onErro }: {
           <ul class="so__list" aria-label="Conversas">
             {convs.map((c) => (
               <li key={c.id}>
-                <a class="so__item so__link" href={`#/amigos?c=${encodeURIComponent(c.id)}`}>
-                  <span class="so__avatar" aria-hidden="true">{c.tipo === 'grupo' ? 'G' : nomeConversa(c, meuId).slice(0, 1).toUpperCase()}</span>
+                <a class={`so__item so__link so__conv${c.naoLidas > 0 ? ' so__conv--new' : ''}`} href={`#/amigos?c=${encodeURIComponent(c.id)}`}>
+                  <Avatar nome={nomeConversa(c, meuId)} tam={52} online={c.tipo === 'dm' ? !!amigos.find((x) => x.id === c.membros.find((m) => m.id !== meuId)?.id)?.online : undefined} />
                   <span class="so__who">
                     <b>{nomeConversa(c, meuId)}{c.tipo === 'grupo' ? ` · ${c.membros.length}` : ''}</b>
-                    <span class="so__sub">{resumoMsg(c.ultima)}</span>
+                    <span class="so__sub so__prev">{c.ultima?.de === meuId ? 'Você: ' : ''}{resumoMsg(c.ultima)}</span>
                   </span>
                   <span class="so__meta">
                     {c.ultima && <span class="so__sub">{horaCurta(c.ultima.em)}</span>}
-                    {c.naoLidas > 0 && <span class="so__badge" aria-label={`${c.naoLidas} não lidas`}>{c.naoLidas}</span>}
+                    {c.naoLidas > 0 && <span class="so__udot" role="img" aria-label={`${c.naoLidas} não lidas`} />}
                   </span>
                 </a>
               </li>

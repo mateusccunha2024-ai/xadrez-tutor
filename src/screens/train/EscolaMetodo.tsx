@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { Board, Button, Card, CoachBubble } from '../../ui';
+import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { PARTIDAS_MESTRE, type Exercicio, type PartidaMestre } from '../../content/escola';
 import { kv, legalDests } from './logic';
@@ -168,7 +168,7 @@ function Mestre({ estado, inicial, salvar }: { estado: MetodoEstado; inicial?: s
           {PARTIDAS_MESTRE.map((p) => (
             <li key={p.id}>
               <button type="button" class="escola__card" onClick={() => setSel(p)}>
-                <span class="escola__card-top"><span class="escola__nivel">{p.ano}</span><span class="escola__lado">{p.lado === 'w' ? '♔ Brancas' : '♚ Pretas'}</span></span>
+                <span class="escola__card-top"><span class="escola__nivel">{p.ano}</span><span class="escola__lado">{p.lado === 'w' ? <><Icone de="king" size={14} class="ico-inline" /> Brancas</> : <><Icone de="king" size={14} class="ico-inline ico-solid" /> Pretas</>}</span></span>
                 <span class="escola__card-title">{p.titulo}</span>
                 <span class="escola__card-sum">{p.brancas} × {p.pretas}</span>
                 {estado.mestre[p.id] !== undefined && <span class="muted">Melhor: {estado.mestre[p.id]}%</span>}

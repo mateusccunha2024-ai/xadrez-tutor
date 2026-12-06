@@ -9,6 +9,9 @@ import { DesafioWatcher } from './DesafioWatcher';
 import { PushPrompt } from './PushPrompt';
 import { autoBackup } from '../platform/backup';
 import { migrarVoz } from '../platform/voice';
+import { applyDeviceClass, initDevice } from '../platform/device';
+
+if (typeof window !== 'undefined') applyDeviceClass(); // antes do 1º desenho, sem piscar
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
   home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, amigos: <IconPeople />, profile: <IconProfile />,
@@ -20,6 +23,7 @@ export function App() {
   const Screen = route.component;
 
   useEffect(() => { migrarVoz(); void autoBackup(); }, []);
+  useEffect(() => initDevice(), []);
 
   useEffect(() => {
     document.title = `${route.title} · Xadrez Tutor`;

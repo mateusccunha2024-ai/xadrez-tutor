@@ -1,8 +1,8 @@
 import type { Env } from '../types';
-import { agora } from './config';
-import type { ContaInfo } from './conta';
+import { agora, TEMPO } from './config';
+import { ratingDoPool, type ContaInfo } from './conta';
 import type { GameInit, JogadorInfo } from './game-core';
-import type { Ritmo } from './protocol';
+import { ehDiaria, poolDoRitmo, type Ritmo } from './protocol';
 
 export function novoId(): string {
   return [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -10,8 +10,10 @@ export function novoId(): string {
 
 export const JOGO_ID_RE = /^[a-f0-9]{24}$/;
 
-export function jogadorDe(c: Pick<ContaInfo, 'id' | 'apelido' | 'rating' | 'rd' | 'vol'>): JogadorInfo {
-  return { id: c.id, apelido: c.apelido, rating: c.rating, rd: c.rd, vol: c.vol };
+/** Jogador com o rating do pool do ritmo (sem ritmo = rating antigo, o de blitz). */
+export function jogadorDe(c: Pick<ContaInfo, 'id' | 'apelido' | 'rating' | 'rd' | 'vol' | 'pools'>, ritmo?: Ritmo): JogadorInfo {
+  const r = ritmo ? ratingDoPool(c, poolDoRitmo(ritmo)) : c;
+  return { id: c.id, apelido: c.apelido, rating: r.rating, rd: r.rd, vol: r.vol };
 }
 
 export function contaStub(env: Env, id: string) {
@@ -25,8 +27,15 @@ export async function criarJogo(env: Env, a: JogadorInfo, b: JogadorInfo, ritmo:
   const init: GameInit = { id, ritmo, valendo, brancas: aBrancas ? a : b, pretas: aBrancas ? b : a, criadoEm: agora(env) };
   const g = env.GAMES!.get(env.GAMES!.idFromName(id));
   await g.fetch('https://game/init', { method: 'POST', body: JSON.stringify(init) });
-  for (const j of [a, b]) {
-    await contaStub(env, j.id).fetch('https://conta/ativo', { method: 'POST', body: JSON.stringify({ jogoId: id }) });
+  const diaria = ehDiaria(ritmo);
+  for (const [j, op, cor] of [[a, b, aBrancas ? 'b' : 'p'], [b, a, aBrancas ? 'p' : 'b']] as const) {
+    const conta = contaStub(env, j.id);
+    // diária: "ativa" só por 1 min (quem espera na fila acha a partida); depois fica na lista de partidas diárias
+    await conta.fetch('https://conta/ativo', { method: 'POST', body: JSON.stringify(diaria ? { jogoId: id, ttl: 60_000 } : { jogoId: id }) });
+    if (diaria) {
+      const ref = { jogoId: id, adversario: op.apelido, ritmo, cor, vez: 'b', prazo: init.criadoEm + TEMPO[ritmo].base, lances: 0, valendo };
+      await conta.fetch('https://conta/diaria/set', { method: 'POST', body: JSON.stringify(ref) });
+    }
   }
   return id;
 }

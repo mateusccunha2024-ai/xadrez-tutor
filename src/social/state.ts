@@ -129,3 +129,80 @@ export function lerPendentes(now = Date.now()): DesafioPendente[] {
 export function salvarPendentes(l: DesafioPendente[]): void { try { localStorage.setItem(PEND_KEY, JSON.stringify(l.slice(-5))); } catch { /* cheio */ } }
 export function addPendente(d: DesafioPendente): void { salvarPendentes([...lerPendentes().filter((x) => x.codigo !== d.codigo), d]); }
 export function removerPendente(codigo: string): void { salvarPendentes(lerPendentes().filter((x) => x.codigo !== codigo)); }
+
+// ---- Visual do chat (puro, testável) ----
+export type PosBolha = 'solo' | 'topo' | 'meio' | 'fim';
+export interface InfoBolha { pos: PosBolha; separador: string }
+/** Mensagens a mais de 5 min uma da outra deixam de formar grupo. */
+export const GRUPO_MS = 5 * 60_000;
+/** Acima de 30 min de pausa aparece um carimbo de hora entre as mensagens. */
+export const SEPARADOR_MS = 30 * 60_000;
+
+type MsgBase = Pick<Mensagem, 'id' | 'de' | 'em' | 'tipo'>;
+const solta = (m: MsgBase) => m.tipo === 'sistema' || m.tipo === 'ligacao';
+
+/** Rótulo do carimbo: "Hoje 14:32", "Ontem 14:32" ou "05/12 14:32". */
+export function rotuloSeparador(em: number, agora = Date.now()): string {
+  const d = new Date(em), a = new Date(agora);
+  const h = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (d.toDateString() === a.toDateString()) return `Hoje ${h}`;
+  const ontem = new Date(a); ontem.setDate(a.getDate() - 1);
+  if (d.toDateString() === ontem.toDateString()) return `Ontem ${h}`;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${h}`;
+}
+
+/** Para cada mensagem: posição no grupo de balões seguidos do mesmo autor e carimbo de tempo (vazio = nenhum). */
+export function agruparBolhas(msgs: MsgBase[], agora = Date.now()): InfoBolha[] {
+  const juntas = (a: MsgBase | undefined, b: MsgBase | undefined) =>
+    !!a && !!b && !solta(a) && !solta(b) && a.de === b.de && b.em - a.em <= GRUPO_MS;
+  return msgs.map((m, i) => {
+    const ant = msgs[i - 1], prox = msgs[i + 1];
+    const comAnt = juntas(ant, m), comProx = juntas(m, prox);
+    const pos: PosBolha = comAnt ? (comProx ? 'meio' : 'fim') : comProx ? 'topo' : 'solo';
+    const separador = !ant || m.em - ant.em > SEPARADOR_MS || new Date(ant.em).toDateString() !== new Date(m.em).toDateString()
+      ? rotuloSeparador(m.em, agora) : '';
+    return { pos, separador };
+  });
+}
+
+/** Barras de "onda" estáveis para uma mensagem de áudio (a mídia não traz picos): alturas 0.2–1. */
+export function barrasOnda(seed: number, n = 28): number[] {
+  let x = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0 || 1;
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+    const env = 0.55 + 0.45 * Math.sin((i / (n - 1)) * Math.PI);
+    out.push(Math.round((0.2 + 0.8 * (x % 1000) / 1000 * env) * 100) / 100);
+  }
+  return out;
+}
+
+/** Iniciais para o avatar sem foto ("Maria Silva" → "MS"). */
+export function iniciais(nome: string): string {
+  const p = nome.replace(/^#/, '').trim().split(/[\s_-]+/).filter(Boolean);
+  if (!p.length) return '?';
+  return ((p[0][0] ?? '') + (p.length > 1 ? p[p.length - 1][0] ?? '' : '')).toUpperCase();
+}
+/** Matiz estável (0–359) por nome, para o degradê do avatar. */
+export function matizDoNome(nome: string): number {
+  let h = 0;
+  for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 360;
+}
+
+/** Texto de presença do cabeçalho do chat. */
+export function textoPresenca(online: boolean | undefined, emPartida: boolean | undefined): string {
+  return emPartida ? 'em partida' : online ? 'online agora' : 'offline';
+}
+/** Nível 0–1 do microfone a partir de amostras de tempo (0–255, centro 128). */
+export function nivelMic(amostras: ArrayLike<number>): number {
+  let max = 0;
+  for (let i = 0; i < amostras.length; i++) max = Math.max(max, Math.abs(amostras[i] - 128));
+  return Math.min(1, max / 90);
+}
+/** Gesto de gravar: deslizar para a esquerda cancela, para cima trava. */
+export function gestoGravacao(dx: number, dy: number): 'normal' | 'cancelar' | 'travar' {
+  if (dx < -80) return 'cancelar';
+  if (dy < -70) return 'travar';
+  return 'normal';
+}

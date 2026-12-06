@@ -19,18 +19,19 @@ function setup(over = {}) {
     return r.j as { id: string; token: string; apelido: string; rating: number };
   };
   /** liga os dois jogadores à partida com WebSockets falsos. */
-  const ligar = async (jogoId: string, ...contas: { id: string }[]) => {
+  const ligarV = async (v: number, jogoId: string, ...contas: { id: string }[]) => {
     const g = m.games.obj(jogoId);
     const out: { ws: FakeWs; cor: 'b' | 'p'; conta: { id: string }; enviar(msg: object): Promise<void> }[] = [];
     for (const c of contas) {
       const d = await (await m.games.get(jogoId).fetch('https://game/dados', { headers: { 'x-conta': c.id } })).json() as any;
       const ws = new FakeWs();
-      await g.ligar(ws, d.cor);
+      await g.ligar(ws, d.cor, v);
       out.push({ ws, cor: d.cor, conta: c, enviar: (msg) => g.webSocketMessage(ws, JSON.stringify(msg)) });
     }
     return { g, jogadores: out };
   };
-  return { ...m, req, conta, ligar };
+  const ligar = (jogoId: string, ...contas: { id: string }[]) => ligarV(1, jogoId, ...contas);
+  return { ...m, req, conta, ligar, ligarV };
 }
 
 describe('contas', () => {
@@ -376,5 +377,111 @@ describe('denunciar, bloquear e revisão de Fair Play', () => {
     expect(conta.marcas[0].sinais).toContain('tempo-uniforme');
     // marcar não bane: a conta continua jogando
     expect((await s.req('POST', '/online/fila', { ritmo: '3+2', valendo: false }, a.token)).status).toBe(200);
+  });
+});
+
+describe('K3: ritmos novos, diárias e pools de rating', () => {
+  it('fila e desafio aceitam todos os ritmos novos; ritmo desconhecido é 400', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_K3');
+    for (const r of ['1+1', '2+1', '3+0', '5+3', '10+5', '30+20']) {
+      expect((await s.req('POST', '/online/fila', { ritmo: r, valendo: false }, a.token)).status).toBe(200);
+      await s.req('DELETE', '/online/fila', undefined, a.token);
+    }
+    expect((await s.req('POST', '/online/desafio', { ritmo: '5+3' }, a.token)).status).toBe(201);
+    expect((await s.req('POST', '/online/fila', { ritmo: '4d', valendo: false }, a.token)).status).toBe(400);
+  });
+
+  it('fila por ritmo: 5+3 não casa com 5+0', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_R1');
+    const b = await s.conta('Beto_R1');
+    await s.req('POST', '/online/fila', { ritmo: '5+3', valendo: false }, a.token);
+    expect((await s.req('POST', '/online/fila', { ritmo: '5+0', valendo: false }, b.token)).j.esperando).toBe(true);
+  });
+
+  it('diária: aparece em "minhas partidas diárias" dos dois, sem prender o /me depois de 1 min', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_D1');
+    const b = await s.conta('Beto_D1');
+    await s.req('POST', '/online/fila', { ritmo: '2d', valendo: true }, a.token);
+    const jogoId = (await s.req('POST', '/online/fila', { ritmo: '2d', valendo: true }, b.token)).j.jogoId as string;
+    const me = (await s.req('GET', '/online/me', undefined, a.token)).j;
+    expect(me.jogoId).toBe(jogoId); // quem esperava na fila acha a partida
+    expect(me.diarias).toHaveLength(1);
+    expect(me.diarias[0]).toMatchObject({ jogoId, ritmo: '2d', adversario: 'Beto_D1', vez: 'b' });
+    expect(me.diarias[0].prazo).toBe(s.t.now + 2 * 24 * 3600_000);
+    s.t.now += 61_000;
+    const depois = (await s.req('GET', '/online/me', undefined, a.token)).j;
+    expect(depois.jogoId).toBeUndefined();
+    expect(depois.diarias).toHaveLength(1);
+  });
+
+  it('diária: lance atualiza a lista; prazo vencido (alarme) encerra e tira da lista', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_D2');
+    const b = await s.conta('Beto_D2');
+    await s.req('POST', '/online/fila', { ritmo: '1d', valendo: true }, a.token);
+    const jogoId = (await s.req('POST', '/online/fila', { ritmo: '1d', valendo: true }, b.token)).j.jogoId as string;
+    const { jogadores } = await s.ligar(jogoId, a, b);
+    const porCor = Object.fromEntries(jogadores.map((j) => [j.cor, j]));
+    s.t.now += 3600_000;
+    await porCor.b.enviar({ t: 'lance', uci: 'e2e4' });
+    s.t.now += 3600_000;
+    await porCor.p.enviar({ t: 'lance', uci: 'e7e5' });
+    const contaB = porCor.b.conta as unknown as { token: string };
+    let me = (await s.req('GET', '/online/me', undefined, contaB.token)).j;
+    expect(me.diarias[0]).toMatchObject({ vez: 'b', lances: 2 });
+    // o app fechou: o alarme do servidor decide
+    const st = s.games.states.get(jogoId)!;
+    s.t.now = st.alarme!;
+    await s.games.obj(jogoId).alarm();
+    me = (await s.req('GET', '/online/me', undefined, contaB.token)).j;
+    expect(me.diarias).toHaveLength(0);
+    expect(me.historico[0]).toMatchObject({ jogoId, resultado: '0-1', motivo: 'tempo', ritmo: '1d' });
+  });
+
+  it('v=2 recebe lance compacto; cliente antigo recebe o estado completo', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_V2');
+    const b = await s.conta('Beto_V2');
+    await s.req('POST', '/online/fila', { ritmo: '5+3', valendo: false }, a.token);
+    const jogoId = (await s.req('POST', '/online/fila', { ritmo: '5+3', valendo: false }, b.token)).j.jogoId as string;
+    const novo = await s.ligarV(2, jogoId, a);
+    const g = novo.g;
+    const dB = await (await s.games.get(jogoId).fetch('https://game/dados', { headers: { 'x-conta': b.id } })).json() as any;
+    const velho = new FakeWs();
+    await g.ligar(velho, dB.cor); // sem v: protocolo antigo
+    const eu = novo.jogadores[0];
+    const quemJoga = eu.cor === 'b' ? eu : { enviar: (m: object) => g.webSocketMessage(velho, JSON.stringify(m)) };
+    s.t.now += 1000;
+    await quemJoga.enviar({ t: 'lance', uci: 'e2e4' });
+    if (eu.cor === 'b') {
+      expect(eu.ws.ultimo('lance')).toMatchObject({ uci: 'e2e4', ply: 1 });
+      expect(velho.ultimo('estado').ply).toBe(1);
+      expect(velho.ultimo('lance')).toBeUndefined();
+    } else {
+      expect(eu.ws.ultimo('estado').ply).toBe(0);
+    }
+  });
+
+  it('rating por pool: partida de 10+0 mexe só no pool rápida; o rating antigo (blitz) fica', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_P1');
+    const b = await s.conta('Beto_P1');
+    await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, a.token);
+    const jogoId = (await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, b.token)).j.jogoId as string;
+    const { jogadores } = await s.ligar(jogoId, a, b);
+    const porCor = Object.fromEntries(jogadores.map((j) => [j.cor, j]));
+    for (const [cor, uci] of [['b', 'f2f3'], ['p', 'e7e5'], ['b', 'g2g4'], ['p', 'd8h4']] as const) {
+      s.t.now += 2000;
+      await porCor[cor].enviar({ t: 'lance', uci });
+    }
+    const venc = porCor.p.conta as unknown as { token: string };
+    const me = (await s.req('GET', '/online/me', undefined, venc.token)).j;
+    expect(me.rating).toBe(1500);
+    expect(me.ratings.blitz).toBe(1500);
+    expect(me.ratings.rapida).toBeGreaterThan(1500);
+    expect(me.ratings.bullet).toBe(1500);
   });
 });

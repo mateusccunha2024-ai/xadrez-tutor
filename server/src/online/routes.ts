@@ -1,7 +1,8 @@
 import { counterOp, ipRateLimit } from '../limits';
 import type { Deps, Env } from '../types';
 import { intVar, safeEqual } from '../util';
-import type { ContaInfo } from './conta';
+import { MAX_DIARIAS, ratingDoPool, type ContaInfo } from './conta';
+import { ehDiaria, POOLS } from './protocol';
 import { contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
 import { isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
@@ -25,6 +26,7 @@ const MSGS: Record<string, string> = {
   apelido_ofensivo: 'Esse apelido não é permitido. Escolha outro.',
   apelido_em_uso: 'Esse apelido já está em uso.',
   ritmo_invalido: 'Ritmo inválido.',
+  diarias_demais: 'Você já tem partidas diárias demais em andamento. Termine alguma antes de começar outra.',
   muitas_requisicoes: 'Calma! Muitas tentativas, espere um pouco.',
   muitas_contas: 'Muitas contas criadas deste lugar. Tente mais tarde.',
   desafio_inexistente: 'Desafio não encontrado ou expirado.',
@@ -149,6 +151,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         id: eu.id, apelido: eu.apelido, rating: Math.round(eu.rating), rd: Math.round(eu.rd), partidas: eu.partidas,
         historico: eu.historico, bloqueados: eu.bloqueados.map((x) => x.apelido), jogoId: eu.ativo?.jogoId,
         suspensao: suspensa(eu, now) ? eu.suspensao : undefined,
+        ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
+        diarias: eu.diarias ?? [],
       },
       200,
       cors,
@@ -171,9 +175,10 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if (metodo === 'POST') {
       const b = await corpo(request);
       if (!b || !isRitmo(b.ritmo) || typeof b.valendo !== 'boolean') return falha(b && !isRitmo(b.ritmo) ? 'ritmo_invalido' : 'corpo_invalido', 400, cors);
+      if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
       const r = await fila.fetch('https://fila/entrar', {
         method: 'POST',
-        body: JSON.stringify({ jogador: jogadorDe(eu), bloqueados: eu.bloqueados.map((x) => x.id), ritmo: b.ritmo, valendo: b.valendo }),
+        body: JSON.stringify({ jogador: jogadorDe(eu, b.ritmo), bloqueados: eu.bloqueados.map((x) => x.id), ritmo: b.ritmo, valendo: b.valendo }),
       });
       return resp(await r.json(), 200, cors);
     }
@@ -182,6 +187,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (path === '/online/desafio' && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || !isRitmo(b.ritmo)) return falha('ritmo_invalido', 400, cors);
+    if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
     if (!(await counterOp(env, `desafio:acc:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
     const codigo = codigoAleatorio();
     await env.KV.put(`des:${codigo}`, JSON.stringify({ conta: eu.id, ritmo: b.ritmo, valendo: b.valendo === true }), { expirationTtl: 3600 });
@@ -210,7 +216,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       if (criador.bloqueados.some((x) => x.id === eu.id)) return falha('desafio_inexistente', 404, cors);
       // só um aceita: contador atômico
       if (!(await counterOp(env, `desafio:uso:${codigo}`, { op: 'incr', limit: 1, ttl: 7200 })).ok) return falha('desafio_usado', 409, cors);
-      const jogoId = await criarJogo(env, jogadorDe(eu), jogadorDe(criador), d.ritmo, d.valendo);
+      const jogoId = await criarJogo(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);
       await env.KV.put(`des:${codigo}`, JSON.stringify({ ...d, jogoId }), { expirationTtl: 3600 });
       return resp({ jogoId }, 200, cors);
     }
@@ -248,7 +254,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if (!JOGO_ID_RE.test(id)) return falha('partida_inexistente', 404, cors);
     if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return resp({ erro: 'Use WebSocket.', codigo: 'precisa_websocket' }, 426, cors);
     const g = env.GAMES.get(env.GAMES.idFromName(id));
-    return g.fetch(new Request('https://game/ws', { headers: { upgrade: 'websocket', 'x-conta': eu.id } }));
+    return g.fetch(new Request('https://game/ws', { headers: { upgrade: 'websocket', 'x-conta': eu.id, 'x-v': url.searchParams.get('v') === '2' ? '2' : '1' } }));
   }
 
   return falha('nao_encontrado', 404, cors);

@@ -11,6 +11,7 @@ import Metodo from './EscolaMetodo';
 import EscolaInicio from './EscolaInicio';
 import { loadMetodo } from './escolaMetodo';
 import '../../ui/hub.css';
+import { Icone } from '../../ui';
 
 const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'todos', nome: 'Todos' },
@@ -95,9 +96,9 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
                     <button type="button" class={`escola__card${n ? ' escola__card--done' : ''}`} onClick={() => setOpen(l)}>
                       <span class="escola__card-top">
                         <span class={`escola__nivel escola__nivel--${l.nivel}`}>{NIVEL_NOME[l.nivel]}</span>
-                        <span class="escola__lado" aria-label={l.lado === 'w' ? 'Você joga de brancas' : 'Você joga de pretas'}>{l.lado === 'w' ? '♔ Brancas' : '♚ Pretas'}</span>
+                        <span class="escola__lado" aria-label={l.lado === 'w' ? 'Você joga de brancas' : 'Você joga de pretas'}>{l.lado === 'w' ? <><Icone de="king" size={14} class="ico-inline" /> Brancas</> : <><Icone de="king" size={14} class="ico-inline ico-solid" /> Pretas</>}</span>
                       </span>
-                      <span class="escola__card-title">{n > 0 && <span class="escola__check" aria-hidden="true">✓</span>}{l.titulo}</span>
+                      <span class="escola__card-title">{n > 0 && <span class="escola__check" aria-hidden="true"><Icone de="check" size={16} class="ico-inline" /></span>}{l.titulo}</span>
                       <span class="escola__card-sum">{l.resumo}</span>
                       <Stars n={n} />
                     </button>

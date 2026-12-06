@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Toast } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
+import { somRecebido } from '../../platform/sound';
 import { social } from '../../social/api';
 import { lerIdade, resumoMsg, totalNaoLidas } from '../../social/state';
 
@@ -24,6 +25,7 @@ export function SocialWatcher() {
         if (nova && totalNaoLidas(conversas) > 0) {
           const txt = `${nova.ultima?.apelido ?? 'Amigo'}: ${resumoMsg(nova.ultima)}`;
           setAviso(txt);
+          somRecebido();
           if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Xadrez Tutor', { body: txt });
         }
       } catch { /* sem rede: tenta depois */ }

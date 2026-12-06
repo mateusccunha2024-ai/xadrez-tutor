@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, TextMoves, Button, Card, CoachBubble, Skeleton, EmptyState } from '../../ui';
+import { Board, TextMoves, Button, Card, CoachBubble, Skeleton, EmptyState, Icone } from '../../ui';
 import { checkMove, pickPuzzle, type Puzzle } from '../../content/puzzles';
 import { getProgress, getPuzzles } from '../../services';
 import { applyUciFen, kv, legalDests, toUci } from './logic';
@@ -162,7 +162,7 @@ export default function RushTab() {
       <div class="stats" aria-live="off">
         <span>{info.label}</span>
         {timed && <span class="rush__clock">Tempo: <strong>{fmtClock(left)}</strong></span>}
-        {info.lives !== null && <span>Vidas: <strong>{'♥'.repeat(Math.max(0, lives))}</strong></span>}
+        {info.lives !== null && <span>Vidas: <strong class="vidas">{Array.from({ length: Math.max(0, lives) }, (_, i) => <Icone key={i} de="heart" size={14} />)}</strong></span>}
       </div>
       <div class="rush__score">
         <span>Você: <strong>{score}</strong></span>

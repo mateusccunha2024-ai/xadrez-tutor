@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sanPt } from '../../coach';
 import { evalBarPercent, formatEval } from '../../chess/eval';
 import { legalDests } from '../../analysis/moments';
-import { Board, Button, Card, EvalBar, Toast } from '../../ui';
+import { Board, Button, Card, EvalBar, Toast, Icone } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine } from '../../services';
 import {
@@ -220,7 +220,7 @@ function Builder({ initial, flipped, onCancel, onUse }: { initial: string; flipp
       </div>
       <div class="ab__pal" role="radiogroup" aria-label="Peça a colocar">
         {PALETTE.map((p) => (
-          <button key={p} type="button" role="radio" aria-checked={tool === p} class="ab__pc" aria-label={`${p === p.toUpperCase() ? 'Branco' : 'Preto'}: ${NOME[p.toLowerCase()]}`} onClick={() => setTool(p)}>{GLYPH[p]}</button>
+          <button key={p} type="button" role="radio" aria-checked={tool === p} class="ab__pc" aria-label={`${p === p.toUpperCase() ? 'Branco' : 'Preto'}: ${NOME[p.toLowerCase()]}`} onClick={() => setTool(p)}><Icone de={GLYPH[p]} size={26} class={p === p.toUpperCase() ? undefined : 'ico-solid'} /></button>
         ))}
         <button type="button" role="radio" aria-checked={tool === ''} class="ab__pc ab__pc--txt" onClick={() => setTool('')}>Borracha</button>
       </div>

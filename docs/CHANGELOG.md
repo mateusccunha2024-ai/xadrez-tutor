@@ -1,5 +1,16 @@
 # Changelog
 
+## Fase K: tabuleiro novo, mensagens estilo Instagram, tablet, ritmos e ping (2026-12-06)
+- Tabuleiro: 4 novos tabuleiros (Madeira clássica, Verde torneio, Azul gelo, Noite) e 2 conjuntos de peças próprios (Lume e Cristal), com prévia no Perfil; números e letras no canto das casas, na cor contrastante.
+- Animações mais suaves: pouso, captura, xeque com brilho pulsando, destaque do último lance e selo de fim de partida.
+- Tablet: o mesmo app detecta tela grande e muda sozinho para tabuleiro à esquerda, painel à direita e menu lateral.
+- Mensagens e ligações com visual inspirado no Instagram: balões em degradê, avatares redondos, "visto", áudio segurando o microfone (deslize para cancelar, para cima para travar), tela de ligação nova, sons de envio e recebimento.
+- Letra "k" (e o "kkkk") liberada no chat.
+- O app pede para ativar as notificações quando percebe que estão desligadas.
+- Ritmos de 1 minuto a 3 dias por lance (Bullet, Blitz, Rápida, Clássica e Diária), rating separado por tipo, partidas diárias que continuam com o app fechado e aviso "Sua vez".
+- Menos atraso nas partidas online: lance aparece na hora, servidor responde antes de salvar, indicador de sinal e reconexão rápida.
+- Ícones do app num estilo só (sem emojis misturados).
+
 ## Professor explica, novo design e notificações (2026-12-06)
 - Análise com o professor: por que o melhor lance é bom (fatos da posição + linha animada), 3 outras opções com variante e por que são piores, e a refutação do seu erro.
 - Novo design: Início e Jogar com "Jogar online" no topo e "Contra o computador" em grade; Escola com tela inicial (nível, Continuar, plano de hoje, trilha dos 8 níveis, biblioteca).

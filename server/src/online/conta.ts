@@ -3,7 +3,7 @@ import { b64urlEncode, safeEqual, sha256Hex } from '../util';
 import { agora } from './config';
 import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
-import type { HistoricoItem, Ritmo } from './protocol';
+import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
 
 export interface Bloqueado {
@@ -26,6 +26,10 @@ export interface ContaRec {
   historico: HistoricoItem[];
   bloqueados: Bloqueado[];
   ativo?: { jogoId: string; ate: number };
+  /** K3: rating por pool (bullet/blitz/rapida/diaria). Pool ausente = começa do rating antigo (campos rating/rd/vol, que passam a valer como "blitz"). */
+  pools?: Partial<Record<PoolRating, { rating: number; rd: number; vol: number; partidas: number }>>;
+  /** K3: partidas diárias em andamento (sem limite de 2 h como `ativo`). */
+  diarias?: DiariaRef[];
   denuncias: number;
   denunciantes: string[];
   marcas: Marca[];
@@ -43,6 +47,13 @@ export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push'>;
 const MAX_HISTORICO = 30;
 const MAX_BLOQUEADOS = 100;
 const ATIVO_MS = 2 * 3600_000;
+export const MAX_DIARIAS = 10;
+
+/** Rating de uma conta num pool; sem registro, cai no rating antigo (nada se perde). */
+export function ratingDoPool(c: Pick<ContaRec, 'rating' | 'rd' | 'vol' | 'pools'>, pool: PoolRating): { rating: number; rd: number; vol: number } {
+  const p = c.pools?.[pool];
+  return p ? { rating: p.rating, rd: p.rd, vol: p.vol } : { rating: c.rating, rd: c.rd, vol: c.vol };
+}
 
 function publico(c: ContaRec): ContaInfo {
   const { tokenHash: _t, denunciantes: _d, push: _p, ...resto } = c;
@@ -135,27 +146,47 @@ export class Conta {
         return jsonRes({ tokens: (c.push ?? []).map((x) => x.token), bloqueou: c.bloqueados.some((x) => x.id === b.de), maior13: s?.maior13 ?? null });
       }
       case '/ativo': {
-        // partida nova começou
-        c.ativo = { jogoId: String(b.jogoId), ate: agora(this.env) + ATIVO_MS };
+        // partida nova começou (`ttl`: diária fica "ativa" só por um instante, para quem espera na fila achar a partida)
+        const ttl = typeof b.ttl === 'number' && b.ttl > 0 && b.ttl <= ATIVO_MS ? b.ttl : ATIVO_MS;
+        c.ativo = { jogoId: String(b.jogoId), ate: agora(this.env) + ttl };
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
+      case '/diaria/set': {
+        // {jogoId, adversario, ritmo, cor, vez, prazo, lances}: cria ou atualiza
+        if (typeof b.jogoId !== 'string' || !ehDiaria(String(b.ritmo))) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const ref: DiariaRef = {
+          jogoId: b.jogoId, adversario: String(b.adversario), ritmo: b.ritmo as Ritmo, cor: b.cor === 'p' ? 'p' : 'b',
+          vez: b.vez === 'p' ? 'p' : 'b', prazo: Number(b.prazo) || 0, lances: Number(b.lances) || 0, valendo: b.valendo === true,
+        };
+        c.diarias = [ref, ...(c.diarias ?? []).filter((x) => x.jogoId !== ref.jogoId)].slice(0, MAX_DIARIAS * 2);
+        await this.gravar(c);
+        return jsonRes({ ok: true, total: c.diarias.length });
+      }
+      case '/diaria/del': {
+        c.diarias = (c.diarias ?? []).filter((x) => x.jogoId !== b.jogoId);
         await this.gravar(c);
         return jsonRes({ ok: true });
       }
       case '/resultado': {
         const agoraMs = agora(this.env);
         if (c.ativo?.jogoId === b.jogoId) delete c.ativo;
+        if (c.diarias?.some((x) => x.jogoId === b.jogoId)) c.diarias = c.diarias.filter((x) => x.jogoId !== b.jogoId);
+        const pool = poolDoRitmo(String(b.ritmo));
         let delta = 0;
         if (b.abortada !== true) {
           const score = b.score === 1 || b.score === 0.5 || b.score === 0 ? (b.score as number) : 0.5;
           if (b.valendo === true) {
-            const antes = c.rating;
-            const novo = atualizar(
-              { rating: c.rating, rd: c.rd, vol: c.vol },
-              [{ rating: Number(b.opRating), rd: Number(b.opRd), score }],
-            );
-            c.rating = novo.rating;
-            c.rd = novo.rd;
-            c.vol = novo.vol;
-            delta = Math.round(novo.rating) - Math.round(antes);
+            const atual = ratingDoPool(c, pool);
+            const novo = atualizar(atual, [{ rating: Number(b.opRating), rd: Number(b.opRd), score }]);
+            c.pools = { ...c.pools, [pool]: { rating: novo.rating, rd: novo.rd, vol: novo.vol, partidas: (c.pools?.[pool]?.partidas ?? 0) + 1 } };
+            if (pool === 'blitz') {
+              // o rating antigo (campos rating/rd/vol) segue valendo como o de blitz: apps e dados antigos continuam corretos
+              c.rating = novo.rating;
+              c.rd = novo.rd;
+              c.vol = novo.vol;
+            }
+            delta = Math.round(novo.rating) - Math.round(atual.rating);
           }
           c.partidas++;
           const item: HistoricoItem = {
@@ -172,7 +203,7 @@ export class Conta {
           c.historico = [item, ...c.historico].slice(0, MAX_HISTORICO);
         }
         await this.gravar(c);
-        return jsonRes({ rating: Math.round(c.rating), delta });
+        return jsonRes({ rating: Math.round(ratingDoPool(c, pool).rating), delta });
       }
       case '/bloquear': {
         // {id, apelido, bloquear:boolean}

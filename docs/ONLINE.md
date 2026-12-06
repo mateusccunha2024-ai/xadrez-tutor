@@ -45,6 +45,14 @@ Cada passo tem o link direto da tela; é só copiar e colar.
 7. Testar: abra `https://xadrez-tutor-server.SEU-SUBDOMINIO.workers.dev/health` (deve mostrar `{"ok":true}`).
 8. Ligar o app: coloque o endereço em `VITE_COACH_URL` (arquivo `.env` ou segredo do GitHub Actions: https://github.com/SEU-USUARIO/xadrez-tutor/settings/secrets/actions) e gere o app de novo. Sem isso, a tela Online avisa que o online não foi ativado.
 
+## Ritmos e latência (Fase K3)
+- Ritmos: Bullet `1+0 1+1 2+1`, Blitz `3+0 3+2 5+0 5+3`, Rápida `10+0 10+5 15+10`, Clássica `30+0 30+20`, Diária `1d 2d 3d` (dias por lance). Os valores antigos continuam válidos; padrão `5+0`.
+- Rating Glicko-2 por pool: `bullet`, `blitz`, `rapida` (rápida + clássica) e `diaria`. O rating antigo (`rating/rd/vol` da conta) vale como o de blitz; pool sem partidas começa dele, então ninguém perde rating. `/online/me` devolve `ratings` e `diarias`.
+- Diária: sem relógio correndo; o servidor guarda o prazo do lance (`prazo`, ms) no Durable Object e usa o alarme para dar derrota por tempo, mesmo com o app fechado. Sem abandono por desconexão. Máximo de 10 diárias por conta. A lista "Minhas partidas diárias" vem de `/online/me`; reabrir usa o mesmo WebSocket. A cada lance o servidor manda push `vez` ("Sua vez em <adversário>") pelo FCM (tipo permitido também a menores; `dados`: `tipo`, `jogoId`, `ritmo`).
+- Latência: o WebSocket com `?v=2` recebe `{t:'lance', uci, ply, vez, relogio, ts}` em vez do estado completo (quem não manda `v=2` continua recebendo `estado`). O servidor envia o lance aos dois ANTES de gravar (a gravação e o alarme saem em paralelo; o estado fica em memória, sem leitura por lance). O estado completo vai na (re)conexão, no fim da partida e em `sync` com `ply` diferente.
+- App: lance otimista (desfeito se vier `erro`), `ping` a cada 20 s com `rtt` (o servidor devolve `pong` e credita até 300 ms de latência no relógio), indicador de sinal, reconexão com backoff 250 ms até 4 s. Premove segue funcionando.
+- Sem migração nova do wrangler (nenhuma classe de Durable Object nova).
+
 ## Ver denúncias e partidas marcadas
 ```
 curl -H "Authorization: Bearer SEU_ADMIN_SECRET" https://xadrez-tutor-server.SEU-SUBDOMINIO.workers.dev/online/admin/revisao

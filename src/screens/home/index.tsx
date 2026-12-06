@@ -5,7 +5,7 @@ import { themeName, type Puzzle } from '../../content/puzzles';
 import { useLocation } from '../../app/router';
 import { getProgress, getPuzzles } from '../../services';
 import { dayKey } from '../../progress/habit';
-import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton } from '../../ui';
+import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton, Icone } from '../../ui';
 import { loadMetodo, proximaLicao } from '../train/escolaMetodo';
 import { kv } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
@@ -94,16 +94,17 @@ function HomeScreen() {
 
       <section class="hub-hero" aria-labelledby="h-online">
         <div class="hub-hero__top">
-          <span class="hub-hero__ico" aria-hidden="true">🌐</span>
+          <span class="hub-hero__ico" aria-hidden="true"><Icone de="globe" /></span>
           <div>
             <h2 id="h-online" class="hub-hero__t">Jogar online</h2>
             <p class="hub-hero__s">Escolha um ritmo e entre na fila.</p>
           </div>
         </div>
         <div class="hub-hero__row" role="group" aria-label="Ritmo rápido">
-          {([['1+0', '1 min'], ['3+2', '3 min'], ['5+0', '5 min'], ['10+0', '10 min']] as const).map(([r, t]) => (
-            <a key={r} class="hub-chip" href={`#/online?ritmo=${encodeURIComponent(r)}`} aria-label={`Partida online de ${t}`}>{t.replace(' min', '')}<small>&nbsp;min</small></a>
+          {([['1+0', '1', 'min', '1 min'], ['3+2', '3+2', '', '3 mais 2'], ['10+0', '10', 'min', '10 min'], ['1d', '1', 'dia', '1 dia por lance']] as const).map(([r, n, u, a]) => (
+            <a key={r} class="hub-chip" href={`#/online?ritmo=${encodeURIComponent(r)}`} aria-label={`Partida online de ${a}`}>{n}{u && <small>&nbsp;{u}</small>}</a>
           ))}
+          <a class="hub-chip hub-chip--mais" href="#/online" aria-label="Todos os ritmos, de 1 minuto a 3 dias">Mais<small>&nbsp;ritmos</small></a>
         </div>
         <div class="hub-hero__actions">
           <a class="hub-hero__btn" href="#/online">Jogar online</a>
@@ -115,18 +116,18 @@ function HomeScreen() {
         <h2 id="h-pc" class="hub-sec__h">Jogar contra o computador</h2>
         <ul class="hub-grid">
           {LEVELS.map((l) => (
-            <li key={l.id}><a class="tile" href={`#/play?nivel=${l.id}`}><span class="tile__ico" aria-hidden="true">{['♙', '♘', '♗', '♖', '♕'][l.id - 1] ?? '♟'}</span><span class="tile__t">{l.nome}</span><span class="tile__s">Nível {l.id}</span></a></li>
+            <li key={l.id}><a class="tile" href={`#/play?nivel=${l.id}`}><span class="tile__ico" aria-hidden="true"><Icone de={['♙', '♘', '♗', '♖', '♕'][l.id - 1] ?? '♟'} /></span><span class="tile__t">{l.nome}</span><span class="tile__s">Nível {l.id}</span></a></li>
           ))}
-          <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true">🤖</span><span class="tile__t">{COACH_NAME} e bots</span><span class="tile__s">Personagens e bots humanos</span></a></li>
+          <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true"><Icone de="bot" /></span><span class="tile__t">{COACH_NAME} e bots</span><span class="tile__s">Personagens e bots humanos</span></a></li>
         </ul>
       </section>
 
       <section class="hub-sec" aria-labelledby="h-more">
         <h2 id="h-more" class="hub-sec__h">Mais formas de jogar</h2>
         <ul class="hub-grid">
-          <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true">🔍</span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>
-          <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true">📅</span><span class="tile__t">Partidas diárias</span><span class="tile__s">Um lance por dia</span></a></li>
-          <li><a class="tile" href="#/play?opp=amigo"><span class="tile__ico" aria-hidden="true">👥</span><span class="tile__t">Amigo no aparelho</span><span class="tile__s">Dois jogadores, um celular</span></a></li>
+          <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" /></span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>
+          <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true"><Icone de="calendar" /></span><span class="tile__t">Partidas diárias</span><span class="tile__s">Um lance por dia</span></a></li>
+          <li><a class="tile" href="#/play?opp=amigo"><span class="tile__ico" aria-hidden="true"><Icone de="people" /></span><span class="tile__t">Amigo no aparelho</span><span class="tile__s">Dois jogadores, um celular</span></a></li>
         </ul>
       </section>
 
@@ -134,15 +135,15 @@ function HomeScreen() {
         <h2 id="h-treino" class="hub-sec__h">Seu treino</h2>
         <div class="hub-stats">
           <Card href={prox ? `#/train?aba=escola&sub=curriculo&nivel=${prox.nivel}&licao=${encodeURIComponent(prox.id)}` : '#/train?aba=escola'}>
-            <div class="shortcut"><span class="shortcut__k">🎓 Continuar lição</span><span class="shortcut__v">{prox ? prox.titulo : 'Abrir a Escola'}</span></div>
+            <div class="shortcut"><span class="shortcut__k"><Icone de="graduation" size={16} class="ico-inline" /> Continuar lição</span><span class="shortcut__v">{prox ? prox.titulo : 'Abrir a Escola'}</span></div>
           </Card>
           {desafio ? (
             <Card href={`#/train?aba=puzzles&id=${encodeURIComponent(desafio.id)}&desafio=1`}>
-              <div class="shortcut"><span class="shortcut__k">★ Desafio do dia</span><span class="shortcut__v">Um puzzle novo por dia</span></div>
+              <div class="shortcut"><span class="shortcut__k"><Icone de="star-fill" size={16} class="ico-inline" /> Desafio do dia</span><span class="shortcut__v">Um puzzle novo por dia</span></div>
             </Card>
           ) : (
             <Card href="#/train?aba=puzzles">
-              <div class="shortcut"><span class="shortcut__k">★ Puzzles</span><span class="shortcut__v">Treine táticas</span></div>
+              <div class="shortcut"><span class="shortcut__k"><Icone de="puzzle" size={16} class="ico-inline" /> Puzzles</span><span class="shortcut__v">Treine táticas</span></div>
             </Card>
           )}
         </div>
@@ -157,7 +158,7 @@ function HomeScreen() {
               <p class="lesson__sub">
                 {cumpriu ? 'Meta de hoje cumprida! Pode continuar se quiser.' : plan ? `${plan.minutosTotal} min no total · meta de ${meta} min` : `Meta de ${meta} min por dia`}
               </p>
-              {snap.streak > 0 && <span class="streak-chip" aria-label={`${snap.streak} dias seguidos`}>🔥 {snap.streak} {snap.streak === 1 ? 'dia' : 'dias'}</span>}
+              {snap.streak > 0 && <span class="streak-chip" aria-label={`${snap.streak} dias seguidos`}><Icone de="flame" size={16} class="ico-inline" /> {snap.streak} {snap.streak === 1 ? 'dia' : 'dias'}</span>}
             </div>
           </div>
           {plan ? (

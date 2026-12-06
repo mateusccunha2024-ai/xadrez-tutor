@@ -1,5 +1,5 @@
 // Coleção desbloqueável: tabuleiros (boards.ts), conjuntos de peças e prêmios por vitória.
-import { BOARDS, boardCss } from './boards';
+import { BOARDS, boardCss, getBoard } from './boards';
 
 export interface PieceSetDef { id: string; nome: string; autor: string; licenca: string }
 /** `cburnett` é o conjunto padrão do chessground (já embutido); os demais ficam em public/pieces/<id>/. */
@@ -8,6 +8,8 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'chessnut', nome: 'Castanha', autor: 'Alexis Luengas', licenca: 'Apache 2.0' },
   { id: 'rhosgfx', nome: 'Gráfico', autor: 'RhosGFX', licenca: 'CC0 1.0' },
   { id: 'fantasy', nome: 'Fantasia', autor: 'Maurizio Monge', licenca: 'MIT' },
+  { id: 'lume', nome: 'Lume', autor: 'Xadrez Tutor', licenca: 'Original' },
+  { id: 'cristal', nome: 'Cristal', autor: 'Xadrez Tutor', licenca: 'Original' },
 ];
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
@@ -57,8 +59,8 @@ export const REWARDS: Reward[] = [
 ];
 
 /** Liberados desde o começo. */
-export const FREE_BOARDS = ['tema', 'madeira'];
-export const FREE_PIECES = ['cburnett'];
+export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira'];
+export const FREE_PIECES = ['cburnett', 'lume', 'cristal'];
 
 /** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
 export function earnedPrizes(games: GameLite[]): string[] {
@@ -95,6 +97,9 @@ export function applyCollection(opts: { tabuleiro: string; pecas: string }, doc:
   const root = doc.documentElement;
   const css = boardCss(opts.tabuleiro);
   if (css) root.style.setProperty('--board-image', css); // "tema" mantém o que applyTheme definiu
+  // cores das coordenadas: oposta da casa (claro sobre casa escura e vice-versa)
+  if (css) { const b = getBoard(opts.tabuleiro); root.style.setProperty('--coord-light', b.light); root.style.setProperty('--coord-dark', b.dark); }
+  else { root.style.removeProperty('--coord-light'); root.style.removeProperty('--coord-dark'); }
   let el = doc.getElementById('xt-pieces') as HTMLStyleElement | null;
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
   const rules = piecesCss(opts.pecas, base);

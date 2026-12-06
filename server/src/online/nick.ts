@@ -17,14 +17,16 @@ const PARTES = [
   'porra', 'caralho', 'putaria', 'putinha', 'putao', 'viado', 'veado', 'buceta', 'bucetinha', 'merda', 'cuzao', 'cuzinho', 'arrombado',
   'fodase', 'foder', 'fodido', 'otario', 'idiota', 'imbecil', 'retardado', 'estupro', 'estuprador', 'pedofilo', 'pedofilia',
   'crioulo', 'nazista', 'hitler', 'nigger', 'nigga', 'faggot', 'fagot', 'retard', 'rapist', 'bitch', 'fuck',
-  'shit', 'cunt', 'whore', 'slut', 'pussy', 'cocaina', 'suicid', 'kkk', 'cacete', 'piroca', 'punheta', 'xoxota', 'prostituta',
+  'shit', 'cunt', 'whore', 'slut', 'pussy', 'cocaina', 'suicid', 'cacete', 'piroca', 'punheta', 'xoxota', 'prostituta',
 ];
 // Palavras curtas: só quando o apelido inteiro é ela (evita falsos positivos como "cubo").
 const EXATAS = ['cu', 'puta', 'nazi', 'dick', 'pau', 'fdp', 'pqp', 'vsf', 'tnc', 'vtnc', 'xana', 'rola', 'pnc', 'cuzao', 'sex', 'sexo', 'porn', 'porno'];
 // Nomes que fingem ser do sistema.
 const RESERVADAS = ['admin', 'administrador', 'moderador', 'suporte', 'cleverhans', 'clever', 'stockfish', 'sistema', 'oficial', 'chesscom', 'lichess'];
 
-export function ofensivo(apelido: string): boolean {
+/** chat=true: no chat "kkkk" é risada, então só os apelidos barram "kkk". */
+export function ofensivo(apelido: string, chat = false): boolean {
+  if (!chat && normalizar(apelido).includes('kkk')) return true;
   const n = normalizar(apelido).replace(/(.)\1{2,}/gu, '$1$1');
   const colapsado = n.replace(/(.)\1+/gu, '$1');
   if (EXATAS.includes(n) || EXATAS.includes(colapsado)) return true;

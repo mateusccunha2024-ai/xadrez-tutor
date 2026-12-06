@@ -1,8 +1,11 @@
 import { Chess } from 'chess.js';
 import {
-  ABANDONO_MS, CONECTAR_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_OFERTAS_EMPATE, TEMPO,
+  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, FRASE_INTERVALO_MS, MAX_FRASES, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
-import type { Estado, Fim, MsgServidor, Ritmo } from './protocol';
+import type { Estado, Fim, LanceMsg, MsgServidor, Ritmo } from './protocol';
+
+/** Crédito máximo de latência (ms) devolvido ao jogador no relógio de partidas ao vivo (metade do RTT que o app informa). */
+export const LAG_MAX_MS = 300;
 
 export type Cor = 'b' | 'p'; // b = brancas, p = pretas
 export const outra = (c: Cor): Cor => (c === 'b' ? 'p' : 'b');
@@ -43,10 +46,15 @@ export interface GameState extends GameInit {
   revanche: { b: boolean; p: boolean };
   novaId?: string;
   frases: { b: number; p: number };
+  /** Partida diária: prazo (ms epoch) do lance de quem está na vez. Ausente nas partidas ao vivo. */
+  prazo?: number | null;
 }
 
 export interface Hooks {
-  send(cor: Cor, m: MsgServidor): void;
+  /** `legado`: o que mandar a quem não entende `m` (clientes sem `v=2` recebem o Estado completo no lugar do lance compacto). */
+  send(cor: Cor, m: MsgServidor, legado?: () => MsgServidor): void;
+  /** Partida diária: depois de cada lance (ou fim) atualiza a lista dos jogadores e avisa quem está na vez. Melhor esforço. */
+  aoLanceDiaria?(s: GameState): Promise<void>;
   salvar(s: GameState): Promise<void>;
   /** Agenda o próximo alarme (ms absolutos) ou cancela (null). */
   agendar(quando: number | null): Promise<void>;
@@ -61,6 +69,7 @@ export function novoEstado(init: GameInit): GameState {
   const t = TEMPO[init.ritmo];
   return {
     ...init,
+    ...(t.dias ? { prazo: init.criadoEm + t.base } : {}),
     lances: [],
     relogio: { b: t.base, p: t.base },
     relogioTs: null,
@@ -91,8 +100,13 @@ export class GameCore {
   private chess: Chess;
   private recentes: Record<Cor, number[]> = { b: [], p: [] };
   private ultimaFrase: Record<Cor, number> = { b: 0, p: 0 };
+  /** Crédito de latência por jogador (ms), vindo dos pings do app. Só na memória. */
+  private lag: Record<Cor, number> = { b: 0, p: 0 };
+  /** Dias por lance (0 = partida ao vivo). */
+  readonly dias: number;
 
   constructor(public s: GameState, private h: Hooks) {
+    this.dias = TEMPO[s.ritmo]?.dias ?? 0;
     this.chess = new Chess();
     for (const l of s.lances) this.chess.move({ from: l.uci.slice(0, 2), to: l.uci.slice(2, 4), promotion: l.uci[4] });
   }
@@ -102,6 +116,10 @@ export class GameCore {
   }
 
   private restante(cor: Cor, now: number): number {
+    if (this.dias) {
+      if (!this.s.fim && this.s.prazo != null && this.vez === cor) return Math.max(0, this.s.prazo - now);
+      return this.dias * DIA_MS;
+    }
     if (!this.s.fim && this.s.relogioTs !== null && this.vez === cor) return Math.max(0, this.s.relogio[cor] - (now - this.s.relogioTs));
     return this.s.relogio[cor];
   }
@@ -115,7 +133,10 @@ export class GameCore {
       pretas: this.s.pretas.apelido,
       relogio: { b: Math.round(this.restante('b', now)), p: Math.round(this.restante('p', now)) },
       vez: this.vez,
+      ply: this.s.lances.length,
+      ts: now,
     };
+    if (this.dias && !this.s.fim && this.s.prazo != null) e.prazo = this.s.prazo;
     if (this.s.fim) e.fim = this.s.fim;
     if (this.s.ofertaEmpate && !this.s.fim) e.empate = this.s.ofertaEmpate;
     if (this.s.fim) {
@@ -123,6 +144,20 @@ export class GameCore {
       if (r.length) e.revanche = r;
     }
     return e;
+  }
+
+  /** Lance compacto (uci + relógios + ply) para quem conectou com v=2; os demais recebem o Estado completo. */
+  private enviarLance(uci: string, now: number) {
+    const s = this.s;
+    const msg: LanceMsg = {
+      t: 'lance', uci, ply: s.lances.length, vez: this.vez,
+      relogio: { b: Math.round(this.restante('b', now)), p: Math.round(this.restante('p', now)) }, ts: now,
+    };
+    if (this.dias && s.prazo != null) msg.prazo = s.prazo;
+    let full: Estado | null = null;
+    const legado = () => (full ??= this.estado(now));
+    this.h.send('b', msg, legado);
+    this.h.send('p', msg, legado);
   }
 
   private transmitir(now: number) {
@@ -135,6 +170,7 @@ export class GameCore {
   proximoPrazo(): number | null {
     const s = this.s;
     if (s.fim) return null;
+    if (this.dias) return s.prazo ?? null; // diária: só o prazo do lance (sem abandono nem "esperar o adversário")
     const c: number[] = [];
     if (s.relogioTs !== null) c.push(s.relogioTs + s.relogio[this.vez]);
     for (const cor of ['b', 'p'] as Cor[]) {
@@ -144,17 +180,18 @@ export class GameCore {
     return c.length ? Math.min(...c) : null;
   }
 
+  /** Grava e agenda o alarme em paralelo (uma ida ao storage, não duas em fila). */
   private async commit() {
-    await this.h.salvar(this.s);
-    await this.h.agendar(this.proximoPrazo());
+    await Promise.all([this.h.salvar(this.s), this.h.agendar(this.proximoPrazo())]);
   }
 
   private async terminar(resultado: Fim['resultado'], motivo: string, now: number) {
     const s = this.s;
     if (s.fim) return;
     // congela o relógio
-    s.relogio = { b: Math.round(this.restante('b', now)), p: Math.round(this.restante('p', now)) };
+    if (!this.dias) s.relogio = { b: Math.round(this.restante('b', now)), p: Math.round(this.restante('p', now)) };
     s.relogioTs = null;
+    s.prazo = null;
     s.ofertaEmpate = null;
     // partida que nem começou de verdade (menos de 2 lances) por tempo/abandono/desistência não vale
     const semJogo = s.lances.length < 2 && ['tempo', 'abandono', 'desistencia'].includes(motivo);
@@ -167,6 +204,16 @@ export class GameCore {
   async tick(now: number): Promise<boolean> {
     const s = this.s;
     if (s.fim) return false;
+    if (this.dias) {
+      // diária: só o prazo do lance conta (o prazo guardado vale mesmo se o app estiver fechado)
+      if (s.prazo != null && now >= s.prazo) {
+        const ganhador = outra(this.vez);
+        const res = podeDarMate(this.chess, ganhador) ? (ganhador === 'b' ? '1-0' : '0-1') : '1/2-1/2';
+        await this.terminar(res, 'tempo', now);
+        return true;
+      }
+      return false;
+    }
     // alguém não chegou
     for (const cor of ['b', 'p'] as Cor[]) {
       if (!s.visto[cor] && now - s.criadoEm >= CONECTAR_MS) {
@@ -195,7 +242,10 @@ export class GameCore {
 
   /** Alarme do Durable Object. */
   async alarme(now: number) {
-    if (await this.tick(now)) this.transmitir(now);
+    if (await this.tick(now)) {
+      this.transmitir(now);
+      if (this.dias) await this.h.aoLanceDiaria?.(this.s);
+    }
     await this.commit();
   }
 
@@ -205,16 +255,16 @@ export class GameCore {
     if (!s.fim) {
       s.desde[cor] = null;
       s.visto[cor] = true;
-      if (s.relogioTs === null && s.visto.b && s.visto.p) s.relogioTs = now; // o relógio só corre depois que os dois entraram
+      if (!this.dias && s.relogioTs === null && s.visto.b && s.visto.p) s.relogioTs = now; // o relógio só corre depois que os dois entraram
     }
     this.h.send(cor, this.estado(now));
-    if (!s.fim && s.visto.b && s.visto.p) this.h.send(outra(cor), this.estado(now));
+    if (!this.dias && !s.fim && s.visto.b && s.visto.p) this.h.send(outra(cor), this.estado(now));
     await this.commit();
   }
 
   async desconectar(cor: Cor, now: number) {
     const s = this.s;
-    if (s.fim || s.desde[cor] !== null) return;
+    if (this.dias || s.fim || s.desde[cor] !== null) return;
     s.desde[cor] = now;
     await this.commit();
   }
@@ -241,6 +291,16 @@ export class GameCore {
     }
     if (!m || typeof m.t !== 'string') return this.erro(cor, 'mensagem_invalida');
     const s = this.s;
+    if (m.t === 'ping') {
+      // keepalive barato: sem storage. Guarda a latência informada pelo app para compensar o relógio.
+      if (typeof m.rtt === 'number' && m.rtt >= 0 && m.rtt < 5000) this.lag[cor] = Math.min(LAG_MAX_MS, Math.round(m.rtt / 2));
+      this.h.send(cor, { t: 'pong', c: typeof m.c === 'number' ? m.c : 0, ts: now });
+      return;
+    }
+    if (m.t === 'sync') {
+      if (m.ply !== s.lances.length || s.fim) this.h.send(cor, this.estado(now));
+      return;
+    }
     if (await this.tick(now)) {
       this.transmitir(now);
       return this.commit();
@@ -249,7 +309,7 @@ export class GameCore {
     switch (m.t) {
       case 'lance': {
         if (s.fim) return this.erro(cor, 'partida_terminada');
-        if (s.relogioTs === null) return this.erro(cor, 'aguarde_adversario');
+        if (s.relogioTs === null && !this.dias) return this.erro(cor, 'aguarde_adversario');
         if (this.vez !== cor) return this.erro(cor, 'nao_e_sua_vez');
         if (typeof m.uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m.uci)) return this.erro(cor, 'lance_invalido');
         const legais = this.chess.moves().length;
@@ -261,22 +321,39 @@ export class GameCore {
           this.h.send(cor, this.estado(now)); // reenvia a posição certa
           return;
         }
-        const gasto = now - (s.relogioTs as number);
-        s.relogio[cor] = Math.max(0, s.relogio[cor] - gasto) + TEMPO[s.ritmo].inc;
-        s.relogioTs = now;
+        let gasto: number;
+        if (this.dias) {
+          gasto = Math.max(0, now - ((s.prazo ?? now) - this.dias * DIA_MS));
+          s.prazo = now + this.dias * DIA_MS;
+        } else {
+          gasto = Math.max(0, now - (s.relogioTs as number) - this.lag[cor]);
+          s.relogio[cor] = Math.max(0, s.relogio[cor] - gasto) + TEMPO[s.ritmo].inc;
+          s.relogioTs = now;
+        }
         s.ofertaEmpate = null;
         s.lances.push({ uci: m.uci, san: mv.san, ms: gasto, legais });
         const ch = this.chess;
-        if (ch.isCheckmate()) await this.terminar(cor === 'b' ? '1-0' : '0-1', 'xeque-mate', now);
-        else if (ch.isStalemate()) await this.terminar('1/2-1/2', 'afogamento', now);
-        else if (ch.isInsufficientMaterial()) await this.terminar('1/2-1/2', 'material', now);
-        else if (ch.isThreefoldRepetition()) await this.terminar('1/2-1/2', 'repeticao', now);
-        else if (ch.isDrawByFiftyMoves()) await this.terminar('1/2-1/2', '50-lances', now);
-        break;
+        let fim: [Fim['resultado'], string] | null = null;
+        if (ch.isCheckmate()) fim = [cor === 'b' ? '1-0' : '0-1', 'xeque-mate'];
+        else if (ch.isStalemate()) fim = ['1/2-1/2', 'afogamento'];
+        else if (ch.isInsufficientMaterial()) fim = ['1/2-1/2', 'material'];
+        else if (ch.isThreefoldRepetition()) fim = ['1/2-1/2', 'repeticao'];
+        else if (ch.isDrawByFiftyMoves()) fim = ['1/2-1/2', '50-lances'];
+        // 1) o lance sai para os dois ANTES de qualquer gravação ou cálculo de rating
+        this.enviarLance(m.uci, now);
+        // 2) fim de partida: rating etc., depois manda o estado completo com o resultado
+        if (fim) {
+          await this.terminar(fim[0], fim[1], now);
+          this.transmitir(now);
+        }
+        // 3) grava (e agenda o alarme) por último; diária: atualiza as listas e avisa quem joga
+        await this.commit();
+        if (this.dias) await this.h.aoLanceDiaria?.(s);
+        return;
       }
       case 'empate': {
         if (s.fim) return this.erro(cor, 'partida_terminada');
-        if (s.relogioTs === null) return this.erro(cor, 'aguarde_adversario');
+        if (s.relogioTs === null && !this.dias) return this.erro(cor, 'aguarde_adversario');
         if (s.ofertaEmpate === outra(cor)) {
           await this.terminar('1/2-1/2', 'empate-acordado', now);
           break;
@@ -321,5 +398,6 @@ export class GameCore {
     }
     this.transmitir(now);
     await this.commit();
+    if (this.dias && s.fim) await this.h.aoLanceDiaria?.(s);
   }
 }

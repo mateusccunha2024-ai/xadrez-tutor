@@ -14,7 +14,7 @@ export function limparTexto(v: unknown): string | null {
 
 /** Troca cada palavra ofensiva por asteriscos (também detecta "p0rr4", "m e r d a" não: só palavras inteiras). */
 export function mascarar(t: string): string {
-  return t.replace(/[\p{L}\p{N}@$!]+/gu, (w) => (w.length >= 2 && ofensivo(w) ? '*'.repeat(w.length) : w));
+  return t.replace(/[\p{L}\p{N}@$!]+/gu, (w) => (w.length >= 2 && ofensivo(w, true) ? '*'.repeat(w.length) : w));
 }
 
 /** Nome de grupo: 1–40 caracteres, sem palavrão. */

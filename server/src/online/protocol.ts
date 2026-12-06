@@ -1,7 +1,47 @@
 // Protocolo do jogo online (compartilhado com server/src/online/protocol.ts). Ver docs/FASES_H_I.md.
 
-export type Ritmo = '1+0' | '3+2' | '5+0' | '10+0' | '15+10' | '30+0';
-export const RITMOS: Ritmo[] = ['1+0', '3+2', '5+0', '10+0', '15+10', '30+0'];
+// Ritmos (K3). "X+Y" = X minutos + Y segundos de incremento; "Nd" = N dias por lance (correspondência).
+// Os valores antigos ('1+0','3+2','5+0','10+0','15+10','30+0') continuam válidos.
+export type Ritmo =
+  | '1+0' | '1+1' | '2+1' | '3+0' | '3+2' | '5+0' | '5+3' | '10+0' | '10+5' | '15+10' | '30+0' | '30+20'
+  | '1d' | '2d' | '3d';
+export const RITMOS: Ritmo[] = [
+  '1+0', '1+1', '2+1', '3+0', '3+2', '5+0', '5+3', '10+0', '10+5', '15+10', '30+0', '30+20', '1d', '2d', '3d',
+];
+export type RitmoGrupo = 'bullet' | 'blitz' | 'rapida' | 'classica' | 'diaria';
+/** Pool de rating (Glicko-2): clássica entra em "rapida". */
+export type PoolRating = 'bullet' | 'blitz' | 'rapida' | 'diaria';
+export const POOLS: PoolRating[] = ['bullet', 'blitz', 'rapida', 'diaria'];
+export const RITMO_GRUPOS: { grupo: RitmoGrupo; nome: string; ritmos: Ritmo[] }[] = [
+  { grupo: 'bullet', nome: 'Bullet', ritmos: ['1+0', '1+1', '2+1'] },
+  { grupo: 'blitz', nome: 'Blitz', ritmos: ['3+0', '3+2', '5+0', '5+3'] },
+  { grupo: 'rapida', nome: 'Rápida', ritmos: ['10+0', '10+5', '15+10'] },
+  { grupo: 'classica', nome: 'Clássica', ritmos: ['30+0', '30+20'] },
+  { grupo: 'diaria', nome: 'Diária', ritmos: ['1d', '2d', '3d'] },
+];
+export const RITMO_PADRAO: Ritmo = '5+0';
+
+export const isRitmoValido = (v: unknown): v is Ritmo => typeof v === 'string' && (RITMOS as string[]).includes(v);
+export const ehDiaria = (r: string): boolean => /^[1-3]d$/.test(r);
+/** Dias por lance de um ritmo diário (0 se não for diário). */
+export const diasDoRitmo = (r: string): number => (ehDiaria(r) ? Number(r[0]) : 0);
+/** Minutos base e incremento em segundos de "X+Y" (null se for diário ou inválido). */
+export function parseRitmo(r: string): { baseMin: number; incSeg: number } | null {
+  const m = /^(\d{1,2})\+(\d{1,2})$/.exec(r);
+  return m ? { baseMin: Number(m[1]), incSeg: Number(m[2]) } : null;
+}
+export function grupoDoRitmo(r: string): RitmoGrupo {
+  return RITMO_GRUPOS.find((g) => (g.ritmos as string[]).includes(r))?.grupo ?? 'blitz';
+}
+export function poolDoRitmo(r: string): PoolRating {
+  const g = grupoDoRitmo(r);
+  return g === 'classica' ? 'rapida' : g;
+}
+/** Texto curto para chips: "3+2" -> "3+2"; "2d" -> "2 dias". */
+export function rotuloRitmo(r: string): string {
+  const d = diasDoRitmo(r);
+  return d ? (d === 1 ? '1 dia' : `${d} dias`) : r;
+}
 
 /** Frases prontas (não há chat livre). */
 export const FRASES: { id: string; texto: string }[] = [
@@ -26,6 +66,15 @@ export interface HistoricoItem {
 export interface MeResp {
   id: string; apelido: string; rating: number; jogoId?: string;
   rd?: number; partidas?: number; historico?: HistoricoItem[]; bloqueados?: string[];
+  /** Rating por pool (bullet/blitz/rapida/diaria); `rating` continua sendo o de blitz (compatível). */
+  ratings?: Partial<Record<PoolRating, number>>;
+  /** Partidas diárias em andamento ("minhas partidas diárias"). */
+  diarias?: DiariaRef[];
+}
+export interface DiariaRef {
+  jogoId: string; adversario: string; ritmo: Ritmo; cor: 'b' | 'p';
+  /** De quem é a vez e até quando (ms epoch). */
+  vez: 'b' | 'p'; prazo: number; lances: number; valendo?: boolean;
 }
 export interface FilaReq { ritmo: Ritmo; valendo: boolean }
 export type FilaResp = { jogoId: string } | { esperando: true };
@@ -45,7 +94,11 @@ export type MsgCliente =
   | { t: 'empate' }
   | { t: 'desistir' }
   | { t: 'revanche' }
-  | { t: 'msg'; id: string };
+  | { t: 'msg'; id: string }
+  /** Keepalive: o servidor responde {t:'pong', c} com a mesma marca `c` (o app mede o RTT). `rtt` = último RTT medido (ms). */
+  | { t: 'ping'; c: number; rtt?: number }
+  /** Pede o estado completo se o `ply` do app estiver diferente do servidor. */
+  | { t: 'sync'; ply: number };
 
 /** motivo: xeque-mate | tempo | desistencia | abandono | afogamento | empate-acordado | material | repeticao | 50-lances | abortada.
  *  rating: só em partida valendo, com a variação já aplicada. */
@@ -64,13 +117,25 @@ export interface Estado {
   /** De quem é a vez: 'b' brancas, 'p' pretas. */
   vez: 'b' | 'p';
   fim?: Fim;
+  /** Número de lances (meios-lances) já jogados. Ausente em servidores antigos. */
+  ply?: number;
+  /** Hora do servidor (ms epoch) em que este estado foi montado. */
+  ts?: number;
+  /** Partida diária: prazo (ms epoch) de quem está na vez. Sem relógio correndo. */
+  prazo?: number;
   /** Oferta de empate pendente (cor de quem ofereceu). */
   empate?: 'b' | 'p';
   /** Quem já pediu revanche (só depois do fim). */
   revanche?: ('b' | 'p')[];
 }
+/** Lance compacto (v2): uci + relógios + ply. Só vai a quem conectou com `v=2`; os outros recebem o Estado completo. */
+export interface LanceMsg {
+  t: 'lance'; uci: string; ply: number; vez: 'b' | 'p'; relogio: { b: number; p: number }; ts: number; prazo?: number;
+}
 export type MsgServidor =
   | Estado
+  | LanceMsg
+  | { t: 'pong'; c: number; ts: number }
   | { t: 'erro'; msg: string }
   | { t: 'msg'; de: string; id: string }
   | { t: 'empate'; de: 'b' | 'p' }

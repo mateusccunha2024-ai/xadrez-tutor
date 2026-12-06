@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, EmptyState, Toast } from '../../ui';
+import { Board, Button, Card, EmptyState, Icone, Toast } from '../../ui';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
-import { FRASES, RITMOS, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo } from '../../online/protocol';
+import { diasDoRitmo, FRASES, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
-  apelidoValido, bloquear, destinos, formatarRelogio, lerBloqueados, lerHistorico, minhaCor, motivoTexto, pgnParaUci, relogioAgora,
-  resultadoPara, salvarRegistro, ultimoLance, type Cor, type Registro,
+  apelidoValido, bloquear, destinos, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
+  qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, ultimoLance, type Cor, type Otimista, type Registro,
 } from '../../online/state';
 import { setReviewInput } from '../review/state';
 import { useLocation } from '../../app/router';
@@ -84,6 +84,8 @@ function CriarConta({ onOk }: { onOk(c: ContaLocal): void }) {
   );
 }
 
+const ICONE_GRUPO: Record<RitmoGrupo, string> = { bullet: 'bolt', blitz: 'clock', rapida: 'clock', classica: 'trophy', diaria: 'calendar' };
+
 function Avisos() {
   return (
     <p class="on__note">Fair play: durante a partida online o Clever Hans, o motor e as dicas ficam desligados. Não há chat livre, só frases prontas. Veja a política de privacidade.</p>
@@ -92,13 +94,15 @@ function Avisos() {
 
 function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typeof jogoAtual>): void }) {
   const { query } = useLocation();
-  const [ritmo, setRitmo] = useState<Ritmo>(() => (RITMOS.includes(query.ritmo as Ritmo) ? (query.ritmo as Ritmo) : '5+0'));
+  const [ritmo, setRitmo] = useState<Ritmo>(() => (RITMOS.includes(query.ritmo as Ritmo) ? (query.ritmo as Ritmo) : RITMO_PADRAO));
   const [valendo, setValendo] = useState(true);
   const [fila, setFila] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [meuCodigo, setMeuCodigo] = useState('');
   const [erro, setErro] = useState('');
   const [rating, setRating] = useState(conta.rating);
+  const [diarias, setDiarias] = useState<DiariaRef[]>([]);
+  const [agoraMs, setAgoraMs] = useState(Date.now());
   const [hist] = useState<Registro[]>(() => lerHistorico());
   const vivo = useRef(true);
   const esperando = useRef(false);
@@ -108,9 +112,12 @@ function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typ
     api.me(conta.token).then((m) => {
       if (!vivo.current) return;
       setRating(m.rating);
-      if (m.jogoId) onJogo({ id: m.jogoId, valendo: false, ritmo });
+      setDiarias(m.diarias ?? []);
+      const d = m.diarias?.find((x) => x.jogoId === m.jogoId);
+      if (m.jogoId) onJogo({ id: m.jogoId, valendo: d?.valendo ?? false, ritmo: d?.ritmo ?? ritmo });
     }).catch(() => { /* sem rede: usa o rating guardado */ });
-    return () => { vivo.current = false; if (esperando.current) void api.sairFila(conta.token).catch(() => {}); };
+    const rel = setInterval(() => setAgoraMs(Date.now()), 60_000);
+    return () => { clearInterval(rel); vivo.current = false; if (esperando.current) void api.sairFila(conta.token).catch(() => {}); };
   }, []);
 
   // enquanto espera (fila ou desafio), pergunta ao servidor se a partida começou
@@ -158,11 +165,19 @@ function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typ
       </Card>
       <section class="on__sec" aria-label="Partida rápida">
         <h2 class="on__h2">Ritmo</h2>
-        <div class="on__rits" role="radiogroup" aria-label="Ritmo">
-          {RITMOS.map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={ritmo === r} class="chipbtn" aria-pressed={ritmo === r} disabled={ocupado} onClick={() => setRitmo(r)}>{r}</button>
+        <div class="on__grupos" role="radiogroup" aria-label="Ritmo">
+          {RITMO_GRUPOS.map((g) => (
+            <div key={g.grupo} class="on__grupo">
+              <span class="on__gnome"><Icone de={ICONE_GRUPO[g.grupo]} size={16} /> {g.nome}</span>
+              <div class="on__rits">
+                {g.ritmos.map((r) => (
+                  <button key={r} type="button" role="radio" aria-checked={ritmo === r} class="chipbtn" aria-pressed={ritmo === r} disabled={ocupado} onClick={() => setRitmo(r)}>{rotuloRitmo(r)}</button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
+        {diasDoRitmo(ritmo) > 0 && <p class="on__note">Partida diária: {rotuloRitmo(ritmo)} por lance. Pode fechar o app; avisamos quando for a sua vez.</p>}
         <label class="on__check"><input type="checkbox" checked={valendo} disabled={ocupado} onChange={(e) => setValendo((e.target as HTMLInputElement).checked)} /> Valendo rating</label>
         {fila ? (
           <>
@@ -173,6 +188,23 @@ function Lobby({ conta, onJogo }: { conta: ContaLocal; onJogo(j: NonNullable<typ
           <Button size="lg" full disabled={ocupado} onClick={() => void entrarFila()}>Procurar adversário</Button>
         )}
       </section>
+      {diarias.length > 0 && (
+        <section class="on__sec" aria-label="Minhas partidas diárias">
+          <h2 class="on__h2">Minhas partidas diárias</h2>
+          <ul class="on__hist">
+            {diarias.map((d) => {
+              const minha = d.vez === d.cor;
+              return (
+                <li key={d.jogoId} class={`on__game${minha ? ' on__game--win' : ''}`}>
+                  <span><strong>{d.adversario}</strong> · {rotuloRitmo(d.ritmo)} por lance</span>
+                  <span class="on__note">{minha ? 'Sua vez' : `Vez de ${d.adversario}`} · prazo {formatarRelogio(d.prazo - agoraMs)}</span>
+                  <Button size="sm" variant={minha ? 'primary' : 'secondary'} onClick={() => onJogo({ id: d.jogoId, valendo: d.valendo ?? false, ritmo: d.ritmo })}>Abrir</Button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <section class="on__sec" aria-label="Desafiar amigo">
         <h2 class="on__h2">Desafiar um amigo</h2>
         {meuCodigo ? (
@@ -230,15 +262,25 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const canal = useRef<Canal | null>(null);
   const salvo = useRef(false);
   const estRef = useRef<Estado | null>(null);
+  const otRef = useRef<Otimista>(otimistaVazio());
+  const [rtt, setRtt] = useState<number | null>(null);
+  const rttRef = useRef(0);
+  const diaria = diasDoRitmo(jogo.ritmo) > 0;
   const bloqRef = useRef(bloqueados);
   bloqRef.current = bloqueados;
 
   useEffect(() => {
     canal.current = abrirJogo(jogo.id, conta.token, {
       onEstado: setConexao,
+      onRtt: (ms) => { rttRef.current = ms; setRtt(ms); },
       onMsg: (m: MsgServidor) => {
-        if (m.t === 'estado') { estRef.current = m; setEst(m); setRecebido(Date.now()); setAviso(''); }
-        else if (m.t === 'erro') setAviso(m.msg);
+        if (m.t === 'estado' || m.t === 'lance' || m.t === 'erro') {
+          const r = receberServidor(otRef.current, m);
+          otRef.current = r.o;
+          if (r.sync) canal.current?.enviar({ t: 'sync', ply: r.o.confirmado?.ply ?? -1 });
+          if (m.t !== 'erro' && r.o.exibido) { estRef.current = r.o.exibido; setEst(r.o.exibido); setRecebido(Date.now()); setAviso(''); }
+          else if (m.t === 'erro') { estRef.current = r.o.exibido; if (r.o.exibido) setEst(r.o.exibido); setAviso(m.msg); }
+        }
         else if (m.t === 'revanche') onNovo(m.jogoId);
         else if (m.t === 'msg') {
           const e = estRef.current;
@@ -287,7 +329,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   }
 
   const cor: Cor = minhaCor(est, conta.apelido) ?? 'b';
-  const rel = relogioAgora(est, recebido, agora);
+  const rel = relogioAgora(est, recebido, agora, (rtt ?? 0) / 2);
   const minhaVez = !est.fim && est.vez === cor;
   const op = cor === 'b' ? est.pretas : est.brancas;
   const sinal = (c: Cor) => (
@@ -298,7 +340,11 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   const mover = (from: string, to: string, promo?: string) => {
     if (!minhaVez) return;
-    enviar({ t: 'lance', uci: from + to + (promo ?? '') });
+    const uci = from + to + (promo ?? '');
+    // lance otimista: aparece na hora; se o servidor recusar, o `erro` desfaz
+    const o = jogarOtimista(otRef.current, uci, relogioAgora(est, recebido, Date.now(), (rtt ?? 0) / 2));
+    if (o !== otRef.current && o.exibido) { otRef.current = o; estRef.current = o.exibido; setEst(o.exibido); setRecebido(Date.now()); }
+    enviar({ t: 'lance', uci });
   };
 
   return (
@@ -319,6 +365,10 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       <div class="on__players">
         <span class="on__name">{conta.apelido} (você) {sinal(cor)}</span>
       </div>
+      <div class="on__sinal" aria-label={rtt === null ? 'Sem medição de latência' : `Latência ${Math.round(rtt)} ms`} title={rtt === null ? '' : `${Math.round(rtt)} ms`}>
+        <span class={`on__bars on__bars--${qualidadeRtt(rtt)}`}><Icone de="signal" size={16} /></span>
+        {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
+      </div>
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
       <p class="on__turn" role="status">{est.fim ? '' : minhaVez ? 'Sua vez' : `Vez de ${op}`}</p>
@@ -336,6 +386,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
         </Card>
       ) : (
         <div class="on__row">
+          {diaria && <Button variant="secondary" onClick={onSair}>Sair (continuar depois)</Button>}
           <Button variant="secondary" onClick={() => enviar({ t: 'empate' })}>
             {est.empate && est.empate !== cor ? 'Aceitar empate' : est.empate === cor ? 'Empate oferecido' : 'Oferecer empate'}
           </Button>

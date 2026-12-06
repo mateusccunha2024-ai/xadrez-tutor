@@ -495,6 +495,7 @@ scenario('J1. Social: idade, amigos, pedido, chat, frases e denúncia (servidor 
     await page.getByRole('button', { name: 'Boa sorte!' }).click();
     await page.getByText('Boa sorte!', { exact: true }).last().waitFor();
     assert(sent.includes('msg:Oi Beto') && sent.includes('msg:boa-sorte'), 'mensagens não enviadas: ' + sent.join(','));
+    await page.locator('.so__bub:not(.so__bub--me)').filter({ hasText: 'Bora jogar?' }).first().click(); // toque na bolha mostra as opções
     await page.getByRole('button', { name: 'Denunciar mensagem' }).first().click();
     await btn(page, 'Ofensivo').click();
     await page.getByText(/Denúncia enviada/).waitFor();

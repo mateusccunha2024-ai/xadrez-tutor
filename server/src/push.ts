@@ -3,9 +3,9 @@ import type { Env } from './types';
 import { b64urlEncode } from './util';
 
 export const MAX_TOKENS = 3;
-export type TipoPush = 'msg' | 'frase' | 'desafio' | 'pedido' | 'amizade';
+export type TipoPush = 'msg' | 'frase' | 'desafio' | 'pedido' | 'amizade' | 'vez';
 /** Menores de 13 anos só recebem estes tipos (nada com texto livre nem pedido de desconhecido). */
-export const TIPOS_MENOR: TipoPush[] = ['frase', 'desafio', 'amizade'];
+export const TIPOS_MENOR: TipoPush[] = ['frase', 'desafio', 'amizade', 'vez'];
 export interface PushMsg { titulo: string; corpo: string; dados: Record<string, string> }
 export interface ContaAlvo { tokens: string[]; bloqueou: boolean; maior13: boolean | null }
 

@@ -1,20 +1,80 @@
 // Lógica pura da tela online: relógio, histórico, bloqueios, conversão para análise.
 import { Chess } from 'chess.js';
-import type { Estado, Ritmo } from './protocol';
+import type { Estado, LanceMsg, MsgServidor, Ritmo } from './protocol';
 
 export type Cor = 'b' | 'p';
 
 export function formatarRelogio(ms: number): string {
   const t = Math.max(0, Math.ceil(ms / 1000));
+  if (t >= 86_400) return `${Math.floor(t / 86_400)}d ${Math.floor((t % 86_400) / 3600)}h`; // partida diária
+  if (t >= 3600) return `${Math.floor(t / 3600)}h ${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}m`;
   const m = Math.floor(t / 60), s = t % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Tempo mostrado agora: só o lado da vez desconta desde o recebimento do estado. */
-export function relogioAgora(e: Estado, recebidoEm: number, agora: number): { b: number; p: number } {
+/** Tempo mostrado agora: só o lado da vez desconta desde o recebimento do estado. `atraso` = metade do RTT (o estado já nasceu velho no servidor). */
+export function relogioAgora(e: Estado, recebidoEm: number, agora: number, atraso = 0): { b: number; p: number } {
   if (e.fim) return { ...e.relogio };
-  const gasto = Math.max(0, agora - recebidoEm);
+  const gasto = Math.max(0, agora - recebidoEm) + Math.max(0, atraso);
   return { b: e.relogio.b - (e.vez === 'b' ? gasto : 0), p: e.relogio.p - (e.vez === 'p' ? gasto : 0) };
+}
+
+// ---------- lance otimista + lance compacto (K3) ----------
+const outraCor = (c: Cor): Cor => (c === 'b' ? 'p' : 'b');
+
+/** Aplica um lance UCI ao estado (fen, pgn, vez, ply). null se o lance não for legal. Relógios ficam como estão (ou `relogio`). */
+export function aplicarUci(e: Estado, uci: string, relogio?: { b: number; p: number }): Estado | null {
+  try {
+    const c = new Chess();
+    if (e.pgn) c.loadPgn(e.pgn);
+    if (c.fen() !== e.fen && e.pgn) return null;
+    c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    const { empate: _e, ...resto } = e;
+    void _e;
+    return { ...resto, fen: c.fen(), pgn: c.pgn(), vez: outraCor(e.vez), ply: (e.ply ?? pgnParaUci(e.pgn).length) + 1, relogio: relogio ?? e.relogio };
+  } catch { return null; }
+}
+
+/** Aplica o lance compacto do servidor. null se não for o próximo lance (perdeu algum: pedir `sync`). */
+export function aplicarLanceMsg(e: Estado, m: LanceMsg): Estado | null {
+  const ply = e.ply ?? pgnParaUci(e.pgn).length;
+  if (m.ply !== ply + 1) return null;
+  const n = aplicarUci(e, m.uci, m.relogio);
+  if (!n) return null;
+  n.vez = m.vez; n.ts = m.ts;
+  if (m.prazo !== undefined) n.prazo = m.prazo; else delete n.prazo;
+  return n;
+}
+
+/** Estado confirmado pelo servidor + o que a tela mostra (com o lance otimista por cima). */
+export interface Otimista { confirmado: Estado | null; exibido: Estado | null; pendente: string | null }
+export const otimistaVazio = (): Otimista => ({ confirmado: null, exibido: null, pendente: null });
+
+/** O jogador moveu: mostra na hora. Se o lance for ilegal para o estado, devolve o mesmo objeto. */
+export function jogarOtimista(o: Otimista, uci: string, relogioAtual?: { b: number; p: number }): Otimista {
+  if (!o.confirmado || o.pendente) return o;
+  const n = aplicarUci(o.confirmado, uci, relogioAtual);
+  return n ? { ...o, exibido: n, pendente: uci } : o;
+}
+
+/** Chegou algo do servidor. `sync` = faltou lance (pedir o estado completo); `rollback` = o lance otimista foi desfeito. */
+export function receberServidor(o: Otimista, m: MsgServidor): { o: Otimista; sync: boolean; rollback: boolean } {
+  if (m.t === 'estado') return { o: { confirmado: m, exibido: m, pendente: null }, sync: false, rollback: !!o.pendente && o.pendente !== ultimoUci(m) };
+  if (m.t === 'lance') {
+    if (!o.confirmado) return { o, sync: true, rollback: false };
+    const n = aplicarLanceMsg(o.confirmado, m);
+    if (!n) return { o, sync: true, rollback: false };
+    return { o: { confirmado: n, exibido: n, pendente: null }, sync: false, rollback: !!o.pendente && o.pendente !== m.uci };
+  }
+  if (m.t === 'erro' && o.pendente) return { o: { ...o, exibido: o.confirmado, pendente: null }, sync: false, rollback: true };
+  return { o, sync: false, rollback: false };
+}
+function ultimoUci(e: Estado): string | undefined { return pgnParaUci(e.pgn).pop(); }
+
+/** Qualidade do sinal pelo RTT: 3 barras (<120 ms), 2 (<300 ms), 1 (mais). */
+export function qualidadeRtt(ms: number | null): 0 | 1 | 2 | 3 {
+  if (ms === null) return 0;
+  return ms < 120 ? 3 : ms < 300 ? 2 : 1;
 }
 
 export function minhaCor(e: Estado, apelido: string): Cor | null {

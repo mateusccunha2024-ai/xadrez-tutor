@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { Board, Button, Card, CoachBubble } from '../../ui';
+import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { getEngine } from '../../services';
 import { LEVELS } from '../../chess/levels';
@@ -9,7 +9,7 @@ import { ehLanceDoAluno, lanceCerto, loadEscola, numeroLance, passosDaLinha, sav
 import { kv, legalDests, UCI_RE } from './logic';
 
 export const Stars = ({ n }: { n: number }) => (
-  <span class="stars" role="img" aria-label={`${n} de 3 estrelas`}>{[1, 2, 3].map((i) => <span key={i} class={i <= n ? 'stars__on' : 'stars__off'} aria-hidden="true">★</span>)}</span>
+  <span class="stars" role="img" aria-label={`${n} de 3 estrelas`}>{[1, 2, 3].map((i) => <span key={i} class={i <= n ? 'stars__on' : 'stars__off'} aria-hidden="true"><Icone de="star-fill" size={18} /></span>)}</span>
 );
 
 type Step = 'aprender' | 'praticar' | 'jogar';

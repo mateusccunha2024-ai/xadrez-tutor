@@ -84,3 +84,23 @@ export function endMarks(fen: string): EndMark[] {
     return [{ sq: reis.w, kind: 'empate' }, { sq: reis.b, kind: 'empate' }];
   } catch { return []; }
 }
+
+/** A casa é clara? (a1 é escura; a8 é clara). */
+export function isLightSquare(sq: string): boolean {
+  const f = sq.charCodeAt(0) - 97;
+  const r = Number(sq[1]) - 1;
+  return (f + r) % 2 === 1;
+}
+
+/**
+ * Coordenada desenhada dentro das casas da borda: números na coluna da esquerda, letras na linha de baixo.
+ * `n` é a posição (1..8) na lista de rótulos do chessground (rank 1..8 / arquivo a..h, sempre nessa ordem).
+ * Retorna a casa onde o rótulo fica e se o texto deve ser CLARO (casa escura) ou ESCURO (casa clara).
+ */
+export function coordLabel(kind: 'rank' | 'file', n: number, orientation: 'white' | 'black'): { square: string; textLight: boolean } {
+  const white = orientation === 'white';
+  const square = kind === 'rank'
+    ? `${white ? 'a' : 'h'}${n}`
+    : `${String.fromCharCode(96 + n)}${white ? 1 : 8}`;
+  return { square, textLight: !isLightSquare(square) };
+}

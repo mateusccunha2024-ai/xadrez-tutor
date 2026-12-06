@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing } from '../../ui';
+import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing, Icone } from '../../ui';
 import type { Expression } from '../../ui';
 import { TRAIL, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
 import { getProgress } from '../../services';
@@ -45,7 +45,7 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
                 return (
                   <li key={l.id}>
                     <button type="button" class={`lesson-row${d ? ' lesson-row--done' : ''}${l.id === nextId ? ' lesson-row--next' : ''}`} onClick={() => setOpen(l)}>
-                      <span class="lesson-row__mark" aria-hidden="true">{d ? '✓' : ''}</span>
+                      <span class="lesson-row__mark" aria-hidden="true">{d ? <Icone de="check" size={16} /> : ''}</span>
                       <span>{l.title}</span>
                       <span class="sr-only">{d ? ' (concluída)' : l.id === nextId ? ' (próxima)' : ''}</span>
                     </button>
