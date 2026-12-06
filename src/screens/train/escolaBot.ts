@@ -2,7 +2,7 @@
 import { descreverCandidatos, escolherLance, personalidadePorId } from '../../bots/personalities';
 import type { BotTreino } from '../../bots/treino';
 import { getEngine, getMaia } from '../../services';
-import type { Avaliacao } from './escolaMetodo';
+import type { Avaliacao } from './escolaMetodoDados';
 import { UCI_RE } from './logic';
 
 /** Lance UCI do bot. `historico` = FENs em ordem (a última é a posição atual). Maia que falha cai para o Stockfish limitado. */

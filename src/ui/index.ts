@@ -23,3 +23,5 @@ export type { OpcoesConfete } from './Confete';
 export { voarAte } from './VoaAte';
 export type { OpcoesVoo } from './VoaAte';
 export { Contador } from './Contador';
+export { ESTADOS, escolherEstado, casasCitadas } from './mascotEstado';
+export type { EstadoMascote } from './mascotEstado';

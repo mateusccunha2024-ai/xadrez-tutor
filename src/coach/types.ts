@@ -14,9 +14,19 @@ export interface Opcao {
   texto: string;
 }
 
+/**
+ * Papel da fala no roteiro didático: observar → perguntar → dica → porquê → regra → mini-checagem.
+ * A UI usa para escolher o estado do mascote (acerto → comemorando, erro → preocupado, ...).
+ */
+export type TipoFala = 'observar' | 'pergunta' | 'dica' | 'porque' | 'regra' | 'checagem' | 'acerto' | 'erro' | 'elogio';
+
 /** Mensagem do professor para a UI. */
 export interface CoachMessage {
   fala: string;
+  /** Papel da fala no roteiro (define o estado do mascote). */
+  tipo?: TipoFala;
+  /** Mini-checagem: pergunta que o aluno responde sozinho antes do próximo lance. */
+  checagem?: string;
   opcoes?: Opcao[];
   setas?: Seta[];
   destaque?: Square[];

@@ -4,7 +4,7 @@ import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { botDoNivel } from '../../bots/treino';
 import { kv, legalDests, UCI_RE } from './logic';
-import { adicionarAoSrs, analisarPartida, exerciciosDaPartida, loadMetodo, resumoPartida, saveMetodo } from './escolaMetodo';
+import { adicionarAoSrs, analisarPartida, exerciciosDaPartida, loadMetodo, resumoPartida, saveMetodo } from './escolaMetodoDados';
 import { avaliarRapido, lanceDoBotTreino } from './escolaBot';
 
 interface Props { nivel: number; fen: string; lado: 'w' | 'b'; foco: string; onExit?: () => void }

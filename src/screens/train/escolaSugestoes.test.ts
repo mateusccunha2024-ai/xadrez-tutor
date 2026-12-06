@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CALCULO, NIVEIS } from '../../content/escola';
 import { temasErrados } from './escolaProva';
 import { calculoComoExercicio } from './escolaVisual';
-import { calculosVencidos, CALC_MARCA, dominadasDoNivel, estadoVazio, registrarResultado, revisoesVencidas } from './escolaMetodo';
+import { calculosVencidos, CALC_MARCA, dominadasDoNivel, estadoVazio, registrarResultado, revisoesVencidas } from './escolaMetodoDados';
 
 const DIA = 86_400_000;
 

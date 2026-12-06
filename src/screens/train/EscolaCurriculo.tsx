@@ -11,7 +11,7 @@ import { AREAS, NIVEIS, type Exercicio, type LicaoNivel, type NivelCurriculo } f
 import { botDoNivel } from '../../bots/treino';
 import { Chess } from 'chess.js';
 import { kv } from './logic';
-import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodo';
+import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodoDados';
 import { TrilhaNiveis } from './EscolaInicio';
 import Exercicios from './EscolaExercicios';
 import PartidaBot from './EscolaPartida';

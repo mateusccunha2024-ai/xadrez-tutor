@@ -6,7 +6,7 @@ import { useLocation } from '../../app/router';
 import { getProgress, getPuzzles } from '../../services';
 import { dayKey } from '../../progress/habit';
 import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton, Icone } from '../../ui';
-import { loadMetodo, proximaLicao } from '../train/escolaMetodo';
+import { loadMetodo, proximaLicao } from '../train/escolaMetodoDados';
 import { kv } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
 import { atualizarWidgetPuzzle } from '../../platform/widget';

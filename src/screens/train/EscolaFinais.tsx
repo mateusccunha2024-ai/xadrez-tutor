@@ -5,7 +5,7 @@ import { TabuleiroEscola } from './EscolaTabuleiro';
 import { Confete } from './EscolaPassos';
 import { getEngine } from '../../services';
 import { GOAL_TEXT, judge, type PromoMark, type Verdict } from './finais';
-import { FINAIS_ESCOLA, finalAtual, finalDominado, loadFinaisEsc, progressoFinais, salvarFinalEsc, verboObjetivo, VITORIAS_PARA_DOMINAR, type FinalEscola } from './escolaFinais';
+import { FINAIS_ESCOLA, finalAtual, finalDominado, loadFinaisEsc, progressoFinais, salvarFinalEsc, verboObjetivo, VITORIAS_PARA_DOMINAR, type FinalEscola } from './escolaFinaisDados';
 import { kv, legalDests, UCI_RE } from './logic';
 import { tocarSom } from './escolaFx';
 

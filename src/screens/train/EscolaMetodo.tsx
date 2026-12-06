@@ -10,7 +10,7 @@ import {
   calculosVencidos,
   conferirLanceTexto, contarDominadas, dayIndex, dominada, revisoesDeHoje, escolherVisualizacao, exerciciosDoTema, loadMetodo, mediaPontos, nivelAtual, notaMestre, nomeTema, passosDeLances,
   planoDiario, pontosProximidade, radarAreas, radarPoligono, registrarResultado, revisoesVencidas, saveMetodo, VIS_SEGUNDOS, type MetodoEstado, type PlanoItem,
-} from './escolaMetodo';
+} from './escolaMetodoDados';
 import Exercicios from './EscolaExercicios';
 
 type Sub = 'plano' | 'revisao' | 'visao' | 'mestre' | 'radar';

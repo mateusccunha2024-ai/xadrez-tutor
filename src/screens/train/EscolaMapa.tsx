@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'preact/hooks';
 import { NIVEIS } from '../../content/escola';
 import { Icone } from '../../ui';
 import { faixaNivel, estrelasNivel } from './EscolaInicio';
-import { dominadasDoNivel, nivelAtual, nivelLiberado, provaPassou, type MetodoEstado } from './escolaMetodo';
+import { dominadasDoNivel, nivelAtual, nivelLiberado, provaPassou, type MetodoEstado } from './escolaMetodoDados';
 import { lerVistos, MAPA_VISTO_KEY, novosConcluidos } from './escolaHoje';
 import { kv } from './logic';
 

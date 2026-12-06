@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase M5 — Clever Hans mais vivo e mais didático (2026-12-06)
+- Mascote com 6 estados animados (parado respirando, falando, pensando, comemorando, preocupado, apontando) e troca suave.
+- Balão: a fala aparece palavra por palavra ("Mostrar tudo" ou toque mostra inteira); casas citadas viram marcas e são destacadas no tabuleiro.
+- Falas no roteiro observar → perguntar → dica → porquê → regra → mini-checagem; frases curtas, tom calmo, sem palavras humilhantes (teste automático). falas.json regenerado (1088 falas).
+- Corrigido: no Windows o app não abria por dois arquivos com nome igual exceto maiúscula (escolaMetodo/escolaFinais viraram escolaMetodoDados/escolaFinaisDados).
+
 ## Backup e restauração do servidor (2026-12-06)
 - GitHub → Actions → "Backup do servidor": baixa todas as contas (senha, amigos, títulos, progresso, fotos), conversas e dados do KV e guarda como arquivo **criptografado** com o ADMIN_SECRET (90 dias).
 - "Restaurar servidor": coloca o backup num servidor novo (outra conta Cloudflare), com o mesmo ADMIN_SECRET.

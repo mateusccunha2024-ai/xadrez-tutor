@@ -1,9 +1,9 @@
 import { NIVEIS, TRILHAS, type NivelCurriculo } from '../../content/escola';
 import { Card, Icone } from '../../ui';
-import { contarDominadas, nivelAtual, nivelLiberado, planoDiario, proximaLicao, provaPassou, revisoesDeHoje, type MetodoEstado } from './escolaMetodo';
+import { contarDominadas, nivelAtual, nivelLiberado, planoDiario, proximaLicao, provaPassou, revisoesDeHoje, type MetodoEstado } from './escolaMetodoDados';
 import { tarefaHoje } from './escolaHoje';
 import { MapaTrilha } from './EscolaMapa';
-import { loadFinaisEsc, progressoFinais } from './escolaFinais';
+import { loadFinaisEsc, progressoFinais } from './escolaFinaisDados';
 import { kv } from './logic';
 import { CALCULO } from '../../content/escola';
 

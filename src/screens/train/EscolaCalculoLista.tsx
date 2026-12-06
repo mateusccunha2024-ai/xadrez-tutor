@@ -4,7 +4,7 @@ import { Card } from '../../ui';
 import Calculo from './EscolaCalculo';
 import { kv } from './logic';
 import { calculoComoExercicio } from './escolaVisual';
-import { loadMetodo, registrarResultado, saveMetodo } from './escolaMetodo';
+import { loadMetodo, registrarResultado, saveMetodo } from './escolaMetodoDados';
 
 /** Todas as lições de cálculo e visualização, agrupadas por nível. */
 export default function CalculoTodos() {
