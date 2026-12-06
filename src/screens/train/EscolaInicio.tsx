@@ -6,6 +6,7 @@ import { MapaTrilha } from './EscolaMapa';
 import { loadFinaisEsc, progressoFinais } from './escolaFinaisDados';
 import { kv } from './logic';
 import { CALCULO } from '../../content/escola';
+import { BauDiario, PainelMissoes } from '../jornada';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -109,6 +110,9 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         </div>
         <a class="escola__continuar" href={hrefContinuar}>Continuar{prox ? <small>{prox.titulo}</small> : null}</a>
       </Card>
+
+      <BauDiario />
+      <PainelMissoes />
 
       <section class="hub-sec" aria-labelledby="es-plano">
         <h2 id="es-plano" class="hub-sec__h">Plano de hoje</h2>

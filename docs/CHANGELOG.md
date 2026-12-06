@@ -1,5 +1,10 @@
 # Changelog
 
+## Fase M3 — progressão da Escola (2026-12-06)
+- Barra de XP e nível do jogador na Escola e no Início, com meta curta ("faltam N XP para o nível X"); combo de acertos seguidos até 2×; teto diário de XP.
+- 3 missões diárias e 3 semanais com Resgatar (moedas e XP vêm do servidor); baú diário grátis com raridade; "Subiu de nível!" com confete (espera o exercício acabar); "+XP" e "+moedas" voando até o contador.
+- Progresso enviado ao servidor em segundo plano, por conta, sem perder nada offline; tilt detectado troca as missões por uma frase tranquila.
+
 ## Fase M2 — site de ADM separado (2026-12-06)
 - Novo site em `admin/` (Cloudflare Pages, projeto metchess-admin): entrar com GitHub (só a conta do dono), usuários (busca, online, suspensos), ficha com todas as edições (títulos, conquistas, moedas, XP, itens, ilimitado/premium, suspensão, senha, e-mail, apelido, progresso), economia e loja (preços, pacotes, missões, baú, evento em dobro), avisos globais, moderação, fair play e auditoria. Confirmação nas ações destrutivas.
 - Saiu do jogo o painel de administrador e a tela de moderação (agora só no site).

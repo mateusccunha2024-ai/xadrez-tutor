@@ -12,6 +12,7 @@ import { LEVELS } from '../../chess/levels';
 import { atualizarWidgetPuzzle } from '../../platform/widget';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
+import { BarraXp, BauDiario, JornadaFx } from '../jornada';
 import { NewMedalToast } from '../profile/Achievements';
 import { NovoTituloToast } from '../profile/Titulos';
 import '../../ui/hub.css';
@@ -100,9 +101,15 @@ function HomeScreen() {
       <h1 class="sr-only">Início</h1>
       <NewMedalToast snap={snap} />
       <NovoTituloToast snap={snap} />
+      <JornadaFx />
       <div class="home-head">
         <CoachBubble text={g.text} mood={g.mood} />
         <SpeakButton text={g.text} />
+      </div>
+
+      <div class="stack" style={{ gap: 'var(--s-2)' }}>
+        <BarraXp compacta />
+        <BauDiario />
       </div>
 
       <section class="hub-hero hero-vivo entra" style={{ '--i': 0 }} aria-labelledby="h-online">

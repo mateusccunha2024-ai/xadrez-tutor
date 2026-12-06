@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
+import { registrarAcao } from '../../progress/jornadaServico';
 import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { botDoNivel } from '../../bots/treino';
@@ -31,6 +32,7 @@ export default function PartidaBot({ nivel, fen: inicio, lado, foco, onExit }: P
   function verificar(): boolean {
     const g = game.current;
     if (!g.isGameOver()) return false;
+    if (!run.current.over) registrarAcao('partida', true); // XP local; o servidor conta a partida online por conta própria
     run.current.over = true;
     setFim(g.isCheckmate() ? (g.turn() !== lado ? 'Xeque-mate! Você venceu.' : 'Xeque-mate. O bot venceu desta vez.') : g.isStalemate() ? 'Empate por afogamento.' : 'Empate.');
     return true;

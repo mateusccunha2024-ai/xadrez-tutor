@@ -8,6 +8,7 @@ import { checkMove, pickPuzzle, themeName, type Puzzle } from '../../content/puz
 import { frase, sanPt } from '../../coach';
 import { getProgress, getPuzzles } from '../../services';
 import { gravarEvento } from '../../progress/tilt';
+import { registrarAcao } from '../../progress/jornadaServico';
 import { puzzlesDeErros, PREFIXO_ERRO } from '../../progress/erroPuzzles';
 import {
   applyPuzzleResult, applyUciFen, kv, legalDests, loadPuzzleState, mainTheme, minutesSince, savePuzzleState,
@@ -89,6 +90,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     run.current.settled = true;
     const ns = applyPuzzleResult(state, pz, score);
     gravarEvento(kv(), { t: Date.now(), k: score === 0 ? 'erro' : 'acerto' });
+    registrarAcao('puzzle', score > 0);
     savePuzzleState(kv(), ns);
     setDelta(ns.rating - state.rating);
     setState(ns);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { marcarAtividade } from '../../progress/jornadaServico';
 import { Chess } from 'chess.js';
 import { Button, CoachBubble } from '../../ui';
 import { TabuleiroEscola } from './EscolaTabuleiro';
@@ -31,6 +32,8 @@ export default function Exercicios({ lista, onResultado, onFim, onSair, rotuloFi
   const [acertos, setAcertos] = useState(0);
   const [tempos, setTempos] = useState(0);
   const total = lista.length;
+  // enquanto a série roda, a tela "Subiu de nível!" espera (não interrompe o exercício)
+  useEffect(() => { marcarAtividade(true); return () => marcarAtividade(false); }, []);
   if (!total) return <p class="muted">Nenhum exercício disponível.</p>;
   const ex = lista[i];
   return (
