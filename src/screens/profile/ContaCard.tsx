@@ -95,7 +95,6 @@ export default function ContaCard() {
           }}>Sair da conta</Button>
         </>
       )}
-      {conta.admin && <Button full onClick={() => { location.hash = '#/admin'; }}>Painel de administrador</Button>}
       {aviso && <p class="pf-note" role="status">{aviso}</p>}
     </Card>
   );

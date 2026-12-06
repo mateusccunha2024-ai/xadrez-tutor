@@ -1,0 +1,53 @@
+name: Site de ADM
+
+on:
+  push:
+    branches: [main]
+    paths: ['admin/**', 'src/progress/titulos.ts', 'src/platform/achievements.ts', 'src/social/protocol.ts', '.github/workflows/admin-site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-site
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verificar configuração
+        id: cfg
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Faltam os secrets CLOUDFLARE_API_TOKEN e/ou CLOUDFLARE_ACCOUNT_ID: o site de ADM não foi publicado."
+            echo "pronto=0" >> "$GITHUB_OUTPUT"
+          else echo "pronto=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build do site de ADM
+        if: steps.cfg.outputs.pronto == '1'
+        env:
+          # Endereço do servidor (Worker). Defina em Settings > Secrets and variables > Actions (variável ADMIN_API_URL).
+          VITE_API_URL: ${{ vars.ADMIN_API_URL || secrets.ADMIN_API_URL }}
+        run: |
+          npm ci
+          npm run admin:build
+
+      - name: Publicar no Cloudflare Pages (projeto metchess-admin)
+        if: steps.cfg.outputs.pronto == '1'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy admin/dist --project-name=metchess-admin --branch=main

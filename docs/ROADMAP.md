@@ -143,7 +143,7 @@ Interface e mecanismos
 
 ## Fase M (2026-12-06) — design animado, professor didático, progressão, moedas e app de ADM — docs/FASE_M.md
 - [x] M1. Servidor: carteira de moedas, loja, missões, XP, permissões por usuário (ilimitado, premium manual) e ADM v2 com login do GitHub + auditoria; sai o "virar ADM" pelo código.
-- [ ] M2. App de ADM separado (site no Cloudflare Pages, pasta `admin/`) que edita tudo de cada usuário e a economia; sai o painel de dentro do jogo.
+- [x] M2. App de ADM separado (site no Cloudflare Pages, pasta `admin/`) que edita tudo de cada usuário e a economia; sai o painel de dentro do jogo.
 - [ ] M3. Escola: XP, nível do jogador, missões diárias e semanais, baú diário grátis, combo, metas curtas visíveis, celebrações.
 - [ ] M4. Loja e moedas no app: skins, temas, acessórios do Clever Hans, títulos de loja; pacotes de moedas (Play Billing, servidor confere; menores de 13 não compram).
 - [x] M5. Professor: mascote com estados animados e falas no roteiro observar → perguntar → dica → porquê → regra → checagem.

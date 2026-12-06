@@ -453,8 +453,6 @@ function Escala({ titulo, dica, valor, faixa, onChange }: { titulo: string; dica
 
 /* ---------------- atualização ---------------- */
 function Updates() {
-  const toques = useRef(0);
-  const toqueT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [m, setM] = useState<Manifest | null>(null);
@@ -470,7 +468,7 @@ function Updates() {
   return (
     <Card title="Atualização">
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
-        <div class="pf-row" onClick={() => { toques.current++; clearTimeout(toqueT.current); toqueT.current = setTimeout(() => { toques.current = 0; }, 2500); if (toques.current >= 7) { toques.current = 0; location.hash = '#/moderacao'; } }}><span>Versão instalada</span><b>{APP_VERSION_NAME}</b></div>
+        <div class="pf-row"><span>Versão instalada</span><b>{APP_VERSION_NAME}</b></div>
         <p class="pf-muted">O app procura versões novas sozinho e baixa puzzles novos sem precisar reinstalar.</p>
         <Button variant="secondary" full disabled={busy} onClick={() => void procurar()}>Procurar atualização</Button>
         {status && <p class="pf-muted" role="status">{status}</p>}

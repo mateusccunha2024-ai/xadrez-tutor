@@ -31,7 +31,7 @@ export class ApiError extends Error {
   constructor(public status: number, msg: string) { super(msg); }
 }
 
-async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token?: string): Promise<T> {
+export async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token?: string): Promise<T> {
   const headers: Record<string, string> = {};
   if (corpo !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
@@ -39,33 +39,19 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token
   // sem tempo-limite uma rede "pendurada" deixaria a tela esperando para sempre
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const limite = ctl ? setTimeout(() => ctl.abort(), 20_000) : undefined;
+  let j: unknown = null;
   try {
     r = await fetch(baseUrl() + caminho, { method: metodo, headers, body: corpo === undefined ? undefined : JSON.stringify(corpo), signal: ctl?.signal });
+    // o tempo-limite vale também para a leitura do corpo (rede que trava no meio da resposta)
+    try { j = await r.json(); } catch (e) { if (ctl?.signal.aborted) throw e; /* corpo vazio */ }
   } catch { throw new ApiError(0, 'Sem conexão com o servidor.'); }
   finally { clearTimeout(limite); }
-  let j: unknown = null;
-  try { j = await r.json(); } catch { /* corpo vazio */ }
   if (!r.ok) {
     const m = (j as { erro?: string; msg?: string } | null);
     throw new ApiError(r.status, m?.erro || m?.msg || (r.status === 429 ? 'Calma! Muitas tentativas, espere um pouco.' : `Erro ${r.status}`));
   }
   return j as T;
 }
-
-export interface UsuarioAdm {
-  id: string; apelido: string; visto: number | null; jogoId: string | null; atividade: { nivel: number; licao: string } | null;
-  rating: number; partidas: number; suspensao: { ate: number | null } | null; titulo: string | null; dados: string[];
-  admin: 'dono' | 'extra' | null; criadoEm: number; temSenha: boolean; progEm: number | null; denuncias: number;
-}
-/** Painel de administrador: a conta precisa ser ADM (o servidor confere sempre). */
-export const adm = {
-  virar: (token: string, codigo: string) => chamar<{ admin: string }>('POST', '/online/admin/virar', { codigo }, token),
-  usuarios: (token: string, q = '') => chamar<{ total: number; usuarios: UsuarioAdm[] }>('GET', `/online/admin/usuarios?q=${encodeURIComponent(q)}`, undefined, token),
-  dar: (token: string, apelido: string, item: string, dar = true) => chamar<{ dados: string[] }>('POST', '/online/admin/dar', { apelido, item, dar }, token),
-  email: (token: string, apelido: string) => chamar<{ email: string | null }>('POST', '/online/admin/email', { apelido }, token),
-  senha: (token: string, apelido: string, senha: string) => chamar<{ ok: true }>('POST', '/online/admin/senha', { apelido, senha }, token),
-  promover: (token: string, apelido: string, tirar = false) => chamar<{ ok: true }>('POST', '/online/admin/promover', { apelido, tirar }, token),
-};
 
 export const api = {
   criarConta: (apelido: string, senha?: string, email?: string) => chamar<ContaResp>('POST', '/online/conta', senha ? { apelido, senha, email } : { apelido }),

@@ -1,9 +1,9 @@
 // Cliente HTTP do social (Fase J). Mesma base de URL e mesma conta do jogo online. Rotas em /online/social/*.
 import { ApiError, baseUrl, lerConta } from '../online/api';
 import type {
-  AmigoIdReq, ApagarReq, BloquearSocialReq, CodigoResp, ConversasResp, DenunciaSocialReq, DenunciaSocialResp, DenunciaSocialRec,
-  DesafiarReq, DmReq, DmResp, DuracaoSuspensao, EstadoSocial, GrupoReq, IdadeReq, IdadeResp, LidoReq, Mensagem, MensagensResp,
-  EstadoAssistir, MembroReq, NomeReq, PedirResp, ResumoConversa, SuspenderReq, Temporarias, TemporariasReq,
+  AmigoIdReq, ApagarReq, BloquearSocialReq, CodigoResp, ConversasResp, DenunciaSocialReq, DenunciaSocialResp,
+  DesafiarReq, DmReq, DmResp, EstadoSocial, GrupoReq, IdadeReq, IdadeResp, LidoReq, Mensagem, MensagensResp,
+  EstadoAssistir, MembroReq, NomeReq, PedirResp, ResumoConversa, Temporarias, TemporariasReq,
 } from './protocol';
 
 export class SocialError extends ApiError {
@@ -11,7 +11,6 @@ export class SocialError extends ApiError {
 }
 
 const S = '/online/social';
-const ADM = '/online/admin';
 
 export async function req<T>(metodo: string, caminho: string, tokenOu: string | (() => string), corpo?: unknown, raw?: { body: Blob; type: string }): Promise<T> {
   const token = typeof tokenOu === 'function' ? tokenOu() : tokenOu;
@@ -73,22 +72,6 @@ export const social = {
   /** Mídia protegida por token: baixa e devolve um blob (o <img>/<audio> não manda cabeçalho). */
   async midia(conv: string, midiaId: string): Promise<Blob> {
     const r = await fetch(`${baseUrl()}${c(conv)}/midia/${encodeURIComponent(midiaId)}`, { headers: { authorization: `Bearer ${tk()}` } });
-    if (!r.ok) throw new SocialError(r.status, 'Não consegui abrir a mídia.');
-    return r.blob();
-  },
-};
-
-/** Moderação: a senha (ADMIN_SECRET) só vive na memória da tela e é passada a cada chamada. */
-export const admin = {
-  denuncias: (senha: string, estado: 'abertas' | 'todas' = 'abertas') =>
-    req<{ denuncias: DenunciaSocialRec[] }>('GET', `${ADM}/denuncias?estado=${estado}`, senha),
-  denuncia: (senha: string, id: string) => req<DenunciaSocialRec>('GET', `${ADM}/denuncias/${encodeURIComponent(id)}`, senha),
-  resolver: (senha: string, id: string, nota?: string) => req<unknown>('POST', `${ADM}/denuncias/${encodeURIComponent(id)}/resolver`, senha, { nota }),
-  suspender: (senha: string, apelido: string, duracao: DuracaoSuspensao, motivo?: string) =>
-    req<unknown>('POST', `${ADM}/suspender`, senha, { apelido, duracao, motivo } satisfies SuspenderReq),
-  removerSuspensao: (senha: string, apelido: string) => req<unknown>('POST', `${ADM}/suspensao/remover`, senha, { apelido }),
-  async midia(senha: string, id: string, midiaId: string): Promise<Blob> {
-    const r = await fetch(`${baseUrl()}${ADM}/denuncias/${encodeURIComponent(id)}/midia/${encodeURIComponent(midiaId)}`, { headers: { authorization: `Bearer ${senha}` } });
     if (!r.ok) throw new SocialError(r.status, 'Não consegui abrir a mídia.');
     return r.blob();
   },

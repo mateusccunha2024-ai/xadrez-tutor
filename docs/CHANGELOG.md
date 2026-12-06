@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase M2 — site de ADM separado (2026-12-06)
+- Novo site em `admin/` (Cloudflare Pages, projeto metchess-admin): entrar com GitHub (só a conta do dono), usuários (busca, online, suspensos), ficha com todas as edições (títulos, conquistas, moedas, XP, itens, ilimitado/premium, suspensão, senha, e-mail, apelido, progresso), economia e loja (preços, pacotes, missões, baú, evento em dobro), avisos globais, moderação, fair play e auditoria. Confirmação nas ações destrutivas.
+- Saiu do jogo o painel de administrador e a tela de moderação (agora só no site).
+
 ## Fase M1 — servidor: moedas, loja, missões, permissões e ADM pelo GitHub (2026-12-06)
 - Carteira no servidor: moedas, itens comprados, XP e nível, missões diárias e semanais (horário de Brasília), histórico de moedas. Loja com preço fixo; compra sem saldo é recusada; item repetido não cobra.
 - Pacotes de moedas da Google Play: o servidor confere, credita uma vez só e confirma (consume) a compra; compra de teste recusada; menores de 13 não compram.
