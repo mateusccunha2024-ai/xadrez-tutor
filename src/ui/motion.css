@@ -1,0 +1,91 @@
+/* Movimento: tokens + animações gentis (só transform/opacity). Desligar: html.sem-animacao ou prefers-reduced-motion. */
+:root {
+  --dur-fast: 120ms; --dur: 220ms; --dur-slow: 340ms;
+  --ease-out: cubic-bezier(.32, .72, 0, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+@keyframes xt-tela-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes xt-item-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes xt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes xt-modal-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes xt-toast-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes xt-pill-in { from { transform: scaleX(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* troca de tela */
+.xt-tela { animation: xt-tela-in var(--dur) var(--ease-out) backwards; }
+
+/* listas / cartões: entrada escalonada (até 8 itens) */
+.xt-tela .stack > .card, .xt-tela .stack > .tile, .xt-tela .stack > li, .xt-tela .tile-grid > *, .xt-tela ul > li, .xt-tela .hub-grid > * {
+  animation: xt-item-in var(--dur-slow) var(--ease-out) backwards;
+}
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(2) { animation-delay: 40ms; }
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(3) { animation-delay: 80ms; }
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(4) { animation-delay: 120ms; }
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(5) { animation-delay: 160ms; }
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(6) { animation-delay: 200ms; }
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(7) { animation-delay: 240ms; }
+.xt-tela :is(.stack, ul, .tile-grid, .hub-grid) > :nth-child(n+8) { animation-delay: 280ms; }
+/* nunca animar o que contém o tabuleiro (medidas do chessground) */
+.xt-tela :has(.board) { animation-name: none !important; }
+
+/* botões, chips, cartões clicáveis, abas */
+.btn, .chip, .chipbtn, .tile, .pf-theme, .seg__btn, .tabs__tab, .so__tab, a.card, button.card {
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), filter var(--dur-fast), opacity var(--dur);
+}
+.btn:active, .chip:active, .chipbtn:active, .tile:active, .pf-theme:active, .seg__btn:active, .tabs__tab:active, .so__tab:active, a.card:active, button.card:active { transform: scale(.97); }
+@media (hover: hover) {
+  .btn--primary:hover { transform: translateY(-1px); }
+  .tile:hover, a.card:hover, button.card:hover, .pf-theme:hover { transform: translateY(-2px); }
+  .tile:active, a.card:active, button.card:active, .pf-theme:active, .btn:active { transform: scale(.97); }
+}
+:focus-visible { transition: outline-offset var(--dur-fast) var(--ease-out); }
+.chip[aria-pressed='true'], .chipbtn[aria-pressed='true'], .seg__btn[aria-pressed='true'], .tabs__tab[aria-selected='true'] { animation: xt-pop var(--dur) var(--ease-spring); }
+@keyframes xt-pop { 0% { transform: scale(.94); } 100% { transform: none; } }
+
+/* barra de baixo: pílula ativa */
+.bnav__item { transition: color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.bnav__item:active { transform: scale(.94); }
+.bnav__pill { transition: background-color var(--dur) var(--ease-out); }
+.bnav__item[aria-current='page'] .bnav__pill { animation: xt-pill-in var(--dur) var(--ease-spring); }
+.bnav__item[aria-current='page'] svg { animation: xt-pop var(--dur-slow) var(--ease-spring); }
+
+/* modal e toast */
+.modal-back { animation: xt-fade-in var(--dur) var(--ease-out); }
+.modal { animation: xt-modal-in var(--dur-slow) var(--ease-out); }
+.toast { animation: xt-toast-in var(--dur-slow) var(--ease-spring); }
+
+/* interruptor */
+.pf-switch { transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+.pf-switch::after { transition: transform var(--dur) var(--ease-spring), background-color var(--dur) var(--ease-out); }
+
+/* progresso */
+.evalbar__fill { transition: width var(--dur-slow) var(--ease-out); }
+.ring__bar { transition: stroke-dashoffset var(--dur-slow) var(--ease-out), stroke var(--dur); }
+.upd-pill i { transition: width var(--dur-slow) var(--ease-out); }
+
+/* chave geral: setting "Animações" desligado, ou sistema pede menos movimento */
+html.sem-animacao *, html.sem-animacao *::before, html.sem-animacao *::after {
+  animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+}
+html.sem-animacao .bfx { display: none; }
+html.sem-animacao .board piece.xt-pousou, html.sem-animacao .board piece.fading, html.sem-animacao .bend { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html *, html *::before, html *::after {
+    animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Tamanho do texto e da interface (Perfil → Geral) ---------- */
+html.tam-grande, html.tam-grande body { font-size: 18px; }
+html.tam-grande {
+  --tap: 50px; --nav-h: 70px;
+  --s-1: 5px; --s-2: 9px; --s-3: 14px; --s-4: 18px; --s-5: 22px; --s-6: 27px; --s-8: 36px; --s-10: 45px;
+}
+html.tam-maior, html.tam-maior body { font-size: 20px; }
+html.tam-maior {
+  --tap: 56px; --nav-h: 76px;
+  --s-1: 5px; --s-2: 10px; --s-3: 15px; --s-4: 20px; --s-5: 25px; --s-6: 30px; --s-8: 40px; --s-10: 50px;
+}
+html.tam-grande .bnav__item, html.tam-maior .bnav__item { font-size: var(--fs-sm); }

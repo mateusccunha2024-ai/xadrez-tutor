@@ -21,8 +21,12 @@ export interface MetodoEstado {
   provas: Record<string, number>;
   /** Partida do mestre → melhor pontuação (0–100). */
   mestre: Record<string, number>;
+  /** Posição da revisão → acertos seguidos (3 = dominada). */
+  seq: Record<string, number>;
+  /** Exercícios feitos no dia (d = índice do dia, n = quantidade). */
+  hoje: { d: number; n: number };
 }
-export const estadoVazio = (): MetodoEstado => ({ stats: {}, srs: [], licoes: {}, provas: {}, mestre: {} });
+export const estadoVazio = (): MetodoEstado => ({ stats: {}, srs: [], licoes: {}, provas: {}, mestre: {}, seq: {}, hoje: { d: -1, n: 0 } });
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const numMap = (v: unknown, max: number): Record<string, number> => {
@@ -49,7 +53,8 @@ export function parseMetodo(raw: string | null): MetodoEstado {
         }
       }
     }
-    e.licoes = numMap(o.licoes, 100); e.provas = numMap(o.provas, 100); e.mestre = numMap(o.mestre, 100);
+    e.licoes = numMap(o.licoes, 100); e.provas = numMap(o.provas, 100); e.mestre = numMap(o.mestre, 100); e.seq = numMap(o.seq, 1000);
+    if (isObj(o.hoje) && typeof o.hoje.d === 'number' && typeof o.hoje.n === 'number') e.hoje = { d: o.hoje.d, n: Math.max(0, o.hoje.n) };
     return e;
   } catch { return estadoVazio(); }
 }
@@ -80,6 +85,20 @@ export function areaDoTema(tema: string): Area {
 }
 
 /* ---------- registro de resultados e repetição espaçada ---------- */
+/** Acertos seguidos para uma posição ser "dominada". */
+export const DOMINADO_SEQ = 3;
+export const META_DIA = 5;
+
+/** Posição errada numa lição: volta em 1 dia e depois 3, 7 e 21 (cada acerto avança um degrau). */
+export function agendarErro(src: { id: string; fen: string; bestMove: string; theme: string }, now: number): TrainingItem {
+  return review(newItem(src, now), true, now);
+}
+export const dominada = (e: MetodoEstado, id: string): boolean => (e.seq[id] ?? 0) >= DOMINADO_SEQ;
+export const contarDominadas = (e: MetodoEstado): number => e.srs.filter((i) => dominada(e, i.id)).length;
+/** Posições da fila que vencem hoje (inclui atrasadas). */
+export const revisoesDeHoje = (e: MetodoEstado, now: number): number => dueItems(e.srs, now).length;
+export const feitosHoje = (e: MetodoEstado, now: number): number => (e.hoje.d === dayIndex(now) ? e.hoje.n : 0);
+
 export function registrarResultado(e: MetodoEstado, ex: Exercicio, correto: boolean, now: number): MetodoEstado {
   let stats = record(e.stats, `t:${ex.tema}`, correto, now);
   stats = record(stats, `a:${ex.area}`, correto, now);
@@ -88,9 +107,11 @@ export function registrarResultado(e: MetodoEstado, ex: Exercicio, correto: bool
   if (idx >= 0) srs = e.srs.map((i, k) => (k === idx ? review(i, correto, now) : i));
   else if (!correto) {
     const uci = sanParaUci(ex.fen, ex.solucao[0]);
-    if (uci) srs = [...e.srs, newItem({ id: ex.id, fen: ex.fen, bestMove: uci, theme: ex.tema }, now)];
+    if (uci) srs = [...srs, agendarErro({ id: ex.id, fen: ex.fen, bestMove: uci, theme: ex.tema }, now)];
   }
-  return { ...e, stats, srs };
+  const seq = { ...e.seq };
+  if (srs.some((i) => i.id === ex.id)) seq[ex.id] = correto ? (e.seq[ex.id] ?? 0) + 1 : 0;
+  return { ...e, stats, srs, seq, hoje: { d: dayIndex(now), n: feitosHoje(e, now) + 1 } };
 }
 
 /** Adiciona exercícios (ex.: gerados de uma partida perdida) à fila, vencendo já. */
@@ -157,7 +178,7 @@ export function exerciciosDoTema(tema: string, ateNivel: number, n: number, seed
   return [...mesmos, ...resto].slice(0, n).map((p) => p.ex);
 }
 
-export const PROVA_MIN = 0.7;
+export const PROVA_MIN = 0.8;
 /** Prova de passagem: os 2 exercícios mais difíceis de cada lição do nível. */
 export const provaDoNivel = (nivel: NivelCurriculo): Exercicio[] => nivel.licoes.flatMap((l) => l.exercicios.slice(-2));
 export const aprovado = (acertos: number, total: number): boolean => total > 0 && acertos / total >= PROVA_MIN;

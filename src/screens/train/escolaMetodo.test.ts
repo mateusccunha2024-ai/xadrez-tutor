@@ -29,7 +29,7 @@ describe('Escola H2: plano diário', () => {
     expect(temasFracos(e, T0, 1, 8)[0]).toBe('garfo');
     const p = planoDiario(30, e, T0);
     expect(p.some((x) => x.tipo === 'treino' && x.tema === 'garfo')).toBe(true);
-    expect(p.some((x) => x.tipo === 'revisao')).toBe(true);
+    expect(planoDiario(30, e, T0 + 2 * DIA).some((x) => x.tipo === 'revisao')).toBe(true);
   });
   it('o plano de 60 minutos inclui a próxima lição e a partida contra o bot', () => {
     const p = planoDiario(60, estadoVazio(), T0);
@@ -43,11 +43,12 @@ describe('Escola H2: repetição espaçada e estatísticas', () => {
   it('erro entra na fila e volta no dia seguinte; acerto espaça', () => {
     let e = registrarResultado(estadoVazio(), ex1, false, T0);
     expect(e.srs).toHaveLength(1);
-    expect(revisoesVencidas(e, T0)).toHaveLength(1);
-    e = registrarResultado(e, ex1, true, T0);
-    expect(e.srs[0].stage).toBe(1);
     expect(revisoesVencidas(e, T0)).toHaveLength(0);
-    expect(revisoesVencidas(e, T0 + 2 * DIA)).toHaveLength(1);
+    expect(revisoesVencidas(e, T0 + 1.5 * DIA)).toHaveLength(1);
+    e = registrarResultado(e, ex1, true, T0 + 1.5 * DIA);
+    expect(e.srs[0].stage).toBe(2);
+    expect(revisoesVencidas(e, T0 + 2 * DIA)).toHaveLength(0);
+    expect(revisoesVencidas(e, T0 + 6 * DIA)).toHaveLength(1);
     expect(registrarResultado(estadoVazio(), ex1, true, T0).srs).toHaveLength(0);
   });
   it('guarda e lê do aparelho ignorando lixo', () => {
@@ -69,11 +70,11 @@ describe('Escola H2: repetição espaçada e estatísticas', () => {
 });
 
 describe('Escola H2: provas, radar e níveis', () => {
-  it('prova de passagem: 2 exercícios mais difíceis por lição e 70% para passar', () => {
+  it('prova de passagem: 2 exercícios mais difíceis por lição e 80% para passar', () => {
     const n = NIVEIS[0];
     expect(provaDoNivel(n)).toHaveLength(n.licoes.length * 2);
-    expect(aprovado(7, 10)).toBe(true);
-    expect(aprovado(6, 10)).toBe(false);
+    expect(aprovado(8, 10)).toBe(true);
+    expect(aprovado(7, 10)).toBe(false);
     expect(aprovado(0, 0)).toBe(false);
   });
   it('nível atual avança só depois de passar na prova', () => {

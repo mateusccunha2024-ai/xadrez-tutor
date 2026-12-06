@@ -35,7 +35,7 @@ export function App() {
   return (
     <div class="shell">
       <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Pular para o conteúdo</a>
-      <main id="main" class="shell__main" tabIndex={-1} style={{ outline: 'none' }}>
+      <main key={route.path} id="main" class="shell__main xt-tela" tabIndex={-1} style={{ outline: 'none' }}>
         <Screen />
       </main>
       <UpdateNotice />

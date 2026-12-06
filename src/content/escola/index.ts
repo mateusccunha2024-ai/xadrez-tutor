@@ -7,6 +7,8 @@ import type { Licao, Nivel, RawCard, TrilhaId } from './types';
 
 export * from './types';
 export { NIVEIS, PARTIDAS_MESTRE, nivelPorN } from './curriculo';
+export { CALCULO, calculoDoNivel, type LicaoCalculo } from './calculo';
+export { IDEIAS_ABERTURA, ideiasDaAbertura, type IdeiasAbertura } from './ideias';
 
 const NIVEL: Record<RawCard['n'], Nivel> = { i: 'iniciante', m: 'intermediario', a: 'avancado' };
 

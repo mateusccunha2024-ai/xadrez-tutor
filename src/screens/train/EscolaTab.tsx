@@ -9,6 +9,8 @@ import { useLocation } from '../../app/router';
 import Curriculo from './EscolaCurriculo';
 import Metodo from './EscolaMetodo';
 import EscolaInicio from './EscolaInicio';
+import Finais from './EscolaFinais';
+import CalculoTodos from './EscolaCalculoLista';
 import { loadMetodo } from './escolaMetodo';
 import '../../ui/hub.css';
 import { Icone } from '../../ui';
@@ -20,13 +22,14 @@ const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'avancado', nome: NIVEL_NOME.avancado },
 ];
 
-type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo';
-const SUBS: { id: Sub; nome: string }[] = [{ id: 'inicio', nome: 'Escola' }, { id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }];
+type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo' | 'finais' | 'calculo';
+const SUBS: { id: Sub; nome: string }[] = [{ id: 'inicio', nome: 'Escola' }, { id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }, { id: 'finais', nome: 'Finais' }, { id: 'calculo', nome: 'Cálculo' }];
 
 export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   const { query } = useLocation();
   const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === query.sub)?.id ?? (lessonId ? 'biblioteca' : 'inicio')) as Sub);
   const [trilha, setTrilha] = useState<string | null>(null);
+  const [metodoSub, setMetodoSub] = useState<string | undefined>();
   useEffect(() => { const q = SUBS.find((s) => s.id === query.sub)?.id; if (q) setSub(q); }, [query.sub, query.nivel, query.licao]);
   const [open, setOpen] = useState<Licao | null>(() => (lessonId ? licaoPorId(lessonId) ?? null : null));
   const [prog, setProg] = useState(() => loadEscola(kv()));
@@ -51,7 +54,9 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
           estrelas={Object.values(prog).reduce((a, b) => a + b, 0)}
           contagem={contagem}
           onBiblioteca={(t) => { setTrilha(t ?? null); setSub('biblioteca'); }}
-          onMetodo={() => setSub('metodo')}
+          onMetodo={(s) => { setMetodoSub(s); setSub('metodo'); }}
+          onFinais={() => setSub('finais')}
+          onCalculo={() => setSub('calculo')}
           onCurriculo={() => setSub('curriculo')}
         />
       </div>
@@ -61,7 +66,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
     return (
       <div class="escola">
         {subnav}
-        {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao }} /> : <Metodo />}
+        {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao, prova: query.prova === '1' }} /> : sub === 'finais' ? <Finais /> : sub === 'calculo' ? <CalculoTodos /> : <Metodo key={metodoSub ?? ''} inicial={metodoSub} />}
       </div>
     );
   }

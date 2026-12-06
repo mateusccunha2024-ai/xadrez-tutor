@@ -28,6 +28,18 @@ export interface Settings {
   compra: CompraPlay | null;
   /** Lembrete diário (notificação local). */
   lembrete: Lembrete;
+  /** Animações e movimentos suaves (padrão: ligado). */
+  animacoes: boolean;
+  /** Tamanho do texto e da interface. */
+  tamanho: Tamanho;
+}
+
+export type Tamanho = 'normal' | 'grande' | 'maior';
+export const TAMANHOS: { id: Tamanho; nome: string }[] = [
+  { id: 'normal', nome: 'Normal' }, { id: 'grande', nome: 'Grande' }, { id: 'maior', nome: 'Maior' },
+];
+export function tamanhoDe(v: unknown): Tamanho {
+  return v === 'grande' || v === 'maior' ? v : 'normal';
 }
 
 export interface Lembrete { ativo: boolean; hora: number; minuto: number }
@@ -59,7 +71,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 } };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, tamanho: 'normal' };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -87,6 +99,8 @@ export function parseSettings(raw: string | null): Settings {
       vistos: Array.isArray(j.vistos) ? j.vistos.filter((x): x is string => typeof x === 'string' && REWARDS.some((r) => r.id === x)) : [],
       installId: typeof j.installId === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(j.installId) ? j.installId : '',
       lembrete: parseLembrete(j.lembrete),
+      animacoes: j.animacoes !== false,
+      tamanho: tamanhoDe(j.tamanho),
       compra:
         j.compra && typeof j.compra.purchaseToken === 'string' && typeof j.compra.productId === 'string'
           ? { purchaseToken: j.compra.purchaseToken, productId: j.compra.productId }

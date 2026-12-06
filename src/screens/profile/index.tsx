@@ -20,6 +20,7 @@ import {
   currentPlan, type Availability, type MetaMin, type Snapshot,
 } from '../../platform';
 import { importBackup, saveBackupFile } from '../../platform/backup';
+import { TAMANHOS } from '../../platform/settings';
 import Achievements from './Achievements';
 import Collection from './Collection';
 import Stats from './Stats';
@@ -323,6 +324,16 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
             ))}
           </div>
         </div>
+        <div class="stack" style={{ gap: 'var(--s-2)' }}>
+          <span id="tam-l">Tamanho do texto e da tela</span>
+          <div class="ob__chips" role="radiogroup" aria-labelledby="tam-l">
+            {TAMANHOS.map((t) => (
+              <button key={t.id} type="button" role="radio" class="chip pf-tam" style={{ minHeight: '44px' }} aria-checked={s.tamanho === t.id} aria-pressed={s.tamanho === t.id} onClick={() => store.update({ tamanho: t.id })}>{t.nome}</button>
+            ))}
+          </div>
+        </div>
+        <Switch label="Animações" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
+        <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Movimentos suaves nas telas e no tabuleiro</small>
         <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
       </div>
     </Card>

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { getSettings } from '../platform/settings';
+import { animacoesAtivas } from './motion';
 import { playMoveSound, soundFor } from '../platform/sound';
 import { PROMO_CHOICES, endMarks, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
@@ -50,13 +51,12 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const fxN = useRef(0);
 
   useEffect(() => {
-    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     cg.current = Chessground(host.current!, {
       fen,
       orientation,
       turnColor: turnOf(fen),
       coordinates: true,
-      animation: { enabled: !reduced, duration: 230 },
+      animation: { enabled: animacoesAtivas(getSettings().get().animacoes), duration: animacoesAtivas(getSettings().get().animacoes) ? 230 : 0 },
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true },
       premovable: { enabled: premove, showDests: true, castle: true },
@@ -71,7 +71,11 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
         },
       },
     });
-    return () => { cg.current?.destroy(); cg.current = null; };
+    const un = getSettings().subscribe(() => {
+      const on = animacoesAtivas(getSettings().get().animacoes);
+      cg.current?.set({ animation: { enabled: on, duration: on ? 230 : 0 } });
+    });
+    return () => { un(); cg.current?.destroy(); cg.current = null; };
   }, []);
 
   useEffect(() => {

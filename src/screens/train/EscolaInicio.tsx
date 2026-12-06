@@ -1,6 +1,11 @@
 import { NIVEIS, TRILHAS, type NivelCurriculo } from '../../content/escola';
 import { Card, Icone } from '../../ui';
-import { nivelAtual, nivelLiberado, planoDiario, proximaLicao, PROVA_MIN, type MetodoEstado } from './escolaMetodo';
+import { contarDominadas, nivelAtual, nivelLiberado, planoDiario, proximaLicao, PROVA_MIN, revisoesDeHoje, type MetodoEstado } from './escolaMetodo';
+import { tarefaHoje } from './escolaHoje';
+import { MapaTrilha } from './EscolaMapa';
+import { loadFinaisEsc, progressoFinais } from './escolaFinais';
+import { kv } from './logic';
+import { CALCULO } from '../../content/escola';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -57,11 +62,13 @@ interface Props {
   estrelas: number;
   contagem: Record<string, { ok: number; total: number }>;
   onBiblioteca(trilha?: string): void;
-  onMetodo(): void;
+  onMetodo(sub?: string): void;
   onCurriculo(): void;
+  onFinais(): void;
+  onCalculo(): void;
 }
 
-export default function EscolaInicio({ estado, feitas, total, estrelas, contagem, onBiblioteca, onMetodo, onCurriculo }: Props) {
+export default function EscolaInicio({ estado, feitas, total, estrelas, contagem, onBiblioteca, onMetodo, onCurriculo, onFinais, onCalculo }: Props) {
   const atual = nivelAtual(estado);
   const nivel = NIVEIS.find((n) => n.n === atual) ?? NIVEIS[0];
   const prox = proximaLicao(estado);
@@ -70,8 +77,23 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
   const seguinte = NIVEIS.find((n) => n.n === atual + 1);
   const plano = planoDiario(15, estado, Date.now()).slice(0, 3);
   const hrefContinuar = prox ? `#/train?aba=escola&sub=curriculo&nivel=${prox.nivel}&licao=${encodeURIComponent(prox.id)}` : `#/train?aba=escola&sub=curriculo&nivel=${nivel.n}`;
+  const agora = Date.now();
+  const hoje = tarefaHoje(estado, agora);
+  const nRev = revisoesDeHoje(estado, agora);
+  const fin = progressoFinais(loadFinaisEsc(kv()));
+  const acaoHoje = () => {
+    if (hoje.acao === 'revisao') onMetodo('revisao');
+    else if (hoje.acao === 'prova') window.location.hash = `#/train?aba=escola&sub=curriculo&nivel=${hoje.nivel}&prova=1`;
+    else if (hoje.acao === 'exercicios') window.location.hash = hrefContinuar;
+    else onMetodo();
+  };
   return (
     <>
+      <section class="hoje" aria-labelledby="es-hoje">
+        <h2 id="es-hoje" class="hoje__h">Hoje</h2>
+        <p class="hoje__txt">{hoje.texto}</p>
+        <button type="button" class="hoje__btn" onClick={acaoHoje}>{hoje.botao}</button>
+      </section>
       <Card tone="accent">
         <div class="escola__hero">
           <div class="escola__hero-main">
@@ -91,17 +113,18 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
       <section class="hub-sec" aria-labelledby="es-plano">
         <h2 id="es-plano" class="hub-sec__h">Plano de hoje</h2>
         <div class="card">
+          <p class="escola__revisao"><strong>Revisão de hoje: {nRev} {nRev === 1 ? 'posição' : 'posições'}</strong>{contarDominadas(estado) > 0 ? ` · ${contarDominadas(estado)} dominada(s)` : ''}</p>
           <ol class="curr__plano">
             {plano.map((p, i) => <li key={i}><span>{p.titulo}</span><span class="muted">{p.minutos} min</span></li>)}
           </ol>
-          <button type="button" class="escola__link" onClick={onMetodo}>Abrir o plano completo →</button>
+          <button type="button" class="escola__link" onClick={() => onMetodo()}>Abrir o plano completo →</button>
         </div>
       </section>
 
       <section class="hub-sec" aria-labelledby="es-curr">
         <h2 id="es-curr" class="hub-sec__h">Currículo (8 níveis)</h2>
         <p class="hub-sec__sub">Do primeiro lance a grande mestre. Passe cada prova para abrir o próximo nível.</p>
-        <TrilhaNiveis estado={estado} href={(n) => `#/train?aba=escola&sub=curriculo&nivel=${n}`} />
+        <MapaTrilha estado={estado} href={(n) => `#/train?aba=escola&sub=curriculo&nivel=${n}`} />
         <button type="button" class="escola__link" onClick={onCurriculo}>Ver currículo completo →</button>
       </section>
 
@@ -133,13 +156,23 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
       <section class="hub-sec" aria-labelledby="es-met">
         <h2 id="es-met" class="hub-sec__h">Método e treinos</h2>
         <ul class="hub-grid">
-          {[['repeat', 'Revisão', 'Posições que você errou'], ['eye', 'Visualização', 'Veja e lembre'], ['trophy', 'Jogue como o mestre', 'Partidas famosas'], ['trend', 'Radar', 'Seus pontos fortes']].map(([ic, t, s]) => (
+          {[['repeat', 'Revisão', `Revisão de hoje: ${nRev}`], ['eye', 'Visualização', 'Veja e lembre'], ['trophy', 'Jogue como o mestre', 'Partidas famosas'], ['trend', 'Radar', 'Seus pontos fortes']].map(([ic, t, s]) => (
             <li key={t}>
-              <button type="button" class="tile" onClick={onMetodo}>
+              <button type="button" class="tile" onClick={() => onMetodo(t === 'Revisão' ? 'revisao' : undefined)}>
                 <span class="tile__ico" aria-hidden="true"><Icone de={ic} /></span><span class="tile__t">{t}</span><span class="tile__s">{s}</span>
               </button>
             </li>
           ))}
+          <li>
+            <button type="button" class="tile" onClick={onFinais}>
+              <span class="tile__ico" aria-hidden="true"><Icone de="king" /></span><span class="tile__t">Finais essenciais</span><span class="tile__s">{fin.dominados}/{fin.total} dominados</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="tile" onClick={onCalculo}>
+              <span class="tile__ico" aria-hidden="true"><Icone de="eye" /></span><span class="tile__t">Cálculo</span><span class="tile__s">{CALCULO.length} lições de visualização</span>
+            </button>
+          </li>
         </ul>
       </section>
     </>

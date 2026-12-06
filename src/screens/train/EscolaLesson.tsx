@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { Board, Button, Card, CoachBubble, Icone } from '../../ui';
+import { Button, Card, CoachBubble, Icone } from '../../ui';
+import { TabuleiroEscola } from './EscolaTabuleiro';
+import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
+import { tocarSom } from './escolaFx';
+import { ideiasDaAbertura } from '../../content/escola';
+import { estadoDaLinha, lanceDoLivroLinha, temIdeias } from './escolaLinha';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { getEngine } from '../../services';
 import { LEVELS } from '../../chess/levels';
@@ -29,12 +34,9 @@ export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: 
           <h2 class="escola-lesson__title">{licao.titulo}</h2>
           <div class="module__sub">{NIVEL_NOME[licao.nivel]} · você joga de {licao.lado === 'w' ? 'brancas' : 'pretas'}</div>
         </div>
+        <BotaoFoco />
       </div>
-      <div class="tabs escola-lesson__steps" role="tablist" aria-label="Passos da lição">
-        {STEPS.map((s) => (
-          <button key={s.id} type="button" role="tab" class="tabs__tab" aria-selected={step === s.id} onClick={() => setStep(s.id)}>{s.nome}</button>
-        ))}
-      </div>
+      <PassosLicao passos={STEPS} atual={step} onPick={(id) => setStep(id as Step)} />
       {step === 'aprender' && <Aprender licao={licao} passos={passos} me={me} onNext={() => setStep('praticar')} />}
       {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} />}
       {step === 'jogar' && <Jogar key="j" licao={licao} me={me} startFen={finalFen} onExit={onExit} />}
@@ -52,7 +54,7 @@ function Aprender({ licao, passos, me, onNext }: { licao: Licao; passos: ReturnT
   return (
     <div class="escola-lesson__body">
       <div class="escola-lesson__board">
-        <Board fen={p ? p.fen : START} orientation={me} lastMove={p ? [p.from, p.to] : undefined} check={p?.san.includes('+') || p?.san.includes('#')} label={`Tabuleiro: ${licao.titulo}`} />
+        <TabuleiroEscola fen={p ? p.fen : START} orientation={me} lastMove={p ? [p.from, p.to] : undefined} arrows={p ? [{ from: p.from, to: p.to, tone: 'blue' }] : undefined} check={p?.san.includes('+') || p?.san.includes('#')} label={`Tabuleiro: ${licao.titulo}`} />
         <div class="actions">
           <Button variant="ghost" onClick={() => setI(0)} disabled={i === 0} aria-label="Voltar ao início">⏮</Button>
           <Button variant="secondary" onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0}>‹ Voltar</Button>
@@ -70,6 +72,7 @@ function Aprender({ licao, passos, me, onNext }: { licao: Licao; passos: ReturnT
             <ul class="escola__ideias">{licao.ideias.map((t) => <li key={t}>{t}</li>)}</ul>
           </Card>
         )}
+        {i === 0 && temIdeias(licao) && <Planos id={licao.id} />}
         {fim && <Button onClick={onNext}>Praticar esta linha</Button>}
       </div>
     </div>
@@ -88,6 +91,9 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   const [erros, setErros] = useState(0);
   const [fim, setFim] = useState<number | null>(null);
   const [rodada, setRodada] = useState(0);
+  const [humor, setHumor] = useState<'neutro' | 'feliz' | 'alerta'>('neutro');
+  const [reacao, setReacao] = useState<'' | 'ok' | 'erro'>('');
+  const reagir = (t: 'ok' | 'erro') => { setReacao(t); setHumor(t === 'ok' ? 'feliz' : 'alerta'); tocarSom(t === 'ok' ? 'acerto' : 'erro'); window.setTimeout(() => { setReacao(''); setHumor('neutro'); }, 900); };
 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
   const apply = (idx: number) => {
@@ -123,10 +129,11 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       setSeta(undefined);
       const n = licao.notas[s.i];
       setNota(n ? `Isso! ${n}` : 'Isso mesmo!');
+      reagir('ok');
       apply(s.i); avancar();
       return;
     }
-    s.erros += 1; setErros(s.erros);
+    s.erros += 1; setErros(s.erros); reagir('erro');
     setSeta([{ from: esperado.from, to: esperado.to }]);
     setNota('Não foi esse. A seta mostra o lance certo: jogue-o para continuar.');
   }
@@ -140,10 +147,11 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
     <div class="escola-lesson__body">
       <div class="escola-lesson__board">
         <div class="stats"><span>Erros: <strong>{erros}</strong></span>{fim !== null && <Stars n={fim} />}</div>
-        <Board fen={fen} orientation={me} lastMove={last} arrows={seta} check={game.current.inCheck()} movable={minhaVez ? me : undefined} dests={dests} onMove={onMove} />
+        <TabuleiroEscola fen={fen} orientation={me} lastMove={last} arrows={seta} check={game.current.inCheck()} movable={minhaVez ? me : undefined} dests={dests} onMove={onMove} />
       </div>
       <div class="escola-lesson__side">
-        <div class="escola__coach"><CoachBubble text={texto} mood={fim !== null ? 'feliz' : seta ? 'alerta' : 'neutro'} /><SpeakButton text={texto} /></div>
+        <div class={`escola__coach${reacao ? ` escola__coach--${reacao}` : ''}`}><CoachBubble text={texto} mood={fim !== null ? 'feliz' : humor !== 'neutro' ? humor : seta ? 'alerta' : 'neutro'} /><SpeakButton text={texto} /></div>
+        <Confete ativo={fim !== null} />
         <div class="actions">
           {fim !== null && <Button onClick={onNext}>Jogar a partir daqui</Button>}
           <Button variant="secondary" onClick={() => setRodada((n) => n + 1)}>{fim !== null ? 'Praticar de novo' : 'Recomeçar'}</Button>
@@ -157,10 +165,13 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
 
 const NIVEIS_BOT = LEVELS.filter((l) => l.id <= 3);
 
-function Jogar({ licao, me, startFen, onExit }: { licao: Licao; me: 'white' | 'black'; startFen: string; onExit: () => void }) {
+function Jogar({ licao, me, startFen: fenFinal, onExit }: { licao: Licao; me: 'white' | 'black'; startFen: string; onExit: () => void }) {
   const lado = licao.lado;
+  // Aberturas: partida desde o começo, com o bot seguindo a linha da lição enquanto o aluno também seguir.
+  const [modoLinha, setModoLinha] = useState(temIdeias(licao));
+  const startFen = modoLinha ? START : fenFinal;
   const game = useRef(new Chess(startFen));
-  const run = useRef({ gen: 0, over: false });
+  const run = useRef({ gen: 0, over: false, linha: temIdeias(licao) });
   const alive = useRef(true);
   const [nivel, setNivel] = useState(2);
   const [fen, setFen] = useState(startFen);
@@ -170,6 +181,8 @@ function Jogar({ licao, me, startFen, onExit }: { licao: Licao; me: 'white' | 'b
   const [fim, setFim] = useState('');
   const [err, setErr] = useState('');
   const [sans, setSans] = useState<string[]>([]);
+  const sansRef = useRef<string[]>([]);
+  sansRef.current = sans;
   const lv = LEVELS.find((l) => l.id === nivel) ?? LEVELS[1];
 
   useEffect(() => () => { alive.current = false; }, []);
@@ -188,12 +201,20 @@ function Jogar({ licao, me, startFen, onExit }: { licao: Licao; me: 'white' | 'b
     if (run.current.over || g.turn() === lado || verificar()) return;
     setPensando(true); setErr('');
     try {
-      const eng = await getEngine();
-      const r = await eng.analyze(g.fen(), { depth: lv.depth, movetimeMs: lv.movetimeMs, skill: lv.skill });
-      if (!alive.current || gen !== run.current.gen) return;
-      const uci = r.bestMove;
-      if (!uci || !UCI_RE.test(uci)) { setErr('O motor não achou um lance. Reinicie.'); return; }
-      const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
+      const livro = run.current.linha ? lanceDoLivroLinha(licao.lance, g.history()) : null;
+      let m;
+      if (livro) {
+        await new Promise((res) => window.setTimeout(res, 450));
+        if (!alive.current || gen !== run.current.gen) return;
+        m = g.move(livro);
+      } else {
+        const eng = await getEngine();
+        const r = await eng.analyze(g.fen(), { depth: lv.depth, movetimeMs: lv.movetimeMs, skill: lv.skill });
+        if (!alive.current || gen !== run.current.gen) return;
+        const uci = r.bestMove;
+        if (!uci || !UCI_RE.test(uci)) { setErr('O motor não achou um lance. Reinicie.'); return; }
+        m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
+      }
       setFen(g.fen()); setLast([m.from, m.to]); setSans((s) => [...s, m.san]); setMsg('');
       verificar();
     } catch {
@@ -212,10 +233,11 @@ function Jogar({ licao, me, startFen, onExit }: { licao: Licao; me: 'white' | 'b
     setFen(g.fen()); setLast([m.from, m.to]); setSans((s) => [...s, m.san]);
     if (!verificar()) void vezDoBot(run.current.gen);
   }
-  function reiniciar() {
-    run.current = { gen: run.current.gen + 1, over: false };
-    game.current = new Chess(startFen);
-    setFen(startFen); setLast(undefined); setSans([]); setFim(''); setErr(''); setPensando(false); setMsg('');
+  function trocarModo() { const novo = !modoLinha; setModoLinha(novo); reiniciar(novo ? START : fenFinal, novo); }
+  function reiniciar(ini: string = startFen, linha: boolean = modoLinha) {
+    run.current = { gen: run.current.gen + 1, over: false, linha };
+    game.current = new Chess(ini);
+    setFen(ini); setLast(undefined); setSans([]); setFim(''); setErr(''); setPensando(false); setMsg('');
     void vezDoBot(run.current.gen);
   }
   function desistir() {
@@ -225,27 +247,46 @@ function Jogar({ licao, me, startFen, onExit }: { licao: Licao; me: 'white' | 'b
 
   const minhaVez = !fim && !pensando && game.current.turn() === lado;
   const dests = useMemo(() => (minhaVez ? legalDests(fen) : new Map<string, string[]>()), [fen, minhaVez]);
-  const texto = fim || msg || (pensando ? '' : `Partida livre a partir da linha. Aplique as ideias: ${licao.ideias[0]}`);
+  const est = modoLinha ? estadoDaLinha(licao.lance, sans) : null;
+  const dicaLinha = est === 'livro' ? 'O bot segue a linha da lição: jogue os lances que aprendeu.' : est === 'fora' ? 'Saiu da linha da lição: agora o bot joga com o motor.' : est === 'fim-da-linha' ? 'Linha completa! Daqui para frente é jogo livre.' : '';
+  const texto = fim || msg || (pensando ? '' : modoLinha ? dicaLinha : `Partida livre a partir da linha. Aplique as ideias: ${licao.ideias[0]}`);
   return (
     <div class="escola-lesson__body">
       <div class="escola-lesson__board">
+        {temIdeias(licao) && (
+          <div class="chips" role="group" aria-label="Como começar a partida">
+            <button type="button" class="chip" aria-pressed={modoLinha} onClick={() => !modoLinha && trocarModo()}>Desde o início (bot segue a linha)</button>
+            <button type="button" class="chip" aria-pressed={!modoLinha} onClick={() => modoLinha && trocarModo()}>Depois da linha</button>
+          </div>
+        )}
         <div class="chips" role="group" aria-label="Nível do treinador">
           {NIVEIS_BOT.map((l) => (
             <button key={l.id} type="button" class="chip" aria-pressed={nivel === l.id} onClick={() => setNivel(l.id)}>{l.nome}</button>
           ))}
         </div>
-        <Board fen={fen} orientation={me} lastMove={last} check={game.current.inCheck()} movable={minhaVez ? me : undefined} dests={dests} onMove={onMove} />
+        <TabuleiroEscola dicas={false} fen={fen} orientation={me} lastMove={last} check={game.current.inCheck()} movable={minhaVez ? me : undefined} dests={dests} onMove={onMove} />
       </div>
       <div class="escola-lesson__side">
         <div class="escola__coach"><CoachBubble text={texto} thinking={pensando} mood={fim.startsWith('Xeque-mate! Você') ? 'feliz' : 'neutro'} />{texto && <SpeakButton text={texto} />}</div>
         {err && <p class="muted" role="alert">{err}</p>}
         {sans.length > 0 && <p class="muted escola__sans">Lances: {sans.join(' ')}</p>}
         <div class="actions">
-          <Button variant="secondary" onClick={reiniciar}>Reiniciar</Button>
+          <Button variant="secondary" onClick={() => reiniciar()}>Reiniciar</Button>
           <Button variant="ghost" onClick={desistir} disabled={!!fim}>Desistir</Button>
           <Button variant="ghost" onClick={onExit}>Voltar à lista</Button>
         </div>
       </div>
     </div>
+  );
+}
+
+function Planos({ id }: { id: string }) {
+  const d = ideiasDaAbertura(id);
+  if (!d) return null;
+  return (
+    <>
+      <Card title="3 planos típicos"><ol class="escola__ideias">{d.planos.map((t) => <li key={t}>{t}</li>)}</ol></Card>
+      <Card title="2 armadilhas comuns"><ul class="escola__ideias">{d.armadilhas.map((t) => <li key={t}>{t}</li>)}</ul></Card>
+    </>
   );
 }

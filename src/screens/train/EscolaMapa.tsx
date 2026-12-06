@@ -1,0 +1,38 @@
+import { useEffect, useMemo } from 'preact/hooks';
+import { NIVEIS } from '../../content/escola';
+import { Icone } from '../../ui';
+import { faixaNivel, estrelasNivel } from './EscolaInicio';
+import { nivelAtual, nivelLiberado, PROVA_MIN, type MetodoEstado } from './escolaMetodo';
+import { lerVistos, MAPA_VISTO_KEY, novosConcluidos } from './escolaHoje';
+import { kv } from './logic';
+
+/** Mapa da trilha: caminho vertical de nós ligados por uma linha. Atual pulsa, concluído tem check, bloqueado tem cadeado. */
+export function MapaTrilha({ estado, href }: { estado: MetodoEstado; href: (n: number) => string }) {
+  const atual = nivelAtual(estado);
+  const feitos = NIVEIS.filter((n) => (estado.provas[String(n.n)] ?? -1) >= PROVA_MIN * 100).map((n) => n.n);
+  const novos = useMemo(() => novosConcluidos(feitos, lerVistos(kv().getItem(MAPA_VISTO_KEY))), []);
+  useEffect(() => { if (novos.length) { try { kv().setItem(MAPA_VISTO_KEY, JSON.stringify(feitos)); } catch { /* sem armazenamento */ } } }, []);
+  return (
+    <ol class="mapa" aria-label="Trilha dos 8 níveis">
+      {NIVEIS.map((n, k) => {
+        const feito = feitos.includes(n.n);
+        const liberado = nivelLiberado(estado, n.n);
+        const cls = feito ? 'done' : atual === n.n ? 'now' : liberado ? 'open' : 'locked';
+        const feitas = n.licoes.filter((l) => estado.licoes[l.id] !== undefined).length;
+        const txt = feito ? 'concluído' : atual === n.n ? 'seu nível' : liberado ? 'aberto' : 'bloqueado';
+        return (
+          <li key={n.id} class={`mapa__item mapa__item--${cls}${k % 2 ? ' mapa__item--dir' : ''}${novos.includes(n.n) ? ' mapa__item--novo' : ''}`}>
+            <a class="mapa__no" href={href(n.n)} aria-label={`Nível ${n.n}, ${n.nome}, ${faixaNivel(n)}, ${txt}`} aria-current={atual === n.n ? 'step' : undefined}>
+              <span class="mapa__disc" aria-hidden="true"><Icone de={feito ? 'check' : liberado ? n.peca : 'lock'} /></span>
+              <span class="mapa__txt">
+                <span class="mapa__n">Nível {n.n} · {txt}</span>
+                <span class="mapa__nome">{n.nome}</span>
+                <span class="mapa__det">{faixaNivel(n)} · {feitas}/{n.licoes.length} lições · {estrelasNivel(estado, n)}/3 estrelas</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

@@ -75,3 +75,101 @@
 }
 html.tablet .escola-lesson__side { font-size: var(--fs-md); }
 html.tablet .escola-lesson__side .coach__text { line-height: 1.5; }
+
+/* ---- Hoje ---- */
+.hoje { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-lg); border: 2px solid var(--accent); background: var(--accent-soft); }
+.hoje__h { margin: 0; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.hoje__txt { margin: 0; font-size: var(--fs-lg); font-weight: 800; }
+.hoje__btn { align-self: flex-start; min-height: var(--tap); padding: 0 var(--s-5); border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--text-on-accent); font-weight: 800; font-family: var(--font); cursor: pointer; }
+.hoje__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.escola__revisao { margin: 0 0 var(--s-2); }
+.revisao__lista { list-style: none; margin: var(--s-2) 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-sm); }
+.revisao__lista li { display: flex; justify-content: space-between; gap: var(--s-3); }
+.revisao__selo { color: var(--text-on-accent); background: var(--accent-strong, var(--accent)); border-radius: var(--r-pill); padding: 0 var(--s-2); font-weight: 800; font-size: var(--fs-xs); }
+
+/* ---- Mapa da trilha (caminho vertical) ---- */
+.mapa { list-style: none; margin: 0; padding: var(--s-2) 0; display: flex; flex-direction: column; }
+.mapa__item { position: relative; display: flex; padding: 0 0 var(--s-5) 0; }
+.mapa__item--dir { justify-content: flex-end; }
+.mapa__item::before { content: ''; position: absolute; left: 50%; top: 56px; bottom: -8px; width: 4px; margin-left: -2px; background: var(--surface-3); border-radius: 2px; z-index: 0; }
+.mapa__item:last-child { padding-bottom: 0; }
+.mapa__item:last-child::before { display: none; }
+.mapa__item--done::before { background: var(--accent); }
+.mapa__no { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s-3); width: min(100%, 320px); padding: var(--s-2) var(--s-3); border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-family: var(--font); text-align: left; cursor: pointer; }
+.mapa__no:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mapa__item--now .mapa__no { border: 2px solid var(--accent); background: var(--accent-soft); }
+.mapa__item--locked .mapa__no { opacity: .7; }
+.mapa__disc { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); font-size: 1.5rem; position: relative; }
+.mapa__item--open .mapa__disc, .mapa__item--now .mapa__disc { background: var(--accent); color: var(--text-on-accent); }
+.mapa__item--done .mapa__disc { background: var(--accent-strong, var(--accent)); color: var(--text-on-accent); }
+.mapa__txt { display: flex; flex-direction: column; min-width: 0; }
+.mapa__n { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 700; }
+.mapa__nome { font-weight: 800; }
+.mapa__det { font-size: var(--fs-xs); color: var(--text-muted); }
+.mapa__item--now .mapa__disc::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; animation: mapa-pulso 1.8s ease-out infinite; }
+.mapa__item--novo .mapa__disc { animation: mapa-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes mapa-pulso { 0% { transform: scale(.9); opacity: .8; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes mapa-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* ---- Cabeçalho de passos ---- */
+.passos { display: flex; flex-direction: column; gap: var(--s-2); }
+.passos__tab { transition: opacity .15s; }
+.passos__tab[aria-selected="true"] { font-weight: 800; }
+.passos__tab--feito { opacity: .8; }
+.passos__barra { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.passos__barra i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left center; transition: transform .35s ease; }
+
+/* ---- Confete (transform + opacity) ---- */
+.confete { position: relative; height: 0; pointer-events: none; z-index: 5; }
+.confete i { position: absolute; left: 50%; top: 0; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: confete 1.6s ease-out forwards; }
+@keyframes confete { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot)); opacity: 0; } }
+
+/* ---- Tabuleiro: casas atacadas e setas que desenham ---- */
+.escola-board-wrap { display: flex; flex-direction: column; gap: var(--s-2); }
+.escola-board { position: relative; }
+.escola-ataques { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.escola-ataques i { position: absolute; width: 12.5%; height: 12.5%; background: rgba(220, 60, 60, .28); }
+.escola-board__dica { align-self: flex-start; }
+.escola-board--oculto .cg-wrap piece, .escola-board--oculto .cg-wrap square { opacity: 0; transition: opacity .25s; }
+.escola-board .cg-shapes line { stroke-dasharray: 14; stroke-dashoffset: 14; animation: seta-desenha .45s ease-out forwards; }
+@keyframes seta-desenha { to { stroke-dashoffset: 0; } }
+
+/* ---- Reações do professor ---- */
+.escola__coach--ok .coach { animation: coach-ok .5s ease-out; }
+.escola__coach--erro .coach { animation: coach-erro .4s ease-out; }
+@keyframes coach-ok { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes coach-erro { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* ---- Prova cronometrada ---- */
+.escola-timer { font-variant-numeric: tabular-nums; font-weight: 800; padding: 0 var(--s-3); border-radius: var(--r-pill); background: var(--surface-3); }
+.escola-timer--fim { color: var(--text-on-accent); background: var(--mv-erro, #c0392b); animation: timer-pisca 1s ease-in-out infinite; }
+@keyframes timer-pisca { 50% { opacity: .6; } }
+
+/* ---- Cálculo ---- */
+.calculo { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--border); }
+.calculo:first-of-type { border-top: 0; }
+.calculo__titulo { display: flex; gap: var(--s-3); align-items: center; }
+.calculo__ok { color: var(--accent); font-weight: 800; }
+.calculo__erro { color: var(--mv-erro, #c0392b); font-weight: 800; }
+.calculo__lances { margin: 0; font-size: var(--fs-sm); line-height: 1.5; word-break: break-word; }
+.calculo__form { display: flex; flex-direction: column; gap: var(--s-2); }
+.calculo__form label { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-sm); }
+
+/* ---- Modo foco (tablet): só tabuleiro e professor ---- */
+html.foco .bnav, html.foco .train > .tabs, html.foco .train > .screen-title, html.foco .escola__subnav, html.foco .topbar { display: none !important; }
+.escola-foco-btn { margin-left: auto; white-space: nowrap; }
+html.foco .escola-foco-btn--sair { position: fixed; top: var(--s-2); right: var(--s-2); z-index: 60; background: var(--surface); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+
+/* ---- Sem animação: só transform/opacity já usados; desliga tudo ---- */
+html.sem-animacao .mapa__item--now .mapa__disc::after, html.sem-animacao .mapa__item--novo .mapa__disc,
+html.sem-animacao .confete i, html.sem-animacao .escola__coach--ok .coach, html.sem-animacao .escola__coach--erro .coach,
+html.sem-animacao .escola-timer--fim { animation: none !important; }
+html.sem-animacao .escola-board .cg-shapes line { animation: none !important; stroke-dashoffset: 0; }
+html.sem-animacao .passos__barra i, html.sem-animacao .escola-board--oculto .cg-wrap piece { transition: none !important; }
+html.sem-animacao .confete { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mapa__item--now .mapa__disc::after, .mapa__item--novo .mapa__disc, .confete i, .escola__coach--ok .coach, .escola__coach--erro .coach, .escola-timer--fim { animation: none !important; }
+  .escola-board .cg-shapes line { animation: none !important; stroke-dashoffset: 0; }
+  .passos__barra i, .escola-board--oculto .cg-wrap piece { transition: none !important; }
+  .confete { display: none; }
+}

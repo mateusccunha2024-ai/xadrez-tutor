@@ -5,7 +5,7 @@ import { SpeakButton } from '../../platform/SpeakButton';
 import { PARTIDAS_MESTRE, type Exercicio, type PartidaMestre } from '../../content/escola';
 import { kv, legalDests } from './logic';
 import {
-  conferirLanceTexto, dayIndex, escolherVisualizacao, exerciciosDoTema, loadMetodo, mediaPontos, nivelAtual, notaMestre, nomeTema, passosDeLances,
+  conferirLanceTexto, contarDominadas, dayIndex, dominada, revisoesDeHoje, escolherVisualizacao, exerciciosDoTema, loadMetodo, mediaPontos, nivelAtual, notaMestre, nomeTema, passosDeLances,
   planoDiario, pontosProximidade, radarAreas, radarPoligono, registrarResultado, revisoesVencidas, saveMetodo, VIS_SEGUNDOS, type MetodoEstado, type PlanoItem,
 } from './escolaMetodo';
 import Exercicios from './EscolaExercicios';
@@ -13,9 +13,9 @@ import Exercicios from './EscolaExercicios';
 type Sub = 'plano' | 'revisao' | 'visao' | 'mestre' | 'radar';
 const SUBS: { id: Sub; nome: string }[] = [{ id: 'plano', nome: 'Plano do dia' }, { id: 'revisao', nome: 'Revisão' }, { id: 'visao', nome: 'Visualização' }, { id: 'mestre', nome: 'Jogue como o mestre' }, { id: 'radar', nome: 'Radar' }];
 
-export default function Metodo() {
+export default function Metodo({ inicial }: { inicial?: string }) {
   const [estado, setEstado] = useState<MetodoEstado>(() => loadMetodo(kv()));
-  const [sub, setSub] = useState<Sub>('plano');
+  const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === inicial)?.id ?? 'plano') as Sub);
   const [mestreId, setMestreId] = useState<string | undefined>();
   const atualiza = (fn: (e: MetodoEstado) => MetodoEstado) => setEstado((e) => { const n = fn(e); saveMetodo(kv(), n); return n; });
   const registrar = (ex: Exercicio, ok: boolean) => atualiza((e) => registrarResultado(e, ex, ok, Date.now()));
@@ -84,11 +84,19 @@ function Revisao({ estado, registrar }: { estado: MetodoEstado; registrar: (ex: 
   const [rodando, setRodando] = useState(false);
   const lista = useMemo(() => revisoesVencidas(estado, Date.now(), 10), [rodando]);
   const total = estado.srs.length;
+  const hoje = revisoesDeHoje(estado, Date.now());
+  const dom = contarDominadas(estado);
   if (rodando) return <Exercicios lista={lista} onResultado={registrar} onFim={() => setRodando(false)} onSair={() => setRodando(false)} rotuloFim="Concluir revisão" />;
   return (
     <Card title="Repetição espaçada">
+      <p><strong>Revisão de hoje: {hoje} {hoje === 1 ? 'posição' : 'posições'}</strong></p>
       <p>{lista.length > 0 ? `${lista.length} posição(ões) para revisar agora.` : 'Nada para revisar agora. Volte amanhã ou jogue lições para acumular posições.'}</p>
-      <p class="muted">Posições que você erra voltam em 1, 3, 7 e 21 dias. Acertou: o intervalo cresce. Errou: recomeça. Na fila: {total}.</p>
+      <p class="muted">Posições que você erra voltam em 1, 3, 7 e 21 dias. Acertou: o intervalo cresce. Errou: recomeça. Acertou 3 vezes seguidas: posição dominada. Na fila: {total} · dominadas: {dom}.</p>
+      {total > 0 && (
+        <ul class="revisao__lista">
+          {estado.srs.slice(0, 12).map((i) => <li key={i.id}><span>{nomeTema(i.theme)}</span><span class={dominada(estado, i.id) ? 'revisao__selo' : 'muted'}>{dominada(estado, i.id) ? 'dominado' : `${Math.min(estado.seq[i.id] ?? 0, 3)}/3 acertos`}</span></li>)}
+        </ul>
+      )}
       <Button onClick={() => setRodando(true)} disabled={lista.length === 0}>Revisar agora</Button>
     </Card>
   );
