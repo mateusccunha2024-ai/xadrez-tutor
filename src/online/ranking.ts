@@ -53,6 +53,8 @@ export function diasParaVirar(semana: string, agora = Date.now()): number {
 }
 
 /** Tipos de evento enviados → categoria do ranking que mudou (null = nenhuma). */
+export const temBonusDoDia = (tipos: readonly string[]): boolean => tipos.includes('sequencia');
+
 export function categoriaDosTipos(tipos: readonly string[]): Categoria | null {
   if (tipos.includes('botv')) return 'bots';
   if (tipos.some((t) => t === 'licao' || t === 'prova' || t === 'exercicio' || t === 'puzzle')) return 'escola';

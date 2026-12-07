@@ -124,6 +124,7 @@ export default function Rankings() {
           <li><a href="#/train?aba=puzzles">Puzzle certo</a>: 2 pontos (até 100 por dia)</li>
           <li><a href="#/play">Vencer o computador</a>: 5 pontos na liga (+1 por partida terminada)</li>
           <li><a href="#/online">Vencer online</a>: 5 pontos na liga e sobe no 1v1</li>
+          <li>Primeiro estudo ou partida de cada dia: +5 na liga (bônus de presença)</li>
           <li>Estudar em 3 dias da semana dá um escudo contra queda</li>
         </ul>
       </Card>

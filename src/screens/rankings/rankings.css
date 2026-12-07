@@ -42,3 +42,4 @@
 .rk-barra > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #2e9e5b); border-radius: inherit; transition: width .6s var(--ease-out, ease); }
 .rk-linha:has(.rk-parabens) { grid-template-columns: 2.2rem 36px 1fr auto auto; }
 .rk-parabens { min-width: var(--tap, 44px); min-height: var(--tap, 44px); border: 0; background: transparent; color: var(--accent); cursor: pointer; border-radius: 50%; }
+.rk-como-liga summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 700; min-height: var(--tap, 44px); display: flex; align-items: center; }

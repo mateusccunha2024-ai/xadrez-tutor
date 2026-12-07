@@ -54,7 +54,7 @@ describe('ligas: servidor', () => {
     expect((await req('POST', '/online/missoes/progresso', { tipo: 'licao', n: 1 }, a.token)).status).toBe(200);
     expect((await req('POST', '/online/missoes/progresso', { tipo: 'botv', n: 1 }, b.token)).status).toBe(200);
     const la = (await req('GET', '/online/ranking/liga', undefined, a.token)).j;
-    expect(la.grupo.linhas.map((x: any) => [x.apelido, x.valor])).toEqual([['Ana_A', 10], ['Beto_B', 5]]);
+    expect(la.grupo.linhas.map((x: any) => [x.apelido, x.valor])).toEqual([['Ana_A', 15], ['Beto_B', 10]]); // +5 de presença no dia
     expect(la.grupo.pos).toBe(1);
     expect(JSON.stringify(la)).not.toMatch(/"id"/);
     expect((await req('POST', '/online/ranking/liga/bau', {}, a.token)).status).toBe(409);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Bônus de presença e liga mais clara (2026-12-07)
+- **Bônus do dia**: o primeiro estudo ou partida de cada dia vale +5 na liga (loop de hábito diário), com o aviso "Bônus do dia: +5 pontos na liga!".
+- Resultado da semana mostra os pontos feitos e a sua melhor liga; o card lembra a melhor liga ("dá para voltar lá"), explica como a liga funciona antes de você entrar, e o card do Início mostra o rival.
+
 ## Parabéns entre amigos e escudo de boas-vindas (2026-12-07)
 - No ranking de **Amigos**, botão de parabéns em cada amigo (1 por amigo por semana, até 10 por dia; só entre amigos). Quem recebe vê "Ana e Beto te deram parabéns esta semana!" (reciprocidade, prova social).
 - Quem volta depois de 2+ semanas sem pontuar ganha um **escudo de boas-vindas** na liga: volta sem medo de cair.

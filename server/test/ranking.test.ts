@@ -174,3 +174,15 @@ describe('rankings: parabéns entre amigos', () => {
     expect((await s.ver(c.token, 'cat=online&periodo=semana')).j.voce.parabens).toEqual([]);
   });
 });
+
+describe('rankings: presença diária', () => {
+  it('primeiro ponto do dia conta 1 presença; moedas não contam', () => {
+    let r = pontuar(undefined, 'moedas', 30, SEM, '2026-12-01');
+    expect(r.s.presenca).toBeUndefined();
+    r = pontuar(r, 'escola', 10, SEM, '2026-12-01');
+    r = pontuar(r, 'escola', 10, SEM, '2026-12-01');
+    r = pontuar(r, 'bots', 1, SEM, '2026-12-02');
+    expect(r.s.presenca).toBe(2);
+    expect(r.dias).toEqual(['2026-12-01', '2026-12-02']);
+  });
+});

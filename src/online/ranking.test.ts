@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
+import { temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -28,6 +28,8 @@ describe('quase lá', () => {
     expect(categoriaDosTipos(['bot'])).toBe('partidas');
     expect(categoriaDosTipos(['puzzle', 'sequencia'])).toBe('escola');
     expect(categoriaDosTipos(['sequencia'])).toBeNull();
+    expect(temBonusDoDia(['licao', 'sequencia'])).toBe(true);
+    expect(temBonusDoDia(['licao'])).toBe(false);
   });
   it('entrou, subiu, falta pouco, falta muito', () => {
     expect(mensagemQuaseLa({ ...base, eu: { pos: 4, valor: 55, faltaParaSubir: 6 } }, null)).toBe('Você entrou no ranking Escola da semana em 4º!');
