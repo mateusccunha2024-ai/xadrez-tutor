@@ -53,6 +53,7 @@ export default function Play() {
   const { query } = useLocation();
   const [opp, setOpp] = useState<Opponent>(() => {
     if (query.opp === 'amigo') return { kind: 'amigo' };
+    if (typeof query.bot === 'string' && personalidadePorId(query.bot)) return { kind: 'persona', id: query.bot };
     const n = Number(query.nivel);
     if (LEVELS.some((l) => l.id === n)) return { kind: 'stockfish', level: n };
     return parseOpponent(localStorage.getItem(OPP_KEY));
@@ -481,6 +482,8 @@ export default function Play() {
                 ))}
               </div>
               <p class="muted">{personalidadePorId(opp.id)?.descricao}</p>
+              {opp.id.startsWith('liga-') && <p class="muted"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots: {personalidadePorId(opp.id)?.nome} ({personalidadePorId(opp.id)?.rating})</p>}
+              <a class="btn btn--secondary btn--full" href="#/bots"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots (100 bots)</a>
             </>
           ) : opp.kind === 'stockfish' ? (
             <div class="opts" role="radiogroup" aria-label="Nível do computador">

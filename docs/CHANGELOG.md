@@ -1,5 +1,10 @@
 # Changelog
 
+## Liga de Bots: 100 adversários + títulos "Venceu Fulano" (2026-12-07)
+- Nova tela **Liga de Bots** (`#/bots`, atalho no Início e em Jogar → Personagens): 100 bots em 10 faixas, de "Acabei de aprender o movimento do cavalo" (250) até **Bobby Mega Blaster** (3200, força máxima). Visual escuro próprio, inspirado no chess.com: barra de progresso X/100, palco do bot escolhido com fala e botão "Jogar", grade por faixa com cadeado/check.
+- Progressão: vencer um bot libera o próximo. Cada vitória dá o título **"Venceu <Nome>"** (aba "Bots" em Títulos; fora dos 99 de mérito).
+- Código: `src/bots/liga.ts` (curva de força), `src/screens/bots/`, `TITULOS_BOTS` em `src/progress/titulos.ts`, `#/play?bot=liga-NNN`. Testes: `src/bots/liga.test.ts`, `titulos.test.ts`.
+
 ## Cadastro com verificação de e-mail + foto de perfil visível para todos (2026-12-07)
 - Criar conta (ou pôr senha numa conta antiga) agora pede um **código de 6 dígitos** enviado ao e-mail: botão "Verificar e-mail" → digita o código → "Confirmar e criar conta" (com "Reenviar código"). O código vale 15 min, 5 tentativas, uso único; no máx. 5 envios por e-mail e 10 por aparelho/hora.
 - Servidor: `POST /online/email/codigo`; `/online/conta` e `/online/senha` exigem `codigo` quando o e-mail é novo. Envio pelo **Brevo** (segredos `BREVO_API_KEY` e `EMAIL_REMETENTE`, gravados pelo build). Sem eles, o cadastro segue sem exigir (não quebra).
