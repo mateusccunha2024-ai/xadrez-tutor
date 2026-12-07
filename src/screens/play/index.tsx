@@ -12,6 +12,8 @@ import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
 import { descreverCandidatos, escolherLance, personalidadePorId, todasPersonalidades } from '../../bots/personalities';
+import { BOTS_LIGA, liberadoAte, numeroLiga, vencidosLiga } from '../../bots/liga';
+import { loadSnapshot } from '../../platform';
 import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
 import { ID_ESPELHO, lanceDoLivro } from '../../bots/estilo';
 
@@ -59,6 +61,12 @@ export default function Play() {
     if (LEVELS.some((l) => l.id === n)) return { kind: 'stockfish', level: n };
     return parseOpponent(localStorage.getItem(OPP_KEY));
   });
+  const [ligaLib, setLigaLib] = useState(1);
+  useEffect(() => {
+    let vivo = true;
+    loadSnapshot(getProgress()).then((sn) => { if (vivo) setLigaLib(liberadoAte(vencidosLiga(sn.games.filter((g) => g.result === 1 && g.opponentKey).map((g) => g.opponentKey!)))); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   const [colorPref, setColorPref] = useState<Side | 'r'>(() => (localStorage.getItem(COLOR_KEY) as Side | 'r') || 'w');
   const [phase, setPhase] = useState<Phase>(session ? 'playing' : 'setup');
   const [errorMsg, setErrorMsg] = useState('');
@@ -475,17 +483,22 @@ export default function Play() {
           ) : opp.kind === 'persona' ? (
             <>
               <div class="persona-grid" role="radiogroup" aria-label="Personagem">
-                {todasPersonalidades().map((p) => (
-                  <button key={p.id} type="button" role="radio" aria-checked={opp.id === p.id} class="persona" onClick={() => setOpp({ kind: 'persona', id: p.id })}>
-                    <span class="persona__avatar" aria-hidden="true"><Icone de={p.avatar} size={28} /></span>
-                    <span class="persona__nome">{p.nome}</span>
-                    <span class="persona__sub">{p.rating} · {p.estilo}</span>
-                  </button>
-                ))}
+                {[...todasPersonalidades(), ...BOTS_LIGA].map((p) => {
+                  const n = numeroLiga(p.id);
+                  const preso = n !== null && n > ligaLib;
+                  return (
+                    <button key={p.id} type="button" role="radio" aria-checked={opp.id === p.id} class="persona" disabled={preso}
+                      aria-label={preso ? `${p.nome}, bloqueado: vença o bot ${ligaLib} da liga` : undefined} onClick={() => setOpp({ kind: 'persona', id: p.id })}>
+                      <span class="persona__avatar" aria-hidden="true">{preso ? <Icone de="lock" size={24} /> : <Icone de={p.avatar} size={28} />}</span>
+                      <span class="persona__nome">{n !== null ? `${n}. ` : ''}{p.nome}</span>
+                      <span class="persona__sub">{p.rating} · {p.estilo}</span>
+                    </button>
+                  );
+                })}
               </div>
               <p class="muted">{personalidadePorId(opp.id)?.descricao}</p>
               {opp.id.startsWith('liga-') && <p class="muted"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots: {personalidadePorId(opp.id)?.nome} ({personalidadePorId(opp.id)?.rating})</p>}
-              <a class="btn btn--secondary btn--full" href="#/bots"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots (100 bots)</a>
+              <a class="btn btn--secondary btn--full" href="#/bots"><Icone de="trophy" size={16} class="ico-inline" /> Progresso da Liga de Bots</a>
             </>
           ) : opp.kind === 'stockfish' ? (
             <div class="opts" role="radiogroup" aria-label="Nível do computador">

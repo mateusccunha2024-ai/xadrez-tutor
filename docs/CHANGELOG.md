@@ -1,5 +1,8 @@
 # Changelog
 
+## Bots todos numa seção só (2026-12-07)
+- Jogar → Personagens agora lista os personagens e os **100 bots da Liga** juntos, numerados (1. Tito … 100. Bobby Mega Blaster). Os ainda não liberados aparecem com cadeado; vencer um libera o próximo. O botão "Progresso da Liga de Bots" abre a tela da Liga.
+
 ## Painel ADM: Sequências (2026-12-07)
 - Aba **Sequências** (anônima, 28 dias): dias mantidos, dias salvos pelo congelamento, quebras e taxa de quebra; barras por dia; quebras pelo tamanho da sequência perdida (1–2, 3–6, 7–29, 30+ dias), com alerta quando as quebras longas passam de 25%.
 - App: a métrica de sequência quebrada agora manda também a faixa do tamanho (`quebra_1|3|7|30`). Servidor aceita os novos eventos e devolve `sequencias` em `GET /admin/v2/metricas`.
