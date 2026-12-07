@@ -1,5 +1,10 @@
 # Changelog
 
+## Títulos exclusivos do ADM: Primeira Dama e Tirano (2026-12-07)
+- **Primeira Dama** saiu da lista de títulos que se ganham jogando (a prova do nível Dama não dá mais título). Agora são 99 de mérito; o Imperador pede os outros 98.
+- Novo grupo `TITULOS_ADM` (raridade mítica): **Primeira Dama** e **Tirano**. Só a administração dá; aparecem nos Títulos de quem recebeu e podem ser equipados.
+- Site de ADM: os dois aparecem primeiro em "Dar título" (grupo "Títulos exclusivos (só ADM)") e no título equipado.
+
 ## Site de ADM: cria o projeto do Pages na primeira publicação (2026-12-07)
 - `admin-site.yml` roda `wrangler pages project create metchess-admin` antes do deploy (o deploy falhava porque o projeto não existia).
 

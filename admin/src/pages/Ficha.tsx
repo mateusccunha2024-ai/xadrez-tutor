@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { req, msgErro } from '../api';
-import { TITULOS, tituloPorId } from '../../../src/progress/titulos';
+import { TITULOS, TITULOS_ADM, tituloPorId } from '../../../src/progress/titulos';
 import { MEDALS } from '../../../src/platform/achievements';
 import { Aviso, Botao, Campo, Cartao, Confirmacao, dataHora, deInputData, paraInputData, useCarga, type PedidoConfirmacao } from '../ui';
 
@@ -141,11 +141,12 @@ function Xp({ onEnviar }: { onEnviar(delta: number, motivo: string): void }) {
 }
 
 function DarDado({ atuais, onMudar }: { atuais: string[]; onMudar(item: string, dar: boolean): void }) {
-  const [item, setItem] = useState(`t:${TITULOS[0].id}`);
+  const [item, setItem] = useState(`t:${TITULOS_ADM[0].id}`);
   return (
     <>
       <Campo rotulo="Título ou conquista">
         <select value={item} onChange={(e) => setItem((e.target as HTMLSelectElement).value)}>
+          <optgroup label="Títulos exclusivos (só ADM)">{TITULOS_ADM.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.nome}</option>)}</optgroup>
           <optgroup label="Títulos">{TITULOS.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.nome}</option>)}</optgroup>
           <optgroup label="Conquistas">{MEDALS.map((m) => <option key={m.id} value={`m:${m.id}`}>{m.nome}</option>)}</optgroup>
         </select>
@@ -165,7 +166,7 @@ function TituloEquipado({ atual, onSalvar }: { atual: string | null; onSalvar(id
       <Campo rotulo="Título">
         <select value={t} onChange={(e) => setT((e.target as HTMLSelectElement).value)}>
           <option value="">Nenhum</option>
-          {TITULOS.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+          {[...TITULOS_ADM, ...TITULOS].map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
         </select>
       </Campo>
       <Botao onClick={() => onSalvar(t || null)}>Salvar título</Botao>

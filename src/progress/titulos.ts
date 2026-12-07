@@ -1,4 +1,4 @@
-// Títulos (100): ganhos com tarefas da Escola, puzzles, sequência de estudo, vitórias contra os bots/Stockfish e partidas online.
+// Títulos (99 de mérito + 2 exclusivos do ADM): ganhos com tarefas da Escola, puzzles, sequência de estudo, vitórias contra os bots/Stockfish e partidas online.
 // O título equipado aparece para o adversário nas partidas online. Lógica pura: as estatísticas vêm de `statsTitulos`.
 
 export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico';
@@ -35,7 +35,7 @@ export interface Titulo {
   como: string;
   icone: string;
   raridade: Raridade;
-  grupo: 'Escola' | 'Puzzles' | 'Sequência' | 'Computador' | 'Bots' | 'Online' | 'Estilo' | 'Coleção' | 'Loja';
+  grupo: 'Escola' | 'Puzzles' | 'Sequência' | 'Computador' | 'Bots' | 'Online' | 'Estilo' | 'Coleção' | 'Loja' | 'ADM';
   /** Progresso atual e meta. */
   prog: (s: StatsTitulos) => [number, number];
 }
@@ -48,7 +48,6 @@ const meta = (f: (s: StatsTitulos) => number, m: number) => (s: StatsTitulos): [
 export const TITULOS: Titulo[] = [
   // ---- Escola: as provas de cada nível (o Rei e a Primeira Dama primeiro) ----
   n('rei', 'Rei', 'Passe na prova do nível Rei da Escola.', '♚', 'lendario', 'Escola', prova(6)),
-  n('primeira-dama', 'Primeira Dama', 'Passe na prova do nível Dama da Escola.', '♛', 'epico', 'Escola', prova(5)),
   n('peao-de-ouro', 'Peão de Ouro', 'Passe na prova do nível Peão da Escola.', '♟', 'comum', 'Escola', prova(1)),
   n('cavaleiro-errante', 'Cavaleiro Errante', 'Passe na prova do nível Cavalo da Escola.', '♞', 'comum', 'Escola', prova(2)),
   n('bispo-de-ebano', 'Bispo de Ébano', 'Passe na prova do nível Bispo da Escola.', '♝', 'raro', 'Escola', prova(3)),
@@ -154,7 +153,7 @@ export const TITULOS: Titulo[] = [
   // ---- Coleção de títulos ----
   n('colecionador', 'Colecionador', 'Ganhe 10 títulos.', '🗃', 'raro', 'Coleção', meta((s) => s.titulos ?? 0, 10)),
   n('galeria-de-trofeus', 'Galeria de Troféus', 'Ganhe 50 títulos.', '🏺', 'lendario', 'Coleção', meta((s) => s.titulos ?? 0, 50)),
-  n('imperador-do-metchess', 'Imperador do Metchess', 'Ganhe todos os outros 99 títulos.', '🌟', 'mitico', 'Coleção', meta((s) => s.titulos ?? 0, 99)),
+  n('imperador-do-metchess', 'Imperador do Metchess', 'Ganhe todos os outros 98 títulos.', '🌟', 'mitico', 'Coleção', meta((s) => s.titulos ?? 0, 98)),
 ];
 
 /**
@@ -169,7 +168,11 @@ export const TITULOS_LOJA: TituloLoja[] = [
   tl('titulo-xeque-mate', 'Xeque-mate', '♚', 'epico', 1000),
 ];
 
-const POR_ID = new Map<string, Titulo>([...TITULOS, ...TITULOS_LOJA].map((t) => [t.id, t]));
+/** Títulos EXCLUSIVOS: não se ganham jogando nem se compram; só a administração dá (aparecem para quem recebeu). */
+const ta = (id: string, nome: string, icone: string): Titulo => ({ id, nome, como: 'Exclusivo: só a administração dá.', icone, raridade: 'mitico', grupo: 'ADM', prog: () => [0, 1] });
+export const TITULOS_ADM: Titulo[] = [ta('primeira-dama', 'Primeira Dama', '♛'), ta('tirano', 'Tirano', '⚔')];
+
+const POR_ID = new Map<string, Titulo>([...TITULOS, ...TITULOS_LOJA, ...TITULOS_ADM].map((t) => [t.id, t]));
 export const tituloPorId = (id: string | undefined | null): Titulo | undefined => (id ? POR_ID.get(id) : undefined);
 
 export interface StatusTitulo { t: Titulo; atual: number; meta: number; ganho: boolean }
