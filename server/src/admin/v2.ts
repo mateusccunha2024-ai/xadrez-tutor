@@ -46,8 +46,8 @@ const dadosDe = async (env: Env, id: string): Promise<ContaInfo | null> => {
   return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
 };
 const motivoOk = (m: unknown): m is string => typeof m === 'string' && m.trim().length >= MOTIVO_MIN && m.length <= 200;
-/** Ações em massa: contas por pedido (limite de subpedidos do Worker) e moedas por conta. */
-export const MASSA_MAX = 20;
+/** Ações em massa: contas por pedido (cerca de 4 subpedidos por conta; cabe no limite de 50 do plano grátis) e moedas por conta. */
+export const MASSA_MAX = 10;
 export const MASSA_MAX_MOEDAS = 100_000;
 const inteiro = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= max;
 
@@ -199,10 +199,11 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
         const st = rankingStub(env);
         if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
         if (b.div === undefined && b.escudos === undefined && b.tirarDoGrupo !== true) return invalido(cors);
+        if (!motivoOk(b.motivo)) return invalido(cors, 'motivo_obrigatorio');
         const r = await st.fetch('https://ranking/adm/ajustar', post({ id, div: b.div, escudos: b.escudos, tirarDoGrupo: b.tirarDoGrupo === true }));
         const j = (await r.json()) as { antes?: unknown; depois?: unknown };
         if (r.status !== 200) return resp(j, r.status, cors);
-        await aud(alvo, b.tirarDoGrupo === true ? 'liga:tirar-do-grupo' : 'liga:ajustar', j.antes, j.depois);
+        await aud(alvo, b.tirarDoGrupo === true ? 'liga:tirar-do-grupo' : 'liga:ajustar', j.antes, { ...(j.depois as object), motivo: b.motivo.trim() });
         return resp(j, 200, cors);
       }
       case 'ranking': {
@@ -331,7 +332,12 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
   if (sub === '/massa/moedas' && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || !Array.isArray(b.apelidos) || b.apelidos.length === 0 || b.apelidos.length > MASSA_MAX) return invalido(cors, 'lista_invalida');
-    const apelidos = [...new Set((b.apelidos as unknown[]).map((x) => (typeof x === 'string' ? x.trim() : '')).filter((x) => x.length >= 2 && x.length <= 40))];
+    const vistos = new Set<string>();
+    const apelidos = (b.apelidos as unknown[]).map((x) => (typeof x === 'string' ? x.trim() : '')).filter((x) => {
+      if (x.length < 2 || x.length > 40 || vistos.has(x.toLowerCase())) return false;
+      vistos.add(x.toLowerCase());
+      return true;
+    });
     if (apelidos.length === 0) return invalido(cors, 'lista_invalida');
     const simular = b.simular === true;
     if (!simular && (!inteiro(b.delta, MASSA_MAX_MOEDAS) || b.delta <= 0 || !motivoOk(b.motivo) || typeof b.lote !== 'string' || !/^[\w-]{8,40}$/.test(b.lote))) return invalido(cors, 'massa_invalida');
@@ -340,12 +346,10 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       const c = await contaPorApelido(env, ap);
       if (!c) { resultados.push({ apelido: ap, estado: 'nao_encontrado' }); continue; }
       if (simular) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'encontrado' }); continue; }
-      const marca = `massa:${b.lote}:${c.id}`;
-      if (await env.KV.get(marca)) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'ja_feito' }); continue; }
-      const r = await contaStub(env, c.id).fetch('https://conta/eco/ajustar', post({ delta: b.delta, motivo: `adm:${quem}: ${String(b.motivo).trim()}` }));
+      const r = await contaStub(env, c.id).fetch('https://conta/eco/ajustar', post({ delta: b.delta, motivo: `adm:${quem}: ${String(b.motivo).trim()}`, lote: b.lote }));
       if (r.status !== 200) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'falhou' }); continue; }
-      const j = (await r.json()) as { saldo?: number };
-      await env.KV.put(marca, '1', { expirationTtl: 7 * 86_400 });
+      const j = (await r.json()) as { saldo?: number; repetido?: boolean };
+      if (j.repetido) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'ja_feito', saldo: j.saldo }); continue; }
       await aud(`${c.apelido} (${c.id})`, `moedas:+${b.delta}`, { moedas: c.moedas ?? 0 }, { moedas: j.saldo, motivo: String(b.motivo).trim(), lote: b.lote });
       resultados.push({ apelido: c.apelido, id: c.id, estado: 'ok', saldo: j.saldo });
     }
@@ -357,6 +361,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
     const st = rankingStub(env);
     if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
     const d = q.get('div');
+    if (d !== null && d !== '' && !/^\d$/.test(d)) return invalido(cors);
     const r = await st.fetch('https://ranking/adm/ligas', post({ div: d === null || d === '' ? null : Number(d) }));
     return resp(await r.json(), r.status, cors);
   }

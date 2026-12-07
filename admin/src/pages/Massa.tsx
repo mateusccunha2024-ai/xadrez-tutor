@@ -7,7 +7,7 @@ interface Res { apelido: string; id?: string; estado: Estado; saldo?: number }
 interface RespLigas { divisoes: { div: number; nome: string; grupos: number }[]; grupos: { grupo: number; linhas: { apelido: string | null }[] }[] }
 
 /** Contas por pedido (o servidor recusa mais). */
-const LOTE = 20;
+const LOTE = 10;
 const MAX_LISTA = 500;
 const MAX_MOEDAS = 100_000;
 const ROTULO: Record<Estado, string> = { ok: 'creditado', ja_feito: 'já recebeu neste lote', nao_encontrado: 'não encontrado', falhou: 'falhou', encontrado: 'encontrado' };
@@ -32,6 +32,10 @@ export function Massa() {
   const [m, setM] = useState('');
   const [res, setRes] = useState<Res[]>([]);
   const [conferido, setConferido] = useState('');
+  /** Id do lote: o mesmo enquanto a lista conferida não muda, então repetir depois de uma falha não credita duas vezes. */
+  const [lote, setLote] = useState('');
+  /** Apelidos encontrados na última conferência (quem vai receber). */
+  const [alvos, setAlvos] = useState<string[]>([]);
   const [rodando, setRodando] = useState('');
   const [erro, setErro] = useState('');
   const [ok, setOk] = useState('');
@@ -41,8 +45,8 @@ export function Massa() {
   const deltaOk = Number.isInteger(delta) && delta > 0 && delta <= MAX_MOEDAS;
   const motivoOk = m.trim().length >= 3;
   const chave = apelidos.join('\n').toLowerCase();
-  const achados = res.filter((r) => r.estado === 'encontrado');
-  const podeDar = conferido === chave && achados.length > 0 && deltaOk && motivoOk && !rodando;
+  const achados = alvos;
+  const podeDar = conferido === chave && !!lote && achados.length > 0 && deltaOk && motivoOk && !rodando;
 
   async function emLotes(lista: string[], corpo: Record<string, unknown>, rotulo: string): Promise<Res[]> {
     const out: Res[] = [];
@@ -56,19 +60,19 @@ export function Massa() {
   }
   async function conferir() {
     setErro(''); setOk(''); setRes([]);
-    try { await emLotes(apelidos, { simular: true }, 'Conferindo'); setConferido(chave); }
+    try { const r = await emLotes(apelidos, { simular: true }, 'Conferindo'); setAlvos(r.filter((x) => x.estado === 'encontrado').map((x) => x.apelido)); setConferido(chave); setLote(`m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); }
     catch (x) { setErro(msgErro(x)); } finally { setRodando(''); }
   }
   async function dar() {
     setErro(''); setOk('');
-    const lote = `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     try {
-      const out = await emLotes(achados.map((r) => r.apelido), { delta, motivo: m.trim(), lote }, 'Creditando');
+      const out = await emLotes(achados, { delta, motivo: m.trim(), lote }, 'Creditando');
       const n = out.filter((r) => r.estado === 'ok').length;
       const falhas = out.filter((r) => r.estado === 'falhou').length;
-      setOk(`${n} conta(s) receberam ${delta} moedas.${falhas ? ` ${falhas} falharam: tente de novo só com elas.` : ''}`);
-      setConferido('');
-    } catch (x) { setErro(`${msgErro(x)} O que já foi creditado aparece na lista e na Auditoria.`); } finally { setRodando(''); }
+      const ja = out.filter((r) => r.estado === 'ja_feito').length;
+      setOk(`${n} conta(s) receberam ${delta} moedas.${ja ? ` ${ja} já tinham recebido neste lote.` : ''}${falhas ? ` ${falhas} falharam: clique em "Dar moedas" de novo (quem já recebeu é pulado).` : ''}`);
+      if (!falhas) { setConferido(''); setLote(''); setAlvos([]); }
+    } catch (x) { setErro(`${msgErro(x)} O que já foi creditado aparece na lista e na Auditoria; clicar em "Dar moedas" de novo pula quem já recebeu.`); } finally { setRodando(''); }
   }
 
   return (
@@ -99,7 +103,7 @@ export function Massa() {
             <caption class="sr-only">Resultado por conta</caption>
             <thead><tr><th scope="col">Apelido</th><th scope="col">Situação</th><th scope="col">Saldo</th></tr></thead>
             <tbody>{res.map((r) => (
-              <tr key={r.apelido}>
+              <tr key={r.id ?? r.apelido}>
                 <th scope="row">{r.id ? <a href={`#/usuarios/${r.id}`}>{r.apelido}</a> : r.apelido}</th>
                 <td><span class={`selo ${r.estado === 'ok' || r.estado === 'encontrado' ? 'selo--ok' : r.estado === 'ja_feito' ? '' : 'selo--perigo'}`}>{ROTULO[r.estado]}</span></td>
                 <td>{r.saldo ?? '—'}</td>

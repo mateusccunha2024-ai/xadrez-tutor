@@ -148,3 +148,11 @@ describe('sequências no painel', () => {
     expect(validarEnvio({ instalado: '2026-12-01', dias: { '2026-12-05': { quebra_30: 1 } } }, Date.UTC(2026, 11, 7))).toHaveLength(1);
   });
 });
+
+describe('dia antes da instalação', () => {
+  it('descarta só esse dia, não o envio inteiro', () => {
+    const l = validarEnvio({ instalado: '2026-12-05', dias: { '2026-12-04': { seq_mantida: 1 }, '2026-12-05': { ativo: 1 } } }, Date.UTC(2026, 11, 7));
+    expect(l).toEqual([{ instalado: '2026-12-05', dia: '2026-12-05', evento: 'ativo', n: 1 }]);
+    expect(validarEnvio({ instalado: '2026-12-05', dias: { '2026-12-04': { ativo: 1 } } }, Date.UTC(2026, 11, 7))).toBeNull();
+  });
+});

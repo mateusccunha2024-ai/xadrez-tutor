@@ -77,6 +77,8 @@ export interface ContaRec extends EcoCampos {
   rankOcultoAdm?: boolean;
   /** Parabéns recebidos de amigos (mais novos primeiro, até 20). */
   parabens?: { de: string; em: number }[];
+  /** Lotes de ações em massa do ADM já aplicados (os 20 mais novos): repetir um lote não credita de novo. */
+  lotesAdm?: string[];
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2' | 'compras'> & { temSenha?: boolean };
@@ -287,8 +289,12 @@ export class Conta {
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
         if (typeof b.delta !== 'number' || typeof b.motivo !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        // `lote` (ações em massa): conferido e gravado junto com o crédito, no mesmo passo do objeto (atômico)
+        const lote = typeof b.lote === 'string' ? b.lote.slice(0, 40) : null;
+        if (lote && c.lotesAdm?.includes(lote)) return jsonRes({ saldo: saldoDe(c), repetido: true });
         const r = ajustar(c, b.delta, b.motivo, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (lote) c.lotesAdm = [lote, ...(c.lotesAdm ?? [])].slice(0, 20);
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo });
       }

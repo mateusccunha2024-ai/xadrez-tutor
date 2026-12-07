@@ -473,20 +473,22 @@ describe('ADM v2: ligas semanais', () => {
 
     const u = `/usuarios/${b.id}/liga`;
     expect((await s.v2('GET', u)).j).toMatchObject({ div: 0, nome: 'Peão', escudos: 0, grupo: '0:0' });
-    expect((await s.v2('POST', u, { div: 2 })).status).toBe(409); // em grupo: tira antes
-    expect((await s.v2('POST', u, { escudos: 5 })).status).toBe(400);
+    expect((await s.v2('POST', u, { div: 2, motivo: 'teste' })).status).toBe(409); // em grupo: tira antes
+    expect((await s.v2('POST', u, { escudos: 5, motivo: 'teste' })).status).toBe(400);
     expect((await s.v2('POST', u, {})).status).toBe(400);
-    expect((await s.v2('POST', u, { tirarDoGrupo: true })).j).toMatchObject({ antes: { grupo: '0:0' }, depois: { grupo: null } });
-    expect((await s.v2('POST', u, { tirarDoGrupo: true })).status).toBe(409);
+    expect((await s.v2('POST', u, { escudos: 1 })).status).toBe(400); // sem motivo
+    expect((await s.v2('GET', '/ligas?div=abc')).status).toBe(400);
+    expect((await s.v2('POST', u, { tirarDoGrupo: true, motivo: 'trapaça confirmada' })).j).toMatchObject({ antes: { grupo: '0:0' }, depois: { grupo: null } });
+    expect((await s.v2('POST', u, { tirarDoGrupo: true, motivo: 'trapaça confirmada' })).status).toBe(409);
     // pontuar de novo na mesma semana não devolve ao grupo
     await s.req('POST', '/online/missoes/progresso', { tipo: 'licao', n: 1 }, b.token);
     expect((await s.v2('GET', '/ligas?div=0')).j.grupos[0].linhas.map((x: any) => x.apelido)).toEqual(['Ana_A']);
-    expect((await s.v2('POST', u, { div: 2, escudos: 1 })).j).toMatchObject({ antes: { div: 0, escudos: 0 }, depois: { div: 2, escudos: 1, grupo: null } });
+    expect((await s.v2('POST', u, { div: 2, escudos: 1, motivo: 'falha no app' })).j).toMatchObject({ antes: { div: 0, escudos: 0 }, depois: { div: 2, escudos: 1, grupo: null } });
     expect((await s.v2('GET', u)).j).toMatchObject({ div: 2, nome: 'Bispo', escudos: 1, melhor: 2 });
 
     const log = await s.auditoria();
     expect(log.map((x) => x.acao).slice(0, 2)).toEqual(['liga:ajustar', 'liga:tirar-do-grupo']);
-    expect(log[0]).toMatchObject({ alvo: `Beto_B (${b.id})`, antes: { div: 0 }, depois: { div: 2 } });
+    expect(log[0]).toMatchObject({ alvo: `Beto_B (${b.id})`, antes: { div: 0 }, depois: { div: 2, motivo: 'falha no app' } });
   });
   it('sem o Durable Object de ranking: 503', async () => {
     const s = setup();
@@ -500,7 +502,7 @@ describe('ADM v2: moedas em massa', () => {
     const s = setup();
     const a = await s.conta('Ana_A');
     const b = await s.conta('Beto_B');
-    const sim = (await s.v2('POST', '/massa/moedas', { apelidos: ['ana_a', 'Beto_B', 'Fantasma', 'ana_a'], simular: true })).j;
+    const sim = (await s.v2('POST', '/massa/moedas', { apelidos: ['ana_a', 'Beto_B', 'Fantasma', 'ANA_A'], simular: true })).j;
     expect(sim.resultados).toEqual([
       { apelido: 'Ana_A', id: a.id, estado: 'encontrado' },
       { apelido: 'Beto_B', id: b.id, estado: 'encontrado' },
@@ -517,7 +519,7 @@ describe('ADM v2: moedas em massa', () => {
     // validações
     for (const ruim of [
       { ...corpo, delta: -5 }, { ...corpo, delta: 100_001 }, { ...corpo, motivo: 'x' }, { ...corpo, lote: 'x' }, { ...corpo, apelidos: [] },
-      { ...corpo, apelidos: Array.from({ length: 21 }, (_, i) => `ap${i}`) },
+      { ...corpo, apelidos: Array.from({ length: 11 }, (_, i) => `ap${i}`) },
     ]) expect((await s.v2('POST', '/massa/moedas', ruim)).status).toBe(400);
   });
 });

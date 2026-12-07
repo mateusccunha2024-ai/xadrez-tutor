@@ -5,9 +5,9 @@
 - App: a métrica de sequência quebrada agora manda também a faixa do tamanho (`quebra_1|3|7|30`). Servidor aceita os novos eventos e devolve `sequencias` em `GET /admin/v2/metricas`.
 
 ## Painel ADM: ações em massa e evento agendado (2026-12-07)
-- Aba **Em massa**: dar moedas a várias contas (até 500 por vez, enviadas em lotes de 20). Cola a lista ou puxa um grupo da liga; "Conferir" mostra quem existe antes; cada lote tem id, então repetir não credita duas vezes. Cada conta vai para a Auditoria.
+- Aba **Em massa**: dar moedas a várias contas (até 500 por vez, enviadas em lotes de 10). Cola a lista ou puxa um grupo da liga; "Conferir" mostra quem existe antes; cada envio tem id de lote gravado na própria conta (atômico), então repetir depois de uma falha pula quem já recebeu. Cada conta vai para a Auditoria.
 - Economia: botão **Agendar o próximo fim de semana** (sábado 00:00 a segunda 00:00, Brasília) e aviso claro de evento agendado / valendo / terminado.
-- Servidor: `POST /admin/v2/massa/moedas` (`simular`, `lote`, até 20 contas e 100.000 moedas por conta).
+- Servidor: `POST /admin/v2/massa/moedas` (`simular`, `lote`, até 10 contas e 100.000 moedas por conta).
 
 ## Painel ADM: Ligas (2026-12-07)
 - Aba **Ligas**: divisões da semana (grupos e jogadores) e, por divisão, cada grupo com posição, pontos, dias pontuados e zona de subida/queda (link para a ficha).

@@ -48,7 +48,7 @@ export function Sequencias() {
   return (
     <div>
       <h1>Sequências</h1>
-      <p class="mudo">Últimos 28 dias, contagens anônimas. Cada dia é o dia que foi mantido, salvo ou perdido. Uma quebra só é contada quando a pessoa volta ao app, então quem desistiu de vez não aparece aqui (veja D7 na Retenção).</p>
+      <p class="mudo">Últimos 28 dias, contagens anônimas. Cada dia é o dia que foi mantido, salvo ou perdido. O aparelho conta os dias quando o app é aberto de novo (mesmo depois de uma pausa de até 14 dias), então quem desistiu de vez não aparece aqui: veja D7 na Retenção.</p>
       <Botao variante="sec" onClick={recarregar}>Atualizar</Botao>
       <Aviso erro={erro} />
       {carregando && <p class="mudo" role="status">Carregando…</p>}
