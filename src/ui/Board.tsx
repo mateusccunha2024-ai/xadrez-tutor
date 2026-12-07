@@ -15,6 +15,7 @@ import { garfosDeCavalo, reiEmXeque } from './reacoes';
 import { intensidade } from './mapaCalor';
 import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
+import { casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
 import { PROMO_CHOICES, endMarks, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
@@ -32,7 +33,12 @@ export interface BoardProps {
   /** Chamado ao soltar a peça; `promotion` vem da escolha no modal. */
   onMove?: (from: string, to: string, promotion?: PromoPiece) => void;
   label?: string;
-  /** Jogada antecipada: com `movable` = sua cor, dá para preparar o lance na vez do adversário; ele sai assim que o adversário joga. */
+  /**
+   * Jogada antecipada (pré-lance): com `movable` = sua cor, dá para preparar VÁRIOS lances na vez do
+   * adversário, inclusive com a mesma peça. Saem em ordem, um por vez, quando chega a sua vez; se o
+   * próximo não for legal, a fila inteira é descartada. Cancela com clique direito, tocando fora do
+   * tabuleiro ou tocando numa casa vazia sem peça selecionada.
+   */
   premove?: boolean;
   /** Mapa de calor: casa → quantidade (ex.: erros). Desenhado por cima, sem atrapalhar o toque. */
   heat?: Record<string, number>;
@@ -60,6 +66,15 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
   const [fx, setFx] = useState<{ sq: string; kind: 'pousou' | 'captura' | 'xeque'; n: number } | null>(null);
   const fxN = useRef(0);
+  // fila de pré-lances (ref = fonte da verdade; `filaVer` só força redesenho)
+  const fila = useRef<PreLance[]>([]);
+  const [filaVer, setFilaVer] = useState(0);
+  const execFen = useRef<string | null>(null);
+  const plyAnt = useRef<number>(-1);
+  const [qtdFila, setQtdFila] = useState(0);
+  const modoPre = useRef(false);
+  const movableRef = useRef(movable);
+  movableRef.current = movable;
 
   useEffect(() => {
     cg.current = Chessground(host.current!, {
@@ -70,12 +85,19 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       animation: { enabled: animacoesAtivas(getSettings().get().animacoes), duration: animacoesAtivas(getSettings().get().animacoes) ? 230 : 0 },
       highlight: { lastMove: true, check: true },
       draggable: { enabled: true },
-      premovable: { enabled: premove, showDests: true, castle: true },
+      // o pré-lance do próprio chessground só guarda UM lance; a fila é nossa (ver premoveQueue.ts)
+      premovable: { enabled: false },
       movable: {
         free: false,
         showDests: true,
         events: {
           after: (from: Key, to: Key) => {
+            if (modoPre.current) {
+              // vez do adversário: entra na fila (peão no fim vira dama automaticamente)
+              fila.current = [...fila.current, { from, to }];
+              setFilaVer((v) => v + 1);
+              return;
+            }
             if (isPromotion(fenRef.current, from, to)) setPending({ from, to });
             else onMoveRef.current?.(from, to);
           },
@@ -88,6 +110,32 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     });
     const un2 = getSettings().subscribe(() => setFx3d(getSettings().get().paralaxe));
     return () => { un(); un2(); cg.current?.destroy(); cg.current = null; };
+  }, []);
+
+  // cancelar a fila: clique direito no tabuleiro, toque fora dele, ou toque em casa vazia sem peça selecionada
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el) return;
+    const limpar = () => { if (fila.current.length) { fila.current = []; setFilaVer((v) => v + 1); } };
+    const menu = (e: Event) => { if (fila.current.length) { e.preventDefault(); limpar(); } };
+    const fora = (e: Event) => { if (fila.current.length && !el.contains(e.target as Node)) limpar(); };
+    const dentro = (e: PointerEvent) => {
+      if (!fila.current.length || !modoPre.current || e.button !== 0 || !cg.current) return;
+      if (cg.current.state.selected) return;
+      const k = cg.current.getKeyAtDomPos([e.clientX, e.clientY]);
+      if (!k) return;
+      const meu = movableRef.current === 'white' ? 'w' : 'b';
+      const p = posicaoComFila(fenRef.current, fila.current).get(k);
+      if (!p || p.c !== meu) limpar();
+    };
+    el.addEventListener('contextmenu', menu);
+    el.addEventListener('pointerdown', dentro, true);
+    document.addEventListener('pointerdown', fora, true);
+    return () => {
+      el.removeEventListener('contextmenu', menu);
+      el.removeEventListener('pointerdown', dentro, true);
+      document.removeEventListener('pointerdown', fora, true);
+    };
   }, []);
 
   // parallax: só com a opção ligada, animações ligadas e sem pedido de movimento reduzido
@@ -133,19 +181,48 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     }
     prevFen.current = fen;
     prevLast.current = lm;
+    const vez = turnOf(fen);
+    const unica = movable === 'white' || movable === 'black';
+    // sem pré-lance possível (fim, modo amigo, sem cor): fila some
+    if (!premove || !unica) { fila.current = []; execFen.current = null; }
+    // posição voltou (desfazer, voltar o lance, nova partida): plano velho não vale mais
+    const ply = plyDaFen(fen);
+    if (ply < plyAnt.current) { fila.current = []; execFen.current = null; }
+    plyAnt.current = ply;
+    // já tentamos o pré-lance nesta posição e ela voltou (ex.: servidor recusou): descarta o resto
+    if (premove && unica && movable === vez && execFen.current === fen && fila.current.length) fila.current = [];
+
+    // chegou a sua vez com fila: sai o primeiro (uma vez por posição); ilegal = fila descartada
+    if (premove && unica && movable === vez && fila.current.length && dests && execFen.current !== fen) {
+      execFen.current = fen;
+      const { lance, resto } = proximoPreLance(fila.current, dests);
+      fila.current = resto;
+      if (lance) {
+        const promo = isPromotion(fen, lance.from, lance.to) ? 'q' : undefined;
+        onMoveRef.current?.(lance.from, lance.to, promo);
+      }
+    }
+
+    const pre = !!premove && unica && movable !== vez;
+    modoPre.current = pre;
+    const meu = movable === 'white' ? 'w' : 'b';
+    const pos = pre ? posicaoComFila(fen, fila.current) : null;
     cg.current?.set({
-      fen,
+      fen: pos ? escreverPosicao(pos) : fen,
       orientation,
-      turnColor: turnOf(fen),
+      // no modo pré-lance o chessground acha que é a sua vez: assim dá para mexer à vontade
+      turnColor: pre ? movable : vez,
       lastMove: lastMove as Key[] | undefined,
-      check: check || false,
-      movable: { color: movable, dests: (dests ?? new Map()) as Map<Key, Key[]> },
+      check: check ? vez : false,
+      movable: {
+        color: movable,
+        dests: (pos ? destinosPreLance(pos, meu, roquesComFila(roquesDaFen(fen), fila.current)) : dests ?? new Map()) as Map<Key, Key[]>,
+      },
+      highlight: { custom: (pre ? casasDaFila(fila.current) : new Map()) as Map<Key, string> },
       drawable: { autoShapes: toAutoShapes(arrows, highlights) },
     });
-    if (!movable) cg.current?.cancelPremove();
-    // chegou a sua vez: executa a jogada preparada (se ainda for legal; senão o chessground descarta)
-    else if (premove && movable === turnOf(fen) && dests && dests.size) cg.current?.playPremove();
-  }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, movable, dests, arrows, highlights, premove]);
+    if (fila.current.length !== qtdFila) setQtdFila(fila.current.length);
+  }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, movable, dests, arrows, highlights, premove, filaVer]);
 
   const cancel = () => { setPending(null); cg.current?.set({ fen: fenRef.current }); };
   const pick = (p: PromoPiece) => { const m = pending!; setPending(null); onMoveRef.current?.(m.from, m.to, p); };
@@ -157,6 +234,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       {heat && (() => { const mx = Math.max(0, ...Object.values(heat)); return Object.entries(heat).map(([sq, n]) => { const p = squarePos(sq, orientation); const a = intensidade(n, mx); return a > 0 ? <span key={sq} class="bheat" style={{ left: `${p.left}%`, top: `${p.top}%`, opacity: 0.25 + a * 0.6 }} aria-hidden="true" /> : null; }); })()}
       {endMarks(fen).map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
       {sobre}
+      <span class="sr-only" role="status" aria-live="polite">{qtdFila ? `${qtdFila} ${qtdFila === 1 ? 'pré-lance preparado' : 'pré-lances preparados'}. Clique direito ou toque fora do tabuleiro para cancelar.` : ''}</span>
       {pending && (
         <Modal title="Promover o peão para…" onClose={cancel} actions={<Button variant="ghost" onClick={cancel}>Cancelar</Button>}>
           <div class="promo">

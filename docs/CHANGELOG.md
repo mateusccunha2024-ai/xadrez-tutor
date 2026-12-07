@@ -1,5 +1,11 @@
 # Changelog
 
+## Pré-lances em fila (2026-12-07)
+- **Vários pré-lances na vez do adversário**, inclusive com a mesma peça (ex.: Cf3 e depois Cg5). O tabuleiro mostra a posição já com a fila aplicada e as casas de cada lance em vermelho.
+- Saem em ordem, um por vez, quando chega a sua vez. Se o próximo não for legal, a fila inteira é descartada. Peão que chega ao fim vira dama; roque leva a torre e perde o direito se o rei ou a torre já se mexeram na fila.
+- **Cancelar**: clique direito no tabuleiro, toque fora dele ou toque numa casa vazia/inimiga sem peça selecionada. Desfazer, voltar o lance, nova partida ou lance recusado pelo servidor também limpam a fila.
+- Vale online e contra os bots. Lógica pura em `src/ui/premoveQueue.ts` (19 testes); integração no `Board.tsx` (o pré-lance único do chessground foi desligado).
+
 ## Rodada Design 1: o hábito do dia no topo (2026-12-07)
 - **Início "Hoje"** (padrão Duolingo/Headspace): a Aula de hoje virou o primeiro cartão, com anel da meta de 120px, chama da sequência grande e um botão só. XP, baú, moedas e liga ficam num bloco compacto abaixo; níveis do computador viram carrossel.
 - **Semana da sequência** (padrão Gentler Streak): 7 bolinhas S T Q Q S S D; dia salvo pelo congelamento aparece como gelo, com frase gentil. Função pura `semanaSequencia()` em `progress/habit.ts`, mesma regra de `streak()`.
