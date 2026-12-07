@@ -24,7 +24,7 @@ export function statusTitulos(snap: Snapshot): StatusTitulo[] {
 export function SeloTitulo({ id }: { id?: string | null }) {
   const t = tituloPorId(id);
   if (!t) return null;
-  return <span class={`tt-selo tt--${t.raridade}`} title={`${t.nome} · ${RARIDADE_NOME[t.raridade]}`}><span aria-hidden="true">{t.icone}</span> {t.nome}</span>;
+  return <span class={`tt-selo tt--${t.raridade}`} title={`${t.nome} · ${RARIDADE_NOME[t.raridade]}`}><span aria-hidden="true"><Icone de={t.icone} size={14} class="ico-inline" /></span>{t.nome}</span>;
 }
 
 type Filtro = 'todos' | 'ganhos' | 'faltam' | 'presentes';
@@ -62,7 +62,7 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
       <ul class="tt-lista">
         {mostrar.map(({ t, atual, meta, ganho }) => (
           <li key={t.id} class={`tt-item tt--${t.raridade}${ganho ? ' tt-item--on' : ''}`}>
-            <span class="tt-item__ico" aria-hidden="true">{t.icone}</span>
+            <span class="tt-item__ico" aria-hidden="true"><Icone de={t.icone} size={22} /></span>
             <span class="tt-item__txt">
               <b>{t.nome}</b>
               <small>{RARIDADE_NOME[t.raridade]} · {t.grupo === 'ADM' ? 'Presente da administração' : t.grupo}</small>

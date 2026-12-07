@@ -3,6 +3,7 @@ import { req, msgErro } from '../api';
 import { Aviso, Botao, Campo, Cartao } from '../ui';
 import { RARIDADE_NOME, TITULOS_ADM } from '../../../src/progress/titulos';
 import type { ResumoUsuario } from './Usuarios';
+import { Icone } from '../../../src/ui/icons';
 
 /** Presentes: títulos exclusivos que só a administração dá (Primeira Dama, Tirano). */
 export function Presentes() {
@@ -41,7 +42,7 @@ export function Presentes() {
       <p class="mudo">Títulos exclusivos: não se ganham jogando nem se compram. Só a administração dá.</p>
       <Cartao titulo="Títulos exclusivos" id="exclusivos">
         <ul class="lista lista--cards">
-          {TITULOS_ADM.map((t) => <li key={t.id}><span><span aria-hidden="true">{t.icone}</span> <strong>{t.nome}</strong></span> <span class="selo">{RARIDADE_NOME[t.raridade]}</span></li>)}
+          {TITULOS_ADM.map((t) => <li key={t.id}><span><span aria-hidden="true"><Icone de={t.icone} size={18} /></span> <strong>{t.nome}</strong></span> <span class="selo">{RARIDADE_NOME[t.raridade]}</span></li>)}
         </ul>
       </Cartao>
       <Cartao titulo="Dar ou tirar" id="dar">
@@ -62,7 +63,7 @@ export function Presentes() {
                 const tem = sel.dados.includes(`t:${t.id}`);
                 return (
                   <li key={t.id}>
-                    <span><span aria-hidden="true">{t.icone}</span> {t.nome} {tem && <span class="selo selo--ok">tem</span>}</span>
+                    <span><span aria-hidden="true"><Icone de={t.icone} size={18} /></span> {t.nome} {tem && <span class="selo selo--ok">tem</span>}</span>
                     {tem
                       ? <Botao variante="sec" desabilitado={ocupado} rotulo={`Tirar ${t.nome} de ${sel.apelido}`} onClick={() => void mudar(t.id, t.nome, false)}>Tirar</Botao>
                       : <Botao desabilitado={ocupado} rotulo={`Dar ${t.nome} a ${sel.apelido}`} onClick={() => void mudar(t.id, t.nome, true)}>Dar</Botao>}

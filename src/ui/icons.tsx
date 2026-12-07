@@ -103,9 +103,74 @@ const DE_EMOJI: Record<string, NomeIcone> = {
   '🔥': 'flame', '✓': 'check', '🔒': 'lock', '🧱': 'bricks', '⚔': 'swords', '🧭': 'compass', '🪤': 'trap', '📚': 'books',
   '📘': 'book', '🔁': 'repeat', '👁': 'eye', '🏆': 'trophy', '📈': 'trend', '⚡': 'bolt', '🏔': 'mountain',
   '🧩': 'puzzle', '🎯': 'target', '👑': 'crown', '🤝': 'handshake', '💎': 'diamond', '♥': 'heart', '🎉': 'party', '🛡': 'shield',
-  '🐣': 'chick', '🦖': 'dino', '🧠': 'brain', '🖼': 'image', '🎤': 'mic', '🎁': 'gift', '🏅': 'medal', '🔔': 'bell', '✎': 'edit', '⬇': 'download',
+  '🐣': 'chick', '🦖': 'dino', '🧠': 'brain', '🖼': 'image', '🎤': 'mic', '🎁': 'gift', '🏅': 'medal', '⚙': 'settings', '🌍': 'globe', '⭐': 'star', '🖤': 'heart', '🔔': 'bell', '✎': 'edit', '⬇': 'download',
   '♙': 'pawn', '♟': 'pawn', '♘': 'knight', '♞': 'knight', '♗': 'bishop', '♝': 'bishop', '♖': 'rook', '♜': 'rook', '♕': 'queen', '♛': 'queen', '♔': 'king', '♚': 'king',
 };
+
+// Títulos: ícones do mesmo conjunto (traço 2 px) para cada emoji dos selos de títulos.
+const DE_EMOJI_TITULO: Record<string, (p: P) => JSX.Element> = {
+  '📗': mk(<path d="M3 5.5c3-1 6-1 9 1v13c-3-2-6-2-9-1zM21 5.5c-3-1-6-1-9 1v13c3-2 6-2 9-1z" />),
+  '📙': mk(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5" /></>),
+  '🧑‍🏫': mk(<><circle cx="8" cy="7" r="3" /><path d="M3 20.5c.6-3.6 2.6-5.5 5-5.5 1.2 0 2.2.4 3 1.1" /><rect x="13" y="3.5" width="8" height="7" rx="1" /><path d="M13.5 15l4-4.5" /></>),
+  '🎒': mk(<path d="M6 9.5a6 6 0 0 1 12 0v10a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5zM9.5 3.5h5M9 14h6v4H9z" />),
+  '🏛': mk(<path d="M3 9.5L12 4l9 5.5zM5.5 9.5v8M9.8 9.5v8M14.2 9.5v8M18.5 9.5v8M3 20.5h18" />),
+  '📜': mk(<path d="M6 4h11a2 2 0 0 1 2 2v1.5h-3M8 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9.5a2 2 0 0 0 2-2v-1H10v1a2 2 0 0 1-2 2M10 9h4M10 12.5h4" />),
+  '🎩': mk(<path d="M7 16V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V16M3.5 16.5c2.5 2 14.5 2 17 0M7 12.5h10" />),
+  '🏺': mk(<path d="M9 3.5h6M10 3.5v3c-3 1.5-4.5 4-4.5 7 0 3.5 2.5 6.5 6.5 6.5s6.5-3 6.5-6.5c0-3-1.5-5.5-4.5-7v-3M6 13h12" />),
+  '🗂': mk(<path d="M3 8V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2h9A1.5 1.5 0 0 1 21 8v10.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5zM3 10.5h18" />),
+  '🏰': mk(<path d="M4 20.5V8h3v2h2.5V8h5v2H17V8h3v12.5zM10 20.5v-4a2 2 0 0 1 4 0v4" />),
+  '💯': mk(<><path d="M3.5 8.5L5 7.5v10M4 20.5h16" /><rect x="8.5" y="7.5" width="5" height="10" rx="2.5" /><rect x="15.5" y="7.5" width="5" height="10" rx="2.5" /></>),
+  '💡': mk(<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.9.7 1.5 1.7 1.5 2.6V17h4v-.5c0-.9.6-1.9 1.5-2.6A6 6 0 0 0 12 3z" />),
+  '🐾': mk(<><circle cx="6.5" cy="10.5" r="1.8" /><circle cx="10" cy="6.5" r="1.8" /><circle cx="14" cy="6.5" r="1.8" /><circle cx="17.5" cy="10.5" r="1.8" /><path d="M12 12c-3 0-5 3-5 5.3 0 1.6 1.3 2.2 2.6 1.8 1-.3 1.6-.6 2.4-.6s1.4.3 2.4.6c1.3.4 2.6-.2 2.6-1.8 0-2.3-2-5.3-5-5.3z" /></>),
+  '🗡': mk(<path d="M20 4l-1 5-8 8-3-3 8-8zM6.5 12.5l5 5M8 16l-4 4" />),
+  '🧮': mk(<><rect x="3.5" y="3.5" width="17" height="17" rx="2" /><path d="M3.5 9h17M3.5 15h17" /><circle cx="7.5" cy="9" r="1.3" /><circle cx="11" cy="9" r="1.3" /><circle cx="13" cy="15" r="1.3" /><circle cx="16.5" cy="15" r="1.3" /></>),
+  '🔮': mk(<><circle cx="12" cy="10" r="6.5" /><path d="M7 20.5h10l-1.5-3h-7zM9.5 8.5A3 3 0 0 1 12 7" /></>),
+  '🌌': mk(<path d="M12 12c2.5-.5 3-3.5.5-4.5S7 8 7 11.5s4 6 8 4.5 4.5-7 1.5-10S8 3 5.5 6.5M19.5 18.5h.01M5 18h.01" />),
+  '🚂': mk(<><rect x="3.5" y="6" width="11" height="10" rx="1.5" /><path d="M14.5 9.5H18l2 3V16h-5.5M6.5 6V3.5h3V6M3.5 11h11" /><circle cx="7" cy="18.5" r="2" /><circle cx="15.5" cy="18.5" r="2" /></>),
+  '🧘': mk(<><circle cx="12" cy="5" r="2" /><path d="M12 8v5M7 11l5 2 5-2M4 19c3-1.5 5-2 8-2s5 .5 8 2M8 16.5l4-3.5 4 3.5" /></>),
+  '🗿': mk(<path d="M8 20.5V9a4.5 4.5 0 0 1 4.5-5h.5a3 3 0 0 1 3 3v13.5M6.5 20.5h11M10.5 10h3.5M12.5 10v4h1.5M10.5 17h3.5" />),
+  '🌞': mk(<><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>),
+  '☕': mk(<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H16.5M8 3.5c-.8 1 .8 2 0 3M12 3.5c-.8 1 .8 2 0 3M3.5 21h14" />),
+  '🎖': mk(<><path d="M8 3h8v5l-4 2-4-2zM10.7 3v6M13.3 3v6" /><circle cx="12" cy="15.5" r="5" /><path d="M12 13l.8 1.6 1.7.2-1.25 1.2.3 1.7-1.55-.8-1.55.8.3-1.7-1.25-1.2 1.7-.2z" /></>),
+  '🏃': mk(<><circle cx="15" cy="4.5" r="2" /><path d="M13 9l-3.5 1.5L7 13.5M13 9l-2 6 3 2.5V21M11 15l-3.5 6M13 9l2.5 3.5 3.5.5" /></>),
+  '♾': mk(<path d="M12 12c-2-2.7-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.3 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.3-5.5-4z" />),
+  '🥇': mk(<><path d="M7.5 3h3l2 5M16.5 3h-3l-2 5" /><circle cx="12" cy="14.5" r="5.5" /><path d="M11 12.5l1.5-1V17" /></>),
+  '🚩': mk(<path d="M5 21V4M5 4.5c3-1.8 5.5 1.8 8.5 0s4.5-.5 5.5 0v9c-1-.5-2.5-1.8-5.5 0s-5.5-1.8-8.5 0" />),
+  '🦾': mk(<path d="M4 20v-4.5L8 9l2-4h3l-1 4M8 9c3 0 5 1 6 3 2-2 5-1.5 6 .5s-.5 4.5-3 5.5c-2 .8-6 .5-8.5-.5L4 20M10 14h3" />),
+  '🔌': mk(<path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21" />),
+  '💻': mk(<><rect x="4.5" y="5" width="15" height="10.5" rx="1.5" /><path d="M2.5 19h19M10 12l-1.5-1.5L10 9M14 9l1.5 1.5L14 12" /></>),
+  '🔋': mk(<><rect x="3" y="7.5" width="16" height="9" rx="2" /><path d="M21 10.5v3M6.5 10.5v3" /></>),
+  '🧲': mk(<path d="M6 4h4v8a2 2 0 0 0 4 0V4h4v8a6 6 0 0 1-12 0zM6 8h4M14 8h4" />),
+  '☄': mk(<><circle cx="16.5" cy="7.5" r="3.5" /><path d="M14 10L4 20M13 7.5L6 14.5M16.5 11L9.5 18" /></>),
+  '🌋': mk(<path d="M3 20.5L8.5 10h7L21 20.5zM10 10l1-2.5h2l1 2.5M12 5V3M9 4.5L8 3M15 4.5l1-1.5M9 14l1.5 1.5 1.5-1.5 1.5 1.5L15 14" />),
+  '🧑': mk(<path d="M15 21v-3h2.5a1.5 1.5 0 0 0 1.5-1.5V13l1.5-.5L19 9.5A7 7 0 0 0 5 10c0 2.5 1 4.3 2.5 5.5V21M10 9.5a2 2 0 1 1 2 2v1.5" />),
+  '🧑‍⚕': mk(<><path d="M6 3.5v5a4 4 0 0 0 8 0v-5M10 12.5v2a5 5 0 0 0 10 0v-2M5 3.5h2M13 3.5h2" /><circle cx="20" cy="10.5" r="2" /></>),
+  '🔭': mk(<path d="M4 13.5l12-6 2.2 4.4-12 6zM16 7.5l3-1.5 2.2 4.4-3 1.5M10 16.5L7.5 21M11.5 16l3 5" />),
+  '🎟': mk(<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5v2a2.5 2.5 0 0 0 0 5v2A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-2a2.5 2.5 0 0 0 0-5zM14.5 8v1.5M14.5 11.25v1.5M14.5 14.5V16" />),
+  '🏟': mk(<><ellipse cx="12" cy="9" rx="9" ry="3.5" /><path d="M3 9v7c0 2 4 3.5 9 3.5s9-1.5 9-3.5V9M8 12.2v7M16 12.2v7" /></>),
+  '🏘': mk(<path d="M2.5 12l5-4.5 5 4.5M4 11v9h7v-9M11.5 9l5-4.5 5 4.5M13 20h7v-9.5M6.5 20v-3.5h2V20" />),
+  '✨': mk(<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM5.5 15.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" />),
+  '🤺': mk(<path d="M3.5 20.5L17 7M14.5 5l4.5 4.5M7 14l3 3M17 7l3.5-3.5" />),
+  '🐉': mk(<path d="M4 19c3-1 5-3 6-6-2 0-4-1-5-3 3 1 5 1 7-1 1-2 3-3 5-3l2-2.5.5 3.5 2 1-2.5 1.5c-.5 3-2.5 5-5.5 6.5L15 21M16.5 7.5h.01" />),
+  '🗺': mk(<path d="M3.5 6.5L9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5-5.5 2.5zM9 4v13.5M15 6.5V20" />),
+  '🌠': mk(<path d="M15.5 11.5l1.1 2.3 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3zM3.5 3.5l8 8M7.5 3l5 5M3 7.5l5 5" />),
+  '🎗': mk(<path d="M12 11c-2-2.5-3-4-3-5.5a3 3 0 0 1 6 0c0 1.5-1 3-3 5.5zM12 11l-4.5 9.5M12 11l4.5 9.5" />),
+  '🏵': mk(<><circle cx="12" cy="9.5" r="6.5" /><circle cx="12" cy="9.5" r="2.5" /><path d="M9 15.5L7.5 21l2.5-1.5 2 1.5M15 15.5l1.5 5.5-2.5-1.5" /></>),
+  '🗻': mk(<path d="M2.5 20L9.5 7l4 7 2-3 5.5 9zM7.5 10.7l2 1.5 2-1.5" />),
+  '✋': mk(<path d="M17 11V6.5a1.5 1.5 0 0 0-3 0V11M14 10.5V4.5a1.5 1.5 0 0 0-3 0V11M11 11V6a1.5 1.5 0 0 0-3 0v8M8 14l-1.8-1.8a1.6 1.6 0 0 0-2.3 2.2L8 19c1.3 1.3 2.6 2 4.5 2h.5a5 5 0 0 0 5-5v-4.5a1.5 1.5 0 0 0-3 0" />),
+  '🔬': mk(<path d="M6 21h13M9 18h7M13 4l3 1.5-4 8-3-1.5zM12 3l3 1.5M15.5 13.5a5 5 0 0 1-3.5 4.5M8 18a6 6 0 0 1 .5-4.5" />),
+  '🦿': mk(<path d="M10 3h5v8l-1 6h3.5a1.5 1.5 0 0 1 1.5 1.5V20H9.5v-3l.5-6zM10 7h5M10.5 11h4" />),
+  '🌑': mk(<><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" /></>),
+  '🌘': mk(<><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 0 0 17 6 6 0 0 1 0-17z" fill="currentColor" /></>),
+  '🌩': mk(<path d="M7 17.5a4.5 4.5 0 0 1-.5-9 5.5 5.5 0 0 1 10.5 1.5 3.5 3.5 0 0 1 .5 7M12.5 13l-2 4h3l-2 4" />),
+  '🌪': mk(<path d="M3.5 5h17M5.5 9h13M8 13h9M10 17h5M12 21h1" />),
+  '🕊': mk(<path d="M3 13c4 0 6.5-1.5 8-5 0 3.5 1.5 6 5 6.5l5-5-2.5-.5L17 6.5c-2 0-3.5 1.5-4 3M3 13c2 4 5.5 6 10 5l3 2.5M16.5 8.5h.01" />),
+  '🗃': mk(<><rect x="4" y="3.5" width="16" height="17" rx="1.5" /><path d="M4 12h16M10 7.5h4M10 16h4" /></>),
+  '🌟': mk(<path d="M12 6l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6zM12 2v1.5M12 20.5V22M21.5 12H20M4 12H2.5M18.7 5.3l-1 1M6.3 17.7l-1 1M5.3 5.3l1 1M17.7 17.7l1 1" />),
+};
+
+/** true se o texto (nome ou emoji) vira um ícone do conjunto. */
+export const temIcone = (v: string): boolean => !!DE_EMOJI_TITULO[v.replace(/\uFE0F/g, '').trim()] || !!nomeIcone(v);
 
 export function nomeIcone(v: string): NomeIcone | null {
   const s = v.replace(/️/g, '').trim();
@@ -115,6 +180,8 @@ export function nomeIcone(v: string): NomeIcone | null {
 
 /** <Icone de="🔥"/> ou <Icone de="flame"/>: sempre o mesmo traço; texto desconhecido aparece como está. */
 export function Icone({ de, size = 22, class: c }: { de: string; size?: number; class?: string }) {
+  const X = DE_EMOJI_TITULO[de.replace(/\uFE0F/g, '').trim()];
+  if (X) return <X width={size} height={size} class={c} />;
   const n = nomeIcone(de);
   if (!n) return <span class={c} aria-hidden="true">{de}</span>;
   const C = MAPA[n];

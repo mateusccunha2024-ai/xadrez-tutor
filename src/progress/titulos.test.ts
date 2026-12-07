@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { avaliarTitulos, novosTitulos, TITULOS, TITULOS_ADM, tituloPorId, type StatsTitulos } from './titulos';
+import { temIcone } from '../ui/icons';
+import { avaliarTitulos, novosTitulos, TITULOS, TITULOS_ADM, TITULOS_LOJA, tituloPorId, type StatsTitulos } from './titulos';
 
 const zero: StatsTitulos = {
   provas: [], provas100: 0, licoes: 0, mestre: 0, dominadas: 0, puzzles: 0, streak: 0, partidas: 0, vitorias: 0, empates: 0,
@@ -7,6 +8,9 @@ const zero: StatsTitulos = {
 };
 
 describe('títulos', () => {
+  it('todo título (mérito, loja e ADM) tem ícone do conjunto do app, não emoji solto', () => {
+    for (const t of [...TITULOS, ...TITULOS_LOJA, ...TITULOS_ADM]) expect(temIcone(t.icone), `${t.nome} ${t.icone}`).toBe(true);
+  });
   it('são 99 de mérito, com ids e nomes únicos, começando pelo Rei', () => {
     expect(TITULOS).toHaveLength(99);
     expect(new Set(TITULOS.map((t) => t.id)).size).toBe(99);

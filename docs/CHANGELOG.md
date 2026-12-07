@@ -1,5 +1,10 @@
 # Changelog
 
+## Títulos com ícones do app (2026-12-07)
+- Os 104 títulos (mérito, loja e exclusivos do ADM) trocaram o emoji pelo ícone do conjunto do app (traço 2 px): ~60 ícones novos desenhados (livros, castelo, lâmpada, pata, adaga, ábaco, bola de cristal, trem, sol, café, medalhas, bandeira, ímã, cometa, vulcão, telescópio, ingresso, estádio, mapa, estrelas, luas, tempestade, pomba etc.).
+- O ícone ganha a cor da raridade do título; trancado continua acinzentado. Vale no Perfil, no selo do jogador e na aba Presentes do site de ADM.
+- Teste novo: todo título precisa ter ícone do conjunto (nenhum emoji solto).
+
 ## Ronda de design: ícones e cores no padrão do app (2026-12-07)
 - Sino da tela inicial usa o ícone de sino do conjunto do app (traço fino, cor do tema; fica verde quando há novidade) no lugar do emoji.
 - Emojis usados como ícone de interface viraram ícones do conjunto: 🎁 Presentes (novo ícone presente), 🔒 nos títulos trancados, 🎤 Falar lance, ⬇ Baixar foto, ✎ editar avatar (novos ícones editar e baixar). Também novo ícone de medalha. Toast de título novo e notificação de presente sem emoji.
