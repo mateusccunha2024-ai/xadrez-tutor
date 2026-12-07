@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Icone, Modal } from '../../ui';
 import { dispararConfete } from '../../ui/Confete';
-import { quemTePassou, metaDaSemana, progressoSubida, avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
+import { textoResultadoCompartilhar, quemTePassou, metaDaSemana, progressoSubida, avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 
 export const VISTO = 'xt.liga.visto';
@@ -49,6 +49,7 @@ export function LigaCard({ token }: { token: string }) {
             {DIVISOES.map((d, i) => <li key={d} class={i === l.div ? 'is-on' : i < l.div ? 'is-feito' : ''} aria-current={i === l.div ? 'true' : undefined}>{d}</li>)}
           </ol>
           {passou && <p class="rk-quase rk-quase--queda" role="status">{passou}</p>}
+          {!l.ultimo && l.div === 0 && <p class="rk-nota">Sua primeira liga! Termine a semana entre os {l.sobem} primeiros para subir para Cavalo.</p>}
           {l.melhor !== l.nome && <p class="rk-nota">Sua melhor liga: {l.melhor}. Dá para voltar lá!</p>}
           {l.voltou && <p class="rk-quase">Bem-vindo de volta! Você ganhou um escudo: nesta semana não tem como cair.</p>}
           <p class={`rk-quase${z === 'queda' ? ' rk-quase--queda' : ''}`}>{fraseLiga(l)}</p>
@@ -91,6 +92,7 @@ export function LigaCard({ token }: { token: string }) {
         <Modal title={res.titulo} onClose={fechar} actions={<Button onClick={fechar}>Bora pra semana</Button>}>
           <p>{res.texto}</p>
           {l.ultimo?.mov === 'subiu' && l.ultimo.para === l.div && l.melhor === l.nome && l.div > 0 && <p class="rk-quase">Recorde! Esta é a sua melhor liga até hoje.</p>}
+          {l.ultimo && typeof navigator !== 'undefined' && 'share' in navigator && <p><button type="button" class="jx-link" onClick={() => void navigator.share({ text: textoResultadoCompartilhar(l.ultimo!) }).catch(() => {})}>Compartilhar resultado</button></p>}
           {l.ultimo && <p class="rk-nota">Sua semana: <strong>{l.ultimo.pontos} pontos</strong>. Sua melhor liga até hoje: {l.melhor}.</p>}
           {l.ultimo && l.ultimo.mov !== 'subiu' && <p>Dica para esta semana: <a href="#/train?aba=seuserros" onClick={fechar}>revise seus erros</a>. Quem treina os próprios erros sobe mais rápido.</p>}
           {l.ultimo?.bau && !l.ultimo.bauPego && <p>Você ficou no top 3 e ganhou um <strong>baú da liga</strong>. Abra na aba Ranking.</p>}

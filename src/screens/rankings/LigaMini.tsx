@@ -20,6 +20,7 @@ export function LigaMini() {
     <Card href="#/rankings" title={`Liga ${l.nome}${l.grupo?.pos ? ` · ${l.grupo.pos}º de ${l.grupo.total}` : ''}`}>
       <p class={zonaLiga(l) === 'queda' ? 'rk-quase rk-quase--queda' : 'rk-nota'}>{zonaLiga(l) === 'queda' ? '⚠ ' : ''}{fraseLiga(l)}</p>
       {(() => { const r = rivalDaLiga(l); return r ? <p class="rk-nota">Rival: <strong>{r.apelido}</strong> ({r.diferenca} pts à frente)</p> : null; })()}
+      {l.escudos > 0 && <p class="rk-nota">🛡 {l.escudos} escudo{l.escudos > 1 ? 's' : ''} contra queda</p>}
       {l.grupo && <div class="rk-barra" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>}
     </Card>
   );

@@ -201,6 +201,23 @@ export function quemTePassou(antes: { pos: number; rival?: string } | null, agor
   return `${agora.rival.apelido} te passou! Faltam ${agora.rival.diferenca + 1} ponto${agora.rival.diferenca === 0 ? '' : 's'} para recuperar o lugar.`;
 }
 
+const MARCOS = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
+/** Próximo marco histórico (progresso constante): "faltam 120 para 1.000 pontos". */
+export function proximoMarco(valor: number): { marco: number; falta: number } | null {
+  const m = MARCOS.find((x) => x > valor);
+  return m ? { marco: m, falta: m - valor } : null;
+}
+
+/** Texto para compartilhar o resultado da semana (só divisão e posição). */
+export function textoResultadoCompartilhar(u: NonNullable<Liga['ultimo']>): string {
+  return u.mov === 'subiu' ? `Subi para a liga ${DIVISOES[u.para]} no Metchess! Terminei em ${u.pos}º. Bora estudar xadrez comigo?` : `Terminei a semana em ${u.pos}º na liga ${DIVISOES[u.de]} do Metchess. Bora estudar xadrez comigo?`;
+}
+
+/** Bolinha de urgência: só no último dia, se você está na zona de queda e não tem escudo. */
+export function urgenciaQueda(l: Liga, agora = Date.now()): boolean {
+  return zonaLiga(l) === 'queda' && l.escudos === 0 && avisoFechamento(l.semana, agora) !== null;
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),
