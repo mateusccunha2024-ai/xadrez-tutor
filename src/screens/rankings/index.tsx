@@ -8,6 +8,7 @@ import { CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Cat
 import { Avatar } from '../social/ui';
 import { SeloTitulo } from '../profile/Titulos';
 import { useLocation } from '../../app/router';
+import { LigaCard } from './LigaCard';
 import './rankings.css';
 
 const ehCat = (v: string | undefined): v is Categoria => CATEGORIAS.some((c) => c.id === v);
@@ -64,6 +65,7 @@ export default function Rankings() {
   return (
     <div class="stack rk">
       <h1 class="screen-title">Rankings</h1>
+      <LigaCard token={conta.token} />
       <div class="rk-cats" role="tablist" aria-label="Categoria">
         {CATEGORIAS.map((c) => (
           <button key={c.id} type="button" role="tab" class="rk-cat" aria-selected={cat === c.id} aria-controls="rk-painel" onClick={() => { setCat(c.id); history.replaceState(null, '', `#/rankings?cat=${c.id}`); }}>

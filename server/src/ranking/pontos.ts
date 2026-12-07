@@ -21,12 +21,15 @@ export interface RankRec {
   semana: string;
   s: Partial<Record<Categoria, number>>;
   g: Partial<Record<Categoria, number>>;
+  /** Dias (AAAA-MM-DD) desta semana em que pontuou (escudo de liga). */
+  dias?: string[];
 }
 
 /** Soma pontos numa categoria (semana + geral). Virou a semana: zera a parte semanal. */
-export function pontuar(r: RankRec | undefined, cat: Categoria, n: number, semana: string): RankRec {
-  const out: RankRec = r && r.semana === semana ? { semana, s: { ...r.s }, g: { ...r.g } } : { semana, s: {}, g: { ...(r?.g ?? {}) } };
+export function pontuar(r: RankRec | undefined, cat: Categoria, n: number, semana: string, dia?: string): RankRec {
+  const out: RankRec = r && r.semana === semana ? { semana, s: { ...r.s }, g: { ...r.g }, ...(r.dias ? { dias: [...r.dias] } : {}) } : { semana, s: {}, g: { ...(r?.g ?? {}) } };
   if (!Number.isFinite(n) || n === 0) return out;
+  if (dia && n > 0 && !(out.dias ?? []).includes(dia)) out.dias = [...(out.dias ?? []), dia].slice(-7);
   out.s[cat] = (out.s[cat] ?? 0) + n;
   if (cat !== 'jogador') out.g[cat] = Math.max(0, (out.g[cat] ?? 0) + n); // "jogador" geral é o rating, não soma
   return out;
@@ -50,6 +53,8 @@ export interface Entrada {
   semana: string;
   s: Partial<Record<Categoria, number>>;
   g: Partial<Record<Categoria, number>>;
+  /** Quantos dias desta semana pontuou. */
+  dias?: number;
 }
 
 /** Valor de uma entrada numa categoria/período; 0 ou menos = não aparece. Semana antiga conta como zerada. */

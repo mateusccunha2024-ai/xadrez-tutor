@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Toast } from '../ui';
 import { lerConta, onlineConfigurado } from '../online/api';
-import { categoriaDosTipos, mensagemQuaseLa, ranking, type Categoria } from '../online/ranking';
+import { categoriaDosTipos, DIVISOES, mensagemQuaseLa, ranking, zonaLiga, type Categoria } from '../online/ranking';
 import { EVENTO_PONTOS } from '../progress/jornadaServico';
 
 const CHAVE = 'xt.quasela';
 const INTERVALO_MS = 10 * 60_000;
 
-interface Memoria { semana: string; pos: Partial<Record<Categoria, number>>; ultimo: number }
+interface Memoria { semana: string; pos: Partial<Record<Categoria, number>>; ultimo: number; zona?: string }
 function ler(): Memoria {
   try { const m = JSON.parse(localStorage.getItem(CHAVE) ?? '') as Memoria; if (m && typeof m.semana === 'string' && m.pos) return m; } catch { /* vazio */ }
   return { semana: '', pos: {}, ultimo: 0 };
@@ -27,11 +27,16 @@ export function QuaseLaWatcher() {
         if (!v.voce.aparece || !v.eu) return;
         const m = ler();
         const mem = m.semana === v.semana ? m : { semana: v.semana, pos: {}, ultimo: m.ultimo };
-        const texto = mensagemQuaseLa(v, mem.pos[cat] ?? null);
+        // liga: entrar na zona de subida vale mais que qualquer outro aviso
+        const liga = await ranking.liga(token).catch(() => null);
+        const zona = liga ? zonaLiga(liga) : null;
+        const entrouSubida = !!liga && zona === 'subida' && mem.zona !== 'subida' && liga.div < DIVISOES.length - 1;
+        if (zona) mem.zona = zona;
+        const texto = entrouSubida ? `Zona de subida! Você está em ${liga!.grupo!.pos}º na liga ${liga!.nome}.` : mensagemQuaseLa(v, mem.pos[cat] ?? null);
         const agora = Date.now();
         const subiu = mem.pos[cat] === undefined || v.eu.pos < (mem.pos[cat] as number);
         mem.pos = { ...mem.pos, [cat]: v.eu.pos };
-        if (texto && (subiu || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); }
+        if (texto && (subiu || entrouSubida || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); }
         localStorage.setItem(CHAVE, JSON.stringify(mem));
       } catch { /* sem rede: sem aviso */ }
     };

@@ -78,8 +78,48 @@ export function mensagemQuaseLa(v: Pick<VisaoRank, 'cat' | 'periodo' | 'eu' | 't
   return `${nome}: faltam ${rotuloValor(v.cat, 'geral', f).replace(/^1 (\w+)s?$/, '1 $1')} para ${alvo}.`;
 }
 
+export type Movimento = 'subiu' | 'caiu' | 'ficou' | 'escudo';
+export interface LinhaLiga { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean }
+export interface Liga {
+  div: number; nome: string; melhor: string; escudos: number; semana: string; sobem: number; descem: number;
+  ultimo: { semana: string; pos: number; total: number; mov: Movimento; de: number; para: number; pontos: number; bau: boolean; bauPego?: boolean } | null;
+  grupo: { linhas: LinhaLiga[]; total: number; pos: number | null; valor: number; faltaSubir: number; zonaQueda: number | null } | null;
+}
+export const DIVISOES = ['Peão', 'Cavalo', 'Bispo', 'Torre', 'Dama', 'Rei'];
+
+/** Zona da pessoa no grupo: subida (top N), queda (últimos, quando há queda) ou meio. */
+export function zonaLiga(l: Pick<Liga, 'sobem' | 'grupo'>): 'subida' | 'queda' | 'meio' | null {
+  const g = l.grupo;
+  if (!g || g.pos === null) return null;
+  if (g.pos <= l.sobem) return 'subida';
+  if (g.zonaQueda !== null && g.pos > g.zonaQueda) return 'queda';
+  return 'meio';
+}
+
+/** Frase da liga (fluxo: um alvo claro e próximo). Nunca culpa; na queda, mostra a saída. */
+export function fraseLiga(l: Liga): string {
+  const g = l.grupo;
+  if (!g) return `Liga ${l.nome}: faça uma lição ou uma partida para entrar num grupo desta semana.`;
+  const z = zonaLiga(l);
+  if (z === 'subida') return l.div === DIVISOES.length - 1 ? `Você está no topo da liga ${l.nome}. Segure o lugar até domingo!` : `Zona de subida! Se a semana acabasse agora, você iria para a liga ${DIVISOES[l.div + 1]}.`;
+  const alvo = `Faltam ${g.faltaSubir} ponto${g.faltaSubir === 1 ? '' : 's'} para a zona de subida (${l.sobem} primeiros)`;
+  if (z === 'queda') return l.escudos > 0 ? `${alvo}. Seu escudo segura uma queda, se precisar.` : `${alvo}. Uma lição vale 10 pontos e tira você da zona de queda.`;
+  return `${alvo}. Uma lição vale 10.`;
+}
+
+/** Texto do resultado da semana passada (comemoração ou consolo gentil). */
+export function textoResultado(u: NonNullable<Liga['ultimo']>): { titulo: string; texto: string } {
+  const de = DIVISOES[u.de], para = DIVISOES[u.para];
+  if (u.mov === 'subiu') return { titulo: `Você subiu para a liga ${para}!`, texto: `Terminou a semana em ${u.pos}º de ${u.total} na liga ${de}.` };
+  if (u.mov === 'escudo') return { titulo: 'Seu escudo te segurou!', texto: `Você terminou em ${u.pos}º e continuaria caindo, mas o escudo te manteve na liga ${de}.` };
+  if (u.mov === 'caiu') return { titulo: `Nova semana na liga ${para}`, texto: `Você terminou em ${u.pos}º na liga ${de}. Uma boa semana te devolve para lá.` };
+  return { titulo: `Você segue na liga ${de}`, texto: `Terminou a semana em ${u.pos}º de ${u.total}.` };
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),
+  liga: (token: string) => chamar<Liga>('GET', '/online/ranking/liga', undefined, token),
+  bauLiga: (token: string) => chamar<{ moedas: number; saldo: number | null; pos: number }>('POST', '/online/ranking/liga/bau', {}, token),
   aparecer: (token: string, aparecer: boolean) => chamar<{ aparecer: boolean }>('POST', '/online/ranking/aparecer', { aparecer }, token),
 };

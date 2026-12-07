@@ -1,5 +1,10 @@
 # Changelog
 
+## Ligas semanais (2026-12-07)
+- Divisões Peão → Cavalo → Bispo → Torre → Dama → Rei. Ao pontuar na semana você entra num grupo de até 30 da sua divisão. Pontos de liga: escola + 5 por vitória (bot ou online) + 1 por partida.
+- Domingo fecha: 7 primeiros sobem, 5 últimos descem. Saídas gentis: Peão não cai, quem não pontuou não cai, grupo com menos de 10 não rebaixa, e o **escudo** (ganho pontuando em 3 dias da semana, 1 por mês, até 2) segura uma queda.
+- Top 3 ganha o **baú da liga** (150/100/75 moedas, +25% por divisão). Modal de resultado na segunda (confete quando sobe), card da liga no topo da aba Ranking com zona de subida/queda e "faltam X pontos", e o aviso "Zona de subida!" depois de estudar.
+
 ## Ronda de design: ícones e cores no padrão do app (2026-12-07)
 - Sino da tela inicial usa o ícone de sino do conjunto do app (traço fino, cor do tema; fica verde quando há novidade) no lugar do emoji.
 - Emojis usados como ícone de interface viraram ícones do conjunto: 🎁 Presentes (novo ícone presente), 🔒 nos títulos trancados, 🎤 Falar lance, ⬇ Baixar foto, ✎ editar avatar (novos ícones editar e baixar). Também novo ícone de medalha. Toast de título novo e notificação de presente sem emoji.
