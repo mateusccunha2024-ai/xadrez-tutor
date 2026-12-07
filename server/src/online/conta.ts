@@ -8,7 +8,7 @@ import { atualizar, INICIAL } from './glicko';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
-import { EVENTOS_SERVIDOR, TIPOS_EVENTO, semanaBR } from '../economia/catalogo';
+import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
 import type { SocRec } from '../social/soc';
@@ -146,7 +146,7 @@ export function entradaDe(c: ContaRec, semana: string): Entrada {
   const g = { ...r.g };
   if (jog !== null) g.jogador = jog; else delete g.jogador;
   const av = avatarPublico(c.avatar);
-  return { id: c.id, apelido: c.apelido, semana, s: { ...r.s }, g, ...(av ? { avatar: av } : {}), ...(c.titulo ? { titulo: c.titulo } : {}) };
+  return { id: c.id, apelido: c.apelido, semana, s: { ...r.s }, g, ...(r.dias?.length ? { dias: r.dias.length } : {}), ...(av ? { avatar: av } : {}), ...(c.titulo ? { titulo: c.titulo } : {}) };
 }
 const PROG_MAX = 1_500_000;
 
@@ -171,7 +171,8 @@ export class Conta {
   }
 
   private pontuar(c: ContaRec, cat: Categoria, n: number) {
-    c.rank = pontuar(c.rank, cat, n, semanaBR(agora(this.env)));
+    const now = agora(this.env);
+    c.rank = pontuar(c.rank, cat, n, semanaBR(now), diaBR(now));
   }
 
   /** Atualiza (ou tira) esta conta do Durable Object Ranking. */
@@ -538,10 +539,10 @@ export class Conta {
             delta = Math.round(novo.rating) - Math.round(atual.rating);
           }
           c.partidas++;
-          contarPartida(c, b.score === 1);
+          contarPartida(c, b.score === 1); // missões "jogue/vença uma partida": contadas aqui, pelo servidor
           this.pontuar(c, 'partidas', 1);
           if (b.score === 1) this.pontuar(c, 'online', 1);
-          if (delta) this.pontuar(c, 'jogador', delta); // semana: quanto o rating subiu // missões "jogue/vença uma partida": contadas aqui, pelo servidor
+          if (delta) this.pontuar(c, 'jogador', delta); // semana: quanto o rating subiu
           const item: HistoricoItem = {
             jogoId: String(b.jogoId),
             oponente: String(b.oponente),

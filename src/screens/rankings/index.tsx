@@ -8,6 +8,7 @@ import { CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Cat
 import { Avatar } from '../social/ui';
 import { SeloTitulo } from '../profile/Titulos';
 import { useLocation } from '../../app/router';
+import { LigaCard } from './LigaCard';
 import './rankings.css';
 
 const ehCat = (v: string | undefined): v is Categoria => CATEGORIAS.some((c) => c.id === v);
@@ -64,6 +65,7 @@ export default function Rankings() {
   return (
     <div class="stack rk">
       <h1 class="screen-title">Rankings</h1>
+      <LigaCard token={conta.token} />
       <div class="rk-cats" role="tablist" aria-label="Categoria">
         {CATEGORIAS.map((c) => (
           <button key={c.id} type="button" role="tab" class="rk-cat" aria-selected={cat === c.id} aria-controls="rk-painel" onClick={() => { setCat(c.id); history.replaceState(null, '', `#/rankings?cat=${c.id}`); }}>
@@ -108,6 +110,16 @@ export default function Rankings() {
           </>
         )}
       </div>
+
+      <Card title="Como ganhar pontos">
+        <ul class="rk-como">
+          <li><a href="#/train?aba=escola">Lição da Escola</a>: 10 pontos · prova aprovada: 15 · exercício: 1</li>
+          <li><a href="#/train?aba=puzzles">Puzzle certo</a>: 2 pontos (até 100 por dia)</li>
+          <li><a href="#/play">Vencer o computador</a>: 5 pontos na liga (+1 por partida terminada)</li>
+          <li><a href="#/online">Vencer online</a>: 5 pontos na liga e sobe no 1v1</li>
+          <li>Estudar em 3 dias da semana dá um escudo contra queda</li>
+        </ul>
+      </Card>
 
       {v && (
         <Card title="Sua privacidade">

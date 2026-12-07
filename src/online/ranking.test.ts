@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoriaDosTipos, diasParaVirar, fraseQuaseLa, mensagemQuaseLa, rotuloValor } from './ranking';
+import { avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -26,7 +26,8 @@ describe('quase lá', () => {
     expect(categoriaDosTipos(['bot', 'botv'])).toBe('bots');
     expect(categoriaDosTipos(['licao'])).toBe('escola');
     expect(categoriaDosTipos(['bot'])).toBe('partidas');
-    expect(categoriaDosTipos(['puzzle', 'sequencia'])).toBeNull();
+    expect(categoriaDosTipos(['puzzle', 'sequencia'])).toBe('escola');
+    expect(categoriaDosTipos(['sequencia'])).toBeNull();
   });
   it('entrou, subiu, falta pouco, falta muito', () => {
     expect(mensagemQuaseLa({ ...base, eu: { pos: 4, valor: 55, faltaParaSubir: 6 } }, null)).toBe('Você entrou no ranking Escola da semana em 4º!');
@@ -35,5 +36,46 @@ describe('quase lá', () => {
     expect(mensagemQuaseLa({ ...base, eu: { pos: 4, valor: 55, faltaParaSubir: 99 } }, 4)).toBeNull();
     expect(mensagemQuaseLa({ ...base, eu: { pos: 1, valor: 99, faltaParaSubir: null } }, 2)).toMatch(/subiu para 1º.*Ninguém/);
     expect(mensagemQuaseLa({ ...base, eu: null }, 4)).toBeNull();
+  });
+});
+
+describe('liga (cliente)', () => {
+  const g = (pos: number, total = 30, zonaQueda: number | null = 25, faltaSubir = 0) => ({ linhas: [], total, pos, valor: 10, faltaSubir, zonaQueda });
+  const l = (div: number, grupo: any, escudos = 0): Liga => ({ div, nome: DIVISOES[div], melhor: DIVISOES[div], escudos, semana: '2026-12-07', sobem: 7, descem: 5, ultimo: null, grupo });
+  it('zonas', () => {
+    expect(zonaLiga(l(1, g(3)))).toBe('subida');
+    expect(zonaLiga(l(1, g(27)))).toBe('queda');
+    expect(zonaLiga(l(1, g(12)))).toBe('meio');
+    expect(zonaLiga(l(1, null))).toBeNull();
+  });
+  it('frases: alvo claro, saída na queda', () => {
+    expect(fraseLiga(l(0, null))).toMatch(/para entrar num grupo/);
+    expect(fraseLiga(l(1, g(3)))).toMatch(/liga Bispo/);
+    expect(fraseLiga(l(5, g(1)))).toMatch(/topo/);
+    expect(fraseLiga(l(2, g(27, 30, 25, 12), 1))).toMatch(/Faltam 12 pontos.*escudo/);
+    expect(fraseLiga(l(2, g(27, 30, 25, 1)))).toMatch(/Faltam 1 ponto para.*zona de queda/);
+  });
+  it('resultado da semana', () => {
+    const u = { semana: 's', pos: 2, total: 20, pontos: 50, bau: true, de: 1, para: 2 };
+    expect(textoResultado({ ...u, mov: 'subiu' }).titulo).toBe('Você subiu para a liga Bispo!');
+    expect(textoResultado({ ...u, mov: 'escudo', para: 1 }).titulo).toMatch(/escudo/);
+    expect(textoResultado({ ...u, mov: 'caiu', para: 0 }).texto).toMatch(/Uma boa semana/);
+  });
+});
+
+describe('liga extras', () => {
+  const lg = (linhas: any[], pos: number | null): Liga => ({ div: 1, nome: 'Cavalo', melhor: 'Cavalo', escudos: 0, semana: '2026-12-07', sobem: 7, descem: 5, ultimo: null, grupo: { linhas, total: linhas.length, pos, valor: linhas.find((x) => x.eu)?.valor ?? 0, faltaSubir: 0, zonaQueda: null } });
+  it('rival = quem está logo acima', () => {
+    const l = lg([{ pos: 1, apelido: 'A', valor: 50 }, { pos: 2, apelido: 'B', valor: 30 }, { pos: 3, apelido: 'Eu', valor: 22, eu: true }], 3);
+    expect(rivalDaLiga(l)).toEqual({ apelido: 'B', diferenca: 8 });
+    expect(rivalDaLiga(lg([{ pos: 1, apelido: 'Eu', valor: 5, eu: true }], 1))).toBeNull();
+  });
+  it('urgência só nas últimas 24 h; compartilhar; recorde', () => {
+    expect(avisoFechamento('2026-12-07', Date.parse('2026-12-10T12:00:00Z'))).toBeNull();
+    expect(avisoFechamento('2026-12-07', Date.parse('2026-12-13T22:00:00Z'))).toBe('Faltam 5 h para a liga fechar.');
+    expect(textoCompartilhar(lg([{ pos: 2, apelido: 'Eu', valor: 40, eu: true }], 2))).toMatch(/2º na liga Cavalo.*40 pontos/);
+    expect(novoRecorde(50, 40)).toBe(50);
+    expect(novoRecorde(30, 40)).toBeNull();
+    expect(novoRecorde(30, 0)).toBeNull();
   });
 });

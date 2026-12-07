@@ -147,3 +147,12 @@ describe('rankings: servidor', () => {
     expect((await s.ver(a.token, 'cat=online&periodo=geral')).j.total).toBe(2);
   });
 });
+
+describe('rankings: puzzle conta na escola', () => {
+  it('puzzle certo vale 2', async () => {
+    const s = await setup();
+    const a = await s.conta('Ana_A');
+    expect((await s.req('POST', '/online/missoes/progresso', { tipo: 'puzzle', n: 3 }, a.token)).status).toBe(200);
+    expect((await s.ver(a.token, 'cat=escola&periodo=semana')).j.eu).toMatchObject({ valor: 6 });
+  });
+});
