@@ -1,5 +1,35 @@
 # Changelog
 
+## Painel ADM: Sequências (2026-12-07)
+- Aba **Sequências** (anônima, 28 dias): dias mantidos, dias salvos pelo congelamento, quebras e taxa de quebra; barras por dia; quebras pelo tamanho da sequência perdida (1–2, 3–6, 7–29, 30+ dias), com alerta quando as quebras longas passam de 25%.
+- App: a métrica de sequência quebrada agora manda também a faixa do tamanho (`quebra_1|3|7|30`). Servidor aceita os novos eventos e devolve `sequencias` em `GET /admin/v2/metricas`.
+
+## Painel ADM: ações em massa e evento agendado (2026-12-07)
+- Aba **Em massa**: dar moedas a várias contas (até 500 por vez, enviadas em lotes de 10). Cola a lista ou puxa um grupo da liga; "Conferir" mostra quem existe antes; cada envio tem id de lote gravado na própria conta (atômico), então repetir depois de uma falha pula quem já recebeu. Cada conta vai para a Auditoria.
+- Economia: botão **Agendar o próximo fim de semana** (sábado 00:00 a segunda 00:00, Brasília) e aviso claro de evento agendado / valendo / terminado.
+- Servidor: `POST /admin/v2/massa/moedas` (`simular`, `lote`, até 10 contas e 100.000 moedas por conta).
+
+## Painel ADM: Ligas (2026-12-07)
+- Aba **Ligas**: divisões da semana (grupos e jogadores) e, por divisão, cada grupo com posição, pontos, dias pontuados e zona de subida/queda (link para a ficha).
+- Ficha: cartão **Liga semanal** com divisão, escudos, grupo da semana e resultado da semana passada; ADM muda divisão e escudos e pode **tirar do grupo desta semana** (trapaça). A conta só volta a um grupo na semana seguinte. Tudo auditado (`liga:ajustar`, `liga:tirar-do-grupo`).
+- Servidor: rotas internas do Durable Object `Ranking` (`/adm/ligas`, `/adm/conta`, `/adm/ajustar`) e `GET /admin/v2/ligas`, `GET|POST /admin/v2/usuarios/:id/liga`.
+
+## Painel ADM: Retenção (2026-12-07)
+- **Métricas anônimas de retenção** (vindas do PR #1, sem a parte de sequência): o app conta por dia `ativo`, `abertura` (sessão = 30 min sem uso), `meta`, sequência de ontem (mantida, salva pelo congelamento, quebrada) e o tempo até a primeira vitória (puzzle, partida ou onboarding). Sem id: só a data de instalação. Fila offline; dá para desligar no Perfil.
+- Servidor: `POST /v1/metricas` grava somas num D1 (`xadrez-tutor-metricas`, o CI acha pelo nome); `GET /admin/v2/metricas` monta coortes D1/D7/D30, últimos 7 dias, primeira vitória e a série dos últimos 28 dias.
+- Painel: aba **Retenção** com tabela por semana de instalação, gráfico de ativos por dia (instalações em destaque), D1 por dia de instalação e primeira vitória.
+
+## Painel ADM: correções da bateria de testes (2026-12-07)
+- Trocar de um jogador para outro na URL não leva mais apelido, título e permissões do anterior (risco de salvar no jogador errado).
+- Moedas/XP: limite de 10 milhões no próprio formulário; o que foi digitado só some quando o servidor confirma.
+- Enter em "Nova flag" adiciona a flag em vez de salvar as permissões.
+- Economia: campo numérico vazio não vira 0 (trava o Salvar); "Aplicar ao editor" recusa JSON sem a forma da economia; o JSON acompanha os campos.
+- Busca de usuários: buscar de novo o mesmo termo recarrega; respostas velhas são ignoradas.
+- Login: endereço só com espaços não habilita o botão; queda de rede não derruba a sessão; sessão vencida é checada na hora e a cada 5 s.
+- Progresso da Escola vai compacto ao substituir (evita 413 por formatação).
+- Servidor: leitura de dado pessoal (ficha, carteira, progresso, conteúdo de moderação) entra na auditoria como `ler:*`, uma vez por hora por ADM/alvo; xp e título equipado só auditam quando dão certo; a ficha abre mesmo se e-mail/idade/push falharem.
+- Site: Content-Security-Policy no `_headers`.
+
 ## Ranking: todo mundo aparece e com foto (2026-12-07)
 - Acabou a opção "Aparecer nos rankings": todas as contas entram no ranking e na liga (só a ADM/suspensão/fair play tiram).
 - O ranking e a liga mostram a **foto de perfil** (antes só avatar de catálogo). Contas marcadas como menores de 13 aparecem com avatar/iniciais, sem foto.
@@ -120,10 +150,8 @@ Referências: dois vídeos enviados pelo Mateus (vitrine de produto 3D em fundo 
 - Quando lições, provas, exercícios ou partidas contra o computador chegam ao servidor, o app confere sua posição na semana (Escola, Bots ou Partidas) e mostra um aviso curto: "Você subiu para 4º", "Você entrou no ranking em 12º" ou "Escola: faltam 6 pontos para passar Ana" (só quando falta pouco).
 - Mecanismo: efeito de quase-acerto e progresso visível. No máximo um aviso a cada 10 min (subir de posição sempre avisa); quem não aparece no ranking não recebe nada.
 
-
 ## Sino no canto superior direito da tela inicial (2026-12-07)
 - O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
-
 
 ## Aba Rankings (2026-12-07)
 - Nova aba **Ranking** na barra inferior: Melhor jogador, Escola, Bots, 1v1, Partidas e Moedas, com filtros Semana/Geral e Todos/Amigos. Abre mostrando a sua posição (5 acima e 5 abaixo), o top 10 e quanto falta para passar o próximo. A semana zera toda segunda (00h de Brasília).

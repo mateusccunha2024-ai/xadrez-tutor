@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emitirTokenAdm } from '../src/admin/auth';
 import { signJwt } from '../src/jwt';
 import { CHAVE_ECONOMIA, PADRAO } from '../src/economia/catalogo';
-import { SECRET, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm, type MemKV } from './helpers';
+import { SECRET, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm, MemDO, type MemKV } from './helpers';
+import { Ranking } from '../src/ranking/ranking';
 
 const SITE = 'https://adm.exemplo.pages.dev';
 
@@ -35,8 +36,10 @@ function setup(over = {}) {
     expect(r.status).toBe(201);
     return r.j as { id: string; token: string; apelido: string };
   };
-  const auditoria = async () => (await v2('GET', '/auditoria')).j.registros as any[];
-  return { ...m, deps, calls, raw, req, v2, adm, conta, auditoria, github: { login: (l: string) => (githubLogin = l), id: (i: number) => (githubId = i), ok: (v: boolean) => (githubOk = v) } };
+  const auditoriaTudo = async () => (await v2('GET', '/auditoria')).j.registros as any[];
+  /** Só as escritas (as leituras de dado pessoal, `ler:*`, têm teste próprio). */
+  const auditoria = async () => (await auditoriaTudo()).filter((x) => !String(x.acao).startsWith('ler:'));
+  return { ...m, deps, calls, raw, req, v2, adm, conta, auditoria, auditoriaTudo, github: { login: (l: string) => (githubLogin = l), id: (i: number) => (githubId = i), ok: (v: boolean) => (githubOk = v) } };
 }
 
 describe('ADM v2: acesso (login com GitHub e JWT)', () => {
@@ -413,5 +416,110 @@ describe('backup continua só com o ADMIN_SECRET', () => {
     expect((await s.req('GET', '/online/admin/backup/kv', undefined, 'admin-secreto-123')).status).toBe(200);
     expect((await s.req('GET', '/online/admin/backup/kv', undefined, await s.adm())).status).toBe(404);
     expect((await s.req('GET', '/online/admin/denuncias', undefined, 'admin-secreto-123')).status).toBe(404);
+  });
+});
+
+describe('ADM v2: leitura de dado pessoal fica na auditoria', () => {
+  it('ficha, carteira, progresso e consulta de conta: um registro por ADM + alvo + tipo por hora', async () => {
+    const s = setup();
+    const a = await s.conta('Leo_L');
+    const u = `/usuarios/${a.id}`;
+    expect((await s.v2('GET', u)).status).toBe(200);
+    expect((await s.v2('GET', u)).status).toBe(200); // recarregar a ficha não duplica
+    await s.v2('GET', `${u}/carteira`);
+    await s.v2('GET', `${u}/progresso`);
+    await s.v2('GET', '/moderacao/conta?apelido=Leo_L');
+    let lidos = (await s.auditoriaTudo()).filter((x) => String(x.acao).startsWith('ler:'));
+    expect(lidos.map((x) => x.acao).sort()).toEqual(['ler:carteira', 'ler:ficha', 'ler:moderacao:conta', 'ler:progresso']);
+    expect(lidos.every((x) => x.quem === 'mateusccunha2024-ai')).toBe(true);
+    expect(lidos.find((x) => x.acao === 'ler:ficha')).toMatchObject({ alvo: 'Leo_L' });
+    s.t.now += 3_600_000; // na hora seguinte, registra de novo
+    await s.v2('GET', u);
+    lidos = (await s.auditoriaTudo()).filter((x) => x.acao === 'ler:ficha');
+    expect(lidos).toHaveLength(2);
+  });
+});
+
+describe('ADM v2: retenção (métricas anônimas)', () => {
+  it('só o ADM lê; sem banco devolve painel vazio', async () => {
+    const s = setup();
+    expect((await s.req('GET', '/admin/v2/metricas')).status).toBe(404);
+    const r = await s.v2('GET', '/metricas?semanas=4');
+    expect(r.status).toBe(200);
+    expect(r.j.banco).toBe(false);
+    expect(r.j.coortes).toEqual([]);
+    expect(r.j.vitoria.medianaAte).toBeNull();
+  });
+});
+
+describe('ADM v2: ligas semanais', () => {
+  it('vê divisões e grupos, ajusta divisão/escudos e tira trapaceiro do grupo da semana (tudo auditado)', async () => {
+    const s = setup();
+    s.env.RANKING = new MemDO((st) => new Ranking(st, s.env));
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    for (const c of [a, b]) await s.req('POST', '/online/social/idade', { maior13: true }, c.token);
+    expect((await s.req('POST', '/online/missoes/progresso', { tipo: 'licao', n: 1 }, a.token)).status).toBe(200);
+    expect((await s.req('POST', '/online/missoes/progresso', { tipo: 'botv', n: 1 }, b.token)).status).toBe(200);
+
+    expect((await s.req('GET', '/admin/v2/ligas')).status).toBe(404); // sem token de ADM
+    const resumo = (await s.v2('GET', '/ligas')).j;
+    expect(resumo.divisoes[0]).toMatchObject({ nome: 'Peão', grupos: 1, jogadores: 2 });
+    expect(resumo.grupos).toEqual([]);
+    const peao = (await s.v2('GET', '/ligas?div=0')).j;
+    expect(peao.grupos[0].linhas.map((x: any) => [x.pos, x.apelido, x.pontos])).toEqual([[1, 'Ana_A', 15], [2, 'Beto_B', 10]]);
+    expect(peao.grupos[0].linhas[0].id).toBe(a.id);
+    expect((await s.v2('GET', '/ligas?div=9')).status).toBe(400);
+
+    const u = `/usuarios/${b.id}/liga`;
+    expect((await s.v2('GET', u)).j).toMatchObject({ div: 0, nome: 'Peão', escudos: 0, grupo: '0:0' });
+    expect((await s.v2('POST', u, { div: 2, motivo: 'teste' })).status).toBe(409); // em grupo: tira antes
+    expect((await s.v2('POST', u, { escudos: 5, motivo: 'teste' })).status).toBe(400);
+    expect((await s.v2('POST', u, {})).status).toBe(400);
+    expect((await s.v2('POST', u, { escudos: 1 })).status).toBe(400); // sem motivo
+    expect((await s.v2('GET', '/ligas?div=abc')).status).toBe(400);
+    expect((await s.v2('POST', u, { tirarDoGrupo: true, motivo: 'trapaça confirmada' })).j).toMatchObject({ antes: { grupo: '0:0' }, depois: { grupo: null } });
+    expect((await s.v2('POST', u, { tirarDoGrupo: true, motivo: 'trapaça confirmada' })).status).toBe(409);
+    // pontuar de novo na mesma semana não devolve ao grupo
+    await s.req('POST', '/online/missoes/progresso', { tipo: 'licao', n: 1 }, b.token);
+    expect((await s.v2('GET', '/ligas?div=0')).j.grupos[0].linhas.map((x: any) => x.apelido)).toEqual(['Ana_A']);
+    expect((await s.v2('POST', u, { div: 2, escudos: 1, motivo: 'falha no app' })).j).toMatchObject({ antes: { div: 0, escudos: 0 }, depois: { div: 2, escudos: 1, grupo: null } });
+    expect((await s.v2('GET', u)).j).toMatchObject({ div: 2, nome: 'Bispo', escudos: 1, melhor: 2 });
+
+    const log = await s.auditoria();
+    expect(log.map((x) => x.acao).slice(0, 2)).toEqual(['liga:ajustar', 'liga:tirar-do-grupo']);
+    expect(log[0]).toMatchObject({ alvo: `Beto_B (${b.id})`, antes: { div: 0 }, depois: { div: 2, motivo: 'falha no app' } });
+  });
+  it('sem o Durable Object de ranking: 503', async () => {
+    const s = setup();
+    s.env.RANKING = undefined;
+    expect((await s.v2('GET', '/ligas')).status).toBe(503);
+  });
+});
+
+describe('ADM v2: moedas em massa', () => {
+  it('simula, credita com motivo, não repete o mesmo lote e audita cada conta', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const sim = (await s.v2('POST', '/massa/moedas', { apelidos: ['ana_a', 'Beto_B', 'Fantasma', 'ANA_A'], simular: true })).j;
+    expect(sim.resultados).toEqual([
+      { apelido: 'Ana_A', id: a.id, estado: 'encontrado' },
+      { apelido: 'Beto_B', id: b.id, estado: 'encontrado' },
+      { apelido: 'Fantasma', estado: 'nao_encontrado' },
+    ]);
+    expect(await s.auditoria()).toHaveLength(0); // simular não mexe em nada
+    const corpo = { apelidos: ['Ana_A', 'Beto_B'], delta: 50, motivo: 'falha do app no domingo', lote: 'lote-teste-1' };
+    expect((await s.v2('POST', '/massa/moedas', corpo)).j.resultados.map((x: any) => [x.apelido, x.estado, x.saldo])).toEqual([['Ana_A', 'ok', 50], ['Beto_B', 'ok', 50]]);
+    expect((await s.v2('POST', '/massa/moedas', corpo)).j.resultados.map((x: any) => x.estado)).toEqual(['ja_feito', 'ja_feito']);
+    expect((await s.req('GET', '/online/carteira', undefined, a.token)).j.moedas).toBe(50);
+    const log = await s.auditoria();
+    expect(log).toHaveLength(2);
+    expect(log[0]).toMatchObject({ acao: 'moedas:+50', depois: { moedas: 50, lote: 'lote-teste-1' } });
+    // validações
+    for (const ruim of [
+      { ...corpo, delta: -5 }, { ...corpo, delta: 100_001 }, { ...corpo, motivo: 'x' }, { ...corpo, lote: 'x' }, { ...corpo, apelidos: [] },
+      { ...corpo, apelidos: Array.from({ length: 11 }, (_, i) => `ap${i}`) },
+    ]) expect((await s.v2('POST', '/massa/moedas', ruim)).status).toBe(400);
   });
 });

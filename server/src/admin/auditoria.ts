@@ -19,6 +19,17 @@ export async function auditar(env: Env, quem: string, alvo: string, acao: string
   await env.KV.put(chave, JSON.stringify(rec), { expirationTtl: TTL_S });
 }
 
+/**
+ * Registra uma LEITURA de dado pessoal (ficha com e-mail, progresso, carteira, denúncia, mídia).
+ * Um registro por ADM + alvo + tipo a cada hora, para não encher o KV quando a ficha recarrega.
+ */
+export async function auditarLeitura(env: Env, quem: string, alvo: string, tipo: string, now: number): Promise<void> {
+  const marca = `audlido:${quem}:${alvo}:${tipo}:${Math.floor(now / 3_600_000)}`;
+  if (await env.KV.get(marca)) return;
+  await env.KV.put(marca, '1', { expirationTtl: 3_700 });
+  await auditar(env, quem, alvo, `ler:${tipo}`, null, null, now);
+}
+
 export async function listarAuditoria(env: Env, limite: number, cursor?: string): Promise<{ registros: RegistroAuditoria[]; proximo: string | null }> {
   const l = (await env.KV.list?.({ prefix: 'audit:', limit: limite, cursor })) ?? { keys: [] as { name: string }[] };
   const registros = (await Promise.all(l.keys.map(async (k) => {

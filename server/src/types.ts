@@ -27,8 +27,21 @@ export interface DONamespace {
   get(id: any): DOStub;
 }
 
+/** Subconjunto do D1 usado pelas métricas. */
+export interface D1Stmt {
+  bind(...v: unknown[]): D1Stmt;
+  all<T = unknown>(): Promise<{ results?: T[] }>;
+  run(): Promise<unknown>;
+}
+export interface D1Db {
+  prepare(sql: string): D1Stmt;
+  batch(stmts: D1Stmt[]): Promise<unknown[]>;
+  exec(sql: string): Promise<unknown>;
+}
+
 export interface Env {
   KV: KV;
+  DB?: D1Db; // D1 `xadrez-tutor-metricas`: métricas anônimas de retenção (opcional)
   // Jogo online (Fase I): opcionais para o professor continuar funcionando sem eles.
   CONTAS?: DONamespace; // Durable Object `Conta` (1 por apelido)
   GAMES?: DONamespace; // Durable Object `Game` (1 por partida)

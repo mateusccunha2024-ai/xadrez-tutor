@@ -45,6 +45,10 @@ jobs:
           ID=$(kvid); [ -z "$ID" ] && { npx wrangler kv namespace create KV || true; ID=$(kvid); }
           if [ -z "$ID" ]; then echo "::warning::Não consegui criar o KV na Cloudflare (confira as permissões da chave)."; exit 0; fi
           sed -i "s/COLE_AQUI_O_ID_DO_KV/$ID/" wrangler.toml
+          # Métricas anônimas de retenção (D1). Opcional: sem permissão de D1 na chave, publica sem o banco.
+          d1id() { npx wrangler d1 list --json 2>/dev/null | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const n=JSON.parse(d).find(x=>x.name==="xadrez-tutor-metricas");if(n)console.log(n.uuid)}catch{}})'; }
+          DBID=$(d1id); [ -z "$DBID" ] && { npx wrangler d1 create xadrez-tutor-metricas >/dev/null 2>&1 || true; DBID=$(d1id); }
+          if [ -n "$DBID" ]; then sed -i "s/COLE_AQUI_O_ID_DO_D1/$DBID/" wrangler.toml; else echo "::warning::Sem D1 (métricas desligadas no servidor)."; sed -i '/^# D1-INICIO/,/^# D1-FIM/d' wrangler.toml; fi
           if ! OUT=$(npx wrangler deploy 2>&1); then echo "$OUT" | tail -20; echo "::warning::Publicação do servidor falhou (veja acima). Se pedir subdomínio workers.dev, abra o painel de Workers uma vez."; exit 0; fi
           URL=$(echo "$OUT" | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' | head -1)
           npx wrangler secret list 2>/dev/null | grep -q JWT_SECRET || openssl rand -hex 32 | npx wrangler secret put JWT_SECRET
