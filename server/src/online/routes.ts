@@ -12,6 +12,7 @@ import { handleEconomia } from '../economia/rotas';
 import { handleRanking } from '../ranking/rotas';
 import { lerAviso } from '../economia/aviso';
 import { renomearConta } from './renomear';
+import { conferirCodigo, enviarCodigo, verificacaoLigada } from './emailcod';
 import { avisosDuelos } from '../social/duelo';
 import { handleSocial, limparRelacao, soc, suspensa } from '../social/routes';
 import { detectarMime } from '../social/midia';
@@ -58,6 +59,9 @@ const MSGS: Record<string, string> = {
   foto_menor: 'Para menores de 13 anos, só os avatares prontos.',
   foto_invalida: 'Foto inválida (use JPG, PNG ou WebP de até 150 KB).',
   sem_permissao: 'Sem permissão.',
+  codigo_invalido: 'Código inválido ou vencido. Confira o e-mail ou peça um novo.',
+  email_falhou: 'Não consegui enviar o e-mail agora. Confira o endereço e tente de novo.',
+  email_invalido: 'E-mail inválido.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -130,6 +134,15 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // aviso global (texto + validade) definido pelo ADM: público, o app mostra ao abrir
   if (path === '/online/aviso' && metodo === 'GET') return resp({ aviso: await lerAviso(env, now) }, 200, cors);
 
+  // ---- verificação de e-mail: manda um código de 6 dígitos (antes de criar a conta ou de trocar o e-mail) ----
+  if (path === '/online/email/codigo' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || !emailValido(b.email)) return falha('email_invalido', 400, cors);
+    if (!verificacaoLigada(env)) return resp({ exige: false }, 200, cors);
+    const erro = await enviarCodigo(env, b.email, ip, now, deps.fetch);
+    return erro ? falha(erro, erro === 'muitas_requisicoes' ? 429 : 502, cors) : resp({ exige: true, ok: true }, 200, cors);
+  }
+
   // ---- criar conta (sem token) ----
   if (path === '/online/conta' && metodo === 'POST') {
     const b = await corpo(request);
@@ -137,6 +150,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     const v = validarApelido(b.apelido);
     if (!v.ok) return falha(v.codigo, 400, cors);
     if ((b.senha !== undefined && !senhaValida(b.senha)) || (b.email !== undefined && !emailValido(b.email))) return falha('senha_invalida', 400, cors);
+    if (typeof b.email === 'string' && verificacaoLigada(env) && !(await conferirCodigo(env, b.email, b.codigo))) return falha('codigo_invalido', 400, cors);
     const lim = intVar(env.ONLINE_CONTAS_POR_HORA, 5, 1, 1000);
     const r = await counterOp(env, `conta:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: lim, ttl: 7200 });
     if (!r.ok) return falha('muitas_contas', 429, cors);
@@ -181,6 +195,10 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (path === '/online/senha' && metodo === 'POST') {
     const b = await corpo(request);
     if (!b) return falha('corpo_invalido', 400, cors);
+    if (typeof b.email === 'string' && emailValido(b.email) && verificacaoLigada(env)) {
+      const atual = ((await (await contaStub(env, eu.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json()) as { email: string | null }).email;
+      if (atual !== b.email.trim().toLowerCase() && !(await conferirCodigo(env, b.email, b.codigo))) return falha('codigo_invalido', 400, cors);
+    }
     const r = await contaStub(env, eu.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b.senha, email: b.email, atual: b.atual }) });
     return r.status === 200 ? resp({ ok: true }, 200, cors) : falha(r.status === 403 ? 'senha_atual' : 'senha_invalida', r.status, cors);
   }
@@ -258,9 +276,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
   const av = /^\/online\/avatar\/([a-f0-9]{16})$/.exec(path);
   if (av && metodo === 'GET') {
-    // foto só para a própria conta e para amigos
+    // foto visível para qualquer jogador logado (só maiores de 13 podem pôr foto; o ranking continua sem foto)
     const alvo = av[1];
-    if (alvo !== eu.id && (!env.CHATS || !(await soc(env, eu.id)).amigos.some((x) => x.id === alvo))) return falha('sem_permissao', 403, cors);
     const r = await contaStub(env, alvo).fetch('https://conta/avatar/foto', { method: 'POST', body: '{}' });
     if (r.status !== 200) return falha('nao_encontrado', 404, cors);
     const f = (await r.json()) as { foto: string; mime: string };

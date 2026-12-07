@@ -54,9 +54,11 @@ export async function chamar<T>(metodo: string, caminho: string, corpo?: unknown
 }
 
 export const api = {
-  criarConta: (apelido: string, senha?: string, email?: string) => chamar<ContaResp>('POST', '/online/conta', senha ? { apelido, senha, email } : { apelido }),
+  criarConta: (apelido: string, senha?: string, email?: string, codigo?: string) => chamar<ContaResp>('POST', '/online/conta', senha ? { apelido, senha, email, codigo } : { apelido }),
+  /** Manda o código de 6 dígitos para o e-mail; `exige: false` = servidor sem verificação ligada. */
+  codigoEmail: (email: string) => chamar<{ exige: boolean }>('POST', '/online/email/codigo', { email }),
   login: (apelido: string, senha: string) => chamar<ContaResp>('POST', '/online/login', { apelido, senha }),
-  senha: (token: string, senha: string, email?: string, atual?: string) => chamar<{ ok: true }>('POST', '/online/senha', { senha, email, atual }, token),
+  senha: (token: string, senha: string, email?: string, atual?: string, codigo?: string) => chamar<{ ok: true }>('POST', '/online/senha', { senha, email, atual, codigo }, token),
   progresso: (token: string) => chamar<{ dados: string | null; em?: number | null }>('GET', '/online/progresso', undefined, token),
   salvarProgresso: (token: string, dados: Record<string, string>) => chamar<{ ok: true; em: number }>('POST', '/online/progresso', dados, token),
   me: (token: string) => chamar<MeResp>('GET', '/online/me', undefined, token),

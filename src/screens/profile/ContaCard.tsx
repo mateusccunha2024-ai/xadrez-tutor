@@ -21,6 +21,9 @@ export default function ContaCard() {
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
   const [email, setEmail] = useState('');
+  const [codigo, setCodigo] = useState('');
+  /** e-mail para o qual o código foi enviado ('' = ainda não enviou) */
+  const [enviadoPara, setEnviadoPara] = useState('');
   const [passar, setPassar] = useState(true);
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -32,6 +35,21 @@ export default function ContaCard() {
   }
   const okSenha = senha.length >= 6;
   const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const aguardando = !!enviadoPara && enviadoPara === email.trim().toLowerCase();
+  /** 1º passo: manda o código. Devolve true se o servidor não exige verificação (pode concluir direto). */
+  async function pedirCodigo(): Promise<boolean> {
+    const r = await api.codigoEmail(email.trim());
+    if (!r.exige) return true;
+    setEnviadoPara(email.trim().toLowerCase()); setCodigo('');
+    return false;
+  }
+  const campoCodigo = aguardando && (
+    <>
+      <p class="pf-note" role="status">Enviamos um código de 6 dígitos para <b>{email.trim()}</b>. Olhe também a caixa de spam.</p>
+      <Campo id="ct-cod" rotulo="Código do e-mail" valor={codigo} mudar={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))} auto="one-time-code" />
+      <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => void fazer(async () => { await pedirCodigo(); return 'Código reenviado.'; })}>Reenviar código</Button>
+    </>
+  );
 
   if (!conta) {
     return (
@@ -43,12 +61,15 @@ export default function ContaCard() {
         <Campo id="ct-u" rotulo="Nome de usuário" valor={usuario} mudar={setUsuario} auto="username" />
         <Campo id="ct-s" rotulo="Senha (mínimo 6)" tipo="password" valor={senha} mudar={setSenha} auto={modo === 'criar' ? 'new-password' : 'current-password'} />
         {modo === 'criar' && <Campo id="ct-e" rotulo="E-mail (seu ou de um responsável)" tipo="email" valor={email} mudar={setEmail} auto="email" />}
+        {modo === 'criar' && campoCodigo}
         {modo === 'criar' && (
           <label class="pf-check"><input type="checkbox" checked={passar} onChange={(e) => setPassar((e.target as HTMLInputElement).checked)} /> Passar o progresso deste aparelho (Escola, títulos, conquistas, partidas) para a conta</label>
         )}
-        <Button full disabled={ocupado || usuario.trim().length < 3 || !okSenha || (modo === 'criar' && !okEmail)} onClick={() => void fazer(async () => {
+        <Button full disabled={ocupado || usuario.trim().length < 3 || !okSenha || (modo === 'criar' && (!okEmail || (aguardando && codigo.length !== 6)))} onClick={() => void fazer(async () => {
           if (modo === 'criar') {
-            const c = await api.criarConta(usuario.trim(), senha, email.trim());
+            if (!aguardando && !(await pedirCodigo())) return 'Código enviado! Digite-o abaixo para concluir o cadastro.';
+            const c = await api.criarConta(usuario.trim(), senha, email.trim(), aguardando ? codigo : undefined);
+            setEnviadoPara('');
             salvarConta({ ...c, temSenha: true });
             if (passar) await enviarProgresso(c);
             return passar ? 'Conta criada e progresso guardado nela.' : 'Conta criada.';
@@ -58,7 +79,7 @@ export default function ContaCard() {
           if (await baixarProgresso(c)) { setTimeout(() => location.reload(), 900); return 'Entrou! Trazendo seu progresso…'; }
           await enviarProgresso(c);
           return 'Entrou! O progresso deste aparelho foi guardado na conta.';
-        })}>{modo === 'criar' ? 'Criar conta' : 'Entrar'}</Button>
+        })}>{modo === 'criar' ? (aguardando ? 'Confirmar e criar conta' : 'Verificar e-mail') : 'Entrar'}</Button>
         {aviso && <p class="pf-note" role="status">{aviso}</p>}
       </Card>
     );
@@ -71,13 +92,16 @@ export default function ContaCard() {
           <p class="pf-note">Sua conta ainda não tem senha. Crie uma para entrar em outro aparelho sem perder nada.</p>
           <Campo id="ct-s2" rotulo="Senha (mínimo 6)" tipo="password" valor={senha} mudar={setSenha} auto="new-password" />
           <Campo id="ct-e2" rotulo="E-mail (seu ou de um responsável)" tipo="email" valor={email} mudar={setEmail} auto="email" />
+          {campoCodigo}
           <label class="pf-check"><input type="checkbox" checked={passar} onChange={(e) => setPassar((e.target as HTMLInputElement).checked)} /> Passar o progresso deste aparelho para a conta</label>
-          <Button full disabled={ocupado || !okSenha || !okEmail} onClick={() => void fazer(async () => {
-            await api.senha(conta.token, senha, email.trim());
+          <Button full disabled={ocupado || !okSenha || !okEmail || (aguardando && codigo.length !== 6)} onClick={() => void fazer(async () => {
+            if (!aguardando && !(await pedirCodigo())) return 'Código enviado! Digite-o acima para concluir.';
+            await api.senha(conta.token, senha, email.trim(), undefined, aguardando ? codigo : undefined);
+            setEnviadoPara('');
             salvarConta({ ...conta, temSenha: true });
             if (passar) await enviarProgresso(conta);
             return 'Pronto: conta protegida com senha' + (passar ? ' e progresso guardado.' : '.');
-          })}>Salvar senha</Button>
+          })}>{aguardando ? 'Confirmar e salvar senha' : 'Verificar e-mail e salvar'}</Button>
         </>
       ) : (
         <>

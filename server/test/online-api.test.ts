@@ -606,6 +606,8 @@ describe('apelido novo e foto de perfil', () => {
     expect(f.j.avatar).toMatch(/^f:/);
     expect((await s.req('POST', '/online/avatar', { foto: btoa('nao e imagem') }, a.token)).j.codigo).toBe('foto_invalida');
     expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, a.token)).j.foto).toBe(png);
-    expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).status).toBe(403);
+    // outros jogadores (não amigos) também veem a foto
+    expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).j.foto).toBe(png);
+    expect((await s.req('GET', `/online/avatar/${a.id}`)).status).toBe(401);
   });
 });
