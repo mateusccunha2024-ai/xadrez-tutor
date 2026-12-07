@@ -4,7 +4,7 @@ import '../profile/titulos.css';
 import { ativarPush } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, EmptyState, Icone, Modal, Toast } from '../../ui';
+import { Board, Button, Card, EmptyState, Icone, Modal, ResultadoPalco, Toast, VsPalco, type TipoResultado } from '../../ui';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
@@ -369,6 +369,28 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     else api.me(conta.token).then((m) => onRating(m.rating)).catch(() => {});
   }, [est?.fim]);
 
+  // celebrações: "VS" ao entrar numa partida em andamento; faixa de resultado só se a partida acabou com você aqui
+  const fase = useRef<'antes' | 'jogando' | 'pronto'>('antes');
+  const [cena, setCena] = useState<null | 'vs' | { tipo: TipoResultado; motivo: string; rating?: { de: number; para: number } }>(null);
+  useEffect(() => {
+    if (!est) return;
+    if (fase.current === 'antes') {
+      if (est.fim) { fase.current = 'pronto'; return; }
+      fase.current = 'jogando';
+      // diária já começada: abrir de novo não é "partida encontrada"
+      if (!diaria || lancesSan(est.pgn).length === 0) setCena('vs');
+      return;
+    }
+    if (fase.current !== 'jogando' || !est.fim) return;
+    fase.current = 'pronto';
+    const c = minhaCor(est, conta.apelido, conta.id);
+    if (!c || est.fim.motivo === 'abortada') { setCena(null); return; }
+    const tipo: TipoResultado = est.fim.resultado === '1/2-1/2' ? 'empate' : resultadoPara(est.fim.resultado, c) === 1 ? 'vitoria' : 'derrota';
+    const r = est.fim.rating?.[c];
+    const m = motivoTexto(est.fim.motivo);
+    setCena({ tipo, motivo: m.charAt(0).toUpperCase() + m.slice(1), rating: r ? { de: r.rating - r.delta, para: r.rating } : undefined });
+  }, [est]);
+
   // já confirmou 13+ neste aparelho: garante que o servidor sabe e pede para reconferir o chat (uma vez por partida)
   useEffect(() => {
     if (conexao !== 'conectado' || !est || est.textoLivre || idade !== true || chatConferido.current) return;
@@ -419,6 +441,11 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
 
   return (
     <div class="on on--jogo">
+      {cena === 'vs' && (
+        <VsPalco voce={{ nome: conta.apelido, rating: est.ratings?.[cor] }} adversario={{ nome: op, rating: est.ratings?.[outra] }}
+          ritmo={`${rotuloRitmo(jogo.ritmo)}${diaria ? ' por lance' : ''} · ${jogo.valendo ? 'valendo rating' : 'amistosa'}`} onFechar={() => setCena(null)} />
+      )}
+      {cena && cena !== 'vs' && <ResultadoPalco tipo={cena.tipo} motivo={cena.motivo} rating={cena.rating} onFechar={() => setCena(null)} />}
       <div class="on__tab">
         {cartao(outra, op, false)}
         <Board

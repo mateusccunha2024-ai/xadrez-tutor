@@ -1,7 +1,8 @@
 // Jornada (Fase M3): barra de XP, "+XP" voando, tela "Subiu de nível!", missões diárias/semanais e baú diário grátis.
 // Moedas e XP de missões vêm do servidor (só mostramos). Sem conta/offline nada trava: avisamos com calma e seguimos.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Contador, dispararConfete, Icone, Modal, voarAte } from '../../ui';
+import { BauPalco, Contador, dispararConfete, Icone, NivelPalco, voarAte } from '../../ui';
+import type { RespBau } from '../../online/economia';
 import { JORNADA_KEY, metaCurta, nivelPorXp, textoCombo, type SubiuNivel } from '../../progress/jornada';
 import {
   creditarXpServidor, emAtividade, escutarFimAtividade, escutarJornada, gravarXpServidor, lerJornada, lerXpServidor, marcarVisto, missoesPermitidas, SRV_XP_KEY, sincronizar, sincronizarNoBoot, type EventoJornada,
@@ -113,17 +114,11 @@ export function JornadaFx() {
   );
 }
 
+/** Tela cheia "Subiu de nível": raios, número caindo com impacto, faíscas e barra em segmentos. Sempre pulável. */
 export function SubiuNivelModal({ subiu, onClose }: { subiu: SubiuNivel; onClose: () => void }) {
-  useEffect(() => { dispararConfete({ quantidade: 24 }); }, []);
-  return (
-    <Modal title="Subiu de nível!" onClose={onClose} actions={<Button onClick={onClose}>Continuar</Button>}>
-      <div class="jx-nivel xt-acerto">
-        <div class="jx-nivel__num" aria-hidden="true">{subiu.para}</div>
-        <p class="jx-nivel__t">Você chegou ao nível {subiu.para}{subiu.para - subiu.de > 1 ? ` (subiu ${subiu.para - subiu.de} de uma vez)` : ''}.</p>
-        <p class="muted">Bom trabalho! Continue no seu ritmo.</p>
-      </div>
-    </Modal>
-  );
+  // o que o nível dá ainda não é creditado de verdade: não mostramos "Desbloqueou" para não prometer prêmio que não existe
+  // confete só quando a tela aparece de fato (pode esperar outra celebração na fila)
+  return <NivelPalco nivel={subiu.para} subiu={subiu.para - subiu.de} onFechar={onClose} aoAbrir={() => dispararConfete({ quantidade: 24 })} />;
 }
 
 // ---------------------------------------------------------------- baú diário (servidor)
@@ -141,6 +136,7 @@ export function BauDiario() {
   const nMsg = useRef(0);
   const setMsg = (t: string) => setMsgRaw(t + (nMsg.current++ % 2 ? '​' : '')); // texto igual de novo ainda é anunciado
   const [rar, setRar] = useState<RaridadeBau | null>(null);
+  const [premio, setPremio] = useState<RespBau | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | 0>(0);
   const vivo = useRef(true);
@@ -174,16 +170,22 @@ export function BauDiario() {
         setSaldo(r.saldo);
         setRar(r.ganhou.raridade);
         setMsg(`Baú ${ROTULO_RARIDADE[r.ganhou.raridade] ?? ''}: você ganhou ${r.ganhou.moedas} moedas e ${r.ganhou.xp} XP!`);
-        dispararConfete({ origem: btn.current ?? undefined, quantidade: r.ganhou.raridade === 'lendaria' ? 24 : r.ganhou.raridade === 'rara' ? 20 : 14 });
-        if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
-        if (btn.current && r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: btn.current, para: `#${ID_BARRA_XP}`, tom: 'xp' });
-        creditarXpServidor(r.xp, r.ganhou.xp);
+        setPremio(r); // o baú abre no Palco; confete e "+N" voando vêm ao fechar
+        creditarXpServidor(r.xp, r.ganhou.xp); // se subir de nível, a tela de nível espera o baú na fila
       } catch (e) {
         if (!vivo.current) return;
         if (e instanceof ApiError && e.status === 409) { setAberto(true); setMsg('O baú de hoje já foi aberto. Tem outro amanhã.'); }
         else setMsg('Não deu para abrir o baú agora. Tente de novo daqui a pouco.');
       } finally { if (vivo.current) setAbrindo(false); }
     }, 600);
+  };
+  const fecharPremio = () => {
+    const r = premio;
+    setPremio(null);
+    if (!r) return;
+    dispararConfete({ origem: btn.current ?? undefined, quantidade: r.ganhou.raridade === 'lendaria' ? 24 : r.ganhou.raridade === 'rara' ? 20 : 14 });
+    if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
+    if (btn.current && r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: btn.current, para: `#${ID_BARRA_XP}`, tom: 'xp' });
   };
   const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia. Abra quando quiser.');
   return (
@@ -196,6 +198,7 @@ export function BauDiario() {
         <h3 id="jx-bau-t" class="jx-bau__t">Baú de hoje</h3>
         <p class="jx-bau__s" role="status">{texto}</p>
       </div>
+      {premio && <BauPalco raridade={premio.ganhou.raridade} moedas={premio.ganhou.moedas} xp={premio.ganhou.xp} onFechar={fecharPremio} />}
       {saldo !== null && <span class="jx-moedas" id={ID_MOEDAS_BAU} aria-label={`${saldo} moedas`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={saldo} /></span>}
     </section>
   );

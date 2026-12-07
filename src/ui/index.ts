@@ -25,3 +25,4 @@ export type { OpcoesVoo } from './VoaAte';
 export { Contador } from './Contador';
 export { ESTADOS, escolherEstado, casasCitadas } from './mascotEstado';
 export type { EstadoMascote } from './mascotEstado';
+export * from './fx';
