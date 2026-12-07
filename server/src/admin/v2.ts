@@ -46,6 +46,9 @@ const dadosDe = async (env: Env, id: string): Promise<ContaInfo | null> => {
   return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
 };
 const motivoOk = (m: unknown): m is string => typeof m === 'string' && m.trim().length >= MOTIVO_MIN && m.length <= 200;
+/** Ações em massa: contas por pedido (limite de subpedidos do Worker) e moedas por conta. */
+export const MASSA_MAX = 20;
+export const MASSA_MAX_MOEDAS = 100_000;
 const inteiro = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= max;
 
 async function resumoEconomia(e: Economia, raw: string | null) {
@@ -320,6 +323,33 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       return Promise.all(l.keys.map(async (k) => safeParse((await env.KV.get(k.name)) ?? 'null')));
     };
     return resp({ marcacoes: await listar('fp:'), denuncias: await listar('rep:') }, 200, cors);
+  }
+
+  // ---------------- ações em massa ----------------
+  // POST /massa/moedas {apelidos[], delta, motivo, lote, simular?}: dá moedas a até MASSA_MAX contas por pedido (o site manda em lotes).
+  // `lote` torna a ação idempotente: repetir o mesmo lote não credita duas vezes a mesma conta.
+  if (sub === '/massa/moedas' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || !Array.isArray(b.apelidos) || b.apelidos.length === 0 || b.apelidos.length > MASSA_MAX) return invalido(cors, 'lista_invalida');
+    const apelidos = [...new Set((b.apelidos as unknown[]).map((x) => (typeof x === 'string' ? x.trim() : '')).filter((x) => x.length >= 2 && x.length <= 40))];
+    if (apelidos.length === 0) return invalido(cors, 'lista_invalida');
+    const simular = b.simular === true;
+    if (!simular && (!inteiro(b.delta, MASSA_MAX_MOEDAS) || b.delta <= 0 || !motivoOk(b.motivo) || typeof b.lote !== 'string' || !/^[\w-]{8,40}$/.test(b.lote))) return invalido(cors, 'massa_invalida');
+    const resultados: { apelido: string; id?: string; estado: 'ok' | 'ja_feito' | 'nao_encontrado' | 'falhou' | 'encontrado'; saldo?: number }[] = [];
+    for (const ap of apelidos) {
+      const c = await contaPorApelido(env, ap);
+      if (!c) { resultados.push({ apelido: ap, estado: 'nao_encontrado' }); continue; }
+      if (simular) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'encontrado' }); continue; }
+      const marca = `massa:${b.lote}:${c.id}`;
+      if (await env.KV.get(marca)) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'ja_feito' }); continue; }
+      const r = await contaStub(env, c.id).fetch('https://conta/eco/ajustar', post({ delta: b.delta, motivo: `adm:${quem}: ${String(b.motivo).trim()}` }));
+      if (r.status !== 200) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'falhou' }); continue; }
+      const j = (await r.json()) as { saldo?: number };
+      await env.KV.put(marca, '1', { expirationTtl: 7 * 86_400 });
+      await aud(`${c.apelido} (${c.id})`, `moedas:+${b.delta}`, { moedas: c.moedas ?? 0 }, { moedas: j.saldo, motivo: String(b.motivo).trim(), lote: b.lote });
+      resultados.push({ apelido: c.apelido, id: c.id, estado: 'ok', saldo: j.saldo });
+    }
+    return resp({ resultados }, 200, cors);
   }
 
   // ---------------- ligas ----------------
