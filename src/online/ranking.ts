@@ -19,7 +19,7 @@ export interface VisaoRank {
 
 export const CATEGORIAS: { id: Categoria; nome: string; icone: string; dica: string }[] = [
   { id: 'jogador', nome: 'Melhor jogador', icone: 'crown', dica: 'Rating online. Na semana: quem mais subiu.' },
-  { id: 'escola', nome: 'Escola', icone: 'graduation', dica: 'Lições (10), provas (15) e exercícios (1) aceitos pelo servidor.' },
+  { id: 'escola', nome: 'Escola', icone: 'graduation', dica: 'Lições (10), provas (15), puzzles certos (2) e exercícios (1) aceitos pelo servidor.' },
   { id: 'bots', nome: 'Bots', icone: 'bot', dica: 'Vitórias contra o computador.' },
   { id: 'online', nome: '1v1', icone: 'swords', dica: 'Vitórias em partidas online.' },
   { id: 'partidas', nome: 'Partidas', icone: 'play', dica: 'Partidas terminadas (online e contra o computador).' },
@@ -55,7 +55,7 @@ export function diasParaVirar(semana: string, agora = Date.now()): number {
 /** Tipos de evento enviados → categoria do ranking que mudou (null = nenhuma). */
 export function categoriaDosTipos(tipos: readonly string[]): Categoria | null {
   if (tipos.includes('botv')) return 'bots';
-  if (tipos.some((t) => t === 'licao' || t === 'prova' || t === 'exercicio')) return 'escola';
+  if (tipos.some((t) => t === 'licao' || t === 'prova' || t === 'exercicio' || t === 'puzzle')) return 'escola';
   if (tipos.includes('bot')) return 'partidas';
   return null;
 }

@@ -26,7 +26,8 @@ describe('quase lá', () => {
     expect(categoriaDosTipos(['bot', 'botv'])).toBe('bots');
     expect(categoriaDosTipos(['licao'])).toBe('escola');
     expect(categoriaDosTipos(['bot'])).toBe('partidas');
-    expect(categoriaDosTipos(['puzzle', 'sequencia'])).toBeNull();
+    expect(categoriaDosTipos(['puzzle', 'sequencia'])).toBe('escola');
+    expect(categoriaDosTipos(['sequencia'])).toBeNull();
   });
   it('entrou, subiu, falta pouco, falta muito', () => {
     expect(mensagemQuaseLa({ ...base, eu: { pos: 4, valor: 55, faltaParaSubir: 6 } }, null)).toBe('Você entrou no ranking Escola da semana em 4º!');

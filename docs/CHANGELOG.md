@@ -1,5 +1,8 @@
 # Changelog
 
+## Puzzles valem pontos no ranking (2026-12-07)
+- Puzzle certo vale 2 pontos na Escola e na liga (o servidor já limita a 100 por dia). Treinar tática agora também sobe na liga.
+
 ## Liga: rival, urgência, recorde e "como ganhar pontos" (2026-12-07)
 - **Rival da semana**: o card da liga mostra quem está logo à sua frente e por quantos pontos (alvo próximo, fluxo).
 - **Urgência no fim**: nas últimas 24 h aparece "Faltam X h para a liga fechar" (antes disso, nada de pressão).
