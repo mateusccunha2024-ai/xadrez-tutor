@@ -232,7 +232,7 @@ describe('fila e desafio', () => {
     expect((await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, a.token)).j.codigo).toBe('proprio_desafio');
     const ok = await s.req('POST', `/online/desafio/${d.j.codigo.toLowerCase()}`, undefined, b.token);
     expect(ok.status).toBe(200);
-    expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, a.token)).j).toEqual({ pronto: true, jogoId: ok.j.jogoId });
+    expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, a.token)).j).toEqual({ pronto: true, jogoId: ok.j.jogoId, valendo: false });
     expect((await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, c.token)).status).toBe(409);
     expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, c.token)).status).toBe(404);
     expect((await s.req('POST', '/online/desafio/ZZZZZZ', undefined, c.token)).status).toBe(404);
@@ -609,5 +609,119 @@ describe('apelido novo e foto de perfil', () => {
     // outros jogadores (não amigos) também veem a foto
     expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).j.foto).toBe(png);
     expect((await s.req('GET', `/online/avatar/${a.id}`)).status).toBe(401);
+  });
+});
+
+describe('rating entre amigos: desafio valendo com salvaguardas', () => {
+  async function jogoDesafio(s: ReturnType<typeof setup>, criador: { token: string }, aceita: { token: string }, valendo = true) {
+    s.t.now += 6000; // intervalo mínimo entre desafios
+    const d = await s.req('POST', '/online/desafio', { ritmo: '10+0', valendo }, criador.token);
+    expect(d.status).toBe(201);
+    const r = await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, aceita.token);
+    expect(r.status).toBe(200);
+    return { ...(r.j as { jogoId: string; valendo: boolean; limiteRating?: boolean }), codigo: d.j.codigo as string };
+  }
+  /** 16 meios-lances de espera e o mate do louco: pretas dão mate no 20º meio-lance (o mínimo para valer). */
+  const ESPERA = ['a2a3', 'a7a6', 'a3a4', 'a6a5', 'b2b3', 'b7b6', 'b3b4', 'b6b5', 'c2c3', 'c7c6', 'c3c4', 'c6c5', 'b1a3', 'b8a6', 'a1a2', 'a8a7'];
+  async function jogar(s: ReturnType<typeof setup>, jogoId: string, a: { id: string }, b: { id: string }, ucis: string[]) {
+    const { jogadores } = await s.ligar(jogoId, a, b);
+    const porCor = Object.fromEntries(jogadores.map((j) => [j.cor, j]));
+    for (const [i, uci] of ucis.entries()) {
+      s.t.now += 2000;
+      await porCor[i % 2 === 0 ? 'b' : 'p'].enviar({ t: 'lance', uci });
+    }
+    return jogadores[0].ws.ultimo('estado');
+  }
+  const mate = (s: ReturnType<typeof setup>, jogoId: string, a: { id: string }, b: { id: string }) =>
+    jogar(s, jogoId, a, b, [...ESPERA, 'f2f3', 'e7e5', 'g2g4', 'd8h4']);
+
+  it('desafio valendo muda o rating; o criador vê valendo no GET', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const j = await jogoDesafio(s, a, b);
+    expect(j).toMatchObject({ valendo: true });
+    expect(j.limiteRating).toBeUndefined();
+    expect((await s.req('GET', `/online/desafio/${j.codigo}`, undefined, a.token)).j).toEqual({ pronto: true, jogoId: j.jogoId, valendo: true });
+    const est = await mate(s, j.jogoId, a, b);
+    expect(est.fim.motivo).toBe('xeque-mate');
+    expect(est.valendo).toBe(true);
+    expect(est.fim.rating.p.delta).toBeGreaterThan(0);
+  });
+
+  it('mate combinado em poucos lances não vale rating', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const j = await jogoDesafio(s, a, b);
+    const est = await jogar(s, j.jogoId, a, b, ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+    expect(est.fim).toEqual({ resultado: '0-1', motivo: 'xeque-mate', semRating: 'curta' });
+  });
+
+  it('no máximo 3 valendo por par/dia: a 4ª vira amistosa e avisa; no dia seguinte volta', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    for (let i = 0; i < 3; i++) {
+      const j = await jogoDesafio(s, i % 2 ? b : a, i % 2 ? a : b);
+      expect(j.valendo).toBe(true);
+      await mate(s, j.jogoId, a, b);
+    }
+    const quarta = await jogoDesafio(s, a, b);
+    expect(quarta).toMatchObject({ valendo: false, limiteRating: true });
+    const est = await mate(s, quarta.jogoId, a, b);
+    expect(est).toMatchObject({ valendo: false, limiteRating: true });
+    expect(est.fim.rating).toBeUndefined();
+    // outro par não é afetado
+    const c = await s.conta('Caio_C');
+    const ac = await jogoDesafio(s, a, c);
+    expect(ac.valendo).toBe(true);
+    await mate(s, ac.jogoId, a, c);
+    // amistosa pedida não gasta nem é marcada
+    expect(await jogoDesafio(s, b, c, false)).toMatchObject({ valendo: false });
+    s.t.now += 86_400_000;
+    expect((await jogoDesafio(s, b, a)).valendo).toBe(true);
+  });
+
+  it('desistência antes do 10º lance não vale rating e devolve a vaga do dia', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const j = await jogoDesafio(s, a, b);
+    const { jogadores } = await s.ligar(j.jogoId, a, b);
+    const porCor = Object.fromEntries(jogadores.map((x) => [x.cor, x]));
+    s.t.now += 1000; await porCor.b.enviar({ t: 'lance', uci: 'e2e4' });
+    s.t.now += 1000; await porCor.p.enviar({ t: 'lance', uci: 'e7e5' });
+    await porCor.p.enviar({ t: 'desistir' });
+    const fim = jogadores[0].ws.ultimo('estado').fim;
+    expect(fim).toEqual({ resultado: '1-0', motivo: 'desistencia', semRating: 'curta' });
+    for (const c of [a, b]) {
+      const me = (await s.req('GET', '/online/me', undefined, c.token)).j;
+      expect(me.rating).toBe(1500);
+      expect(me.historico[0]).toMatchObject({ valendo: false, delta: 0 });
+    }
+    // a partida curta não gastou a vaga: ainda cabem 3 valendo
+    for (let i = 0; i < 3; i++) {
+      const k = await jogoDesafio(s, a, b);
+      expect(k.valendo).toBe(true);
+      await mate(s, k.jogoId, a, b);
+    }
+    expect((await jogoDesafio(s, a, b)).limiteRating).toBe(true);
+  });
+
+  it('a fila (adversário aleatório) não entra na regra da partida curta', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    await s.req('POST', '/online/fila', { ritmo: '3+2', valendo: true }, a.token);
+    const jogoId = (await s.req('POST', '/online/fila', { ritmo: '3+2', valendo: true }, b.token)).j.jogoId as string;
+    const { jogadores } = await s.ligar(jogoId, a, b);
+    const porCor = Object.fromEntries(jogadores.map((x) => [x.cor, x]));
+    s.t.now += 1000; await porCor.b.enviar({ t: 'lance', uci: 'e2e4' });
+    s.t.now += 1000; await porCor.p.enviar({ t: 'lance', uci: 'e7e5' });
+    await porCor.p.enviar({ t: 'desistir' });
+    const fim = jogadores[0].ws.ultimo('estado').fim;
+    expect(fim.semRating).toBeUndefined();
+    expect(fim.rating.b.delta).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## Rating em partidas com amigos (2026-12-07)
+- Desafiar um amigo (perfil do amigo ou código) agora tem **Valendo rating**, já marcado. Quem recebe vê "valendo rating" ou "amistosa" antes de aceitar.
+- Fim da partida valendo: "+12 de rating contra Fulano" e o rating novo; na derrota, sugestão de analisar e pedir revanche.
+- Anti-farm no servidor (`server/src/online/par.ts`): no máximo **3 partidas valendo por par por dia** (desafio e revanche; a 4ª vira amistosa e avisa os dois) e partida combinada que acaba antes do 10º lance de cada um **não vale rating** (`fim.semRating = 'curta'`), devolvendo a vaga do dia. A fila não muda.
+
 ## Bots todos numa seção só (2026-12-07)
 - Jogar → Personagens agora lista os personagens e os **100 bots da Liga** juntos, numerados (1. Tito … 100. Bobby Mega Blaster). Os ainda não liberados aparecem com cadeado; vencer um libera o próximo. O botão "Progresso da Liga de Bots" abre a tela da Liga.
 
