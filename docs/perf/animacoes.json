@@ -1,5 +1,5 @@
 {
-  "em": "2026-12-07T22:45:01.021Z",
+  "em": "2026-12-07T23:11:55.174Z",
   "orcamento": {
     "4": {
       "fpsMin": 50,
@@ -27,54 +27,54 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 57,
+          "n": 58,
           "longas": 0,
           "layouts": 0,
-          "estilos": 14,
-          "layoutMs": 4,
-          "scriptMs": 29
+          "estilos": 12,
+          "layoutMs": 5,
+          "scriptMs": 34
         },
         {
           "cena": "Captura",
           "grupo": "tabuleiro",
           "cpu": 4,
-          "fps": 59,
+          "fps": 58,
           "p95": 17,
-          "travados": 0,
-          "n": 72,
-          "longas": 0,
+          "travados": 1,
+          "n": 71,
+          "longas": 1,
           "layouts": 0,
-          "estilos": 14,
-          "layoutMs": 9,
-          "scriptMs": 35
+          "estilos": 7,
+          "layoutMs": 16,
+          "scriptMs": 57
         },
         {
           "cena": "Xeque",
           "grupo": "tabuleiro",
           "cpu": 4,
-          "fps": 60,
+          "fps": 59,
           "p95": 17,
           "travados": 0,
-          "n": 91,
+          "n": 90,
           "longas": 0,
           "layouts": 0,
-          "estilos": 14,
-          "layoutMs": 10,
-          "scriptMs": 40
+          "estilos": 9,
+          "layoutMs": 8,
+          "scriptMs": 43
         },
         {
           "cena": "Promoção",
           "grupo": "tabuleiro",
           "cpu": 4,
-          "fps": 60,
+          "fps": 59,
           "p95": 17,
           "travados": 0,
-          "n": 115,
+          "n": 118,
           "longas": 0,
           "layouts": 0,
-          "estilos": 14,
-          "layoutMs": 13,
-          "scriptMs": 43
+          "estilos": 12,
+          "layoutMs": 14,
+          "scriptMs": 49
         },
         {
           "cena": "Xeque-mate",
@@ -83,12 +83,54 @@
           "fps": 58,
           "p95": 17,
           "travados": 1,
-          "n": 185,
+          "n": 187,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 5,
+          "layoutMs": 35,
+          "scriptMs": 63
+        },
+        {
+          "cena": "Puzzle resolvido",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 149,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 8,
+          "layoutMs": 3,
+          "scriptMs": 19
+        },
+        {
+          "cena": "Moedas voando",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 82,
           "longas": 0,
           "layouts": 0,
           "estilos": 10,
-          "layoutMs": 36,
-          "scriptMs": 62
+          "layoutMs": 4,
+          "scriptMs": 12
+        },
+        {
+          "cena": "Avisos (toque numa peça)",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 59,
+          "p95": 17,
+          "travados": 1,
+          "n": 155,
+          "longas": 1,
+          "layouts": 0,
+          "estilos": 8,
+          "layoutMs": 3,
+          "scriptMs": 71
         },
         {
           "cena": "Subiu de nível",
@@ -97,12 +139,12 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 164,
+          "n": 160,
           "longas": 0,
           "layouts": 0,
-          "estilos": 16,
-          "layoutMs": 7,
-          "scriptMs": 49
+          "estilos": 7,
+          "layoutMs": 6,
+          "scriptMs": 44
         },
         {
           "cena": "Baú",
@@ -111,12 +153,12 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 186,
+          "n": 184,
           "longas": 0,
           "layouts": 0,
-          "estilos": 14,
-          "layoutMs": 6,
-          "scriptMs": 25
+          "estilos": 7,
+          "layoutMs": 4,
+          "scriptMs": 24
         },
         {
           "cena": "VS",
@@ -125,12 +167,12 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 152,
+          "n": 148,
           "longas": 0,
           "layouts": 0,
-          "estilos": 18,
+          "estilos": 11,
           "layoutMs": 7,
-          "scriptMs": 31
+          "scriptMs": 23
         },
         {
           "cena": "Resultado",
@@ -142,9 +184,9 @@
           "n": 148,
           "longas": 0,
           "layouts": 0,
-          "estilos": 12,
-          "layoutMs": 5,
-          "scriptMs": 22
+          "estilos": 7,
+          "layoutMs": 4,
+          "scriptMs": 17
         },
         {
           "cena": "Promoção de liga",
@@ -153,12 +195,12 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 162,
+          "n": 163,
           "longas": 0,
           "layouts": 0,
-          "estilos": 14,
-          "layoutMs": 7,
-          "scriptMs": 15
+          "estilos": 10,
+          "layoutMs": 6,
+          "scriptMs": 26
         },
         {
           "cena": "Conquista",
@@ -167,12 +209,12 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 220,
+          "n": 221,
           "longas": 0,
           "layouts": 0,
-          "estilos": 11,
+          "estilos": 6,
           "layoutMs": 4,
-          "scriptMs": 22
+          "scriptMs": 29
         },
         {
           "cena": "Confete",
@@ -184,9 +226,9 @@
           "n": 82,
           "longas": 0,
           "layouts": 0,
-          "estilos": 11,
+          "estilos": 9,
           "layoutMs": 3,
-          "scriptMs": 12
+          "scriptMs": 15
         }
       ],
       "vaz": {
@@ -200,41 +242,41 @@
           "m2-treme",
           "m2-escorre",
           "dot",
-          "xt-xeque",
+          "cine-pendurada",
           "xt-skel"
         ],
         "willChangeCamera": 0,
-        "nos": 565
+        "nos": 566
       },
       "erros": [],
       "repouso": [
         {
           "tela": "Início",
-          "cargaMs": 1009,
+          "cargaMs": 1012,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         },
         {
           "tela": "Jogar",
-          "cargaMs": 1013,
+          "cargaMs": 1012,
           "layoutsPorSeg": 0,
-          "estilosPorSeg": 0
+          "estilosPorSeg": 1
         },
         {
           "tela": "Treinar",
-          "cargaMs": 4015,
+          "cargaMs": 2012,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         },
         {
           "tela": "Ranking",
-          "cargaMs": 1007,
+          "cargaMs": 1012,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         },
         {
           "tela": "Perfil",
-          "cargaMs": 1007,
+          "cargaMs": 1009,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         }
@@ -250,40 +292,40 @@
           "fps": 59,
           "p95": 17,
           "travados": 0,
-          "n": 57,
+          "n": 56,
           "longas": 0,
           "layouts": 0,
-          "estilos": 13,
-          "layoutMs": 7,
-          "scriptMs": 56
+          "estilos": 10,
+          "layoutMs": 8,
+          "scriptMs": 46
         },
         {
           "cena": "Captura",
           "grupo": "tabuleiro",
           "cpu": 6,
-          "fps": 54,
-          "p95": 17,
+          "fps": 55,
+          "p95": 33,
           "travados": 1,
-          "n": 68,
+          "n": 69,
           "longas": 1,
           "layouts": 0,
-          "estilos": 7,
-          "layoutMs": 19,
-          "scriptMs": 77
+          "estilos": 5,
+          "layoutMs": 26,
+          "scriptMs": 69
         },
         {
           "cena": "Xeque",
           "grupo": "tabuleiro",
           "cpu": 6,
-          "fps": 57,
+          "fps": 58,
           "p95": 17,
           "travados": 0,
-          "n": 89,
+          "n": 90,
           "longas": 0,
           "layouts": 0,
           "estilos": 10,
-          "layoutMs": 14,
-          "scriptMs": 67
+          "layoutMs": 13,
+          "scriptMs": 57
         },
         {
           "cena": "Promoção",
@@ -291,27 +333,69 @@
           "cpu": 6,
           "fps": 58,
           "p95": 17,
-          "travados": 0,
-          "n": 113,
-          "longas": 0,
+          "travados": 1,
+          "n": 115,
+          "longas": 1,
           "layouts": 0,
-          "estilos": 11,
-          "layoutMs": 15,
-          "scriptMs": 57
+          "estilos": 9,
+          "layoutMs": 17,
+          "scriptMs": 67
         },
         {
           "cena": "Xeque-mate",
           "grupo": "tabuleiro",
           "cpu": 6,
-          "fps": 57,
-          "p95": 17,
+          "fps": 55,
+          "p95": 33,
           "travados": 1,
-          "n": 186,
+          "n": 181,
+          "longas": 2,
+          "layouts": 0,
+          "estilos": 0,
+          "layoutMs": 45,
+          "scriptMs": 80
+        },
+        {
+          "cena": "Puzzle resolvido",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 149,
           "longas": 0,
           "layouts": 0,
-          "estilos": 6,
-          "layoutMs": 38,
-          "scriptMs": 79
+          "estilos": 8,
+          "layoutMs": 7,
+          "scriptMs": 23
+        },
+        {
+          "cena": "Moedas voando",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 56,
+          "p95": 17,
+          "travados": 1,
+          "n": 87,
+          "longas": 1,
+          "layouts": 0,
+          "estilos": 15,
+          "layoutMs": 14,
+          "scriptMs": 55
+        },
+        {
+          "cena": "Avisos (toque numa peça)",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 56,
+          "p95": 17,
+          "travados": 1,
+          "n": 152,
+          "longas": 1,
+          "layouts": 0,
+          "estilos": 5,
+          "layoutMs": 5,
+          "scriptMs": 78
         },
         {
           "cena": "Subiu de nível",
@@ -320,12 +404,12 @@
           "fps": 59,
           "p95": 17,
           "travados": 0,
-          "n": 168,
+          "n": 160,
           "longas": 0,
           "layouts": 0,
-          "estilos": 15,
-          "layoutMs": 13,
-          "scriptMs": 67
+          "estilos": 6,
+          "layoutMs": 9,
+          "scriptMs": 55
         },
         {
           "cena": "Baú",
@@ -334,29 +418,15 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 187,
+          "n": 185,
           "longas": 0,
           "layouts": 0,
-          "estilos": 12,
+          "estilos": 8,
           "layoutMs": 5,
-          "scriptMs": 35
+          "scriptMs": 31
         },
         {
           "cena": "VS",
-          "grupo": "celebração",
-          "cpu": 6,
-          "fps": 60,
-          "p95": 17,
-          "travados": 0,
-          "n": 149,
-          "longas": 0,
-          "layouts": 0,
-          "estilos": 12,
-          "layoutMs": 10,
-          "scriptMs": 33
-        },
-        {
-          "cena": "Resultado",
           "grupo": "celebração",
           "cpu": 6,
           "fps": 59,
@@ -365,9 +435,23 @@
           "n": 151,
           "longas": 0,
           "layouts": 0,
-          "estilos": 12,
+          "estilos": 13,
           "layoutMs": 11,
-          "scriptMs": 33
+          "scriptMs": 37
+        },
+        {
+          "cena": "Resultado",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 151,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 11,
+          "layoutMs": 5,
+          "scriptMs": 32
         },
         {
           "cena": "Promoção de liga",
@@ -376,26 +460,26 @@
           "fps": 60,
           "p95": 17,
           "travados": 0,
-          "n": 161,
+          "n": 165,
           "longas": 0,
           "layouts": 0,
-          "estilos": 10,
-          "layoutMs": 8,
-          "scriptMs": 31
+          "estilos": 12,
+          "layoutMs": 6,
+          "scriptMs": 27
         },
         {
           "cena": "Conquista",
           "grupo": "celebração",
           "cpu": 6,
-          "fps": 60,
+          "fps": 59,
           "p95": 17,
           "travados": 0,
-          "n": 226,
+          "n": 221,
           "longas": 0,
           "layouts": 0,
-          "estilos": 13,
-          "layoutMs": 7,
-          "scriptMs": 35
+          "estilos": 5,
+          "layoutMs": 9,
+          "scriptMs": 38
         },
         {
           "cena": "Confete",
@@ -404,11 +488,11 @@
           "fps": 59,
           "p95": 17,
           "travados": 0,
-          "n": 82,
+          "n": 84,
           "longas": 0,
           "layouts": 0,
-          "estilos": 10,
-          "layoutMs": 0,
+          "estilos": 11,
+          "layoutMs": 4,
           "scriptMs": 20
         }
       ],
@@ -423,41 +507,41 @@
           "m2-treme",
           "m2-escorre",
           "dot",
-          "xt-xeque",
+          "cine-pendurada",
           "xt-skel"
         ],
         "willChangeCamera": 0,
-        "nos": 565
+        "nos": 566
       },
       "erros": [],
       "repouso": [
         {
           "tela": "Início",
-          "cargaMs": 1009,
+          "cargaMs": 1010,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 1
         },
         {
           "tela": "Jogar",
-          "cargaMs": 1006,
+          "cargaMs": 1013,
           "layoutsPorSeg": 0,
-          "estilosPorSeg": 1
+          "estilosPorSeg": 2
         },
         {
           "tela": "Treinar",
-          "cargaMs": 5026,
+          "cargaMs": 2010,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         },
         {
           "tela": "Ranking",
-          "cargaMs": 1013,
+          "cargaMs": 1009,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         },
         {
           "tela": "Perfil",
-          "cargaMs": 1010,
+          "cargaMs": 1007,
           "layoutsPorSeg": 0,
           "estilosPorSeg": 0
         }

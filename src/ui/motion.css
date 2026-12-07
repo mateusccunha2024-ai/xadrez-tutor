@@ -75,6 +75,8 @@
 /* "+N" voando (a trajetória é feita por element.animate em VoaAte.tsx) */
 .xt-voa { position: fixed; z-index: 2000; pointer-events: none; margin: -.6em 0 0 -1em; font-weight: 800; font-size: var(--fs-lg, 1.1rem); line-height: 1; padding: 4px 8px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); opacity: 0; will-change: transform, opacity; }
 .xt-voa--moeda { background: var(--mv-imprecisao); color: var(--mv-ink); }
+/* rastro do voo: cópia sem texto, só a pílula borrada pela opacidade */
+.xt-voa--rastro { color: transparent; box-shadow: none; }
 @keyframes xt-bump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
 .xt-bump { animation: xt-bump .4s var(--ease-spring); }
 

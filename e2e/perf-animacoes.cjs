@@ -42,6 +42,10 @@ const CENAS = [
   { nome: 'Xeque', grupo: 'tabuleiro', ms: 450 + 1000 },
   { nome: 'Promoção', grupo: 'tabuleiro', ms: 450 + 1400 },
   { nome: 'Xeque-mate', grupo: 'tabuleiro', ms: 450 + 2700 },
+  { nome: 'Puzzle resolvido', grupo: 'tabuleiro', ms: 2400 },
+  { nome: 'Moedas voando', grupo: 'tabuleiro', ms: 1300 },
+  // peça pendurada respirando: depois de aparecer, deve rodar sem layout (só opacity)
+  { nome: 'Avisos (toque numa peça)', grupo: 'tabuleiro', ms: 2500 },
   { nome: 'Subiu de nível', grupo: 'celebração', ms: 2600, fechar: true },
   { nome: 'Baú', grupo: 'celebração', ms: 3000, fechar: true },
   { nome: 'VS', grupo: 'celebração', ms: 2400, fechar: true },
@@ -73,13 +77,13 @@ async function subirServidor() {
 /** Coletor dentro da página: tempo de cada quadro (rAF) e tarefas longas. */
 const COLETOR = `(() => {
   if (window.__perf) return;
-  const p = window.__perf = { quadros: [], longas: 0, ativo: false };
+  const p = window.__perf = { quadros: [], longas: 0, ativo: false, det: [], t0: 0 };
   let ult = 0;
   const passo = (t) => { if (p.ativo) { if (ult) p.quadros.push(t - ult); ult = t; } else ult = 0; requestAnimationFrame(passo); };
   requestAnimationFrame(passo);
-  try { new PerformanceObserver((l) => { if (p.ativo) p.longas += l.getEntries().length; }).observe({ type: 'longtask', buffered: false }); } catch {}
-  p.iniciar = () => { p.quadros = []; p.longas = 0; p.ativo = true; };
-  p.parar = () => { p.ativo = false; return { quadros: p.quadros, longas: p.longas }; };
+  try { new PerformanceObserver((l) => { if (p.ativo) { p.longas += l.getEntries().length; for (const e of l.getEntries()) p.det.push([Math.round(e.startTime - p.t0), Math.round(e.duration)]); } }).observe({ type: 'longtask', buffered: false }); } catch {}
+  p.iniciar = () => { p.quadros = []; p.longas = 0; p.det = []; p.t0 = performance.now(); p.ativo = true; };
+  p.parar = () => { p.ativo = false; return { quadros: p.quadros, longas: p.longas, det: p.det }; };
 })()`;
 
 function resumo(quadros) {
@@ -160,7 +164,7 @@ async function medirPerfil(browser, cpu) {
     await sleep(c.grupo === 'tabuleiro' ? 300 : 700);
     const s = resumo(r.quadros);
     linhas.push({
-      cena: c.nome, grupo: c.grupo, cpu, ...s, longas: r.longas,
+      cena: c.nome, grupo: c.grupo, cpu, ...s, longas: r.longas, ...(process.env.PERF_DET ? (console.log('  det', c.nome, cpu, JSON.stringify(r.det)), {}) : {}),
       // excesso sobre a linha de base do coletor (0 = animação toda na GPU)
       layouts: Math.max(0, Math.round(depois.layouts - antes.layouts - basePorMs * c.ms)),
       estilos: Math.max(0, Math.round(depois.estilos - antes.estilos - estBasePorMs * c.ms)),
@@ -213,10 +217,10 @@ function avaliar(l) {
         console.log(`${(r.tela + ' parado:').padEnd(18)} ${r.layoutsPorSeg} layouts/s, ${r.estilosPorSeg} estilos/s ${ok ? '✓' : `✗ (máx. ${REPOUSO_MAX})`}  (abriu em ~${(r.cargaMs / 1000).toFixed(1)} s)`);
         if (!ok) falhas.push(`${r.tela} parado @${cpu}x: ${r.layoutsPorSeg} layouts/s, ${r.estilosPorSeg} estilos/s (máx. ${REPOUSO_MAX})`);
       }
-      console.log('cena'.padEnd(18), 'fps', ' p95', 'trav%', 'longas', 'layouts', 'estilos', 'scriptMs');
+      console.log('cena'.padEnd(26), 'fps', ' p95', 'trav%', 'longas', 'layouts', 'estilos', 'scriptMs');
       for (const l of linhas) {
         const f = avaliar(l);
-        console.log(l.cena.padEnd(18), String(l.fps).padStart(3), String(l.p95).padStart(4), String(l.travados).padStart(5), String(l.longas).padStart(6), String(l.layouts).padStart(7), String(l.estilos).padStart(7), String(l.scriptMs).padStart(8), f.length ? `  ✗ ${f.join('; ')}` : '  ✓');
+        console.log(l.cena.padEnd(26), String(l.fps).padStart(3), String(l.p95).padStart(4), String(l.travados).padStart(5), String(l.longas).padStart(6), String(l.layouts).padStart(7), String(l.estilos).padStart(7), String(l.scriptMs).padStart(8), f.length ? `  ✗ ${f.join('; ')}` : '  ✓');
         if (f.length) falhas.push(`${l.cena} @${cpu}x: ${f.join('; ')}`);
       }
       console.log('vazamentos:', JSON.stringify(vaz));

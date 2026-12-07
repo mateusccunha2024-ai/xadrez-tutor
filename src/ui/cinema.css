@@ -141,12 +141,39 @@
 .cine-etapa { position: relative; animation: cine-cortina .5s var(--cine-camera) backwards; } /* backwards: sem clip-path depois (modais e toasts fixos não são cortados) */
 .cine-etapa::before { content: ''; position: absolute; inset: 0; width: 30%; z-index: 6; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(var(--cine-luz), .28), rgba(255,255,255,.35), transparent); animation: cine-luz-passa .6s var(--cine-camera) forwards; }
 
+
+/* ---------- ameaça visível: linhas finas da peça tocada até o que ela pode capturar ---------- */
+.cine-mira-box { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.cine-mira-box i { position: absolute; display: block; pointer-events: none; }
+@keyframes cine-mira { from { scale: 0 1; opacity: 0; } to { scale: 1 1; opacity: 1; } }
+.cine-rastro--mira { height: .8%; margin-top: -.4%; background: linear-gradient(90deg, rgba(var(--cine-luz), .15), rgba(var(--cine-luz), .9)); box-shadow: 0 0 1vmin rgba(var(--cine-luz), .6); animation: cine-mira .22s var(--cine-impacto) forwards; }
+.cine-alvo { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 5; border-radius: 50%; box-shadow: inset 0 0 0 .3vmin rgba(var(--cine-luz), .9), 0 0 1.4vmin rgba(var(--cine-luz), .5); animation: cine-mira .22s var(--cine-impacto) .08s backwards; }
+
+/* ---------- peça pendurada: brilho vermelho bem fraco que respira (modo aprendizado) ---------- */
+@keyframes cine-pendurada { 0%, 100% { opacity: .25; } 50% { opacity: .7; } }
+.cine-pendurada { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 2; background: radial-gradient(circle, rgba(var(--cine-sangue), .55) 0 30%, transparent 68%); animation: cine-pendurada 2.4s ease-in-out infinite; will-change: opacity; }
+
+/* ---------- puzzle resolvido: fios se juntam e viram um ✓ ---------- */
+.cine-resolvido .cine-ponto { width: 30%; height: 30%; margin: -15% 0 0 -15%; }
+.cine-resolvido .cine-nucleo { animation-duration: .9s; }
+@keyframes cine-ok-a { from { transform: rotate(45deg) scaleX(0); } to { transform: rotate(45deg) scaleX(1); } }
+@keyframes cine-ok-b { from { transform: rotate(-45deg) scaleX(0); } to { transform: rotate(-45deg) scaleX(1); } }
+@keyframes cine-ok { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.08); } 30% { transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.cine-ok { inset: 0; opacity: 0; animation: cine-ok 1.6s var(--cine-camera) .55s forwards; filter: drop-shadow(0 0 1.2vmin rgba(var(--cine-luz), .9)); }
+.cine-ok b { position: absolute; height: 9%; border-radius: 99px; background: #f2fbff; transform-origin: 0 50%; }
+.cine-ok__a { left: 18%; top: 50%; width: 26%; animation: cine-ok-a .18s ease-out .6s both; }
+.cine-ok__b { left: 34%; top: 68%; width: 52%; animation: cine-ok-b .24s ease-out .76s both; }
+
 /* desligado: setting "Animações" ou sistema pedindo menos movimento */
 html.sem-animacao .cine, html.sem-animacao .cine-etapa::before { display: none; }
+html.sem-animacao .cine-pendurada { animation: none; opacity: .5; }
+html.sem-animacao .cine-alvo, html.sem-animacao .cine-mira-box .cine-rastro { animation: none; }
 html.sem-animacao .board > .board__cam, html.sem-animacao .cine-etapa { animation: none !important; clip-path: none; }
 html.sem-animacao .board piece.cine-tomba { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .cine, .cine-etapa::before { display: none; }
+  .cine-pendurada { animation: none; opacity: .5; }
+  .cine-alvo, .cine-mira-box .cine-rastro { animation: none; }
   .board > .board__cam, .cine-etapa { animation: none !important; clip-path: none; }
   .board piece.cine-tomba { animation: none !important; }
 }

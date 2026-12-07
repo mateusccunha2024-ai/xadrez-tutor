@@ -597,6 +597,7 @@ export default function Play() {
         arrows={arrows}
         highlights={highlights}
         onMove={onPlayerMove}
+        avisos={!over}
         label={friend ? `Tabuleiro. Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}.` : `Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
       />
       <CoachBubble

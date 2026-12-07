@@ -1,5 +1,17 @@
 # Changelog
 
+## Fim do trabalho das animações + aba Treinar rápida (2026-12-07)
+- **Aba Treinar** abria devagar: os 2.996 puzzles eram todos convertidos ao carregar (~560 ms de CPU). Agora a posição de cada um é calculada só quando é usada (`normalizePuzzleLazy`): ~40 ms. Teste compara as duas versões em todos os puzzles.
+- **6 animações prioritárias** de `docs/ANIMACOES-IDEIAS.md`:
+  - **Ameaça visível**: ao tocar numa peça, linhas finas de luz até as peças que ela pode capturar, com mira no alvo.
+  - **Peça pendurada**: peça sua sem defesa e atacada ganha um brilho vermelho fraco que pulsa devagar (Jogar).
+  - **Relógio no fim do tempo**: batimento e anel vermelho que respira no relógio online crítico.
+  - **Puzzle resolvido**: fios convergem no centro do tabuleiro e viram um ✓.
+  - **Chama com brasas**: brasas sobem da chama da sequência de dias (brilho estático, sem animar `filter`).
+  - **Moedas com rastro**: o "+N" que voa até o contador deixa dois fantasmas de rastro.
+- **Xeque-mate mais leve**: a cena monta no quadro seguinte ao lance, a poeira entra 250 ms depois e a câmera não força mais layout síncrono. Tarefas longas no Android antigo (6x) caíram de 4 para 2.
+- `npm run perf:anim` cobre as cenas novas e a tela Treinar; tudo dentro do orçamento em 4x e 6x. `PERF_DET=1` mostra quando e quanto durou cada tarefa longa.
+
 ## Bateria de desempenho das animações (2026-12-07)
 - **`npm run perf:anim`** (`e2e/perf-animacoes.cjs`): Pixel 5 simulado com CPU 4x (Android médio) e 6x (Android antigo). Mede cada cena do cinema do tabuleiro e cada celebração (quadros por segundo, quadro p95, % travados, tarefas longas, layouts e estilos extras), as telas principais paradas (layouts/estilos por segundo) e vazamentos (overlays que sobram, animações rodando à toa, classe de câmera esquecida). Orçamento por perfil; sai com erro se algo passar. Relatório em `docs/perf/animacoes.md`.
 - **Mascote otimizado**: na tela Início parada o app recalculava estilo e layout 60 vezes por segundo (bateria gasta sem ninguém ver). Causa: efeitos animados como filhos de um SVG grande (não vão para a GPU) e duas animações de transform no mesmo elemento. Agora cada efeito é um `<svg>` próprio e o pulo de comemoração fica na pose. Resultado: 0 layouts/s e 0 estilos/s parado em todas as telas.

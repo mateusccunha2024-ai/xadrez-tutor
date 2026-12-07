@@ -148,7 +148,7 @@ function HomeScreen() {
               <small class="hoje__ring-u">min hoje</small>
             </ProgressRing>
             <div class={`hoje__chama${snap.streak > 0 ? '' : ' hoje__chama--zero'}`} aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`} role="img">
-              <span class="hoje__chama-ico" aria-hidden="true"><Icone de="flame" size={36} /></span>
+              <span class="hoje__chama-ico" aria-hidden="true">{snap.streak > 0 && [0, 1, 2, 3].map((i) => <i key={i} class="hoje__brasa" />)}<Icone de="flame" size={36} /></span>
               <span class="hoje__chama-n" aria-hidden="true">{snap.streak}</span>
               <span class="hoje__chama-t" aria-hidden="true">{snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
             </div>

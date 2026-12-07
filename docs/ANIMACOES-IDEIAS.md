@@ -5,22 +5,22 @@ Regras para todas: só `transform`/`opacity`, sempre puláveis, desligadas com "
 Esforço: **P** = pequeno (CSS + poucas linhas), **M** = médio (componente novo), **G** = grande (fluxo ou dados novos).
 
 ## No tabuleiro (jogo e análise)
-1. **Ameaça visível** (M): ao tocar numa peça, linhas finas de luz mostram as casas que ela ataca, como as órbitas da referência. Some quando você solta a peça.
+1. **Ameaça visível** (M) ✅ feita: ao tocar numa peça, linhas finas de luz mostram as casas que ela ataca, como as órbitas da referência. Some quando você solta a peça.
 2. **Garfo em câmera lenta** (M): quando um garfo aparece, dois raios saem da peça para os alvos e a câmera recua um pouco para mostrar os dois.
 3. **Cravada com corrente** (M): uma linha tensa liga o atacante, a peça cravada e o rei, e vibra quando você tenta mexer a peça cravada.
 4. **Roque com troca de lugares** (P): rei e torre fazem um arco curto, cruzam-se e pousam juntos, com uma onda dupla.
 5. **En passant explicado** (P): um fantasma do peão aparece na casa "pulada" e é desfeito em fios, mostrando por que a captura vale.
-6. **Peça pendurada** (P): peça sem defesa ganha um brilho vermelho bem fraco que pulsa devagar (só no modo aprendizado).
+6. **Peça pendurada** (P) ✅ feita: peça sem defesa ganha um brilho vermelho bem fraco que pulsa devagar (só no modo aprendizado).
 7. **Lance brilhante** (M): ao achar um lance "!!", o tabuleiro escurece meio segundo e a peça sobe com uma órbita dourada antes de pousar.
 8. **Erro grave com rebobinar** (M): no "Tentar de novo" da análise, o lance volta com efeito de fita rebobinando (rastro invertido).
 9. **Barra de avaliação viva** (P): a barra se enche como líquido com uma onda na superfície quando a vantagem muda muito.
-10. **Relógio no fim do tempo** (P): com menos de 10 s, o relógio ganha batimento (escala 1 → 1,04) e borda vermelha que respira.
+10. **Relógio no fim do tempo** (P) ✅ feita: com menos de 10 s, o relógio ganha batimento (escala 1 → 1,04) e borda vermelha que respira.
 11. **Mate em N** (M): nos puzzles "mate em 2/3", contador de lances em cápsula que se esvazia a cada lance certo.
 12. **Afogamento e empate** (P): no afogamento, o rei fica cercado por um anel cinza que se fecha devagar, em vez do mate dramático.
 13. **Abertura reconhecida** (P): quando a partida entra numa abertura conhecida, o nome aparece como legenda técnica com linha fina saindo do último lance.
 
 ## Puzzles e treino
-14. **Puzzle resolvido** (P): a peça do lance final se desfaz em fios e eles se remontam formando um ✓ no centro do tabuleiro.
+14. **Puzzle resolvido** (P) ✅ feita: a peça do lance final se desfaz em fios e eles se remontam formando um ✓ no centro do tabuleiro.
 15. **Corrida de puzzles** (M): o cronômetro é uma órbita que se fecha em volta do tabuleiro; cada acerto devolve um pedaço do anel com brilho.
 16. **Sobrevivência** (P): as 3 vidas são peões; perder uma faz o peão rachar e se desfazer em fios.
 17. **Visão do tabuleiro** (P): a casa certa acende com uma onda; a errada treme e mostra por meio segundo onde era a certa.
@@ -35,10 +35,10 @@ Esforço: **P** = pequeno (CSS + poucas linhas), **M** = médio (componente novo
 24. **Pergunta do professor** (P): as opções de resposta entram uma a uma; a certa vira verde com uma órbita, as outras se apagam.
 
 ## Início, hábito e recompensas
-25. **Sequência de dias** (P): a chama cresce com fios em brasa subindo; no dia salvo pelo congelamento, a chama congela com cristais.
+25. **Sequência de dias** (P) ✅ feita: a chama cresce com fios em brasa subindo; no dia salvo pelo congelamento, a chama congela com cristais.
 26. **Meta do dia** (P): o anel de minutos fecha com um flash circular e uma onda que atravessa o cartão.
 27. **Baú pela fechadura** (M): antes de abrir, a câmera aproxima da fechadura e ela gira; depois vem a abertura atual.
-28. **Moedas que voam com rastro** (P): o "+N" atual ganha rastro de luz fino até o contador, e o contador "engole" com um pulso.
+28. **Moedas que voam com rastro** (P) ✅ feita: o "+N" atual ganha rastro de luz fino até o contador, e o contador "engole" com um pulso.
 29. **Tabuleiro desbloqueado** (M): o tabuleiro novo se monta casa por casa a partir do centro (onda de virada), como a remontagem da referência.
 30. **Conquista rara** (P): conquistas raras ganham o brilho holográfico (faixa de luz diagonal) que a promoção de liga já usa.
 

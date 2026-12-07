@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { BauPalco, ConquistaToast, NivelPalco, PromocaoPalco, ResultadoPalco, VsPalco } from './fx';
 import { dispararConfete } from './Confete';
+import { voarAte } from './VoaAte';
+import { ResolvidoFx } from './CinemaFx';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, EXPRESSIONS, Mascot, Modal, MOVE_CLASS_ORDER, MoveBadge, ProgressRing, Skeleton, Toast, TopBar } from './index';
 
 const FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
@@ -42,8 +44,19 @@ function CelebracoesDemo() {
   );
 }
 
+/** Posição de treino: cavalo branco em e5 pendurado (atacado pelo c6, sem defesa) e o bispo c4 pode capturar f7. */
+const AVISOS_FEN = 'r1bqkbnr/pppp1ppp/2n5/4N3/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 4';
+
+function destinos(fen: string): Map<string, string[]> {
+  const g = new Chess(fen);
+  const m = new Map<string, string[]>();
+  for (const x of g.moves({ verbose: true })) m.set(x.from, [...(m.get(x.from) ?? []), x.to]);
+  return m;
+}
+
 function CinemaDemo() {
-  const [pos, setPos] = useState<{ fen: string; last?: [string, string]; check?: boolean }>({ fen: CENAS_DEMO[0].antes });
+  const [pos, setPos] = useState<{ fen: string; last?: [string, string]; check?: boolean; livre?: boolean }>({ fen: CENAS_DEMO[0].antes });
+  const [ok, setOk] = useState(0);
   const tocar = (c: (typeof CENAS_DEMO)[number]) => {
     setPos({ fen: c.antes });
     // primeiro mostra a posição, depois joga o lance (o Board compara com a posição anterior)
@@ -53,10 +66,26 @@ function CinemaDemo() {
       setPos({ fen: g.fen(), last: [m.from, m.to], check: g.inCheck() });
     }, 450);
   };
+  const jogar = (from: string, to: string, promotion?: string) => {
+    const g = new Chess(pos.fen);
+    try { g.move({ from, to, promotion: promotion ?? 'q' }); } catch { return; }
+    setPos({ fen: g.fen(), last: [from, to], check: g.inCheck(), livre: true });
+  };
+  const brancas = pos.livre && pos.fen.split(' ')[1] === 'w';
   return (
     <>
-      <div class="row">{CENAS_DEMO.map((c) => <Button key={c.nome} variant="secondary" onClick={() => tocar(c)}>{c.nome}</Button>)}</div>
-      <Board fen={pos.fen} lastMove={pos.last} check={pos.check} label="Tabuleiro de demonstração do cinema" />
+      <div class="row">
+        {CENAS_DEMO.map((c) => <Button key={c.nome} variant="secondary" onClick={() => tocar(c)}>{c.nome}</Button>)}
+        <Button variant="secondary" onClick={() => setOk((n) => n + 1)}>Puzzle resolvido</Button>
+        <Button variant="secondary" onClick={(e) => voarAte({ texto: '+25', de: e.currentTarget as Element, para: '#ds-moedas', tom: 'moeda' })}>Moedas voando</Button>
+        <Button variant="secondary" onClick={() => setPos({ fen: AVISOS_FEN, livre: true })}>Avisos (toque numa peça)</Button>
+      </div>
+      <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 'var(--fs-sm)' }}>Moedas: <strong id="ds-moedas">120</strong></p>
+      <Board
+        fen={pos.fen} lastMove={pos.last} check={pos.check} label="Tabuleiro de demonstração do cinema"
+        movable={brancas ? 'white' : undefined} dests={brancas ? destinos(pos.fen) : undefined} onMove={jogar} avisos={brancas}
+        sobre={ok > 0 ? <ResolvidoFx key={ok} /> : undefined}
+      />
     </>
   );
 }
