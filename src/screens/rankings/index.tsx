@@ -1,6 +1,6 @@
 // Aba Rankings: prova social e senso de conquista ligados ao estudo. Abre na SUA posição (5 acima/5 abaixo),
 // mostra quanto falta para passar o próximo (quase lá) e a semana zera toda segunda (todo mundo tem chance de novo).
-// Privacidade: só apelido, avatar de catálogo e título; a pessoa escolhe aparecer ou não.
+// Todo mundo aparece: apelido, avatar (foto de quem tem 13+) e título.
 import { useEffect, useState } from 'preact/hooks';
 import { Card, EmptyState, Icone, Skeleton } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
@@ -20,7 +20,7 @@ function Linha({ l, cat, periodo, parabens }: { l: LinhaRank; cat: Categoria; pe
   return (
     <li class={`rk-linha${l.eu ? ' rk-linha--eu' : ''}`} aria-current={l.eu ? 'true' : undefined}>
       <span class={`rk-pos${medalha ? ` rk-pos--${medalha}` : ''}`} aria-label={`${l.pos}º lugar`}>{l.pos}</span>
-      <Avatar nome={l.apelido} avatar={l.avatar ?? null} tam={36} />
+      <Avatar nome={l.apelido} avatar={l.avatar ?? null} contaId={l.id} tam={36} />
       <span class="rk-nome">
         {l.apelido}{l.eu && <small class="rk-voce"> (você)</small>}
         {l.titulo && <span class="rk-tit"><SeloTitulo id={l.titulo} /></span>}
@@ -40,7 +40,6 @@ export default function Rankings() {
   const [variacao, setVariacao] = useState<number | null>(null);
   const [v, setV] = useState<VisaoRank | null>(null);
   const [erro, setErro] = useState('');
-  const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState('');
   const conta = onlineConfigurado() ? lerConta() : null;
 
@@ -73,11 +72,6 @@ export default function Rankings() {
     void ranking.parabens(conta.token, apelido).then(() => setAviso(`Parabéns enviado para ${apelido}!`)).catch((e) => setAviso(e instanceof Error ? e.message : 'Não deu agora.'));
   } : undefined;
   const quase = v ? fraseQuaseLa(v) : null;
-  const trocarAparecer = async (aparecer: boolean) => {
-    setSalvando(true);
-    try { await ranking.aparecer(conta.token, aparecer); await carregar(); } catch (e) { setErro(e instanceof Error ? e.message : 'Erro'); }
-    setSalvando(false);
-  };
 
   return (
     <div class="stack rk">
@@ -146,19 +140,9 @@ export default function Rankings() {
       </Card>
 
       {v && (
-        <Card title="Sua privacidade">
-          <p class="rk-nota">No ranking aparecem só o seu apelido, o avatar e o título. Nada de nome, idade ou foto.</p>
-          {v.voce.ocultoAdm
-            ? <p class="rk-nota">A administração tirou sua conta dos rankings.</p>
-            : (
-              <label class="rk-chave">
-                <input type="checkbox" checked={v.voce.aparece} disabled={salvando} onChange={(e) => void trocarAparecer((e.currentTarget as HTMLInputElement).checked)} />
-                <span>Aparecer nos rankings</span>
-              </label>
-            )}
-          {!v.voce.aparece && v.voce.escolha === null && v.voce.maior13 !== true && !v.voce.ocultoAdm && (
-            <p class="rk-nota">Contas de menores de 13 anos (ou sem idade informada) começam fora do ranking. Você pode entrar quando quiser.</p>
-          )}
+        <Card title="Quem aparece">
+          <p class="rk-nota">Todos os jogadores aparecem no ranking com apelido, foto (ou avatar) e título. Nada de nome, idade ou e-mail.</p>
+          {v.voce.ocultoAdm && <p class="rk-nota">A administração tirou sua conta dos rankings.</p>}
         </Card>
       )}
     </div>
