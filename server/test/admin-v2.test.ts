@@ -438,3 +438,15 @@ describe('ADM v2: leitura de dado pessoal fica na auditoria', () => {
     expect(lidos).toHaveLength(2);
   });
 });
+
+describe('ADM v2: retenção (métricas anônimas)', () => {
+  it('só o ADM lê; sem banco devolve painel vazio', async () => {
+    const s = setup();
+    expect((await s.req('GET', '/admin/v2/metricas')).status).toBe(404);
+    const r = await s.v2('GET', '/metricas?semanas=4');
+    expect(r.status).toBe(200);
+    expect(r.j.banco).toBe(false);
+    expect(r.j.coortes).toEqual([]);
+    expect(r.j.vitoria.medianaAte).toBeNull();
+  });
+});

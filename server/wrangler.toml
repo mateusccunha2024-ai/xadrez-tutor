@@ -9,6 +9,13 @@ compatibility_date = "2026-11-01"
 binding = "KV"
 id = "COLE_AQUI_O_ID_DO_KV"
 
+# D1-INICIO Métricas anônimas de retenção (src/metricas.ts). O CI acha/cria o banco e troca o id.
+[[d1_databases]]
+binding = "DB"
+database_name = "xadrez-tutor-metricas"
+database_id = "COLE_AQUI_O_ID_DO_D1"
+# D1-FIM
+
 # Contadores atômicos (cotas, limite por IP, teto global de gasto): Durable Object `Counter` (src/counter.ts).
 [[durable_objects.bindings]]
 name = "COUNTERS"

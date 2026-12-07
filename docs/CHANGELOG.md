@@ -1,5 +1,10 @@
 # Changelog
 
+## Painel ADM: Retenção (2026-12-07)
+- **Métricas anônimas de retenção** (vindas do PR #1, sem a parte de sequência): o app conta por dia `ativo`, `abertura` (sessão = 30 min sem uso), `meta`, sequência de ontem (mantida, salva pelo congelamento, quebrada) e o tempo até a primeira vitória (puzzle, partida ou onboarding). Sem id: só a data de instalação. Fila offline; dá para desligar no Perfil.
+- Servidor: `POST /v1/metricas` grava somas num D1 (`xadrez-tutor-metricas`, o CI acha pelo nome); `GET /admin/v2/metricas` monta coortes D1/D7/D30, últimos 7 dias, primeira vitória e a série dos últimos 28 dias.
+- Painel: aba **Retenção** com tabela por semana de instalação, gráfico de ativos por dia (instalações em destaque), D1 por dia de instalação e primeira vitória.
+
 ## Painel ADM: correções da bateria de testes (2026-12-07)
 - Trocar de um jogador para outro na URL não leva mais apelido, título e permissões do anterior (risco de salvar no jogador errado).
 - Moedas/XP: limite de 10 milhões no próprio formulário; o que foi digitado só some quando o servidor confirma.

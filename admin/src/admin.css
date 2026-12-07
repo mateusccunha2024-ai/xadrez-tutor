@@ -87,3 +87,11 @@ td input, td select { min-width: 90px; min-height: 36px; }
   .btn { justify-self: stretch; }
   .linha .btn { justify-self: auto; }
 }
+
+/* gráfico de barras da Retenção */
+.grafico { margin: 0; }
+.grafico svg { width: 100%; height: auto; display: block; }
+.grafico__barra { fill: var(--accent); opacity: 0.45; }
+.grafico__parte { fill: var(--accent-strong); }
+.grafico__vazio { fill: var(--border); }
+.grafico__eixo { fill: var(--text-muted); font-size: 11px; }

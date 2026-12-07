@@ -11,6 +11,7 @@ import { handleOnline, autenticarToken } from './online/routes';
 import type { Deps, Env, Plan } from './types';
 import { FALLBACK, parseCoachRequest } from './validate';
 import { intVar, safeEqual, sha256Hex } from './util';
+import { validarEnvio, gravar as gravarMetricas } from './metricas';
 
 const MAX_BODY = 32 * 1024;
 const SESSION_TTL_S = 12 * 3600;
@@ -228,6 +229,17 @@ function withCors(res: Response, cors: Record<string, string>): Response {
   return new Response(res.body, { status: res.status, headers: h });
 }
 
+async function handleMetricas(request: Request, env: Env, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const txt = await request.text();
+  if (txt.length > 8_000) return json({ erro: 'grande_demais' }, 413, cors);
+  let corpo: unknown;
+  try { corpo = JSON.parse(txt); } catch { return json({ erro: 'invalido' }, 400, cors); }
+  const linhas = validarEnvio(corpo, deps.now());
+  if (!linhas) return json({ erro: 'invalido' }, 400, cors);
+  await gravarMetricas(env, linhas);
+  return new Response(null, { status: 204, headers: { ...SEC_HEADERS, ...cors } });
+}
+
 export async function handle(request: Request, env: Env, deps: Deps = defaultDeps): Promise<Response> {
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
@@ -264,6 +276,8 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
         return await handleVerify(request, env, deps, cors);
       case '/v1/rtdn':
         return await handleRtdn(request, url, env, deps);
+      case '/v1/metricas':
+        return await handleMetricas(request, env, deps, cors);
       default:
         return json({ erro: 'nao_encontrado' }, 404, cors);
     }
