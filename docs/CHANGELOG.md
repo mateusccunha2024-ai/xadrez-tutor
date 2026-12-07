@@ -6,6 +6,12 @@
 - `#/design` ganhou a seção **Celebrações** (nível, baú, VS, resultado, liga, conquista, confete), usada pela bateria.
 - **35 ideias de animação** em `docs/ANIMACOES-IDEIAS.md`.
 
+## Cadastro com verificação de e-mail + foto de perfil visível para todos (2026-12-07)
+- Criar conta (ou pôr senha numa conta antiga) agora pede um **código de 6 dígitos** enviado ao e-mail: botão "Verificar e-mail" → digita o código → "Confirmar e criar conta" (com "Reenviar código"). O código vale 15 min, 5 tentativas, uso único; no máx. 5 envios por e-mail e 10 por aparelho/hora.
+- Servidor: `POST /online/email/codigo`; `/online/conta` e `/online/senha` exigem `codigo` quando o e-mail é novo. Envio pelo **Brevo** (segredos `BREVO_API_KEY` e `EMAIL_REMETENTE`, gravados pelo build). Sem eles, o cadastro segue sem exigir (não quebra).
+- Foto de perfil: antes só o dono e os amigos viam; agora qualquer jogador logado vê (adversários, chat, amigos). O ranking continua sem foto, como prometido na tela dele.
+- Testes: `server/test/email-verificacao.test.ts`.
+
 ## Pré-lances em fila (2026-12-07)
 - **Vários pré-lances na vez do adversário**, inclusive com a mesma peça (ex.: Cf3 e depois Cg5). O tabuleiro mostra a posição já com a fila aplicada e as casas de cada lance em vermelho.
 - Saem em ordem, um por vez, quando chega a sua vez. Se o próximo não for legal, a fila inteira é descartada. Peão que chega ao fim vira dama; roque leva a torre e perde o direito se o rei ou a torre já se mexeram na fila.
