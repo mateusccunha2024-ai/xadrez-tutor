@@ -1,3 +1,4 @@
+import { primeiraVitoria } from '../../platform/metricas';
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, Icone, Skeleton, Toast } from '../../ui';
@@ -215,6 +216,7 @@ export default function Play() {
         });
         void progress.listGames().then(async (gs) => atualizarEspelho(gs, (await progress.getProfile()).ratingEstimado)).catch(() => {});
         await progress.registerActivity(new Date(), g.minutes());
+        if (out.result >= 1) primeiraVitoria(localStorage);
         window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
       } catch {

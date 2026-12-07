@@ -415,3 +415,15 @@ describe('backup continua só com o ADMIN_SECRET', () => {
     expect((await s.req('GET', '/online/admin/denuncias', undefined, 'admin-secreto-123')).status).toBe(404);
   });
 });
+
+describe('ADM v2: retenção (métricas anônimas)', () => {
+  it('só o ADM lê; sem banco devolve painel vazio', async () => {
+    const s = setup();
+    expect((await s.req('GET', '/admin/v2/metricas')).status).toBe(404);
+    const r = await s.v2('GET', '/metricas?semanas=4');
+    expect(r.status).toBe(200);
+    expect(r.j.banco).toBe(false);
+    expect(r.j.coortes).toEqual([]);
+    expect(r.j.vitoria.medianaAte).toBeNull();
+  });
+});

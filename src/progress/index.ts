@@ -3,10 +3,10 @@ import { MemoryStore, IndexedDbStore, COLLECTIONS, type KeyValueStore, type Coll
 import { newProfile, updateRating, type Profile, type GameResult } from './profile';
 import { newItem, review, dueItems, type TrainingItem } from './srs';
 import { record, weakestThemes, type ThemeStats } from './weakness';
-import { registerActivity, streak, dayKey as dayKeyOf, DEFAULT_GOAL, type DailyGoal, type DayRecord } from './habit';
+import { registerActivity, streak, estadoSequencia, aplicarReparo, dayKey as dayKeyOf, DEFAULT_GOAL, type DailyGoal, type DayRecord, type EstadoSequencia } from './habit';
 
 export { MemoryStore, IndexedDbStore, COLLECTIONS };
-export type { KeyValueStore, Collection, Profile, GameResult, TrainingItem, ThemeStats, DailyGoal, DayRecord };
+export type { KeyValueStore, Collection, Profile, GameResult, TrainingItem, ThemeStats, DailyGoal, DayRecord, EstadoSequencia };
 
 export interface GameSummary {
   id: string;
@@ -46,7 +46,7 @@ const VALIDATORS: Record<Collection, (v: Record<string, unknown>) => boolean> = 
   mistakes: (v) => str(v.id) && str(v.fen) && str(v.bestMove) && str(v.theme) && num(v.stage) && num(v.due),
   puzzleStats: (v) => num(v.acertos) && num(v.erros) && num(v.atualizadoEm),
   lessons: () => true,
-  daily: (v) => num(v.minutes) && num(v.exercises),
+  daily: (v) => num(v.minutes) && num(v.exercises) && (v.revisoes === undefined || num(v.revisoes)) && (v.reparado === undefined || typeof v.reparado === 'boolean'),
 };
 
 export class Progress {
@@ -166,12 +166,43 @@ export class Progress {
     return this.serial(() => this.store.put('profile', GOAL_KEY, goal));
   }
 
-  registerActivity(date: Date, minutes: number, exercises = 0): Promise<void> {
+  /** `revisoes`: revisões de erros antigos (contam para o reparo da sequência). */
+  registerActivity(date: Date, minutes: number, exercises = 0, revisoes = 0): Promise<void> {
     return this.serial(async () => {
       const key = dayKeyOf(date);
       const cur = await this.store.get<DayRecord>('daily', key);
-      const days = registerActivity(cur ? { [key]: cur } : {}, date, minutes, exercises);
+      const days = registerActivity(cur ? { [key]: cur } : {}, date, minutes, exercises, revisoes);
       await this.store.put('daily', key, days[key]);
+    });
+  }
+
+  /** Dias de estudo brutos e a meta (para métricas). */
+  habito(): Promise<{ days: Record<string, DayRecord>; goal: DailyGoal }> {
+    return this.serial(async () => ({
+      days: Object.fromEntries(await this.store.entries<DayRecord>('daily')),
+      goal: (await this.store.get<DailyGoal>('profile', GOAL_KEY)) ?? DEFAULT_GOAL,
+    }));
+  }
+
+  /** Estado completo da sequência (congelamentos, reparo, meta de hoje, histórico). */
+  sequencia(today: Date = this.now()): Promise<EstadoSequencia> {
+    return this.serial(async () => {
+      const goal = (await this.store.get<DailyGoal>('profile', GOAL_KEY)) ?? DEFAULT_GOAL;
+      const days = Object.fromEntries(await this.store.entries<DayRecord>('daily'));
+      return estadoSequencia(days, today, goal);
+    });
+  }
+
+  /** Repara a quebra de ontem se as revisões de hoje bastam. Devolve true se reparou. */
+  repararSequencia(today: Date = this.now()): Promise<boolean> {
+    return this.serial(async () => {
+      const days = Object.fromEntries(await this.store.entries<DayRecord>('daily'));
+      const novo = aplicarReparo(days, today);
+      if (!novo) return false;
+      const k = Object.keys(novo).find((key) => novo[key].reparado && !days[key]?.reparado);
+      if (!k) return false;
+      await this.store.put('daily', k, novo[k]);
+      return true;
     });
   }
 

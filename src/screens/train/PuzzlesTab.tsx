@@ -1,3 +1,4 @@
+import { primeiraVitoria } from '../../platform/metricas';
 import { compartilharCartao, fraseDoCartao } from '../../platform/cartao';
 import { registrarErro } from '../../ui/mapaCalor';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -91,6 +92,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     const ns = applyPuzzleResult(state, pz, score);
     gravarEvento(kv(), { t: Date.now(), k: score === 0 ? 'erro' : 'acerto' });
     registrarAcao('puzzle', score > 0);
+    if (score > 0) primeiraVitoria(localStorage);
     savePuzzleState(kv(), ns);
     setDelta(ns.rating - state.rating);
     setState(ns);

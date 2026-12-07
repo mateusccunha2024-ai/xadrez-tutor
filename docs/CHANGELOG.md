@@ -1,5 +1,11 @@
 # Changelog
 
+## Medição de retenção + sequência nova (2026-12-07)
+- Sequência separada da meta: qualquer atividade concluída (puzzle, exercício, lição, partida) mantém a sequência; a meta de minutos vira o "dia completo".
+- Congelamento ganho: +1 a cada 7 dias seguidos, até 2 guardados, visível na Home (❄). Reparo: a quebra de ontem volta revisando 6 erros antigos hoje.
+- Métricas anônimas (sem id): `src/platform/metricas.ts` conta ativo, sessões, meta, sequência e tempo até a primeira vitória; `POST /v1/metricas` soma no D1 `xadrez-tutor-metricas`; página "Retenção" no site de ADM (D1/D7/D30 por coorte semanal). Interruptor para desligar em Configurações > Notificações.
+- CI acha/cria o D1 e publica sem ele se a chave não tiver permissão.
+
 ## Presentes do ADM chegam sem reabrir o app (2026-12-07)
 - O app busca títulos/conquistas dados pela administração também ao voltar para o app (no máx. 1x por minuto) e ao abrir a tela de Títulos; a lista se redesenha na hora.
 

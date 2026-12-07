@@ -1,3 +1,4 @@
+import { reparou } from '../../platform/metricas';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, CoachBubble, EmptyState, Skeleton } from '../../ui';
 import type { Expression } from '../../ui';
@@ -45,7 +46,11 @@ export default function MistakesTab() {
     try {
       const p = getProgress();
       await p.recordTrainingResult(item.id, correct);
-      await p.registerActivity(new Date(), minutesSince(run.current.start), 1);
+      await p.registerActivity(new Date(), minutesSince(run.current.start), 1, 1);
+      if (await p.repararSequencia()) {
+        reparou(localStorage);
+        setMsg({ text: 'Sequência reparada! Revisar os erros antigos valeu o dia de ontem.', mood: 'feliz' });
+      }
     } catch { /* falha de gravação não trava o treino */ }
   }
 
