@@ -170,3 +170,19 @@ export function casasDaFila(fila: PreLance[]): Map<string, string> {
   for (const l of fila) { m.set(l.from, 'xt-pre'); m.set(l.to, 'xt-pre'); }
   return m;
 }
+
+const TIRA_ROQUE: Record<string, string> = { e1: 'KQ', h1: 'K', a1: 'Q', e8: 'kq', h8: 'k', a8: 'q' };
+
+/** Direitos de roque depois da fila: rei ou torre que já se mexeu (ou torre capturada) perde o roque. */
+export function roquesComFila(roques: string, fila: PreLance[]): string {
+  let r = roques;
+  for (const l of fila) for (const s of [l.from, l.to]) for (const ch of TIRA_ROQUE[s] ?? '') r = r.replace(ch, '');
+  return r;
+}
+
+/** Meio-lances jogados, lidos da FEN (para notar quando a posição volta). */
+export function plyDaFen(fen: string): number {
+  const p = fen.split(' ');
+  const n = Number(p[5]);
+  return (Number.isFinite(n) && n > 0 ? n - 1 : 0) * 2 + (p[1] === 'b' ? 1 : 0);
+}

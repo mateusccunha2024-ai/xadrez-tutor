@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { aplicarPreLance, casasDaFila, destinosPreLance, escreverPosicao, lerPosicao, posicaoComFila, proximoPreLance, roquesDaFen, type PreLance } from './premoveQueue';
+import { aplicarPreLance, casasDaFila, destinosPreLance, escreverPosicao, lerPosicao, plyDaFen, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, type PreLance } from './premoveQueue';
 import { destinos } from '../online/state';
 
 const INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -135,5 +135,23 @@ describe('casasDaFila', () => {
     const m = casasDaFila([{ from: 'g1', to: 'f3' }, { from: 'f3', to: 'g5' }]);
     expect([...m.keys()].sort()).toEqual(['f3', 'g1', 'g5']);
     expect(m.get('g5')).toBe('xt-pre');
+  });
+});
+
+describe('roquesComFila', () => {
+  it('rei ou torre que se mexeu na fila perde o roque', () => {
+    expect(roquesComFila('KQkq', [{ from: 'e1', to: 'e2' }])).toBe('kq');
+    expect(roquesComFila('KQkq', [{ from: 'h1', to: 'h3' }])).toBe('Qkq');
+    expect(roquesComFila('KQkq', [{ from: 'd1', to: 'a8' }])).toBe('KQk');
+    expect(roquesComFila('KQkq', [{ from: 'g1', to: 'f3' }])).toBe('KQkq');
+  });
+});
+
+describe('plyDaFen', () => {
+  it('conta meio-lances e nota quando a posição volta', () => {
+    expect(plyDaFen(INICIAL)).toBe(0);
+    expect(plyDaFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')).toBe(1);
+    expect(plyDaFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')).toBe(2);
+    expect(plyDaFen('8/8/8/8/8/8/8/4K2k w - -')).toBe(0);
   });
 });

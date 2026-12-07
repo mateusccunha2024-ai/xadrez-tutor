@@ -15,7 +15,7 @@ import { garfosDeCavalo, reiEmXeque } from './reacoes';
 import { intensidade } from './mapaCalor';
 import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
-import { casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesDaFen, type PreLance } from './premoveQueue';
+import { casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
 import { PROMO_CHOICES, endMarks, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
@@ -70,6 +70,8 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const fila = useRef<PreLance[]>([]);
   const [filaVer, setFilaVer] = useState(0);
   const execFen = useRef<string | null>(null);
+  const plyAnt = useRef<number>(-1);
+  const [qtdFila, setQtdFila] = useState(0);
   const modoPre = useRef(false);
   const movableRef = useRef(movable);
   movableRef.current = movable;
@@ -183,6 +185,12 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     const unica = movable === 'white' || movable === 'black';
     // sem pré-lance possível (fim, modo amigo, sem cor): fila some
     if (!premove || !unica) { fila.current = []; execFen.current = null; }
+    // posição voltou (desfazer, voltar o lance, nova partida): plano velho não vale mais
+    const ply = plyDaFen(fen);
+    if (ply < plyAnt.current) { fila.current = []; execFen.current = null; }
+    plyAnt.current = ply;
+    // já tentamos o pré-lance nesta posição e ela voltou (ex.: servidor recusou): descarta o resto
+    if (premove && unica && movable === vez && execFen.current === fen && fila.current.length) fila.current = [];
 
     // chegou a sua vez com fila: sai o primeiro (uma vez por posição); ilegal = fila descartada
     if (premove && unica && movable === vez && fila.current.length && dests && execFen.current !== fen) {
@@ -208,11 +216,12 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       check: check ? vez : false,
       movable: {
         color: movable,
-        dests: (pos ? destinosPreLance(pos, meu, roquesDaFen(fen)) : dests ?? new Map()) as Map<Key, Key[]>,
+        dests: (pos ? destinosPreLance(pos, meu, roquesComFila(roquesDaFen(fen), fila.current)) : dests ?? new Map()) as Map<Key, Key[]>,
       },
       highlight: { custom: (pre ? casasDaFila(fila.current) : new Map()) as Map<Key, string> },
       drawable: { autoShapes: toAutoShapes(arrows, highlights) },
     });
+    if (fila.current.length !== qtdFila) setQtdFila(fila.current.length);
   }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, movable, dests, arrows, highlights, premove, filaVer]);
 
   const cancel = () => { setPending(null); cg.current?.set({ fen: fenRef.current }); };
@@ -225,7 +234,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       {heat && (() => { const mx = Math.max(0, ...Object.values(heat)); return Object.entries(heat).map(([sq, n]) => { const p = squarePos(sq, orientation); const a = intensidade(n, mx); return a > 0 ? <span key={sq} class="bheat" style={{ left: `${p.left}%`, top: `${p.top}%`, opacity: 0.25 + a * 0.6 }} aria-hidden="true" /> : null; }); })()}
       {endMarks(fen).map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
       {sobre}
-      <span class="sr-only" role="status" aria-live="polite">{fila.current.length ? `${fila.current.length} ${fila.current.length === 1 ? 'pré-lance preparado' : 'pré-lances preparados'}. Clique direito ou toque fora do tabuleiro para cancelar.` : ''}</span>
+      <span class="sr-only" role="status" aria-live="polite">{qtdFila ? `${qtdFila} ${qtdFila === 1 ? 'pré-lance preparado' : 'pré-lances preparados'}. Clique direito ou toque fora do tabuleiro para cancelar.` : ''}</span>
       {pending && (
         <Modal title="Promover o peão para…" onClose={cancel} actions={<Button variant="ghost" onClick={cancel}>Cancelar</Button>}>
           <div class="promo">
