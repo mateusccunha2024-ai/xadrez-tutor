@@ -87,3 +87,25 @@ describe('ligas: escudo de boas-vindas', () => {
     expect(l).toMatchObject({ voltou: true, escudos: 1, div: 1 });
   });
 });
+
+describe('ligas: quem o ADM tirou do grupo', () => {
+  it('não ganha o escudo de boas-vindas ao voltar', async () => {
+    const m = mkEnvOnline();
+    const env = m.env;
+    const r = new MemDO((s) => new Ranking(s, env));
+    env.RANKING = r;
+    const st = r.get('global');
+    const id = 'b'.repeat(16);
+    const call = async (p: string, b: unknown) => (await (await st.fetch(`https://ranking${p}`, { method: 'POST', body: JSON.stringify(b) })).json()) as any;
+    const up = (sem: string) => call('/upsert', { id, apelido: 'Bia', semana: sem, s: { escola: 10 }, g: {} });
+    m.t.now = Date.UTC(2026, 10, 2, 12);
+    await up('2026-11-02');
+    expect((await call('/adm/ajustar', { id, tirarDoGrupo: true })).depois.grupo).toBeNull();
+    m.t.now = Date.UTC(2026, 10, 23, 12);
+    await up('2026-11-23');
+    const l = await call('/liga', { id });
+    expect(l.escudos).toBe(0);
+    expect(l.voltou).toBe(false);
+    expect(l.grupo).not.toBeNull(); // volta a jogar normalmente
+  });
+});
