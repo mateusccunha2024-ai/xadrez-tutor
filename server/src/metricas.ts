@@ -42,7 +42,8 @@ export function validarEnvio(corpo: unknown, agora: number): Linha[] | null {
   if (entradas.length === 0 || entradas.length > MAX_DIAS) return null;
   const linhas: Linha[] = [];
   for (const [dia, evs] of entradas) {
-    if (!valido(dia) || dia < instalado || dia > amanha) return null;
+    if (!valido(dia) || dia > amanha) return null;
+    if (dia < instalado) continue; // dia anterior à instalação (ex.: app atualizado): descarta só esse dia
     if (!evs || typeof evs !== 'object' || Array.isArray(evs)) return null;
     for (const [evento, n] of Object.entries(evs as Record<string, unknown>)) {
       if (!EVENTOS.has(evento)) return null;
