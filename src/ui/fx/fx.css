@@ -1,0 +1,164 @@
+/* Celebrações "estilo console" (visual próprio). Só transform/opacity nas animações.
+   Regra: o estilo base é o ESTADO FINAL; as animações usam fill `both`. Sem animação
+   (html.sem-animacao, prefers-reduced-motion ou .fx-estatico), tudo para no estado final e o que
+   é só passageiro (.fx-some: flash, ondas, faíscas, brilho) não aparece. */
+:root { --fx-ouro: #f0c14b; --fx-roxo: #b26eff; --fx-lilas: #8f7cff; --fx-z: 70; }
+
+.fx-estatico, .fx-estatico *, .fx-estatico *::before, .fx-estatico *::after,
+html.sem-animacao .fx-raiz, html.sem-animacao .fx-raiz *, html.sem-animacao .fx-raiz *::before, html.sem-animacao .fx-raiz *::after { animation: none !important; }
+.fx-estatico .fx-some, html.sem-animacao .fx-raiz .fx-some, html.sem-animacao .fx-onda-wrap { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-raiz, .fx-raiz *, .fx-raiz *::before, .fx-raiz *::after { animation: none !important; }
+  .fx-raiz .fx-some, .fx-onda-wrap { display: none !important; }
+}
+
+@keyframes fx-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-gira { to { transform: rotate(360deg); } }
+.fx-in { animation: fx-in .45s ease-out both; }
+.fx-rot { font-size: var(--fs-xs); letter-spacing: .18em; text-transform: uppercase; font-weight: 800; }
+
+/* ---------------------------------------------------------------- Palco */
+.fx-palco {
+  position: fixed; inset: 0; z-index: var(--fx-z); overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(var(--safe-top) + var(--s-4)) var(--s-4) calc(var(--safe-bottom) + var(--s-4));
+  background: rgba(9, 10, 13, .9); color: var(--text); cursor: pointer;
+  animation: fx-fade .2s ease-out both;
+}
+.fx-palco__cena { position: relative; flex: 1; width: 100%; display: grid; place-items: center; }
+.fx-palco__acoes { position: relative; z-index: 2; width: 100%; max-width: 360px; display: flex; justify-content: center; }
+.fx-palco__btn { min-height: var(--tap); min-width: 160px; }
+
+/* ---------------------------------------------------------------- Conquista (toast no topo) */
+@keyframes fx-cq-sobe { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fx-cq-sai { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes fx-cq-pop { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes fx-cq-abre { from { transform: scaleX(.2); } to { transform: none; } }
+@keyframes fx-cq-txt { 0%, 40% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: none; } }
+@keyframes fx-cq-brilho { 0% { transform: translateX(-120%); opacity: 1; } 99% { opacity: 1; } 100% { transform: translateX(260%); opacity: 0; } }
+@keyframes fx-cq-anel { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+.fx-cq-wrap { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + var(--s-4)); z-index: var(--fx-z); display: flex; justify-content: center; padding: 0 var(--s-4); pointer-events: none; }
+.fx-cq { max-width: 100%; animation: fx-cq-sobe .35s cubic-bezier(.2, .8, .2, 1) both, fx-cq-sai .35s ease-in 3.1s forwards; }
+.fx-cq__pill { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: 64px; max-width: 420px; padding-right: var(--s-5); border-radius: 32px; overflow: hidden; }
+.fx-cq__fundo { position: absolute; inset: 0; border-radius: 32px; background: linear-gradient(90deg, #20242d, #2a303c); border: 1px solid var(--fx-ouro); box-shadow: 0 0 0 1px rgba(240, 193, 75, .25), 0 12px 32px rgba(0, 0, 0, .5); transform-origin: left center; animation: fx-cq-abre .5s cubic-bezier(.3, 1.2, .4, 1) .45s both; }
+.fx-cq__anel { position: absolute; left: 8px; top: 8px; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--fx-ouro); opacity: 0; animation: fx-cq-anel .9s ease-out .3s both; }
+.fx-cq__ico { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--fx-ouro); color: #2a2008; display: grid; place-items: center; animation: fx-cq-pop .45s cubic-bezier(.3, 1.5, .5, 1) .1s both; }
+.fx-cq__txt { position: relative; display: flex; flex-direction: column; min-width: 0; animation: fx-cq-txt .6s ease-out .6s both; }
+.fx-cq__rot { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fx-ouro); font-weight: 800; }
+.fx-cq__nome { font-weight: 800; font-size: var(--fs-md); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-cq__brilho { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .3), transparent); opacity: 0; animation: fx-cq-brilho 1.1s ease-in-out 1.1s both; }
+
+/* ---------------------------------------------------------------- Subiu de nível */
+@keyframes fx-luz { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: none; } }
+@keyframes fx-cai { 0% { transform: scale(3); opacity: 0; } 55% { transform: scale(.9); opacity: 1; } 75% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
+@keyframes fx-treme { 0%, 100% { transform: none; } 25% { transform: translate(-4px, 2px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes fx-sobe { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-420px); opacity: 0; } }
+@keyframes fx-seg { from { transform: scaleX(0); } to { transform: none; } }
+.fx-nivel { background: radial-gradient(circle at 50% 45%, #1d3a27, rgba(9, 10, 13, .96) 70%); }
+.fx-nivel__palco { position: absolute; inset: 0; display: grid; place-items: center; animation: fx-treme .25s linear .75s 2; }
+.fx-nivel__luz { position: absolute; left: 50%; top: 50%; width: 640px; height: 640px; margin: -320px 0 0 -320px; animation: fx-luz .6s ease-out .2s both; pointer-events: none; }
+.fx-nivel__raios { width: 100%; height: 100%; border-radius: 50%; background: repeating-conic-gradient(rgba(95, 207, 115, .18) 0 10deg, transparent 10deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 65%); mask-image: radial-gradient(circle, #000 20%, transparent 65%); animation: fx-gira 14s linear infinite; }
+.fx-fa { position: absolute; bottom: 60px; border-radius: 50%; background: var(--fx-ouro); box-shadow: 0 0 8px var(--fx-ouro); opacity: 0; animation: fx-sobe 2.4s ease-out both; pointer-events: none; }
+.fx-nivel__corpo { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); text-align: center; max-width: 340px; }
+.fx-nivel__corpo .fx-rot { color: var(--accent); }
+.fx-nivel__num { font-size: 140px; line-height: 1; font-weight: 800; text-shadow: 0 0 30px rgba(95, 207, 115, .6); animation: fx-cai .7s cubic-bezier(.2, .8, .2, 1) .35s both; }
+.fx-nivel__t { font-weight: 800; font-size: var(--fs-lg); }
+.fx-nivel__s { color: var(--text-muted); font-size: var(--fs-sm); }
+.fx-segs { display: flex; gap: 4px; margin-top: var(--s-2); }
+.fx-seg { display: block; width: 44px; height: 10px; border-radius: 3px; background: var(--accent); transform-origin: left; animation: fx-seg .3s ease-out both; }
+.fx-seg--ouro { background: var(--fx-ouro); box-shadow: 0 0 10px var(--fx-ouro); }
+
+/* ---------------------------------------------------------------- Baú */
+@keyframes fx-bx-treme { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-6deg); } 40% { transform: rotate(6deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); } }
+@keyframes fx-bx-some { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes fx-bx-flash { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes fx-bx-raios { 0% { opacity: 0; transform: scale(.4) rotate(0); } 100% { opacity: 1; transform: scale(1) rotate(90deg); } }
+@keyframes fx-bx-vira { 0% { transform: perspective(600px) rotateY(180deg) scale(.6); opacity: 0; } 40% { opacity: 1; } 100% { transform: perspective(600px) rotateY(0) scale(1); opacity: 1; } }
+.fx-bau__palco { --fx-cor: var(--accent); position: relative; width: 100%; height: 420px; display: grid; place-items: center; }
+.fx-bau__raios { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; transform: rotate(90deg); animation: fx-bx-raios 1.2s ease-out 1.6s both; pointer-events: none; }
+.fx-bau__raio { position: absolute; left: 50%; top: 50%; width: 6px; height: 200px; margin: -200px 0 0 -3px; transform-origin: 50% 100%; background: linear-gradient(to top, var(--fx-cor), transparent); opacity: .7; }
+.fx-bau__flash { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; background: radial-gradient(circle, #fff, var(--fx-cor) 40%, transparent 70%); opacity: 0; animation: fx-bx-flash .7s ease-out 1.5s both; }
+.fx-bau__bau { position: absolute; left: 50%; top: 50%; width: 150px; height: 120px; margin: -60px 0 0 -75px; opacity: 0; animation: fx-bx-some .3s ease-in 1.5s both; }
+.fx-bau__treme { position: absolute; inset: 0; animation: fx-bx-treme .4s ease-in-out .3s 3; }
+.fx-bau__tampa { position: absolute; left: 0; right: 0; top: 0; height: 46px; border-radius: 18px 18px 6px 6px; background: #7a4a1e; border: 3px solid var(--fx-ouro); }
+.fx-bau__caixa { position: absolute; left: 0; right: 0; bottom: 0; height: 78px; border-radius: 6px 6px 14px 14px; background: #8b5a2b; border: 3px solid var(--fx-ouro); }
+.fx-bau__trava { position: absolute; left: 60px; top: 34px; width: 30px; height: 30px; border-radius: 6px; background: var(--fx-ouro); }
+.fx-bau__carta {
+  position: relative; width: 190px; min-height: 240px; padding: var(--s-4); border-radius: 18px;
+  background: #1e2128; background: linear-gradient(160deg, color-mix(in srgb, var(--fx-cor) 32%, #1e2128), #1e2128);
+  border: 2px solid var(--fx-cor); box-shadow: 0 0 40px color-mix(in srgb, var(--fx-cor) 55%, transparent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+  animation: fx-bx-vira .8s cubic-bezier(.2, .8, .2, 1) 1.8s both;
+}
+.fx-bau__rar { color: var(--text); padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--fx-cor); }
+.fx-bau__ico { color: var(--fx-cor); display: grid; }
+.fx-bau__nome { font-weight: 800; font-size: var(--fs-lg); }
+.fx-bau__val { color: var(--text); font-weight: 700; font-size: var(--fs-sm); }
+
+/* ---------------------------------------------------------------- Partida encontrada (VS) */
+@keyframes fx-esq { from { transform: translateX(-110%); } to { transform: none; } }
+@keyframes fx-dir { from { transform: translateX(110%); } to { transform: none; } }
+@keyframes fx-vs { 0% { transform: scale(3); opacity: 0; } 60% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.fx-vs { background: rgba(9, 10, 13, .96); }
+.fx-vs__cena { position: relative; width: 100%; max-width: 520px; height: 440px; }
+.fx-vs__lado { position: absolute; left: 0; width: 100%; height: 220px; display: flex; align-items: center; gap: 14px; padding: 0 var(--s-6); }
+.fx-vs__lado--eu { top: 0; background: linear-gradient(120deg, #1d3a27, #15171c); clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); animation: fx-esq .5s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.fx-vs__lado--ele { bottom: 0; justify-content: flex-end; background: linear-gradient(300deg, #2a2350, #15171c); clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 100%); animation: fx-dir .5s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.fx-vs__av { flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; }
+.fx-vs__av--eu { background: var(--accent); color: var(--text-on-accent); }
+.fx-vs__av--ele { background: var(--fx-lilas); color: #15171c; }
+.fx-vs__info { display: flex; flex-direction: column; min-width: 0; }
+.fx-vs__info b { font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-vs__info small { color: var(--text-muted); font-size: var(--fs-sm); }
+.fx-vs__info--dir { align-items: flex-end; text-align: right; }
+.fx-vs__vs { position: absolute; left: 0; right: 0; top: 182px; text-align: center; font-size: 64px; line-height: 76px; font-weight: 900; text-shadow: 0 0 20px rgba(255, 255, 255, .5); animation: fx-vs .45s cubic-bezier(.2, .8, .2, 1) .6s both; }
+.fx-vs__ritmo { position: absolute; left: 0; right: 0; bottom: -36px; text-align: center; color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* ---------------------------------------------------------------- Fim da partida (faixa diagonal) */
+@keyframes fx-faixa { from { transform: scaleX(0) skewY(-6deg); } to { transform: scaleX(1) skewY(-6deg); } }
+@keyframes fx-res-t { 0% { opacity: 0; transform: scale(1.4); } 100% { opacity: 1; transform: none; } }
+.fx-res { background: rgba(9, 10, 13, .55); }
+.fx-res__faixa { position: relative; width: calc(100% + 2 * var(--s-4) + 40px); height: 150px; display: grid; place-items: center; }
+.fx-res__fundo { position: absolute; inset: 0; transform: skewY(-6deg); transform-origin: left; animation: fx-faixa .4s cubic-bezier(.2, .8, .2, 1) .05s both; }
+.fx-res__txt { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 var(--s-6); text-align: center; }
+.fx-res__t { font-size: 52px; line-height: 1.05; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; animation: fx-res-t .5s ease-out .25s both; }
+.fx-res__s { font-weight: 800; }
+.fx-res--vitoria .fx-res__fundo { background: linear-gradient(90deg, var(--accent-strong), var(--accent), var(--accent-strong)); box-shadow: 0 0 40px rgba(95, 207, 115, .6); }
+.fx-res--vitoria .fx-res__txt { color: var(--text-on-accent); }
+.fx-res--empate .fx-res__fundo { background: linear-gradient(90deg, #4c5a70, #5b6b82, #4c5a70); }
+.fx-res--derrota .fx-res__fundo { background: linear-gradient(90deg, #3d424d, #4a4f5a, #3d424d); }
+.fx-res--empate .fx-res__txt, .fx-res--derrota .fx-res__txt { color: #fff; }
+
+/* ---------------------------------------------------------------- Promoção de liga */
+@keyframes fx-escudo { 0% { transform: translateY(160px) scale(.5); opacity: 0; } 70% { transform: translateY(-10px) scale(1.05); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes fx-holo { 0% { transform: translateX(-150%) rotate(20deg); opacity: 1; } 99% { opacity: 1; } 100% { transform: translateX(350%) rotate(20deg); opacity: 0; } }
+.fx-promo__luz { position: absolute; left: 50%; top: 45%; width: 560px; height: 560px; margin: -280px 0 0 -280px; animation: fx-in .5s ease-out .2s both; pointer-events: none; }
+.fx-promo__raios { width: 100%; height: 100%; border-radius: 50%; background: repeating-conic-gradient(rgba(143, 124, 255, .22) 0 8deg, transparent 8deg 22deg); -webkit-mask-image: radial-gradient(circle, #000 15%, transparent 62%); mask-image: radial-gradient(circle, #000 15%, transparent 62%); animation: fx-gira 18s linear infinite; }
+.fx-promo__corpo { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; }
+.fx-promo__escudo { position: relative; overflow: hidden; width: 150px; height: 176px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, var(--fx-lilas), #3b2c8f); clip-path: polygon(50% 0, 100% 15%, 100% 60%, 50% 100%, 0 60%, 0 15%); animation: fx-escudo .8s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.fx-promo__holo { position: absolute; top: -40px; left: 0; width: 50px; height: 280px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); opacity: 0; animation: fx-holo 1.2s ease-in-out .9s both; }
+.fx-promo__rot { color: #c9bfff; }
+.fx-promo__nome { font-size: var(--fs-2xl); font-weight: 800; }
+.fx-promo__det { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* ---------------------------------------------------------------- Combo no puzzle */
+@keyframes fx-cb-x { 0% { transform: scale(1); } 50% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes fx-cb-onda { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes fx-cb-bate { 0% { transform: scale(2.6) rotate(-6deg); opacity: 0; } 20% { opacity: 1; } 45% { transform: scale(.92) rotate(-6deg); } 60%, 80% { transform: scale(1) rotate(-6deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); opacity: 0; } }
+@keyframes fx-cb-borda { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
+.fx-combo { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-2); vertical-align: middle; font-size: var(--fs-sm); font-weight: 800; color: var(--text); animation: fx-in .3s ease-out both; }
+.fx-combo__x { display: inline-block; color: var(--accent); font-size: var(--fs-md); animation: fx-cb-x .3s ease-out both; }
+.fx-combo__segs { display: inline-flex; gap: 3px; }
+.fx-cseg { display: block; width: 22px; height: 8px; border-radius: 3px; background: var(--surface-3); }
+.fx-cseg--on { background: var(--accent); transform-origin: left; animation: fx-seg .25s ease-out both; }
+.fx-cseg--ouro { background: var(--fx-ouro); box-shadow: 0 0 8px var(--fx-ouro); }
+.fx-combo--quase { color: var(--text-muted); font-weight: 600; font-style: italic; }
+.fx-onda-wrap { position: absolute; width: 12.5%; height: 12.5%; z-index: 6; pointer-events: none; }
+.fx-onda { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; animation: fx-cb-onda .7s ease-out both; }
+.fx-onda--2 { border-color: var(--fx-ouro); animation-delay: .2s; }
+.fx-perfeito { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; }
+.fx-perfeito b { font-size: clamp(36px, 12vw, 64px); font-weight: 900; color: #fff; text-shadow: 3px 0 0 var(--mv-otimo), -3px 0 0 #f0a43a, 0 0 24px rgba(95, 207, 115, .8), 0 2px 6px rgba(0, 0, 0, .6); transform: rotate(-6deg); opacity: 0; animation: fx-cb-bate 1.2s cubic-bezier(.2, .8, .2, 1) both; }
+.fx-perfeito.fx-estatico b { opacity: 1; }
+.fx-borda { position: fixed; inset: 0; z-index: 65; pointer-events: none; box-shadow: inset 0 0 60px rgba(95, 207, 115, .55); opacity: 0; animation: fx-cb-borda 1.2s ease-in-out both; }
+.fx-borda.fx-estatico { opacity: .7; }

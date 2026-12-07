@@ -1,6 +1,7 @@
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
+import type { ComponentChildren } from 'preact';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Key } from 'chessground/types';
@@ -35,6 +36,8 @@ export interface BoardProps {
   premove?: boolean;
   /** Mapa de calor: casa → quantidade (ex.: erros). Desenhado por cima, sem atrapalhar o toque. */
   heat?: Record<string, number>;
+  /** Overlays extras por cima do tabuleiro (irmãos do chessground; ex.: efeitos de combo). Devem ter pointer-events: none. */
+  sobre?: ComponentChildren;
 }
 
 /** Wrapper do chessground (Preact). Setas/destaques/orientação vêm de props. */
@@ -43,7 +46,7 @@ function turnOf(fen: string): 'white' | 'black' {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white';
 }
 
-export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false, heat }: BoardProps) {
+export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false, heat, sobre }: BoardProps) {
   const raiz = useRef<HTMLDivElement>(null);
   const [fx3d, setFx3d] = useState(() => getSettings().get().paralaxe);
   const host = useRef<HTMLDivElement>(null);
@@ -153,6 +156,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       {fx && (() => { const p = squarePos(fx.sq, orientation); return <span key={fx.n} class={`bfx bfx--${fx.kind}`} style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" onAnimationEnd={() => setFx(null)} />; })()}
       {heat && (() => { const mx = Math.max(0, ...Object.values(heat)); return Object.entries(heat).map(([sq, n]) => { const p = squarePos(sq, orientation); const a = intensidade(n, mx); return a > 0 ? <span key={sq} class="bheat" style={{ left: `${p.left}%`, top: `${p.top}%`, opacity: 0.25 + a * 0.6 }} aria-hidden="true" /> : null; }); })()}
       {endMarks(fen).map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
+      {sobre}
       {pending && (
         <Modal title="Promover o peão para…" onClose={cancel} actions={<Button variant="ghost" onClick={cancel}>Cancelar</Button>}>
           <div class="promo">

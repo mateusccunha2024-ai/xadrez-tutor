@@ -1,6 +1,6 @@
 import { lerDadosAdm, useDadosAdm } from '../../platform/contaProgresso';
 import { useEffect, useState } from 'preact/hooks';
-import { Card, Icone, Toast } from '../../ui';
+import { Card, ConquistaToast, Icone } from '../../ui';
 import { evaluateMedals, statsFrom, takeNewMedals } from '../../platform/achievements';
 import { kv } from '../train/logic';
 import type { Snapshot } from '../../platform';
@@ -28,10 +28,11 @@ export default function Achievements({ snap, avisar = true }: { snap: Snapshot; 
   );
 }
 
-/** Mostra "Nova conquista: <nome>" uma única vez por medalha (guardadas em xt.medalhas). */
+/** Pílula "Conquista desbloqueada" uma única vez por medalha (guardadas em xt.medalhas). */
 export function NewMedalToast({ snap }: { snap: Snapshot }) {
-  const [nomes, setNomes] = useState<string[]>([]);
-  useEffect(() => { setNomes(takeNewMedals(snap, kv()).map((m) => m.medal.nome)); }, []);
-  if (!nomes.length) return null;
-  return <Toast message={`Nova conquista: ${nomes.join(', ')}`} onClose={() => setNomes([])} autoCloseMs={6000} />;
+  const [novas, setNovas] = useState<{ nome: string; icone: string }[]>([]);
+  useEffect(() => { setNovas(takeNewMedals(snap, kv()).map((m) => ({ nome: m.medal.nome, icone: m.medal.icone }))); }, []);
+  if (!novas.length) return null;
+  const nome = novas.length > 2 ? `${novas.slice(0, 2).map((m) => m.nome).join(', ')} e mais ${novas.length - 2}` : novas.map((m) => m.nome).join(', ');
+  return <ConquistaToast rotulo={novas.length > 1 ? 'Conquistas desbloqueadas' : 'Conquista desbloqueada'} nome={nome} icone={novas[0].icone} onFechar={() => setNovas([])} />;
 }

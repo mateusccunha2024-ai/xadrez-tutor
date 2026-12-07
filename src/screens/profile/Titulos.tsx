@@ -1,6 +1,6 @@
 import { lerDadosAdm, sincronizarConta, useDadosAdm } from '../../platform/contaProgresso';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, Icone, Toast } from '../../ui';
+import { Button, Card, ConquistaToast, Icone } from '../../ui';
 import { avaliarTitulos, TITULOS_ADM, lerEquipado, novosTitulos, RARIDADE_NOME, salvarEquipado, tituloPorId, type StatusTitulo } from '../../progress/titulos';
 import { statsTitulos } from '../../progress/titulosStats';
 import { kv } from '../train/logic';
@@ -79,10 +79,11 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
   );
 }
 
-/** "Novo título: X" uma vez por título (Início e Perfil). */
+/** Pílula "Título desbloqueado" uma vez por título (Início e Perfil). */
 export function NovoTituloToast({ snap }: { snap: Snapshot }) {
-  const [nomes] = useState(() => { try { return novosTitulos(statusTitulos(snap)).map((t) => t.nome); } catch { return []; } });
+  const [novos] = useState(() => { try { return novosTitulos(statusTitulos(snap)); } catch { return []; } });
   const [fechado, setFechado] = useState(false);
-  if (!nomes.length || fechado) return null;
-  return <Toast message={`Novo título: ${nomes.slice(0, 3).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}. Equipe no Perfil!`} onClose={() => setFechado(true)} autoCloseMs={7000} />;
+  if (!novos.length || fechado) return null;
+  const nome = `${novos.slice(0, 2).map((t) => t.nome).join(', ')}${novos.length > 2 ? ` e mais ${novos.length - 2}` : ''}`;
+  return <ConquistaToast rotulo={novos.length > 1 ? 'Títulos desbloqueados' : 'Título desbloqueado'} nome={nome} icone={novos[0].icone} extra="Equipe no Perfil" onFechar={() => setFechado(true)} />;
 }

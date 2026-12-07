@@ -1,6 +1,6 @@
 // Liga semanal (aversão à perda + prova social + fluxo): seu grupo de até 30, zonas de subida/queda e o resultado da semana passada.
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Icone, Modal } from '../../ui';
+import { BauPalco, Button, Card, Icone, Modal, PromocaoPalco } from '../../ui';
 import { dispararConfete } from '../../ui/Confete';
 import { textoResultadoCompartilhar, quemTePassou, metaDaSemana, progressoSubida, avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
 import { Avatar } from '../social/ui';
@@ -12,6 +12,8 @@ export function LigaCard({ token }: { token: string }) {
   const [l, setL] = useState<Liga | null>(null);
   const [aberto, setAberto] = useState(false);
   const [bau, setBau] = useState<number | null>(null);
+  const [bauAberto, setBauAberto] = useState(false);
+  const [promo, setPromo] = useState(false);
   const [todos, setTodos] = useState(false);
   const [passou, setPassou] = useState<string | null>(null);
 
@@ -26,7 +28,12 @@ export function LigaCard({ token }: { token: string }) {
         setPassou(quemTePassou(antes && antes.semana === x.semana ? antes : null, { pos: x.grupo.pos, rival: rivalDaLiga(x) }));
         localStorage.setItem(ULT, JSON.stringify({ pos: x.grupo.pos, semana: x.semana }));
       }
-      if (x.ultimo && localStorage.getItem(VISTO) !== x.ultimo.semana) { setAberto(true); if (x.ultimo.mov === 'subiu' || x.ultimo.bau) dispararConfete(); }
+      if (x.ultimo && localStorage.getItem(VISTO) !== x.ultimo.semana) {
+        setAberto(true);
+        // subiu: antes do resultado, a cena "PROMOVIDO" (o confete vem quando ela abre); caiu/escudo/ficou: sem celebração grande
+        if (x.ultimo.mov === 'subiu') setPromo(true);
+        else if (x.ultimo.bau) dispararConfete();
+      }
     }).catch(() => {});
     return () => { vivo = false; };
   }, [token]);
@@ -34,7 +41,7 @@ export function LigaCard({ token }: { token: string }) {
 
   const fechar = () => { if (l.ultimo) localStorage.setItem(VISTO, l.ultimo.semana); setAberto(false); window.dispatchEvent(new Event('xt:liga-vista')); };
   const abrirBau = async () => {
-    try { const r = await ranking.bauLiga(token); setBau(r.moedas); dispararConfete(); window.dispatchEvent(new Event('xt:liga-vista')); setL({ ...l, ultimo: l.ultimo && { ...l.ultimo, bauPego: true } }); } catch { /* já aberto */ }
+    try { const r = await ranking.bauLiga(token); setBau(r.moedas); setBauAberto(true); window.dispatchEvent(new Event('xt:liga-vista')); setL({ ...l, ultimo: l.ultimo && { ...l.ultimo, bauPego: true } }); } catch { /* já aberto */ }
   };
   const res = l.ultimo ? textoResultado(l.ultimo) : null;
   const g = l.grupo;
@@ -88,7 +95,13 @@ export function LigaCard({ token }: { token: string }) {
           {bau !== null && <p class="rk-quase" role="status">+{bau} moedas do baú da liga!</p>}
         </div>
       </Card>
-      {aberto && res && (
+      {aberto && promo && l.ultimo && (
+        <PromocaoPalco div={l.ultimo.para} nome={DIVISOES[l.ultimo.para] ?? l.nome}
+          detalhe={`${l.ultimo.pos}º de ${l.ultimo.total}${l.ultimo.bau && !l.ultimo.bauPego ? ' · baú da liga liberado' : ''}`}
+          aoAbrir={() => dispararConfete()} onFechar={() => setPromo(false)} />
+      )}
+      {bauAberto && bau !== null && <BauPalco raridade="liga" moedas={bau} onFechar={() => { setBauAberto(false); dispararConfete(); }} />}
+      {aberto && !promo && res && (
         <Modal title={res.titulo} onClose={fechar} actions={<Button onClick={fechar}>Bora pra semana</Button>}>
           <p>{res.texto}</p>
           {l.ultimo?.mov === 'subiu' && l.ultimo.para === l.div && l.melhor === l.nome && l.div > 0 && <p class="rk-quase">Recorde! Esta é a sua melhor liga até hoje.</p>}
