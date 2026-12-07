@@ -150,7 +150,7 @@ Interface e mecanismos
 - [x] M6. Design: transições, micro-interações, confete, esqueletos e temas alternativos.
 
 ### Pendências da Fase M (antes do merge na main)
-- [ ] Compra de moedas (src/online/moedas.ts, CompraMoedas.tsx): fila de compras pendentes guardar a conta dona; try/finally no botão comprar; não tirar da fila com creditado:false; evitar envio duplo do mesmo token; mensagem certa se o servidor responder menor_de_13.
+- [x] Compra de moedas (src/online/moedas.ts, CompraMoedas.tsx): fila de compras pendentes guardar a conta dona; try/finally no botão comprar; não tirar da fila com creditado:false; evitar envio duplo do mesmo token; mensagem certa se o servidor responder menor_de_13.
 - [ ] Testar no navegador/aparelho: Escola (XP, missões, baú), Loja, site de ADM; E2E; compra real numa faixa de teste da Play.
 - [ ] Idade: impedir que quem declarou menos de 13 mude para maior sem prova; tratar estorno (voided purchases).
 

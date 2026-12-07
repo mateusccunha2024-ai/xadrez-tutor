@@ -2,6 +2,7 @@
 // Nada aleatório e nenhuma urgência: preço fixo, sem contagem regressiva, sem "últimas unidades".
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, dispararConfete } from '../../ui';
+import { lerConta } from '../../online/api';
 import { precosMoedas } from '../../platform/billing';
 import { PACOTES_PADRAO, TEXTO_BLOQUEIO, bloqueioAtual, comprarMoedasReal, lerPendentes, reenviarPendentesAoAbrir } from '../../online/moedas';
 import type { PacoteSrv } from '../../online/economia';
@@ -15,7 +16,7 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
   const [precos, setPrecos] = useState<Record<string, string>>({});
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [msg, setMsgRaw] = useState('');
-  const [pend, setPend] = useState(() => lerPendentes().length);
+  const [pend, setPend] = useState(() => lerPendentes(undefined, lerConta()?.id ?? null).length);
   const n = useRef(0);
   const vivo = useRef(true);
   const setMsg = (t: string) => setMsgRaw(t + (n.current++ % 2 ? '​' : '')); // texto igual de novo ainda é anunciado
@@ -24,7 +25,7 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
     vivo.current = true;
     if (!bloqueio) {
       void precosMoedas(lista.map((p) => p.productId)).then((p) => { if (vivo.current) setPrecos(p); });
-      void reenviarPendentesAoAbrir().then(() => { if (vivo.current) setPend(lerPendentes().length); });
+      void reenviarPendentesAoAbrir().then(() => { if (vivo.current) setPend(lerPendentes(undefined, lerConta()?.id ?? null).length); });
     }
     return () => { vivo.current = false; };
   }, [bloqueio]);
@@ -32,14 +33,23 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
   const comprar = async (p: PacoteSrv, el: HTMLElement) => {
     if (ocupado) return;
     setOcupado(p.productId);
-    const r = await comprarMoedasReal(p.productId);
-    if (!vivo.current) return;
-    setOcupado(null);
-    setPend(lerPendentes().length);
-    setMsg(r.message);
-    if (r.ok && r.moedas) dispararConfete({ origem: el, quantidade: 14 });
+    try {
+      const r = await comprarMoedasReal(p.productId);
+      if (!vivo.current) return;
+      setMsg(r.message);
+      if (r.ok && r.moedas) dispararConfete({ origem: el, quantidade: 14 });
+    } catch { if (vivo.current) setMsg('Não foi possível concluir a compra agora. Se você foi cobrado, as moedas chegam sozinhas.'); }
+    finally { if (vivo.current) { setOcupado(null); setPend(lerPendentes(undefined, lerConta()?.id ?? null).length); } }
   };
-  const tentarAgora = async () => { setOcupado('pend'); await reenviarPendentesAoAbrir(); if (vivo.current) { setOcupado(null); setPend(lerPendentes().length); setMsg(lerPendentes().length ? 'Ainda não deu. Tentamos de novo daqui a pouco.' : 'Tudo certo: as moedas foram creditadas.'); } };
+  const tentarAgora = async () => {
+    setOcupado('pend');
+    try {
+      await reenviarPendentesAoAbrir();
+      const resta = lerPendentes(undefined, lerConta()?.id ?? null).length;
+      if (vivo.current) setMsg(resta ? 'Ainda não deu. Tentamos de novo daqui a pouco.' : 'Tudo certo: as moedas foram creditadas.');
+    } catch { if (vivo.current) setMsg('Não deu para tentar agora. Tentamos de novo daqui a pouco.'); }
+    finally { if (vivo.current) { setOcupado(null); setPend(lerPendentes(undefined, lerConta()?.id ?? null).length); } }
+  };
 
   return (
     <section class="lj-sec" aria-labelledby="lj-moedas-t">

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ApiError } from './api';
-import { PENDENTES_KEY, bloqueioCompraMoedas, classificarErro, comprarMoedas, enviarCompra, guardarPendente, lerPendentes, reenviarPendentes, tirarPendente, TEXTO_BLOQUEIO } from './moedas';
+import { PENDENTES_KEY, bloqueioCompraMoedas, classificarErro, comprarMoedas, enviarCompra, guardarPendente, lerPendentes, reenviarPendentes, tirarPendente, TEXTO_BLOQUEIO, MSG_IDADE } from './moedas';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
 const C = { productId: 'moedas_500', purchaseToken: 'token-aaaaaaaaaa' };
@@ -22,7 +22,7 @@ describe('bloqueio da compra de moedas', () => {
 describe('classificarErro', () => {
   it('recusas definitivas saem da fila; o resto fica para depois', () => {
     for (const c of ['compra_invalida', 'produto_invalido', 'compra_de_teste', 'compra_ja_usada']) expect(classificarErro(new ApiError(c === 'compra_ja_usada' ? 409 : 400, 'x', c)).destino).toBe('descartado');
-    for (const [st, c] of [[400, 'compra_nao_concluida'], [403, 'menor_de_13'], [403, 'idade_nao_informada'], [429, 'muitas_requisicoes'], [502, 'google_indisponivel'], [0, undefined]] as const) expect(classificarErro(new ApiError(st, 'x', c)).destino).toBe('adiar');
+    for (const [st, c] of [[400, 'compra_nao_concluida'], [429, 'muitas_requisicoes'], [502, 'google_indisponivel'], [0, undefined]] as const) expect(classificarErro(new ApiError(st, 'x', c)).destino).toBe('adiar');
     expect(classificarErro(new Error('rede')).destino).toBe('adiar');
   });
 });
@@ -64,12 +64,60 @@ describe('fluxo de compra (Play -> fila -> servidor)', () => {
     expect(r.ok).toBe(false);
     expect(lerPendentes(storage)).toEqual([]);
   });
-  it('menor de 13 (403) não perde o token: fica na fila, sem crédito', async () => {
+  it('403 de idade após pagar: mensagem clara e sai da fila', async () => {
+    for (const cod of ['menor_de_13', 'idade_nao_informada']) {
+      const storage = mem();
+      const r = await comprarMoedas('moedas_500', { storage, enviar: async () => { throw new ApiError(403, 'x', cod); }, comprarNaPlay: OKPLAY });
+      expect(r).toMatchObject({ ok: false, message: MSG_IDADE });
+      expect(MSG_IDADE).toMatch(/Google devolve o valor em até 3 dias/);
+      expect(lerPendentes(storage)).toEqual([]);
+    }
+  });
+  it('creditado:false sem jaCreditado mantém na fila; só creditado/jaCreditado true tiram', async () => {
     const storage = mem();
-    const r = await enviarCompra(C, { storage, enviar: async () => { throw new ApiError(403, 'x', 'menor_de_13'); } });
     guardarPendente(C, storage);
-    expect(r.destino).toBe('adiar');
+    expect((await enviarCompra(C, { storage, enviar: async () => ({ ok: true, creditado: false, saldo: 1 }) })).destino).toBe('adiar');
     expect(lerPendentes(storage)).toEqual([C]);
+    expect((await enviarCompra(C, { storage, enviar: async () => ({ ok: true, creditado: true, saldo: 1 }) })).destino).toBe('creditado');
+    expect(lerPendentes(storage)).toEqual([]);
+  });
+  it('descarte definitivo só com o status certo (409 compra_ja_usada; 400 inválidas)', () => {
+    expect(classificarErro(new ApiError(400, 'x', 'compra_ja_usada')).destino).toBe('adiar');
+    expect(classificarErro(new ApiError(409, 'x', 'compra_invalida')).destino).toBe('adiar');
+    expect(classificarErro(new ApiError(409, 'x', 'compra_ja_usada')).destino).toBe('descartado');
+  });
+  it('trava por token: envio concorrente do mesmo token não chama o servidor duas vezes nem remove', async () => {
+    const storage = mem();
+    guardarPendente(C, storage);
+    let solta!: () => void;
+    const enviar = vi.fn(() => new Promise<{ ok: boolean; creditado: boolean; saldo: number }>((res) => { solta = () => res({ ok: true, creditado: true, saldo: 5 }); }));
+    const p1 = enviarCompra(C, { storage, enviar });
+    const r2 = await enviarCompra(C, { storage, enviar: async () => { throw new ApiError(409, 'x', 'compra_ja_usada'); } });
+    expect(r2.destino).toBe('adiar');
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(lerPendentes(storage)).toEqual([C]); // o 2º envio não removeu nada
+    solta();
+    expect((await p1).destino).toBe('creditado');
+    expect(lerPendentes(storage)).toEqual([]);
+  });
+});
+
+describe('fila por conta e sem perdas', () => {
+  it('reenvio só pega itens da conta logada; os de outra ficam guardados', async () => {
+    const storage = mem();
+    guardarPendente(C, storage, 'ana');
+    guardarPendente({ productId: 'moedas_1200', purchaseToken: 'token-do-beto-1' }, storage, 'beto');
+    const enviar = vi.fn(async () => ({ ok: true, creditado: true, moedas: 500, saldo: 9 }));
+    const r = await reenviarPendentes({ storage, enviar, conta: 'ana' });
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ creditadas: 1, restantes: 0 });
+    expect(lerPendentes(storage, 'beto').map((x) => x.purchaseToken)).toEqual(['token-do-beto-1']);
+    expect(lerPendentes(storage, 'ana')).toEqual([]);
+  });
+  it('não corta a fila: 250 itens pendentes continuam todos lá', () => {
+    const storage = mem();
+    for (let i = 0; i < 250; i++) guardarPendente({ productId: 'moedas_500', purchaseToken: `token-numero-${i}` }, storage, 'ana');
+    expect(lerPendentes(storage, 'ana')).toHaveLength(250);
   });
 });
 
@@ -89,14 +137,11 @@ describe('pendentes ao abrir o app', () => {
     const r = await reenviarPendentes({ storage, enviar: async () => { throw new ApiError(503, 'x'); } });
     expect(r).toMatchObject({ creditadas: 0, restantes: 1 });
   });
-  it('menor de 13: para na primeira recusa e mantém a fila', async () => {
+  it('menor de 13 na reenvio: remove os itens recusados por idade', async () => {
     const storage = mem();
     guardarPendente(C, storage);
-    guardarPendente({ productId: 'moedas_500', purchaseToken: 'token-cccccccccc' }, storage);
-    const enviar = vi.fn(async () => { throw new ApiError(403, 'x', 'menor_de_13'); });
-    const r = await reenviarPendentes({ storage, enviar });
-    expect(enviar).toHaveBeenCalledTimes(1);
-    expect(r.restantes).toBe(2);
+    const r = await reenviarPendentes({ storage, enviar: async () => { throw new ApiError(403, 'x', 'menor_de_13'); } });
+    expect(r.restantes).toBe(0);
   });
   it('fila corrompida vira vazia; tirarPendente só remove o token pedido', () => {
     const s = mem();
