@@ -1,5 +1,10 @@
 # Changelog
 
+## "Fulano te passou", selo top % e atalhos (2026-12-07)
+- Liga: aviso **"Ana te passou! Faltam 5 pontos para recuperar o lugar"** (aversão à perda, com o caminho de volta), **recorde de liga** no resultado e o card do Início destaca a zona de queda.
+- Ranking: **selo Top 1/5/10/25%** (com 20+ pessoas), atalhos para jogar/estudar quando você ainda não pontuou na categoria e convite para desafiar amigos.
+- Acessibilidade: cada linha da liga diz a posição e a zona (subida/queda) para leitores de tela.
+
 ## Lição perfeita vale mais e ranking com memória (2026-12-07)
 - **Lição sem nenhum erro**: +5 pontos na Escola e na liga (novo evento `perfeita`, até 10 por dia). Recompensa a maestria, não só a quantidade.
 - Ranking mostra **"▲ Subiu X posições desde a sua última visita"**, coroa no pódio (top 3), brilho rápido na sua linha (desligado com "reduzir movimento"), lembra a última categoria/período/escopo e chama para **adicionar amigos** quando o ranking de amigos está vazio.

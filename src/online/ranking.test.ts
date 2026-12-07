@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { variacaoPosicao, temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
+import { quemTePassou, seloTop, variacaoPosicao, temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -117,5 +117,19 @@ describe('variação de posição', () => {
     expect(variacaoPosicao(10, 7)).toBe(3);
     expect(variacaoPosicao(5, 8)).toBe(-3);
     expect(variacaoPosicao(undefined, 3)).toBeNull();
+  });
+});
+
+describe('selo e quem te passou', () => {
+  it('selo top', () => {
+    expect(seloTop(1, 10)).toBeNull();
+    expect(seloTop(1, 200)).toBe('Top 1%');
+    expect(seloTop(9, 100)).toBe('Top 10%');
+    expect(seloTop(60, 100)).toBeNull();
+  });
+  it('te passou', () => {
+    expect(quemTePassou({ pos: 3 }, { pos: 4, rival: { apelido: 'Ana', diferenca: 4 } })).toBe('Ana te passou! Faltam 5 pontos para recuperar o lugar.');
+    expect(quemTePassou({ pos: 4 }, { pos: 3, rival: { apelido: 'Ana', diferenca: 4 } })).toBeNull();
+    expect(quemTePassou(null, { pos: 4, rival: { apelido: 'Ana', diferenca: 4 } })).toBeNull();
   });
 });

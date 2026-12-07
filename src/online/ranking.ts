@@ -187,6 +187,20 @@ export function variacaoPosicao(antes: number | undefined, agora: number | undef
   return antes - agora;
 }
 
+/** Selo de status: top 1%, 5%, 10% ou 25% (só com 20+ pessoas no ranking). */
+export function seloTop(pos: number, total: number): string | null {
+  if (total < 20) return null;
+  const f = pos / total;
+  for (const p of [1, 5, 10, 25]) if (f <= p / 100) return `Top ${p}%`;
+  return null;
+}
+
+/** Quem te passou desde a última vez (aversão à perda, com o caminho de volta). */
+export function quemTePassou(antes: { pos: number; rival?: string } | null, agora: { pos: number | null; rival: { apelido: string; diferenca: number } | null }): string | null {
+  if (!antes || agora.pos === null || agora.pos <= antes.pos || !agora.rival) return null;
+  return `${agora.rival.apelido} te passou! Faltam ${agora.rival.diferenca + 1} ponto${agora.rival.diferenca === 0 ? '' : 's'} para recuperar o lugar.`;
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),

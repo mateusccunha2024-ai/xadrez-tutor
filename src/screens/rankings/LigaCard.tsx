@@ -2,22 +2,30 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Icone, Modal } from '../../ui';
 import { dispararConfete } from '../../ui/Confete';
-import { metaDaSemana, progressoSubida, avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
+import { quemTePassou, metaDaSemana, progressoSubida, avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 
 export const VISTO = 'xt.liga.visto';
+const ULT = 'xt.liga.ult';
 
 export function LigaCard({ token }: { token: string }) {
   const [l, setL] = useState<Liga | null>(null);
   const [aberto, setAberto] = useState(false);
   const [bau, setBau] = useState<number | null>(null);
   const [todos, setTodos] = useState(false);
+  const [passou, setPassou] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
     void ranking.liga(token).then((x) => {
       if (!vivo) return;
       setL(x);
+      if (x.grupo?.pos) {
+        let antes: { pos: number; semana: string } | null = null;
+        try { antes = JSON.parse(localStorage.getItem(ULT) ?? 'null'); } catch { /* ok */ }
+        setPassou(quemTePassou(antes && antes.semana === x.semana ? antes : null, { pos: x.grupo.pos, rival: rivalDaLiga(x) }));
+        localStorage.setItem(ULT, JSON.stringify({ pos: x.grupo.pos, semana: x.semana }));
+      }
       if (x.ultimo && localStorage.getItem(VISTO) !== x.ultimo.semana) { setAberto(true); if (x.ultimo.mov === 'subiu' || x.ultimo.bau) dispararConfete(); }
     }).catch(() => {});
     return () => { vivo = false; };
@@ -40,6 +48,7 @@ export function LigaCard({ token }: { token: string }) {
           <ol class="rk-divs" aria-label="Divisões">
             {DIVISOES.map((d, i) => <li key={d} class={i === l.div ? 'is-on' : i < l.div ? 'is-feito' : ''} aria-current={i === l.div ? 'true' : undefined}>{d}</li>)}
           </ol>
+          {passou && <p class="rk-quase rk-quase--queda" role="status">{passou}</p>}
           {l.melhor !== l.nome && <p class="rk-nota">Sua melhor liga: {l.melhor}. Dá para voltar lá!</p>}
           {l.voltou && <p class="rk-quase">Bem-vindo de volta! Você ganhou um escudo: nesta semana não tem como cair.</p>}
           <p class={`rk-quase${z === 'queda' ? ' rk-quase--queda' : ''}`}>{fraseLiga(l)}</p>
@@ -61,7 +70,7 @@ export function LigaCard({ token }: { token: string }) {
           {g && (
             <ol class="rk-lista" aria-label={`Grupo da liga ${l.nome}`}>
               {linhas.map((x) => (
-                <li key={x.apelido} class={`rk-linha${x.eu ? ' rk-linha--eu' : ''}${x.pos <= l.sobem ? ' rk-linha--sobe' : g.zonaQueda !== null && x.pos > g.zonaQueda ? ' rk-linha--desce' : ''}`} aria-current={x.eu ? 'true' : undefined}>
+                <li key={x.apelido} aria-label={`${x.pos}º ${x.apelido}, ${x.valor} pontos${x.pos <= l.sobem ? ', zona de subida' : g.zonaQueda !== null && x.pos > g.zonaQueda ? ', zona de queda' : ''}`} class={`rk-linha${x.eu ? ' rk-linha--eu' : ''}${x.pos <= l.sobem ? ' rk-linha--sobe' : g.zonaQueda !== null && x.pos > g.zonaQueda ? ' rk-linha--desce' : ''}`} aria-current={x.eu ? 'true' : undefined}>
                   <span class="rk-pos">{x.pos}</span>
                   <Avatar nome={x.apelido} avatar={x.avatar ?? null} tam={32} />
                   <span class="rk-nome">{x.apelido}{x.eu && <small class="rk-voce"> (você)</small>}</span>
@@ -81,6 +90,7 @@ export function LigaCard({ token }: { token: string }) {
       {aberto && res && (
         <Modal title={res.titulo} onClose={fechar} actions={<Button onClick={fechar}>Bora pra semana</Button>}>
           <p>{res.texto}</p>
+          {l.ultimo?.mov === 'subiu' && l.ultimo.para === l.div && l.melhor === l.nome && l.div > 0 && <p class="rk-quase">Recorde! Esta é a sua melhor liga até hoje.</p>}
           {l.ultimo && <p class="rk-nota">Sua semana: <strong>{l.ultimo.pontos} pontos</strong>. Sua melhor liga até hoje: {l.melhor}.</p>}
           {l.ultimo && l.ultimo.mov !== 'subiu' && <p>Dica para esta semana: <a href="#/train?aba=seuserros" onClick={fechar}>revise seus erros</a>. Quem treina os próprios erros sobe mais rápido.</p>}
           {l.ultimo?.bau && !l.ultimo.bauPego && <p>Você ficou no top 3 e ganhou um <strong>baú da liga</strong>. Abra na aba Ranking.</p>}
