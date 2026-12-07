@@ -2,7 +2,7 @@
  * Rankings (aba "Rankings" do app): regras PURAS de pontuação e ordenação.
  * Só entra o que o servidor já validou: partidas online (fim de partida no servidor), eventos com teto diário
  * (/eco/progresso) e moedas ganhas por missão/baú (compras e ajustes do ADM NÃO contam).
- * Privacidade: a entrada pública tem só apelido, avatar de catálogo (nunca foto) e título. Sem id, idade ou e-mail.
+ * Todo mundo aparece. A entrada pública tem apelido, avatar (foto só de quem tem 13+) e título. Sem idade ou e-mail.
  */
 import type { PoolRating } from '../online/protocol';
 
@@ -48,8 +48,10 @@ export function melhorRating(pools: Partial<Record<PoolRating, { rating: number;
   return m === null ? null : Math.round(m);
 }
 
-/** Avatar que pode aparecer no ranking: só os de catálogo ('p:...'); foto ('f:...') nunca. */
-export const avatarPublico = (a: string | undefined): string | undefined => (a && a.startsWith('p:') ? a : undefined);
+/** Avatar no ranking: os de catálogo ('p:...') sempre; a foto ('f:...') só quando `comFoto` (13+). */
+export const avatarPublico = (a: string | undefined, comFoto = false): string | undefined => (a && (a.startsWith('p:') || (comFoto && a.startsWith('f:'))) ? a : undefined);
+/** Id da conta só quando o avatar é foto (o app busca a foto em GET /online/avatar/:id). */
+export const idDaFoto = (e: { id: string; avatar?: string }): { id?: string } => (e.avatar?.startsWith('f:') ? { id: e.id } : {});
 
 export interface Entrada {
   id: string;
@@ -69,7 +71,7 @@ export function valorDe(e: Entrada, cat: Categoria, periodo: Periodo, semanaAtua
   return e.g[cat] ?? 0;
 }
 
-export interface Linha { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean }
+export interface Linha { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean; id?: string }
 
 /** Ordena (maior primeiro; empate: apelido) e numera. Empate de valor = mesma posição. */
 export function ordenar(entradas: Entrada[], cat: Categoria, periodo: Periodo, semanaAtual: string): { e: Entrada; valor: number; pos: number }[] {
@@ -93,7 +95,7 @@ export interface Visao {
 }
 
 const linha = (x: { e: Entrada; valor: number; pos: number }, euId: string | null): Linha => ({
-  pos: x.pos, apelido: x.e.apelido, ...(x.e.avatar ? { avatar: x.e.avatar } : {}), ...(x.e.titulo ? { titulo: x.e.titulo } : {}), valor: x.valor, ...(x.e.id === euId ? { eu: true } : {}),
+  pos: x.pos, apelido: x.e.apelido, ...(x.e.avatar ? { avatar: x.e.avatar } : {}), ...idDaFoto(x.e), ...(x.e.titulo ? { titulo: x.e.titulo } : {}), valor: x.valor, ...(x.e.id === euId ? { eu: true } : {}),
 });
 
 /** O que a tela mostra: top N, a sua posição com 5 acima/abaixo e quanto falta para passar o próximo. */
