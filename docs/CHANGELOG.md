@@ -7,6 +7,11 @@
 - Marcadores de fim de partida no tabuleiro e o ponto "ao vivo" da tela inicial usam as cores do tema.
 - Mantidos de propósito: peças de xadrez (♞♛…) decorativas, cenários da Escola, cores de raridade dos títulos e ouro/prata/bronze dos rankings. Os 104 ícones de títulos seguem como selos coloridos (emoji): trocar exige desenhar ~64 ícones novos.
 
+## "Quase lá" depois de estudar (2026-12-07)
+- Quando lições, provas, exercícios ou partidas contra o computador chegam ao servidor, o app confere sua posição na semana (Escola, Bots ou Partidas) e mostra um aviso curto: "Você subiu para 4º", "Você entrou no ranking em 12º" ou "Escola: faltam 6 pontos para passar Ana" (só quando falta pouco).
+- Mecanismo: efeito de quase-acerto e progresso visível. No máximo um aviso a cada 10 min (subir de posição sempre avisa); quem não aparece no ranking não recebe nada.
+
+
 ## Sino no canto superior direito da tela inicial (2026-12-07)
 - O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
 
