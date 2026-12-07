@@ -76,6 +76,9 @@ export function registrarPartidaBot(venceu: boolean): void {
   agendarSincronia();
 }
 
+/** Disparado depois que eventos de estudo/partida chegaram ao servidor (detail: tipos enviados). */
+export const EVENTO_PONTOS = 'xt:pontos-enviados';
+
 export function marcarVisto(nivel: number): void { gravar(marcarNivelVisto(lerJornada(), nivel)); }
 
 export function missoesPermitidas(agora = Date.now()): boolean {
@@ -129,6 +132,9 @@ export async function sincronizar(): Promise<Missoes | null> {
         atual = { ...atual, fila: descontarFila(atual.fila, i.tipo, i.n - resta, i.conta) };
       }
       gravar(atual);
+      // Rankings: avisa a tela que pontos chegaram ao servidor (o "quase lá" consulta a posição nova)
+      const tipos = propria.filter((i) => (r.fila.find((x) => x.tipo === i.tipo && x.conta === i.conta)?.n ?? 0) < i.n).map((i) => i.tipo);
+      if (tipos.length && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_PONTOS, { detail: tipos }));
     }
     espera = r.falhou ? Math.min(espera * 2, ESPERA_MAX) : ESPERA_MIN;
     if (lerJornada().fila.length) agendarSincronia();

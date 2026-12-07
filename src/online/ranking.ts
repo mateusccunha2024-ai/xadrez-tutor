@@ -52,6 +52,32 @@ export function diasParaVirar(semana: string, agora = Date.now()): number {
   return Math.max(0, Math.ceil((fim - agora) / 86_400_000));
 }
 
+/** Tipos de evento enviados → categoria do ranking que mudou (null = nenhuma). */
+export function categoriaDosTipos(tipos: readonly string[]): Categoria | null {
+  if (tipos.includes('botv')) return 'bots';
+  if (tipos.some((t) => t === 'licao' || t === 'prova' || t === 'exercicio')) return 'escola';
+  if (tipos.includes('bot')) return 'partidas';
+  return null;
+}
+
+/**
+ * Mensagem do "quase lá" depois de pontuar (efeito de quase-acerto): subiu de posição, ou está perto de passar alguém.
+ * `antes` = posição da última vez (null = primeira vez). Só fala quando vale a pena: subiu, entrou, ou falta pouco (até `perto`).
+ */
+export function mensagemQuaseLa(v: Pick<VisaoRank, 'cat' | 'periodo' | 'eu' | 'top' | 'perto'>, antes: number | null, perto = 30): string | null {
+  if (!v.eu) return null;
+  const nome = CATEGORIAS.find((c) => c.id === v.cat)?.nome ?? '';
+  if (antes === null || v.eu.pos < antes) {
+    const base = antes === null ? `Você entrou no ranking ${nome} da semana em ${v.eu.pos}º!` : `Você subiu para ${v.eu.pos}º no ranking ${nome} da semana!`;
+    return v.eu.pos === 1 ? `${base} Ninguém na sua frente.` : base;
+  }
+  const f = v.eu.faltaParaSubir;
+  if (f === null || f > perto) return null;
+  const acima = [...v.top, ...v.perto].find((l) => l.pos === v.eu!.pos - 1 && !l.eu);
+  const alvo = acima ? `passar ${acima.apelido}` : `subir para o ${v.eu.pos - 1}º`;
+  return `${nome}: faltam ${rotuloValor(v.cat, 'geral', f).replace(/^1 (\w+)s?$/, '1 $1')} para ${alvo}.`;
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),

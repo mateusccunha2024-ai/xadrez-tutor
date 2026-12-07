@@ -1,0 +1,43 @@
+// "Quase lá" (efeito de quase-acerto + progresso visível): depois que pontos de estudo/partida chegam ao servidor,
+// confere a posição na semana e avisa quando subiu ou quando falta pouco para passar alguém. No máximo 1 aviso a cada 10 min.
+import { useEffect, useState } from 'preact/hooks';
+import { Toast } from '../ui';
+import { lerConta, onlineConfigurado } from '../online/api';
+import { categoriaDosTipos, mensagemQuaseLa, ranking, type Categoria } from '../online/ranking';
+import { EVENTO_PONTOS } from '../progress/jornadaServico';
+
+const CHAVE = 'xt.quasela';
+const INTERVALO_MS = 10 * 60_000;
+
+interface Memoria { semana: string; pos: Partial<Record<Categoria, number>>; ultimo: number }
+function ler(): Memoria {
+  try { const m = JSON.parse(localStorage.getItem(CHAVE) ?? '') as Memoria; if (m && typeof m.semana === 'string' && m.pos) return m; } catch { /* vazio */ }
+  return { semana: '', pos: {}, ultimo: 0 };
+}
+
+export function QuaseLaWatcher() {
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const on = async (e: Event) => {
+      const cat = categoriaDosTipos(((e as CustomEvent).detail as string[]) ?? []);
+      const token = onlineConfigurado() ? lerConta()?.token : undefined;
+      if (!cat || !token) return;
+      try {
+        const v = await ranking.ver(token, cat, 'semana', 'todos');
+        if (!v.voce.aparece || !v.eu) return;
+        const m = ler();
+        const mem = m.semana === v.semana ? m : { semana: v.semana, pos: {}, ultimo: m.ultimo };
+        const texto = mensagemQuaseLa(v, mem.pos[cat] ?? null);
+        const agora = Date.now();
+        const subiu = mem.pos[cat] === undefined || v.eu.pos < (mem.pos[cat] as number);
+        mem.pos = { ...mem.pos, [cat]: v.eu.pos };
+        if (texto && (subiu || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); }
+        localStorage.setItem(CHAVE, JSON.stringify(mem));
+      } catch { /* sem rede: sem aviso */ }
+    };
+    window.addEventListener(EVENTO_PONTOS, on);
+    return () => window.removeEventListener(EVENTO_PONTOS, on);
+  }, []);
+  if (!msg) return null;
+  return <Toast message={msg} autoCloseMs={6000} onClose={() => setMsg('')} />;
+}
