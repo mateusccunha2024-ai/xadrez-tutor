@@ -1,7 +1,7 @@
 import { compartilharCartao, fraseDoCartao } from '../../platform/cartao';
 import { registrarErro } from '../../ui/mapaCalor';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, TextMoves, Button, CoachBubble, Skeleton, EmptyState, Toast } from '../../ui';
+import { Board, TextMoves, Button, CoachBubble, Skeleton, EmptyState, Toast, ComboMedidor, OndaCasa, Perfeito, passoCombo, tocarFx } from '../../ui';
 import { challengeShareText, shareText, type StepMark } from '../../platform/share';
 import type { Expression } from '../../ui';
 import { checkMove, pickPuzzle, themeName, type Puzzle } from '../../content/puzzles';
@@ -45,6 +45,21 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
   // Fluxo: deslocamento de dificuldade da sessão (3 erros → mais fácil; 5 acertos rápidos → mais difícil).
   const fluxo = useRef({ hist: [] as Tentativa[], desloc: 0 });
   const timers = useRef<number[]>([]);
+  // Combo: acertos seguidos na sessão (zera no erro). Efeitos com timers próprios (não somem ao trocar de puzzle).
+  const comboN = useRef(0);
+  const [combo, setCombo] = useState<{ n: number; quase: boolean; onda: { sq: string; k: number } | null; perfeito: number }>({ n: 0, quase: false, onda: null, perfeito: 0 });
+  const fxTimers = useRef<number[]>([]);
+  const fxLater = (fn: () => void, ms: number) => { fxTimers.current.push(window.setTimeout(fn, ms)); };
+  useEffect(() => () => fxTimers.current.forEach(clearTimeout), []);
+  function contarCombo(acertou: boolean, casa?: string) {
+    const p = passoCombo(comboN.current, acertou);
+    comboN.current = p.n;
+    const k = Date.now();
+    setCombo((c) => ({ n: p.n, quase: p.quase, onda: acertou && casa ? { sq: casa, k } : c.onda, perfeito: p.perfeito ? k : c.perfeito }));
+    if (p.quase) fxLater(() => setCombo((c) => (c.quase ? { ...c, quase: false } : c)), 1600);
+    if (acertou) fxLater(() => setCombo((c) => (c.onda?.k === k ? { ...c, onda: null } : c)), 1000);
+    if (p.perfeito) { tocarFx('combo'); fxLater(() => setCombo((c) => (c.perfeito === k ? { ...c, perfeito: 0 } : c)), 1200); }
+  }
   const seed = useRef(0);
 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
@@ -123,7 +138,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     if (!res.correct) {
       registrarErro(to);
       run.current.stepFailed = true;
-      if (!run.current.failed) { run.current.failed = true; settle(puzzle, creditoPuzzle({ errou: true, camadas: run.current.camadas, passosCertos: step / 2 })); }
+      if (!run.current.failed) { run.current.failed = true; settle(puzzle, creditoPuzzle({ errou: true, camadas: run.current.camadas, passosCertos: step / 2 })); contarCombo(false); }
       const quase = msgQuaseAcerto(step / 2, Math.ceil(puzzle.moves.length / 2));
       setMsg({ text: quase ?? `${frase('quase', seed.current)} Tente outro lance.`, mood: 'alerta' });
       setTick((t) => t + 1); // volta a peça para o lugar
@@ -137,6 +152,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     if (res.finished) {
       const score = creditoPuzzle({ errou: run.current.failed, camadas: run.current.camadas, passosCertos: step / 2 });
       settle(puzzle, score);
+      if (!run.current.failed) contarCombo(true, to);
       setPhase('done');
       setMsg({ text: run.current.failed ? 'Resolvido! Na próxima, pense antes de mexer.' : frase('acerto', seed.current), mood: 'feliz' });
       return;
@@ -169,7 +185,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
 
   function showSolution() {
     if (!puzzle) return;
-    if (!run.current.failed) { run.current.failed = true; settle(puzzle, 0); }
+    if (!run.current.failed) { run.current.failed = true; settle(puzzle, 0); contarCombo(false); }
     const total = Math.ceil(puzzle.moves.length / 2);
     while (run.current.marks.length < total) run.current.marks.push('fail');
     const rest = puzzle.moves.slice(step);
@@ -218,7 +234,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
         <EmptyState title={meusErros ? 'Sem erros para treinar' : 'Acabaram os puzzles'} text={meusErros ? 'Jogue e analise partidas: os lances em que você errou viram puzzles aqui.' : theme ? 'Você já fez todos deste tema. Escolha outro tema.' : 'Você já fez todos os puzzles disponíveis. Volte amanhã!'} mood="feliz" />
       ) : (
         <>
-          <div class="turn">Puzzle {puzzle.rating}{phase === 'done' && ` · ${puzzle.themes.slice(0, 3).map(themeName).join(' · ')}`}</div>
+          <div class="turn">Puzzle {puzzle.rating}{phase === 'done' && ` · ${puzzle.themes.slice(0, 3).map(themeName).join(' · ')}`}<ComboMedidor n={combo.n} quase={combo.quase} /></div>
           <Board
             fen={fen}
             orientation={puzzle.color}
@@ -229,6 +245,10 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
             highlights={highlights}
             arrows={arrows}
             label="Tabuleiro do puzzle"
+            sobre={<>
+              {combo.onda && <OndaCasa key={combo.onda.k} casa={combo.onda.sq} orientacao={puzzle.color} />}
+              {combo.perfeito > 0 && <Perfeito key={combo.perfeito} />}
+            </>}
           />
           <TextMoves fen={fen} enabled={phase === 'play'} onMove={onMove} />
           <CoachBubble text={msg.text} mood={msg.mood} thinking={phase === 'intro'} />

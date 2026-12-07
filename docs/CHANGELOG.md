@@ -6,6 +6,15 @@
 - **Tela cheia "Dia fechado!"** (padrão Duolingo/Apple Fitness): anel fecha, sequência e XP sobem contando, mascote comemora, prévia de amanhã e Compartilhar. Se a meta de minutos ainda não foi cumprida, avisa quantos minutos faltam para a sequência contar.
 - **Barra inferior com 5 abas**: Início · Treinar · Jogar · Liga · Perfil. Amigos e Chess.com ganharam atalhos no Perfil (com contagem de mensagens e pedidos) e em Jogar; a bolinha de pendências sociais vai na aba Perfil.
 
+## Animações estilo console (2026-12-07)
+- **Base nova em `src/ui/fx/`**: `Palco` (overlay em tela cheia, z-index 70, sempre pulável por botão, Esc ou toque; foco no botão e devolvido ao fechar; auto-fecha opcional), **fila de celebrações** (nível + conquista juntos aparecem em sequência), sons curtos sintetizados (`conquista`, `nivel`, `bau`, `combo`, `vs`, `vitoria`, `promocao`; respeitam "Som") e `fx.css`. Sem animação (setting ou "reduzir movimento"), mostra direto o estado final, sem esconder informação.
+- **Conquista/Título desbloqueado**: pílula dourada no topo que nasce de um círculo, expande, brilha e some (~3,5 s), sem bloquear a tela (aria-live polite). Substitui o aviso antigo de medalha e de título.
+- **Subiu de nível**: tela cheia com raios girando, número que cai com impacto e tremor, faíscas subindo e barra em segmentos (mantém confete e texto).
+- **Baú abrindo** (baú diário e baú da liga): baú treme 3 vezes, flash e raios na cor da raridade (comum verde, boa azul, rara roxo, lendária/liga dourado) e a carta do prêmio vira mostrando moedas e XP.
+- **Combo nos puzzles**: acertos seguidos na sessão com medidor "COMBO xN" (a partir de 2), onda de choque na casa do lance e "PERFEITO!" a cada 3 seguidos com brilho verde nas bordas. Erro zera com um "quase!" discreto.
+- **Partida online**: cena "VS" ao entrar (você x adversário, ratings e ritmo, ~2,2 s) e faixa diagonal **VITÓRIA / EMPATE / DERROTA** no fim com motivo e variação de rating; a faixa também aparece contra o computador.
+- **Promoção de liga**: antes do resultado da semana, escudo da nova liga subindo com raios roxos e brilho holográfico, "PROMOVIDO" + nome da liga. Queda ou escudo: sem celebração grande.
+
 ## Rodada 1: prazer ligado a aprender (2026-12-07)
 - **Aula de hoje com progresso**: cada item ganha ✓ quando feito (revisão, 3 puzzles, lição, partida), o botão vira "Continuar a aula" e, ao fechar tudo, aparece **"Dia fechado!"** com confete (1 vez por dia) e a **prévia de amanhã** ("Amanhã voltam 3 posições que você errou"). Loop de hábito + curiosidade em aberto.
 - **Vingança**: acertar um erro antigo (Meus erros ou Erros viram puzzles) vale **XP em dobro**, com aviso. Recompensa o aprendizado real.
