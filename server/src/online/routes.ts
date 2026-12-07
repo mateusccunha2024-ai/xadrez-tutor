@@ -9,6 +9,7 @@ import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './
 import { DESAFIO_INTERVALO_MS, isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
 import { handleAdminSocial } from '../social/admin';
+import { adminExterno, handleGitHub } from './gh';
 import { avisosDuelos } from '../social/duelo';
 import { handleSocial, limparRelacao, soc, suspensa } from '../social/routes';
 import { detectarMime } from '../social/midia';
@@ -95,6 +96,50 @@ async function autenticar(request: Request, url: URL, env: Env): Promise<ContaIn
 
 const minuto = (now: number) => Math.floor(now / 60_000);
 
+/** Rotas /online/admin/* (usuários, dar, e-mail, senha, promover). `eu` = conta ADM, ou o painel web (id vazio, nível dono). */
+async function rotasAdmin(request: Request, url: URL, env: Env, cors: Cors, now: number, eu: { id: string; admin?: string | null }): Promise<Response> {
+  const path = url.pathname;
+  const metodo = request.method;
+  if (path === '/online/admin/usuarios' && metodo === 'GET') {
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const l = (await env.KV.list?.({ prefix: 'ativ:', limit: 1000 })) ?? { keys: [] };
+    const ids = l.keys.map((k) => k.name.slice(5)).slice(0, 300);
+    const todos = await Promise.all(ids.map(async (id) => {
+      const r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+      return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+    }));
+    const lista = todos.filter((c): c is ContaInfo => !!c && (!q || c.apelido.toLowerCase().includes(q)))
+      .sort((a, b2) => (b2.visto ?? 0) - (a.visto ?? 0)).slice(0, 150)
+      .map((c) => ({ id: c.id, apelido: c.apelido, visto: c.visto ?? null, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : null,
+        atividade: c.atividade && c.atividade.ate > now ? c.atividade : null, rating: Math.round(c.rating), partidas: c.partidas,
+        suspensao: suspensa(c, now) ? c.suspensao : null, titulo: c.titulo ?? null, dados: c.dados ?? [], admin: c.admin ?? null,
+        criadoEm: c.criadoEm, temSenha: !!c.temSenha, progEm: c.progEm ?? null, denuncias: c.denuncias }));
+    return resp({ total: ids.length, usuarios: lista }, 200, cors);
+  }
+  const b = metodo === 'POST' ? await corpo(request) : null;
+  const alvo = b && typeof b.apelido === 'string' && b.apelido.length >= 3 && b.apelido.length <= 40 ? await contaPorApelido(env, b.apelido) : null;
+  if (metodo === 'POST' && !alvo) return falha('usuario_inexistente', 404, cors);
+  if (alvo && path === '/online/admin/dar') {
+    const r = await contaStub(env, alvo.id).fetch('https://conta/dar', { method: 'POST', body: JSON.stringify({ item: b!.item, dar: b!.dar !== false }) });
+    return resp(await r.json(), r.status, cors);
+  }
+  if (alvo && path === '/online/admin/email') return resp(await (await contaStub(env, alvo.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json(), 200, cors);
+  if (alvo && path === '/online/admin/senha') {
+    const r = await contaStub(env, alvo.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b!.senha, forcar: true }) });
+    return r.status === 200 ? resp({ ok: true }, 200, cors) : falha('senha_invalida', 400, cors);
+  }
+  if (alvo && path === '/online/admin/promover') {
+    if (eu.admin !== 'dono' || alvo.id === eu.id) return falha('nao_autorizado', 403, cors);
+    const ant = await env.KV.get('admin:extra');
+    if (ant && ant !== alvo.id) await contaStub(env, ant).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: null }) });
+    const tirar = b!.tirar === true;
+    await contaStub(env, alvo.id).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: tirar ? null : 'extra' }) });
+    if (tirar) await env.KV.delete('admin:extra'); else await env.KV.put('admin:extra', alvo.id);
+    return resp({ ok: true }, 200, cors);
+  }
+  return falha('nao_encontrado', 404, cors);
+}
+
 /** Rotas /online/*. Devolve sempre uma Response. */
 export async function handleOnline(request: Request, env: Env, deps: Deps, cors: Cors, ip: string): Promise<Response> {
   const url = new URL(request.url);
@@ -115,9 +160,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
 
   // ---- admin: lista marcações de fair play e denúncias (precisa do segredo) ----
   if (path === '/online/admin/revisao' && metodo === 'GET') {
-    const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
-    const okSeg = !!env.ADMIN_SECRET && !!m && (await safeEqual(m[1], env.ADMIN_SECRET));
-    if (!okSeg && !(await autenticar(request, url, env))?.admin) return falha('nao_encontrado', 404, cors);
+    if (!(await adminExterno(request, env, now)) && !(await autenticar(request, url, env))?.admin) return falha('nao_encontrado', 404, cors);
     const listar = async (prefix: string) => {
       const l = (await env.KV.list?.({ prefix, limit: 100 })) ?? { keys: [] };
       return Promise.all(l.keys.map(async (k) => JSON.parse((await env.KV.get(k.name)) ?? 'null')));
@@ -128,8 +171,15 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- moderação social (Fase J): denúncias, suspensão ----
   const bkp = await handleBackup(request, env, cors);
   if (bkp) return bkp;
-  const adm = await handleAdminSocial(request, env, cors, now, async () => !!(await autenticar(request, url, env))?.admin);
+  const adm = await handleAdminSocial(request, env, cors, now, async () => (await adminExterno(request, env, now)) || !!(await autenticar(request, url, env))?.admin);
   if (adm) return adm;
+
+  // ---- painel web /admin: login GitHub e rotas de admin com a sessão dele (ou ADMIN_SECRET) ----
+  const gh = await handleGitHub(request, env, deps);
+  if (gh) return gh;
+  if (path.startsWith('/online/admin/') && path !== '/online/admin/virar' && (await adminExterno(request, env, now))) {
+    return rotasAdmin(request, url, env, cors, now, { id: '', admin: 'dono' });
+  }
 
   // ---- criar conta (sem token) ----
   if (path === '/online/conta' && metodo === 'POST') {
@@ -203,44 +253,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
   if (path.startsWith('/online/admin/')) {
     if (!eu.admin) return falha('nao_encontrado', 404, cors);
-    if (path === '/online/admin/usuarios' && metodo === 'GET') {
-      const q = (url.searchParams.get('q') ?? '').toLowerCase();
-      const l = (await env.KV.list?.({ prefix: 'ativ:', limit: 1000 })) ?? { keys: [] };
-      const ids = l.keys.map((k) => k.name.slice(5)).slice(0, 300);
-      const todos = await Promise.all(ids.map(async (id) => {
-        const r = await contaStub(env, id).fetch('https://conta/dados', { method: 'POST', body: '{}' });
-        return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
-      }));
-      const lista = todos.filter((c): c is ContaInfo => !!c && (!q || c.apelido.toLowerCase().includes(q)))
-        .sort((a, b2) => (b2.visto ?? 0) - (a.visto ?? 0)).slice(0, 150)
-        .map((c) => ({ id: c.id, apelido: c.apelido, visto: c.visto ?? null, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : null,
-          atividade: c.atividade && c.atividade.ate > now ? c.atividade : null, rating: Math.round(c.rating), partidas: c.partidas,
-          suspensao: suspensa(c, now) ? c.suspensao : null, titulo: c.titulo ?? null, dados: c.dados ?? [], admin: c.admin ?? null,
-          criadoEm: c.criadoEm, temSenha: !!c.temSenha, progEm: c.progEm ?? null, denuncias: c.denuncias }));
-      return resp({ total: ids.length, usuarios: lista }, 200, cors);
-    }
-    const b = metodo === 'POST' ? await corpo(request) : null;
-    const alvo = b && typeof b.apelido === 'string' && b.apelido.length >= 3 && b.apelido.length <= 40 ? await contaPorApelido(env, b.apelido) : null;
-    if (metodo === 'POST' && !alvo) return falha('usuario_inexistente', 404, cors);
-    if (alvo && path === '/online/admin/dar') {
-      const r = await contaStub(env, alvo.id).fetch('https://conta/dar', { method: 'POST', body: JSON.stringify({ item: b!.item, dar: b!.dar !== false }) });
-      return resp(await r.json(), r.status, cors);
-    }
-    if (alvo && path === '/online/admin/email') return resp(await (await contaStub(env, alvo.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json(), 200, cors);
-    if (alvo && path === '/online/admin/senha') {
-      const r = await contaStub(env, alvo.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b!.senha, forcar: true }) });
-      return r.status === 200 ? resp({ ok: true }, 200, cors) : falha('senha_invalida', 400, cors);
-    }
-    if (alvo && path === '/online/admin/promover') {
-      if (eu.admin !== 'dono' || alvo.id === eu.id) return falha('nao_autorizado', 403, cors);
-      const ant = await env.KV.get('admin:extra');
-      if (ant && ant !== alvo.id) await contaStub(env, ant).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: null }) });
-      const tirar = b!.tirar === true;
-      await contaStub(env, alvo.id).fetch('https://conta/admin', { method: 'POST', body: JSON.stringify({ nivel: tirar ? null : 'extra' }) });
-      if (tirar) await env.KV.delete('admin:extra'); else await env.KV.put('admin:extra', alvo.id);
-      return resp({ ok: true }, 200, cors);
-    }
-    return falha('nao_encontrado', 404, cors);
+    return rotasAdmin(request, url, env, cors, now, eu);
   }
 
   if (path === '/online/push' && (metodo === 'POST' || metodo === 'DELETE')) {
