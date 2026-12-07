@@ -82,5 +82,5 @@ ADMIN_GITHUB_LOGINS = "mateusccunha2024-ai"
 # Ids numéricos do GitHub (https://api.github.com/users/<login> -> "id"), separados por vírgula. Com logins E ids, os dois precisam bater.
 ADMIN_GITHUB_IDS = "359205763"
 # URL do site de ADM (Cloudflare Pages): destino do login (#token=) e única origem aceita no CORS de /admin/*. Descomente e ajuste:
-# ADMIN_SITE_URL = "https://SEU-SITE-DE-ADM.pages.dev"
+ADMIN_SITE_URL = "https://metchess-admin.pages.dev"
 # Segredos (wrangler secret put): GITHUB_OAUTH_CLIENT_ID, GITHUB_OAUTH_CLIENT_SECRET, ADMIN_SECRET (só backup/restauração).
