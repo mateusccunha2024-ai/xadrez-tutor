@@ -1,5 +1,16 @@
 # Changelog
 
+## Painel ADM: correções da bateria de testes (2026-12-07)
+- Trocar de um jogador para outro na URL não leva mais apelido, título e permissões do anterior (risco de salvar no jogador errado).
+- Moedas/XP: limite de 10 milhões no próprio formulário; o que foi digitado só some quando o servidor confirma.
+- Enter em "Nova flag" adiciona a flag em vez de salvar as permissões.
+- Economia: campo numérico vazio não vira 0 (trava o Salvar); "Aplicar ao editor" recusa JSON sem a forma da economia; o JSON acompanha os campos.
+- Busca de usuários: buscar de novo o mesmo termo recarrega; respostas velhas são ignoradas.
+- Login: endereço só com espaços não habilita o botão; queda de rede não derruba a sessão; sessão vencida é checada na hora e a cada 5 s.
+- Progresso da Escola vai compacto ao substituir (evita 413 por formatação).
+- Servidor: leitura de dado pessoal (ficha, carteira, progresso, conteúdo de moderação) entra na auditoria como `ler:*`, uma vez por hora por ADM/alvo; xp e título equipado só auditam quando dão certo; a ficha abre mesmo se e-mail/idade/push falharem.
+- Site: Content-Security-Policy no `_headers`.
+
 ## Pré-lances em fila (2026-12-07)
 - **Vários pré-lances na vez do adversário**, inclusive com a mesma peça (ex.: Cf3 e depois Cg5). O tabuleiro mostra a posição já com a fila aplicada e as casas de cada lance em vermelho.
 - Saem em ordem, um por vez, quando chega a sua vez. Se o próximo não for legal, a fila inteira é descartada. Peão que chega ao fim vira dama; roque leva a torre e perde o direito se o rei ou a torre já se mexeram na fila.

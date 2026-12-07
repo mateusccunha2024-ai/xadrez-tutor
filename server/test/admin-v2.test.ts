@@ -35,8 +35,10 @@ function setup(over = {}) {
     expect(r.status).toBe(201);
     return r.j as { id: string; token: string; apelido: string };
   };
-  const auditoria = async () => (await v2('GET', '/auditoria')).j.registros as any[];
-  return { ...m, deps, calls, raw, req, v2, adm, conta, auditoria, github: { login: (l: string) => (githubLogin = l), id: (i: number) => (githubId = i), ok: (v: boolean) => (githubOk = v) } };
+  const auditoriaTudo = async () => (await v2('GET', '/auditoria')).j.registros as any[];
+  /** Só as escritas (as leituras de dado pessoal, `ler:*`, têm teste próprio). */
+  const auditoria = async () => (await auditoriaTudo()).filter((x) => !String(x.acao).startsWith('ler:'));
+  return { ...m, deps, calls, raw, req, v2, adm, conta, auditoria, auditoriaTudo, github: { login: (l: string) => (githubLogin = l), id: (i: number) => (githubId = i), ok: (v: boolean) => (githubOk = v) } };
 }
 
 describe('ADM v2: acesso (login com GitHub e JWT)', () => {
@@ -413,5 +415,26 @@ describe('backup continua só com o ADMIN_SECRET', () => {
     expect((await s.req('GET', '/online/admin/backup/kv', undefined, 'admin-secreto-123')).status).toBe(200);
     expect((await s.req('GET', '/online/admin/backup/kv', undefined, await s.adm())).status).toBe(404);
     expect((await s.req('GET', '/online/admin/denuncias', undefined, 'admin-secreto-123')).status).toBe(404);
+  });
+});
+
+describe('ADM v2: leitura de dado pessoal fica na auditoria', () => {
+  it('ficha, carteira, progresso e consulta de conta: um registro por ADM + alvo + tipo por hora', async () => {
+    const s = setup();
+    const a = await s.conta('Leo_L');
+    const u = `/usuarios/${a.id}`;
+    expect((await s.v2('GET', u)).status).toBe(200);
+    expect((await s.v2('GET', u)).status).toBe(200); // recarregar a ficha não duplica
+    await s.v2('GET', `${u}/carteira`);
+    await s.v2('GET', `${u}/progresso`);
+    await s.v2('GET', '/moderacao/conta?apelido=Leo_L');
+    let lidos = (await s.auditoriaTudo()).filter((x) => String(x.acao).startsWith('ler:'));
+    expect(lidos.map((x) => x.acao).sort()).toEqual(['ler:carteira', 'ler:ficha', 'ler:moderacao:conta', 'ler:progresso']);
+    expect(lidos.every((x) => x.quem === 'mateusccunha2024-ai')).toBe(true);
+    expect(lidos.find((x) => x.acao === 'ler:ficha')).toMatchObject({ alvo: 'Leo_L' });
+    s.t.now += 3_600_000; // na hora seguinte, registra de novo
+    await s.v2('GET', u);
+    lidos = (await s.auditoriaTudo()).filter((x) => x.acao === 'ler:ficha');
+    expect(lidos).toHaveLength(2);
   });
 });

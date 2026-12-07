@@ -22,7 +22,7 @@ export function Ficha({ id }: { id: string }) {
   const [erro, setErro] = useState('');
   const [conf, setConf] = useState<PedidoConfirmacao | null>(null);
   const [itens, setItens] = useState<ItemLoja[]>([]);
-  useEffect(() => { req<{ efetiva: { itens: ItemLoja[] } }>('GET', '/economia').then((r) => setItens(r.efetiva.itens)).catch(() => {}); }, []);
+  useEffect(() => { req<{ efetiva: { itens: ItemLoja[] } }>('GET', '/economia').then((r) => setItens(r.efetiva.itens)).catch((x) => setErro(`Não deu para carregar a lista de itens da loja: ${msgErro(x)}`)); }, []);
 
   /** Roda uma edição; mostra o resultado e recarrega a ficha. */
   async function fazer(rota: string, corpo: unknown, sucesso: string): Promise<boolean> {
@@ -61,13 +61,13 @@ export function Ficha({ id }: { id: string }) {
           </dl>
         </Cartao>
 
-        <Moedas onEnviar={(delta, motivo) => {
-          const enviar = () => fazer('moedas', { delta, motivo }, `Moedas ajustadas (${delta > 0 ? '+' : ''}${delta}).`);
+        <Ajuste titulo="Moedas" id="moedas" botao="Ajustar moedas" onEnviar={(delta, motivo, limpar) => {
+          const enviar = async () => { if (await fazer('moedas', { delta, motivo }, `Moedas ajustadas (${delta > 0 ? '+' : ''}${delta}).`)) limpar(); };
           if (delta < 0) pedir({ titulo: 'Tirar moedas', texto: `Tirar ${-delta} moedas de ${u.apelido}? Motivo: ${motivo}`, confirmar: 'Tirar moedas', acao: async () => { await enviar(); } });
           else void enviar();
         }} />
-        <Xp onEnviar={(delta, motivo) => {
-          const enviar = () => fazer('xp', { delta, motivo }, `XP ajustado (${delta > 0 ? '+' : ''}${delta}).`);
+        <Ajuste titulo="XP" id="xp" botao="Ajustar XP" onEnviar={(delta, motivo, limpar) => {
+          const enviar = async () => { if (await fazer('xp', { delta, motivo }, `XP ajustado (${delta > 0 ? '+' : ''}${delta}).`)) limpar(); };
           if (delta < 0) pedir({ titulo: 'Tirar XP', texto: `Tirar ${-delta} XP de ${u.apelido}? Motivo: ${motivo}`, confirmar: 'Tirar XP', acao: async () => { await enviar(); } });
           else void enviar();
         }} />
@@ -121,28 +121,19 @@ export function Ficha({ id }: { id: string }) {
   );
 }
 
-function Moedas({ onEnviar }: { onEnviar(delta: number, motivo: string): void }) {
+const MAX_AJUSTE = 10_000_000;
+/** Formulário de ajuste (moedas ou XP). Só limpa os campos quando o servidor confirma. */
+function Ajuste({ titulo, id, botao, onEnviar }: { titulo: string; id: string; botao: string; onEnviar(delta: number, motivo: string, limpar: () => void): void }) {
   const [d, setD] = useState(''); const [m, setM] = useState('');
-  const delta = Number(d); const valido = Number.isInteger(delta) && delta !== 0 && m.trim().length >= 3;
+  const delta = Number(d);
+  const grande = Number.isFinite(delta) && Math.abs(delta) > MAX_AJUSTE;
+  const valido = Number.isInteger(delta) && delta !== 0 && !grande && m.trim().length >= 3;
   return (
-    <Cartao titulo="Moedas" id="moedas">
-      <form onSubmit={(e) => { e.preventDefault(); if (valido) { onEnviar(delta, m.trim()); setD(''); setM(''); } }}>
-        <Campo rotulo="Quantidade (negativa tira)"><input type="number" step="1" value={d} onInput={(e) => setD((e.target as HTMLInputElement).value)} /></Campo>
+    <Cartao titulo={titulo} id={id}>
+      <form onSubmit={(e) => { e.preventDefault(); if (valido) onEnviar(delta, m.trim(), () => { setD(''); setM(''); }); }}>
+        <Campo rotulo="Quantidade (negativa tira)" dica={grande ? 'Máximo de 10.000.000 por ajuste.' : undefined}><input type="number" step="1" min={-MAX_AJUSTE} max={MAX_AJUSTE} value={d} onInput={(e) => setD((e.target as HTMLInputElement).value)} /></Campo>
         <Campo rotulo="Motivo (3 a 200 letras)"><input type="text" maxLength={200} value={m} onInput={(e) => setM((e.target as HTMLInputElement).value)} /></Campo>
-        <Botao tipo="submit" desabilitado={!valido}>Ajustar moedas</Botao>
-      </form>
-    </Cartao>
-  );
-}
-function Xp({ onEnviar }: { onEnviar(delta: number, motivo: string): void }) {
-  const [d, setD] = useState(''); const [m, setM] = useState('');
-  const delta = Number(d); const valido = Number.isInteger(delta) && delta !== 0 && m.trim().length >= 3;
-  return (
-    <Cartao titulo="XP" id="xp">
-      <form onSubmit={(e) => { e.preventDefault(); if (valido) { onEnviar(delta, m.trim()); setD(''); setM(''); } }}>
-        <Campo rotulo="Quantidade (negativa tira)"><input type="number" step="1" value={d} onInput={(e) => setD((e.target as HTMLInputElement).value)} /></Campo>
-        <Campo rotulo="Motivo (3 a 200 letras)"><input type="text" maxLength={200} value={m} onInput={(e) => setM((e.target as HTMLInputElement).value)} /></Campo>
-        <Botao tipo="submit" desabilitado={!valido}>Ajustar XP</Botao>
+        <Botao tipo="submit" desabilitado={!valido}>{botao}</Botao>
       </form>
     </Cartao>
   );
@@ -223,7 +214,7 @@ function Permissoes({ atuais, onSalvar }: { atuais: Record<string, boolean | num
         {flags.length === 0 && <p class="mudo">Nenhuma.</p>}
         <ul class="lista">{flags.map((k) => <li key={k}><span>{k}</span> <Botao variante="sec" rotulo={`Remover flag ${k}`} onClick={() => setFlags(flags.filter((x) => x !== k))}>Remover</Botao></li>)}</ul>
         <div class="linha">
-          <Campo rotulo="Nova flag" dica="Letras, números e _; começa com letra."><input type="text" value={novaFlag} onInput={(e) => setNovaFlag((e.target as HTMLInputElement).value)} /></Campo>
+          <Campo rotulo="Nova flag" dica="Letras, números e _; começa com letra."><input type="text" value={novaFlag} onInput={(e) => setNovaFlag((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (flagOk && !flags.includes(novaFlag)) { setFlags([...flags, novaFlag]); setNovaFlag(''); } } }} /></Campo>
           <Botao variante="sec" desabilitado={!flagOk || flags.includes(novaFlag)} onClick={() => { setFlags([...flags, novaFlag]); setNovaFlag(''); }}>Adicionar</Botao>
         </div>
       </fieldset>
@@ -297,7 +288,7 @@ function Progresso({ id, atualizadoEm, onSubstituir, onApagar }: { id: string; a
             <textarea rows={10} spellcheck={false} value={txt} onInput={(e) => setTxt((e.target as HTMLTextAreaElement).value)} />
           </Campo>
           <div class="linha">
-            <Botao variante="perigo" desabilitado={!txt || !jsonOk} onClick={() => onSubstituir(txt)}>Substituir…</Botao>
+            <Botao variante="perigo" desabilitado={!txt || !jsonOk} onClick={() => onSubstituir(JSON.stringify(JSON.parse(txt)))}>Substituir…</Botao>
             <Botao variante="perigo" onClick={onApagar}>Apagar progresso…</Botao>
           </div>
         </>
