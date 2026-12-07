@@ -48,6 +48,14 @@ describe('Progress', () => {
     await p.setDailyGoal({ minutes: 30, exercises: 0 });
     expect(await p.streak(clock)).toBe(0);
   });
+  it('habitDays devolve dias registrados e a meta', async () => {
+    clock = new Date(2026, 0, 5, 12);
+    const p = mk();
+    expect(await p.habitDays()).toEqual({ days: {}, goal: { minutes: 10, exercises: 0 } });
+    await p.registerActivity(clock, 12, 2);
+    await p.setDailyGoal({ minutes: 20, exercises: 0 });
+    expect(await p.habitDays()).toEqual({ days: { '2026-01-05': { minutes: 12, exercises: 2 } }, goal: { minutes: 20, exercises: 0 } });
+  });
   it('export/import round-trip', async () => {
     clock = new Date(2026, 0, 5, 12);
     const a = mk();

@@ -140,3 +140,10 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 
 .pf-lojalink { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--accent); font-weight: 700; }
 .pf-theme:disabled { cursor: not-allowed; opacity: .8; }
+
+/* atalhos Amigos / Chess.com (saíram da barra inferior) */
+.pf-atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pf-atalho { min-height: 96px; }
+.pf-atalho__ico { position: relative; }
+.pf-atalho__dot { position: absolute; top: -2px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: #e0453a; box-shadow: 0 0 0 2px var(--surface); }
+.pf-atalho__novo { color: var(--accent); font-weight: 700; }

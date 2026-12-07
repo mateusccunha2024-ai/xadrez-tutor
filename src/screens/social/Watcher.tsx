@@ -6,6 +6,7 @@ import { avisar } from '../../platform/avisos';
 import { social } from '../../social/api';
 import type { ResumoConversa } from '../../social/protocol';
 import { lerIdade, resumoMsg } from '../../social/state';
+import { contarNaoLidas, publicarPendentes } from '../../social/pendentes';
 
 /** Conversas com mensagem nova desde a última olhada (do outro, não minhas). */
 export function conversasNovas(prev: Map<string, number>, agora: ResumoConversa[], meuId?: string): ResumoConversa[] {
@@ -42,6 +43,7 @@ export function SocialWatcher() {
         if (!vivo) return;
         const prev = antes.current;
         antes.current = new Map(conversas.map((c) => [c.id, c.naoLidas]));
+        publicarPendentes({ mensagens: contarNaoLidas(conversas) });
         if (!prev) return;
         const aberta = /^#\/amigos\?c=([a-f0-9]+)/.exec(location.hash)?.[1];
         for (const c of conversasNovas(prev, conversas, conta.id)) {
@@ -64,6 +66,7 @@ export function SocialWatcher() {
         const e = await social.estado();
         if (!vivo) return;
         const rec = e.recebidos.map((p) => p.id);
+        publicarPendentes({ pedidos: rec.length });
         const ami = e.amigos.map((a) => a.id);
         if (pedidos.current) for (const id of idsNovos(pedidos.current, rec)) {
           const p = e.recebidos.find((x) => x.id === id)!;

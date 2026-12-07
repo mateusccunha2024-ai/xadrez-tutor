@@ -1,5 +1,11 @@
 # Changelog
 
+## Rodada Design 1: o hábito do dia no topo (2026-12-07)
+- **Início "Hoje"** (padrão Duolingo/Headspace): a Aula de hoje virou o primeiro cartão, com anel da meta de 120px, chama da sequência grande e um botão só. XP, baú, moedas e liga ficam num bloco compacto abaixo; níveis do computador viram carrossel.
+- **Semana da sequência** (padrão Gentler Streak): 7 bolinhas S T Q Q S S D; dia salvo pelo congelamento aparece como gelo, com frase gentil. Função pura `semanaSequencia()` em `progress/habit.ts`, mesma regra de `streak()`.
+- **Tela cheia "Dia fechado!"** (padrão Duolingo/Apple Fitness): anel fecha, sequência e XP sobem contando, mascote comemora, prévia de amanhã e Compartilhar. Se a meta de minutos ainda não foi cumprida, avisa quantos minutos faltam para a sequência contar.
+- **Barra inferior com 5 abas**: Início · Treinar · Jogar · Liga · Perfil. Amigos e Chess.com ganharam atalhos no Perfil (com contagem de mensagens e pedidos) e em Jogar; a bolinha de pendências sociais vai na aba Perfil.
+
 ## Animações estilo console (2026-12-07)
 - **Base nova em `src/ui/fx/`**: `Palco` (overlay em tela cheia, z-index 70, sempre pulável por botão, Esc ou toque; foco no botão e devolvido ao fechar; auto-fecha opcional), **fila de celebrações** (nível + conquista juntos aparecem em sequência), sons curtos sintetizados (`conquista`, `nivel`, `bau`, `combo`, `vs`, `vitoria`, `promocao`; respeitam "Som") e `fx.css`. Sem animação (setting ou "reduzir movimento"), mostra direto o estado final, sem esconder informação.
 - **Conquista/Título desbloqueado**: pílula dourada no topo que nasce de um círculo, expande, brilha e some (~3,5 s), sem bloquear a tela (aria-live polite). Substitui o aviso antigo de medalha e de título.
