@@ -1,8 +1,37 @@
 import { useState } from 'preact/hooks';
+import { Chess } from 'chess.js';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, EXPRESSIONS, Mascot, Modal, MOVE_CLASS_ORDER, MoveBadge, ProgressRing, Skeleton, Toast, TopBar } from './index';
 
 const FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
 const PROMO_FEN = '8/4P3/8/8/8/8/k7/4K3 w - - 0 1';
+
+/** Demonstração do cinema do tabuleiro: posição antes e o lance de cada cena. */
+const CENAS_DEMO: { nome: string; antes: string; san: string }[] = [
+  { nome: 'Lance', antes: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', san: 'e4' },
+  { nome: 'Captura', antes: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', san: 'exd5' },
+  { nome: 'Xeque', antes: 'rnbqkbnr/ppppp1pp/8/5p2/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', san: 'Qh5+' },
+  { nome: 'Promoção', antes: '3r4/4P3/8/8/8/8/k7/4K3 w - - 0 1', san: 'exd8=Q' },
+  { nome: 'Xeque-mate', antes: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', san: 'Qxf7#' },
+];
+
+function CinemaDemo() {
+  const [pos, setPos] = useState<{ fen: string; last?: [string, string]; check?: boolean }>({ fen: CENAS_DEMO[0].antes });
+  const tocar = (c: (typeof CENAS_DEMO)[number]) => {
+    setPos({ fen: c.antes });
+    // primeiro mostra a posição, depois joga o lance (o Board compara com a posição anterior)
+    setTimeout(() => {
+      const g = new Chess(c.antes);
+      const m = g.move(c.san);
+      setPos({ fen: g.fen(), last: [m.from, m.to], check: g.inCheck() });
+    }, 450);
+  };
+  return (
+    <>
+      <div class="row">{CENAS_DEMO.map((c) => <Button key={c.nome} variant="secondary" onClick={() => tocar(c)}>{c.nome}</Button>)}</div>
+      <Board fen={pos.fen} lastMove={pos.last} check={pos.check} label="Tabuleiro de demonstração do cinema" />
+    </>
+  );
+}
 
 export function DesignPage() {
   const [modal, setModal] = useState(false);
@@ -35,6 +64,9 @@ export function DesignPage() {
         <p style={{ color: 'var(--text-muted)', fontSize: 'var(--fs-sm)' }}>Opção escolhida: {pick}</p>
         <CoachBubble thinking />
         <EvalBar whitePercent={22} label="−2.8" />
+
+        <h2 class="ds-sec">Cinema do tabuleiro</h2>
+        <CinemaDemo />
 
         <h2 class="ds-sec">Promoção (jogue e8=D)</h2>
         <Board fen={PROMO_FEN} movable="white" dests={new Map([['e7', ['e8']]])} onMove={(f, t, p) => setPromo(`${f}${t}${p}`)} label="Tabuleiro de promoção" />

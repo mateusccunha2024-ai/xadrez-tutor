@@ -3,6 +3,8 @@ import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, ResultadoPalco, Skeleton, Toast, type TipoResultado } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
+import { efeitosPermitidos } from '../../ui/motion';
+import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
 import { getEngine, getMaia, getProgress } from '../../services';
 import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
 import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval';
@@ -385,7 +387,14 @@ export default function Play() {
     const f = fimVisto.current;
     if (game !== f.g) { fimVisto.current = { g: game, over }; setFaixa(null); return; }
     if (over && !f.over && game && !game.friend && outcome?.over) {
-      setFaixa({ tipo: outcome.result === 1 ? 'vitoria' : outcome.result === 0.5 ? 'empate' : 'derrota', motivo: MOTIVO_FIM[outcome.reason] });
+      const faixa = { tipo: (outcome.result === 1 ? 'vitoria' : outcome.result === 0.5 ? 'empate' : 'derrota') as TipoResultado, motivo: MOTIVO_FIM[outcome.reason] };
+      // no mate, a câmera do tabuleiro conta o lance final antes do resultado em tela cheia
+      if (outcome.reason === 'mate' && efeitosPermitidos()) {
+        const t = setTimeout(() => setFaixa(faixa), ESPERA_RESULTADO_MATE);
+        f.over = over;
+        return () => clearTimeout(t);
+      }
+      setFaixa(faixa);
     }
     f.over = over;
   }, [game, over]);
