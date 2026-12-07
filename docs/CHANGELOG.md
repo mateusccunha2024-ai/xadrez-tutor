@@ -1,5 +1,10 @@
 # Changelog
 
+## Foto de perfil aparece para o adversário, no grupo e na ligação (2026-12-07)
+- Partida online: o servidor agora manda o avatar das duas cores (`avatares` no estado do jogo); o cartão do adversário mostra a foto dele (buscada em `GET /online/avatar/:id`). Antes só aparecia a sua.
+- Chat em grupo (bolinha ao lado da mensagem) e tela de ligação também mostram a foto do amigo.
+- Ranking continua sem foto, como a tela promete. Teste: `server/test/online-core.test.ts`.
+
 ## Liga de Bots: 100 adversários + títulos "Venceu Fulano" (2026-12-07)
 - Nova tela **Liga de Bots** (`#/bots`, atalho no Início e em Jogar → Personagens): 100 bots em 10 faixas, de "Acabei de aprender o movimento do cavalo" (250) até **Bobby Mega Blaster** (3200, força máxima). Visual escuro próprio, inspirado no chess.com: barra de progresso X/100, palco do bot escolhido com fala e botão "Jogar", grade por faixa com cadeado/check.
 - Progressão: vencer um bot libera o próximo. Cada vitória dá o título **"Venceu <Nome>"** (aba "Bots" em Títulos; fora dos 99 de mérito).

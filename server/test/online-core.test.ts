@@ -470,3 +470,13 @@ describe('K3: partidas diárias', () => {
     expect(vistos).toEqual([1, 2]);
   });
 });
+
+describe('avatar do adversário na partida', () => {
+  it('o estado leva os avatares das duas cores (foto vem por GET /online/avatar/:id)', async () => {
+    const { jogadorDe } = await import('../src/online/jogos');
+    const b = jogadorDe({ id: 'a', apelido: 'Ana', rating: 1500, rd: 350, vol: 0.06, avatar: 'f:abc123' } as never);
+    const p = jogadorDe({ id: 'b', apelido: 'Bia', rating: 1500, rd: 350, vol: 0.06, avatar: 'p:rei-azul' } as never);
+    const g = new GameCore(novoEstado({ id: 'x'.repeat(24), ritmo: '5+0' as Ritmo, valendo: false, brancas: b, pretas: p } as never), {} as Hooks);
+    expect(g.estado(0).avatares).toEqual({ b: 'f:abc123', p: 'p:rei-azul' });
+  });
+});

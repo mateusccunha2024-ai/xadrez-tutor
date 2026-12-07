@@ -21,6 +21,8 @@ export interface JogadorInfo {
   vol: number;
   /** Título equipado (id). */
   titulo?: string;
+  /** Avatar: 'p:<preset>' ou 'f:<versão>' (a foto em si vem de GET /online/avatar/:id). */
+  avatar?: string;
 }
 export interface GameInit {
   id: string;
@@ -153,6 +155,7 @@ export class GameCore {
     if (this.s.fim) e.fim = this.s.fim;
     if (this.s.textoLivre) e.textoLivre = true;
     if (this.s.brancas.titulo || this.s.pretas.titulo) e.titulos = { b: this.s.brancas.titulo, p: this.s.pretas.titulo };
+    if (this.s.brancas.avatar || this.s.pretas.avatar) e.avatares = { b: this.s.brancas.avatar, p: this.s.pretas.avatar };
     if (this.s.amigos && this.s.textoLivre) e.amigos = true;
     if (this.s.ofertaEmpate && !this.s.fim) e.empate = this.s.ofertaEmpate;
     if (this.s.fim) {
