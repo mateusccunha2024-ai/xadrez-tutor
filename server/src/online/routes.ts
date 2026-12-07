@@ -9,6 +9,7 @@ import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './
 import { DESAFIO_INTERVALO_MS, isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
 import { handleEconomia } from '../economia/rotas';
+import { handleRanking } from '../ranking/rotas';
 import { lerAviso } from '../economia/aviso';
 import { renomearConta } from './renomear';
 import { avisosDuelos } from '../social/duelo';
@@ -194,6 +195,10 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- economia (Fase M): carteira, loja, missões, compra de moedas ----
   const eco = await handleEconomia(request, env, deps, cors, eu, now, corpo);
   if (eco) return eco;
+
+  // ---- rankings (aba Rankings) ----
+  const rk = await handleRanking(request, env, cors, eu);
+  if (rk) return rk;
 
   if (path === '/online/push' && (metodo === 'POST' || metodo === 'DELETE')) {
     const b = await corpo(request);

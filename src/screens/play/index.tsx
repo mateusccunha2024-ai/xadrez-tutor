@@ -17,6 +17,7 @@ import {
   type Diaria,
 } from './diarias';
 import { useLocation } from '../../app/router';
+import { registrarPartidaBot } from '../../progress/jornadaServico';
 import { BotaoFalarLance, PensarAlto, useFalaDisponivel } from './VozPanel';
 import '../../ui/hub.css';
 import './play.css';
@@ -215,6 +216,7 @@ export default function Play() {
         });
         void progress.listGames().then(async (gs) => atualizarEspelho(gs, (await progress.getProfile()).ratingEstimado)).catch(() => {});
         await progress.registerActivity(new Date(), g.minutes());
+        if (g.plies >= 20) registrarPartidaBot(out.result === 1); // Rankings: partidas curtas demais não contam
         window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
       } catch {

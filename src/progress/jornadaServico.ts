@@ -3,7 +3,7 @@
 import { lerConta, onlineConfigurado } from '../online/api';
 import { sincronizarFila, type Missoes } from '../online/economia';
 import {
-  aplicarAcao, descontarFila, filaDaConta, JORNADA_KEY, marcarNivelVisto, nivelPorXp, parseJornada, podeEmpurrarMissoes, recompensaNivel, type AcaoJornada, type JornadaEstado, type ResultadoAcao, type SubiuNivel,
+  aplicarAcao, descontarFila, enfileirar, filaDaConta, JORNADA_KEY, marcarNivelVisto, nivelPorXp, parseJornada, podeEmpurrarMissoes, recompensaNivel, type AcaoJornada, type JornadaEstado, type ResultadoAcao, type SubiuNivel,
 } from './jornada';
 import { lerEventos, lerSilencio } from './tilt';
 
@@ -63,6 +63,17 @@ export function registrarAcao(acao: AcaoJornada, ok = true, agora: Date = new Da
   emitir({ origem: acao, xp: r.xp, mult: r.mult, combo: r.combo, teto: r.teto, subiu: r.subiu, estado: r.estado });
   if (r.estado.fila.length) agendarSincronia();
   return r;
+}
+
+/** Partida contra o computador terminada (Rankings: "Top partidas" e, se venceu, "Top bots"). Sem XP extra; o servidor limita. */
+export function registrarPartidaBot(venceu: boolean): void {
+  const conta = idConta();
+  if (!conta) return; // sem conta não há ranking
+  const j = lerJornada();
+  let fila = enfileirar(j.fila, 'bot', 1, conta);
+  if (venceu) fila = enfileirar(fila, 'botv', 1, conta);
+  gravar({ ...j, fila });
+  agendarSincronia();
 }
 
 export function marcarVisto(nivel: number): void { gravar(marcarNivelVisto(lerJornada(), nivel)); }

@@ -8,7 +8,10 @@ import { atualizar, INICIAL } from './glicko';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
-import { EVENTOS_SERVIDOR, TIPOS_EVENTO } from '../economia/catalogo';
+import { EVENTOS_SERVIDOR, TIPOS_EVENTO, semanaBR } from '../economia/catalogo';
+import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
+import { rankingStub } from '../ranking/ranking';
+import type { SocRec } from '../social/soc';
 
 export interface Bloqueado {
   id: string;
@@ -66,6 +69,12 @@ export interface ContaRec extends EcoCampos {
   dados?: string[];
   /** Quando o progresso do app foi guardado na conta. */
   progEm?: number;
+  /** Rankings: pontos validados pelo servidor (semana + geral). */
+  rank?: RankRec;
+  /** Rankings: escolha da pessoa. Ausente = aparece só se disse ter 13+ (menor ou sem idade: fica de fora). */
+  rankAparecer?: boolean;
+  /** Rankings: ocultada pela administração. */
+  rankOcultoAdm?: boolean;
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2' | 'compras'> & { temSenha?: boolean };
@@ -119,6 +128,26 @@ function defsDe(b: Record<string, any>): MissoesDoDia {
   return { diarias: ler(b.diarias), semanais: ler(b.semanais) };
 }
 const PROG_PEDACO = 100_000;
+/** Rotas que podem mudar o que a conta mostra nos rankings (pontos, apelido, avatar, título, opção, suspensão). */
+const ROTAS_RANK = new Set(['/resultado', '/eco/progresso', '/eco/resgatar', '/eco/bau', '/renomear', '/titulo', '/avatar', '/avatar/foto', '/suspender', '/marca', '/rank/aparecer', '/rank/adm', '/soc/idade']);
+const MARCAS_JANELA_MS = 14 * 24 * 3600_000;
+
+/** A conta aparece nos rankings? (opção da pessoa; padrão: só quem disse ter 13+; nunca suspensa/oculta/com marcas recentes de fair play) */
+export function apareceNoRanking(c: ContaRec, maior13: boolean | null, now: number): boolean {
+  if (c.rankOcultoAdm) return false;
+  if (c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now)) return false;
+  if (c.marcas.filter((m) => now - m.data < MARCAS_JANELA_MS).length >= 2) return false;
+  return c.rankAparecer ?? maior13 === true;
+}
+/** Entrada pública do ranking: só apelido, avatar de catálogo e título (nada pessoal). */
+export function entradaDe(c: ContaRec, semana: string): Entrada {
+  const r = c.rank && c.rank.semana === semana ? c.rank : { semana, s: {}, g: { ...(c.rank?.g ?? {}) } };
+  const jog = melhorRating(c.pools);
+  const g = { ...r.g };
+  if (jog !== null) g.jogador = jog; else delete g.jogador;
+  const av = avatarPublico(c.avatar);
+  return { id: c.id, apelido: c.apelido, semana, s: { ...r.s }, g, ...(av ? { avatar: av } : {}), ...(c.titulo ? { titulo: c.titulo } : {}) };
+}
 const PROG_MAX = 1_500_000;
 
 /** Durable Object: uma conta por apelido (id derivado do apelido => unicidade garantida e rating sem corrida). */
@@ -134,6 +163,29 @@ export class Conta {
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
+    const res = await this.rotear(request, path);
+    if (res.status === 200 && ROTAS_RANK.has(path) && this.env.RANKING) {
+      try { await this.publicarRank(); } catch { /* ranking fora do ar não atrapalha a conta */ }
+    }
+    return res;
+  }
+
+  private pontuar(c: ContaRec, cat: Categoria, n: number) {
+    c.rank = pontuar(c.rank, cat, n, semanaBR(agora(this.env)));
+  }
+
+  /** Atualiza (ou tira) esta conta do Durable Object Ranking. */
+  private async publicarRank() {
+    const c = await this.ler();
+    const st = rankingStub(this.env);
+    if (!c || !st) return;
+    const now = agora(this.env);
+    const soc = await this.state.storage.get<SocRec>('soc');
+    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now))) });
+    else await st.fetch('https://ranking/remover', { method: 'POST', body: JSON.stringify({ id: c.id }) });
+  }
+
+  private async rotear(request: Request, path: string): Promise<Response> {
     const bk = await rotaBackupDO(request, this.state.storage, this.env);
     if (bk) return bk;
     // progresso do app (grande: vai em pedaços, cada valor do storage tem limite de 128 KiB)
@@ -282,6 +334,11 @@ export class Conta {
         absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
         const r = aplicarProgresso(c, tipo as (typeof TIPOS_EVENTO)[number], b.n, defs, { porChamada: lim.porChamada, porDia: lim.porDia, intervaloSeg: typeof (lim as any).intervaloSeg === 'number' ? (lim as any).intervaloSeg : 0 }, String(b.dia), String(b.semana), agora(this.env));
         if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
+        if (r.aplicado > 0) {
+          if (PESO_ESCOLA[tipo]) this.pontuar(c, 'escola', r.aplicado * PESO_ESCOLA[tipo]);
+          else if (tipo === 'bot') this.pontuar(c, 'partidas', r.aplicado);
+          else if (tipo === 'botv') this.pontuar(c, 'bots', r.aplicado);
+        }
         await this.gravar(c);
         return jsonRes({ aplicado: r.aplicado, limiteDia: r.limiteDia, missoes: visaoMissoes(c.missoes!, defs) });
       }
@@ -291,6 +348,7 @@ export class Conta {
         absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
         const r = resgatarMissao(c, b.missaoId, defs, b.mult, String(b.dia), String(b.semana), agora(this.env), typeof b.teto === 'number' ? b.teto : Infinity);
         if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
+        if (r.moedas > 0) this.pontuar(c, 'moedas', r.moedas); // moedas GANHAS (compras e ADM não contam)
         await this.gravar(c);
         return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, xp: r.xpTotal, missoes: visaoMissoes(c.missoes!, defs) });
       }
@@ -299,6 +357,7 @@ export class Conta {
         if (typeof b.dia !== 'string' || typeof b.moedas !== 'number' || typeof b.xp !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const r = abrirBau(c, b.dia, b.moedas, b.xp, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (b.moedas > 0) this.pontuar(c, 'moedas', Math.round(b.moedas));
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo, xp: r.xpTotal });
       }
@@ -479,7 +538,10 @@ export class Conta {
             delta = Math.round(novo.rating) - Math.round(atual.rating);
           }
           c.partidas++;
-          contarPartida(c, b.score === 1); // missões "jogue/vença uma partida": contadas aqui, pelo servidor
+          contarPartida(c, b.score === 1);
+          this.pontuar(c, 'partidas', 1);
+          if (b.score === 1) this.pontuar(c, 'online', 1);
+          if (delta) this.pontuar(c, 'jogador', delta); // semana: quanto o rating subiu // missões "jogue/vença uma partida": contadas aqui, pelo servidor
           const item: HistoricoItem = {
             jogoId: String(b.jogoId),
             oponente: String(b.oponente),
@@ -506,6 +568,23 @@ export class Conta {
         }
         await this.gravar(c);
         return jsonRes({ ok: true, bloqueados: c.bloqueados.map((x) => x.apelido) });
+      }
+      case '/rank/aparecer': {
+        if (typeof b.aparecer !== 'boolean') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        c.rankAparecer = b.aparecer;
+        await this.gravar(c);
+        return jsonRes({ aparecer: b.aparecer });
+      }
+      case '/rank/adm': {
+        if (typeof b.oculto !== 'boolean') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        if (b.oculto) c.rankOcultoAdm = true; else delete c.rankOcultoAdm;
+        await this.gravar(c);
+        return jsonRes({ oculto: b.oculto });
+      }
+      case '/rank/estado': {
+        const soc = await this.state.storage.get<SocRec>('soc');
+        const now = agora(this.env);
+        return jsonRes({ aparece: apareceNoRanking(c, soc?.maior13 ?? null, now), escolha: c.rankAparecer ?? null, maior13: soc?.maior13 ?? null, ocultoAdm: !!c.rankOcultoAdm });
       }
       case '/bloqueou': {
         return jsonRes({ bloqueou: c.bloqueados.some((x) => x.id === b.id) });

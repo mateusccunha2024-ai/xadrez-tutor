@@ -166,6 +166,14 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
         await aud(alvo, `suspensao:${String(dur)}`, c.suspensao ?? null, { duracao: dur, motivo: typeof b.motivo === 'string' ? b.motivo.slice(0, 200) : null });
         return sr;
       }
+      case 'ranking': {
+        // {oculto:boolean}: tira (ou devolve) a conta dos rankings públicos
+        if (typeof b.oculto !== 'boolean') return invalido(cors);
+        const r = await pedir('rank/adm', { oculto: b.oculto });
+        if (r.status !== 200) return resp(await r.json(), r.status, cors);
+        await aud(alvo, `ranking:${b.oculto ? 'ocultar' : 'mostrar'}`, { oculto: !!c.rankOcultoAdm }, { oculto: b.oculto });
+        return resp(await r.json(), 200, cors);
+      }
       case 'senha': {
         const r = await pedir('senha', { senha: b.senha, forcar: true });
         if (r.status !== 200) return resp({ erro: 'A senha precisa ter de 6 a 100 caracteres.', codigo: 'senha_invalida' }, 400, cors);

@@ -7,6 +7,7 @@ import { Aviso, Botao, Campo, Cartao, Confirmacao, dataHora, deInputData, paraIn
 interface Ficha {
   id: string; apelido: string; email: string | null; maior13: boolean | null; aparelhosPush: number; criadoEm: number; visto?: number | null; rating: number; partidas: number;
   moedas?: number; xp?: number; titulo?: string | null; dados?: string[]; inventario?: string[]; permissoes?: Record<string, boolean | number | null>;
+  rankOcultoAdm?: boolean;
   suspensa: boolean; suspensao?: { ate: number | null; em?: number; motivo?: string } | null; temSenha?: boolean; progEm?: number | null; denuncias: number;
   nivel: { nivel: number; xp: number; faltam: number | null };
   permissoesEfetivas: { ilimitado: boolean; premium: boolean; premiumAte: number | null; flags: string[] };
@@ -92,6 +93,13 @@ export function Ficha({ id }: { id: string }) {
             if (duracao === 'remover') { void fazer('suspensao', { duracao }, 'Suspensão removida.'); return; }
             pedir({ titulo: 'Suspender conta', texto: `Suspender ${u.apelido} (${duracao === 'permanente' ? 'permanente' : duracao === '1d' ? '1 dia' : '7 dias'})? Ele sai de partidas, conversas e ligações abertas.`, confirmar: 'Suspender', acao: async () => { await fazer('suspensao', { duracao, motivo: motivo || undefined }, 'Conta suspensa.'); } });
           }} />
+        </Cartao>
+
+        <Cartao titulo="Rankings" id="rank">
+          <p>{u.rankOcultoAdm ? 'Fora dos rankings públicos (pela administração).' : 'Aparece nos rankings se a própria pessoa permitir.'}</p>
+          <button type="button" onClick={() => void fazer('ranking', { oculto: !u.rankOcultoAdm }, u.rankOcultoAdm ? 'Voltou aos rankings.' : 'Tirada dos rankings.')}>
+            {u.rankOcultoAdm ? 'Devolver aos rankings' : 'Tirar dos rankings'}
+          </button>
         </Cartao>
 
         <Cartao titulo="Conta" id="conta">

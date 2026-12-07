@@ -1,0 +1,130 @@
+// Aba Rankings: prova social e senso de conquista ligados ao estudo. Abre na SUA posição (5 acima/5 abaixo),
+// mostra quanto falta para passar o próximo (quase lá) e a semana zera toda segunda (todo mundo tem chance de novo).
+// Privacidade: só apelido, avatar de catálogo e título; a pessoa escolhe aparecer ou não.
+import { useEffect, useState } from 'preact/hooks';
+import { Card, EmptyState, Icone, Skeleton } from '../../ui';
+import { lerConta, onlineConfigurado } from '../../online/api';
+import { CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
+import { Avatar } from '../social/ui';
+import { SeloTitulo } from '../profile/Titulos';
+import { useLocation } from '../../app/router';
+import './rankings.css';
+
+const ehCat = (v: string | undefined): v is Categoria => CATEGORIAS.some((c) => c.id === v);
+
+function Linha({ l, cat, periodo }: { l: LinhaRank; cat: Categoria; periodo: Periodo }) {
+  const medalha = l.pos <= 3 ? ['ouro', 'prata', 'bronze'][l.pos - 1] : '';
+  return (
+    <li class={`rk-linha${l.eu ? ' rk-linha--eu' : ''}`} aria-current={l.eu ? 'true' : undefined}>
+      <span class={`rk-pos${medalha ? ` rk-pos--${medalha}` : ''}`} aria-label={`${l.pos}º lugar`}>{l.pos}</span>
+      <Avatar nome={l.apelido} avatar={l.avatar ?? null} tam={36} />
+      <span class="rk-nome">
+        {l.apelido}{l.eu && <small class="rk-voce"> (você)</small>}
+        {l.titulo && <span class="rk-tit"><SeloTitulo id={l.titulo} /></span>}
+      </span>
+      <span class="rk-valor">{rotuloValor(cat, periodo, l.valor)}</span>
+    </li>
+  );
+}
+
+export default function Rankings() {
+  const { query } = useLocation();
+  const [cat, setCat] = useState<Categoria>(ehCat(query.cat) ? query.cat : 'escola');
+  const [periodo, setPeriodo] = useState<Periodo>('semana');
+  const [escopo, setEscopo] = useState<Escopo>('todos');
+  const [v, setV] = useState<VisaoRank | null>(null);
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const conta = onlineConfigurado() ? lerConta() : null;
+
+  const carregar = async () => {
+    if (!conta?.token) return;
+    setErro('');
+    try { setV(await ranking.ver(conta.token, cat, periodo, escopo)); } catch (e) { setErro(e instanceof Error ? e.message : 'Erro'); }
+  };
+  useEffect(() => { setV(null); void carregar(); }, [cat, periodo, escopo]);
+
+  if (!conta?.token) {
+    return (
+      <div class="stack rk">
+        <h1 class="screen-title">Rankings</h1>
+        <EmptyState title="Entre na conta para ver os rankings" text="Com uma conta (só apelido) você aparece no ranking da semana e vê seus amigos." action={<a class="btn btn--primary" href="#/profile">Ir para o Perfil</a>} />
+      </div>
+    );
+  }
+
+  const info = CATEGORIAS.find((c) => c.id === cat)!;
+  const quase = v ? fraseQuaseLa(v) : null;
+  const trocarAparecer = async (aparecer: boolean) => {
+    setSalvando(true);
+    try { await ranking.aparecer(conta.token, aparecer); await carregar(); } catch (e) { setErro(e instanceof Error ? e.message : 'Erro'); }
+    setSalvando(false);
+  };
+
+  return (
+    <div class="stack rk">
+      <h1 class="screen-title">Rankings</h1>
+      <div class="rk-cats" role="tablist" aria-label="Categoria">
+        {CATEGORIAS.map((c) => (
+          <button key={c.id} type="button" role="tab" class="rk-cat" aria-selected={cat === c.id} aria-controls="rk-painel" onClick={() => { setCat(c.id); history.replaceState(null, '', `#/rankings?cat=${c.id}`); }}>
+            <Icone de={c.icone} size={18} /> {c.nome}
+          </button>
+        ))}
+      </div>
+      <div class="rk-filtros">
+        <div class="tabs" role="group" aria-label="Período">
+          {(['semana', 'geral'] as const).map((p) => <button key={p} type="button" class="tabs__tab" aria-pressed={periodo === p} onClick={() => setPeriodo(p)}>{p === 'semana' ? 'Semana' : 'Geral'}</button>)}
+        </div>
+        <div class="tabs" role="group" aria-label="Quem aparece">
+          {(['todos', 'amigos'] as const).map((e) => <button key={e} type="button" class="tabs__tab" aria-pressed={escopo === e} onClick={() => setEscopo(e)}>{e === 'todos' ? 'Todos' : 'Amigos'}</button>)}
+        </div>
+      </div>
+
+      <div id="rk-painel" role="tabpanel" class="stack">
+        <p class="rk-dica">{info.dica}{periodo === 'semana' && v ? ` Zera em ${diasParaVirar(v.semana)} dia${diasParaVirar(v.semana) === 1 ? '' : 's'}.` : ''}</p>
+        {erro && <p class="rk-nota" role="alert">Não deu para carregar: {erro} <button type="button" class="jx-link" onClick={() => void carregar()}>Tentar de novo</button></p>}
+        {!erro && !v && <Skeleton height="240px" label="Carregando o ranking" />}
+        {v && v.eu && (
+          <Card>
+            <p class="rk-eu"><strong>Você está em {v.eu.pos}º</strong> de {v.total} · {rotuloValor(cat, periodo, v.eu.valor)}</p>
+            {quase && <p class="rk-quase">{quase}</p>}
+          </Card>
+        )}
+        {v && !v.eu && v.voce.aparece && (
+          <p class="rk-nota">Você ainda não pontuou aqui {periodo === 'semana' ? 'nesta semana' : ''}. {cat === 'escola' ? 'Uma lição já vale 10 pontos.' : cat === 'bots' ? 'Vença o computador para entrar.' : cat === 'moedas' ? 'Faça uma missão ou abra o baú.' : 'Jogue uma partida para entrar.'}</p>
+        )}
+        {v && v.total === 0 && <EmptyState title="Ninguém pontuou ainda" text={escopo === 'amigos' ? 'Chame um amigo para estudar com você.' : 'Seja a primeira pessoa do ranking!'} />}
+        {v && v.top.length > 0 && (
+          <ol class="rk-lista" aria-label={`Top ${v.top.length}: ${info.nome}`}>
+            {v.top.map((l) => <Linha key={`t${l.pos}${l.apelido}`} l={l} cat={cat} periodo={periodo} />)}
+          </ol>
+        )}
+        {v && v.perto.length > 0 && (
+          <>
+            <p class="rk-sep" aria-hidden="true">···</p>
+            <ol class="rk-lista" aria-label="Perto de você">
+              {v.perto.map((l) => <Linha key={`p${l.pos}${l.apelido}`} l={l} cat={cat} periodo={periodo} />)}
+            </ol>
+          </>
+        )}
+      </div>
+
+      {v && (
+        <Card title="Sua privacidade">
+          <p class="rk-nota">No ranking aparecem só o seu apelido, o avatar e o título. Nada de nome, idade ou foto.</p>
+          {v.voce.ocultoAdm
+            ? <p class="rk-nota">A administração tirou sua conta dos rankings.</p>
+            : (
+              <label class="rk-chave">
+                <input type="checkbox" checked={v.voce.aparece} disabled={salvando} onChange={(e) => void trocarAparecer((e.currentTarget as HTMLInputElement).checked)} />
+                <span>Aparecer nos rankings</span>
+              </label>
+            )}
+          {!v.voce.aparece && v.voce.escolha === null && v.voce.maior13 !== true && !v.voce.ocultoAdm && (
+            <p class="rk-nota">Contas de menores de 13 anos (ou sem idade informada) começam fora do ranking. Você pode entrar quando quiser.</p>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}
