@@ -1,9 +1,21 @@
-.sino { position: absolute; top: 8px; right: 8px; z-index: 5; }
-.sino__btn { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border, #333); background: var(--surface, #1d2026); font-size: 20px; cursor: pointer; }
-.sino__n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e5484d; color: #fff; font-size: 12px; line-height: 20px; }
-.sino__painel { position: absolute; right: 0; top: 52px; width: min(340px, 90vw); max-height: 60vh; overflow: auto; background: var(--surface, #1d2026); border: 1px solid var(--border, #333); border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px #0008; }
-.sino__topo { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 8px; }
-.sino__limpar { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.sino { position: relative; flex: none; align-self: flex-start; z-index: 30; }
+.sino__btn { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text, inherit); cursor: pointer; transition: transform .18s var(--ease-spring, ease), border-color .15s, box-shadow .2s; }
+.sino__btn:hover, .sino__btn[aria-expanded='true'] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sino__btn:active { transform: scale(.94); }
+.sino__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sino__ico { font-size: 19px; line-height: 1; filter: saturate(.9); }
+.sino__btn--novo .sino__ico { animation: sino-balanca 1.6s ease-in-out 2; transform-origin: 50% 10%; }
+@keyframes sino-balanca { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-12deg); } }
+.sino__n { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill, 999px); background: var(--accent); color: var(--bg, #0b0d10); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surface-2); }
+.sino__painel { position: absolute; right: 0; top: 50px; width: min(330px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg, 14px); padding: var(--s-2, 8px); box-shadow: 0 12px 32px rgb(0 0 0 / .45); animation: sino-abre .16s ease-out; }
+@keyframes sino-abre { from { opacity: 0; transform: translateY(-6px); } }
+.sino__topo { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 8px; }
+.sino__limpar { background: none; border: 0; color: var(--accent); font-weight: 700; font-size: var(--fs-xs, 12px); cursor: pointer; min-height: 32px; }
 .sino__painel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sino__painel a { display: grid; gap: 2px; padding: 8px; border-radius: 8px; color: inherit; text-decoration: none; background: #ffffff0d; }
-.sino__painel small, .sino__vazio { opacity: .7; }
+.sino__painel a { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-md, 10px); color: inherit; text-decoration: none; background: var(--surface-2); border: 1px solid transparent; }
+.sino__painel a:hover { border-color: var(--border); }
+.sino__painel a span { font-size: var(--fs-sm, 14px); }
+.sino__painel small, .sino__vazio { opacity: .65; font-size: var(--fs-xs, 12px); }
+.sino__vazio { padding: 12px 8px; margin: 0; text-align: center; }
+html.sem-animacao .sino__ico, html.sem-animacao .sino__painel { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sino__ico, .sino__painel { animation: none !important; } }

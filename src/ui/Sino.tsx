@@ -13,8 +13,8 @@ export function Sino() {
   const abrir = () => { setAberto(!aberto); if (!aberto && n) marcarLidas(); };
   return (
     <div class="sino">
-      <button type="button" class="sino__btn" aria-label={n ? `Notificações: ${n} novas` : 'Notificações'} aria-expanded={aberto} onClick={abrir}>
-        <span aria-hidden="true">🔔</span>{n > 0 && <b class="sino__n">{n > 9 ? '9+' : n}</b>}
+      <button type="button" class={`sino__btn${n ? ' sino__btn--novo' : ''}`} aria-label={n ? `Notificações: ${n} novas` : 'Notificações'} aria-expanded={aberto} onClick={abrir}>
+        <span class="sino__ico" aria-hidden="true">🔔</span>{n > 0 && <b class="sino__n">{n > 9 ? '9+' : n}</b>}
       </button>
       {aberto && (
         <div class="sino__painel" role="dialog" aria-label="Notificações">

@@ -101,13 +101,13 @@ function HomeScreen() {
         {FUNDO.map(([g, x, d, t], i) => <span key={i} style={{ '--x': `${x}%`, '--d': `${d}s`, '--t': `${t}s` }}>{g}</span>)}
       </div>
       <h1 class="sr-only">Início</h1>
-      <Sino />
       <NewMedalToast snap={snap} />
       <NovoTituloToast snap={snap} />
       <JornadaFx />
       <div class="home-head">
         <CoachBubble text={g.text} mood={g.mood} />
         <SpeakButton text={g.text} />
+        <Sino />
       </div>
 
       <div class="stack" style={{ gap: 'var(--s-2)' }}>

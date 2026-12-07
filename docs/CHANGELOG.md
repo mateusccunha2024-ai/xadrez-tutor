@@ -1,5 +1,8 @@
 # Changelog
 
+## Sino no canto superior direito da tela inicial (2026-12-07)
+- O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
+
 ## Sino de notificações na tela inicial (2026-12-07)
 - 🔔 no canto da tela inicial com contador de não lidas: guarda no aparelho todas as notificações (push recebidas com o app aberto, tocadas ou que estavam na barra) e os presentes da administração. Tocar leva à tela certa; "Limpar" apaga.
 
