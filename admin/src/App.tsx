@@ -8,9 +8,10 @@ import { Avisos } from './pages/Avisos';
 import { Moderacao } from './pages/Moderacao';
 import { Revisao } from './pages/Revisao';
 import { Auditoria } from './pages/Auditoria';
+import { Presentes } from './pages/Presentes';
 
 const ABAS = [
-  ['usuarios', 'Usuários'], ['economia', 'Economia e loja'], ['avisos', 'Avisos'], ['moderacao', 'Moderação'], ['revisao', 'Fair play'], ['auditoria', 'Auditoria'],
+  ['usuarios', 'Usuários'], ['presentes', 'Presentes'], ['economia', 'Economia e loja'], ['avisos', 'Avisos'], ['moderacao', 'Moderação'], ['revisao', 'Fair play'], ['auditoria', 'Auditoria'],
 ] as const;
 
 function rotaAtual(): string[] { return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); }
@@ -61,6 +62,7 @@ export function App() {
   const [aba, id] = rota;
   let tela;
   if (aba === 'usuarios' && id) tela = <Ficha id={id} />;
+  else if (aba === 'presentes') tela = <Presentes />;
   else if (aba === 'economia') tela = <Economia />;
   else if (aba === 'avisos') tela = <Avisos />;
   else if (aba === 'moderacao') tela = <Moderacao />;

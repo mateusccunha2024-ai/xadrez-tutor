@@ -1,5 +1,9 @@
 # Changelog
 
+## Site de ADM: aba Presentes (2026-12-07)
+- Nova aba **Presentes** só para os títulos exclusivos do ADM (Primeira Dama e Tirano): busca o jogador pelo apelido, mostra quais ele tem e dá ou tira com um clique.
+- Na ficha do usuário, "Dar título" volta a listar só os títulos normais e aponta para a aba Presentes.
+
 ## Aba "Presentes" nos Títulos (2026-12-07)
 - Perfil → Títulos ganhou a aba **🎁 Presentes**: só os títulos exclusivos dados pela administração (Primeira Dama, Tirano), com o botão Equipar. Eles não aparecem mais misturados em Ganhos/A ganhar/Todos nem contam no total.
 
