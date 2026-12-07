@@ -85,3 +85,9 @@
 
 html.sem-animacao .home-fundo, html.sem-animacao .hero-brilho::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .home-fundo, .hero-brilho::after { display: none; } }
+/* Aula de hoje com progresso (rodada 1: loop de hábito) */
+.lesson__item--feito { opacity: 0.75; }
+.lesson__item--feito .lesson__num { background: var(--accent); color: var(--text-on-accent); }
+.lesson__item--feito .lesson__name { text-decoration: line-through; text-decoration-thickness: 1px; }
+.aula-fechada { display: grid; gap: var(--s-1); padding: var(--s-3); border-radius: var(--r-md); background: var(--accent-soft); color: var(--text); }
+.aula-fechada__previa { font-size: var(--fs-sm); color: var(--text-muted); }

@@ -5,8 +5,11 @@ import { explainPosition, frase, sanPt } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import type { TrainingItem } from '../../progress';
-import { applyUciFen, legalDests, minutesSince, normalizeBestMove, sanLine, toUci, turnColor } from './logic';
+import { applyUciFen, kv, legalDests, minutesSince, normalizeBestMove, sanLine, toUci, turnColor } from './logic';
 import { Chess } from 'chess.js';
+import { registrarAcao } from '../../progress/jornadaServico';
+import { gravarDominio } from '../../progress/dominio';
+import { marcarAula } from '../../progress/aulaHoje';
 
 type Phase = 'play' | 'revealed' | 'right';
 
@@ -42,6 +45,11 @@ export default function MistakesTab() {
   async function record(correct: boolean) {
     if (!item || run.current.recorded) return;
     run.current.recorded = true;
+    // Vingança: acertar um erro antigo vale XP em dobro (aprendizado real recompensado).
+    registrarAcao('revisao', correct);
+    if (correct) registrarAcao('revisao', true);
+    gravarDominio(kv(), item.theme, correct);
+    marcarAula('revisao');
     try {
       const p = getProgress();
       await p.recordTrainingResult(item.id, correct);
@@ -57,7 +65,7 @@ export default function MistakesTab() {
       const after = applyUciFen(item.fen, uci);
       if (after) setFen(after);
       setPhase('right');
-      setMsg({ text: frase('acerto', idx), mood: 'feliz' });
+      setMsg({ text: `Vingança! ${frase('acerto', idx)} Esse lance você já tinha errado. XP em dobro.`, mood: 'feliz' });
       return;
     }
     void record(false);
