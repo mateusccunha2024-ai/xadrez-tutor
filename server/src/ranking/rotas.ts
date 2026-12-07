@@ -1,5 +1,6 @@
 /** Rotas do app para a aba Rankings (autenticadas como /online/*). Nada pessoal sai daqui: só apelido, avatar de catálogo, título e pontos. */
 import { contaStub } from '../online/jogos';
+import { counterOp } from '../limits';
 import type { ContaInfo } from '../online/conta';
 import type { Env } from '../types';
 import type { SocRec } from '../social/soc';
@@ -49,6 +50,21 @@ export async function handleRanking(request: Request, env: Env, cors: Cors, eu: 
     const c = await contaStub(env, eu.id).fetch('https://conta/eco/creditar', post({ n: moedas, motivo: `liga:${j.semana}` }));
     const cj = (await c.json()) as { saldo?: number };
     return resp({ moedas, saldo: cj.saldo ?? null, pos: j.pos }, 200, cors);
+  }
+  // POST /online/ranking/parabens {apelido}: parabéns a um amigo (reciprocidade). 1 por amigo por semana, 10 por dia.
+  if (path === '/online/ranking/parabens' && request.method === 'POST') {
+    let b: { apelido?: unknown } | null = null;
+    try { b = (await request.json()) as { apelido?: unknown }; } catch { b = null; }
+    if (!b || typeof b.apelido !== 'string') return resp({ erro: 'Pedido inválido.', codigo: 'corpo_invalido' }, 400, cors);
+    const s = (await (await contaStub(env, eu.id).fetch('https://conta/soc/get', post({}))).json()) as SocRec;
+    const amigo = (s.amigos ?? []).find((a) => a.apelido.toLowerCase() === (b!.apelido as string).toLowerCase());
+    if (!amigo) return resp({ erro: 'Só dá para dar parabéns a amigos.', codigo: 'nao_amigo' }, 403, cors);
+    const now = Date.now();
+    const sem = Math.floor(now / (7 * 86_400_000));
+    if (!(await counterOp(env, `parabens:${eu.id}:${amigo.id}:${sem}`, { op: 'incr', limit: 1, ttl: 8 * 86_400 })).ok) return resp({ erro: 'Você já deu parabéns a esse amigo nesta semana.', codigo: 'ja_deu' }, 409, cors);
+    if (!(await counterOp(env, `parabens:${eu.id}:${Math.floor(now / 86_400_000)}`, { op: 'incr', limit: 10, ttl: 2 * 86_400 })).ok) return resp({ erro: 'Calma! Muitos parabéns hoje.', codigo: 'muitas_requisicoes' }, 429, cors);
+    await contaStub(env, amigo.id).fetch('https://conta/rank/parabens', post({ de: eu.apelido }));
+    return resp({ ok: true }, 200, cors);
   }
   // POST /online/ranking/aparecer {aparecer:boolean}
   if (path === '/online/ranking/aparecer' && request.method === 'POST') {

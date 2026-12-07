@@ -156,3 +156,21 @@ describe('rankings: puzzle conta na escola', () => {
     expect((await s.ver(a.token, 'cat=escola&periodo=semana')).j.eu).toMatchObject({ valor: 6 });
   });
 });
+
+describe('rankings: parabéns entre amigos', () => {
+  it('só amigos, 1 por semana, aparece para quem recebeu', async () => {
+    const s = await setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const c = await s.conta('Caio_C');
+    expect((await s.req('POST', '/online/ranking/parabens', { apelido: 'Beto_B' }, a.token)).status).toBe(403);
+    const st = s.contas.estado(a.id).store;
+    st.set('soc', { ...(st.get('soc') as object), amigos: [{ id: b.id, apelido: 'Beto_B', desde: 1 }] });
+    expect((await s.req('POST', '/online/ranking/parabens', { apelido: 'beto_b' }, a.token)).status).toBe(200);
+    expect((await s.req('POST', '/online/ranking/parabens', { apelido: 'Beto_B' }, a.token)).status).toBe(409);
+    expect((await s.req('POST', '/online/ranking/parabens', { apelido: 'Caio_C' }, a.token)).status).toBe(403);
+    await s.vitoria(b.id);
+    expect((await s.ver(b.token, 'cat=online&periodo=semana')).j.voce.parabens).toEqual(['Ana_A']);
+    expect((await s.ver(c.token, 'cat=online&periodo=semana')).j.voce.parabens).toEqual([]);
+  });
+});

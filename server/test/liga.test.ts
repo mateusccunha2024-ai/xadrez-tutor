@@ -70,3 +70,20 @@ describe('ligas: servidor', () => {
     expect((await req('GET', '/online/ranking/liga', undefined, b.token)).j).toMatchObject({ div: 1, grupo: { total: 1, pos: 1 } });
   });
 });
+
+describe('ligas: escudo de boas-vindas', () => {
+  it('voltou depois de 2+ semanas: ganha escudo', async () => {
+    const m = mkEnvOnline();
+    const env = m.env;
+    const r = new MemDO((s) => new Ranking(s, env));
+    env.RANKING = r;
+    const st = r.get('global');
+    const up = (sem: string) => st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify({ id: 'a'.repeat(16), apelido: 'Ana', semana: sem, s: { escola: 10 }, g: {} }) });
+    m.t.now = Date.UTC(2026, 10, 2, 12); // semana 2026-11-02
+    await up('2026-11-02');
+    m.t.now = Date.UTC(2026, 10, 23, 12); // 3 semanas depois
+    await up('2026-11-23');
+    const l = (await (await st.fetch('https://ranking/liga', { method: 'POST', body: JSON.stringify({ id: 'a'.repeat(16) }) })).json()) as any;
+    expect(l).toMatchObject({ voltou: true, escudos: 1, div: 1 });
+  });
+});

@@ -40,6 +40,7 @@ export function LigaCard({ token }: { token: string }) {
           <ol class="rk-divs" aria-label="Divisões">
             {DIVISOES.map((d, i) => <li key={d} class={i === l.div ? 'is-on' : i < l.div ? 'is-feito' : ''} aria-current={i === l.div ? 'true' : undefined}>{d}</li>)}
           </ol>
+          {l.voltou && <p class="rk-quase">Bem-vindo de volta! Você ganhou um escudo: nesta semana não tem como cair.</p>}
           <p class={`rk-quase${z === 'queda' ? ' rk-quase--queda' : ''}`}>{fraseLiga(l)}</p>
           {g && g.pos !== null && (
             <div class="rk-barra" role="progressbar" aria-label="Caminho até a zona de subida" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressoSubida(l) * 100)}>

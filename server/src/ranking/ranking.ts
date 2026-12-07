@@ -10,7 +10,7 @@ import { semanaBR } from '../economia/catalogo';
 import { CATEGORIAS, PERIODOS, visao, type Categoria, type Entrada, type Periodo } from './pontos';
 import { DIVISOES, fecharSemana, ligaNova, pontosLiga, posicaoNoGrupo, SOBEM, DESCEM, MIN_PARA_DESCER, TAM_GRUPO, type LigaRec } from './liga';
 
-interface LigaDO extends LigaRec { aberta?: string; grupo?: string }
+interface LigaDO extends LigaRec { aberta?: string; grupo?: string; voltou?: string }
 
 const ID_RE = /^[a-f0-9]{16}$/;
 
@@ -54,6 +54,8 @@ export class Ranking {
   async entrarNaLiga(id: string, semana: string): Promise<void> {
     const l = await this.fechar(id, semana);
     if (l.aberta === semana) return;
+    // voltou depois de 2+ semanas sem pontuar: escudo de boas-vindas (volta sem medo de cair)
+    if (l.fechada && Date.parse(semana) - Date.parse(l.fechada) >= 14 * 86_400_000 && l.escudos < 2) { l.escudos += 1; l.voltou = semana; }
     const n = (await this.state.storage.get<number>(`gc:${semana}:${l.div}`)) ?? 0;
     let idx = Math.max(0, n - 1);
     let membros = n ? (await this.state.storage.get<string[]>(`gm:${semana}:${l.div}:${idx}`)) ?? [] : [];
@@ -67,7 +69,7 @@ export class Ranking {
   async verLiga(id: string): Promise<unknown> {
     const semana = semanaBR(agora(this.env));
     const l = await this.fechar(id, semana);
-    const base = { div: l.div, nome: DIVISOES[l.div], melhor: DIVISOES[l.melhor], escudos: l.escudos, ultimo: l.ultimo ?? null, semana, sobem: SOBEM, descem: DESCEM };
+    const base = { voltou: l.voltou === semana, div: l.div, nome: DIVISOES[l.div], melhor: DIVISOES[l.melhor], escudos: l.escudos, ultimo: l.ultimo ?? null, semana, sobem: SOBEM, descem: DESCEM };
     if (l.aberta !== semana || !l.grupo) return { ...base, grupo: null };
     const m = await this.todas();
     const ids = (await this.state.storage.get<string[]>(`gm:${semana}:${l.grupo}`)) ?? [];

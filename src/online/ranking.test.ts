@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
+import { textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -98,5 +98,14 @@ describe('liga: progresso e meta', () => {
     expect(ligaTemNovidade({ ultimo: u as any }, null)).toBe(true);
     expect(ligaTemNovidade({ ultimo: { ...u, bau: true } as any }, 's1')).toBe(true);
     expect(ligaTemNovidade({ ultimo: null }, null)).toBe(false);
+  });
+});
+
+describe('parabéns', () => {
+  it('texto', () => {
+    expect(textoParabens([])).toBeNull();
+    expect(textoParabens(['Ana'])).toBe('Ana te deu parabéns esta semana!');
+    expect(textoParabens(['Ana', 'Beto', 'Ana'])).toBe('Ana e Beto te deram parabéns esta semana!');
+    expect(textoParabens(['A', 'B', 'C', 'D'])).toBe('A, B e mais 2 te deram parabéns esta semana!');
   });
 });

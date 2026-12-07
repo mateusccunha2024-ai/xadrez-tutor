@@ -1,5 +1,9 @@
 # Changelog
 
+## Parabéns entre amigos e escudo de boas-vindas (2026-12-07)
+- No ranking de **Amigos**, botão de parabéns em cada amigo (1 por amigo por semana, até 10 por dia; só entre amigos). Quem recebe vê "Ana e Beto te deram parabéns esta semana!" (reciprocidade, prova social).
+- Quem volta depois de 2+ semanas sem pontuar ganha um **escudo de boas-vindas** na liga: volta sem medo de cair.
+
 ## Liga visível: barra, meta, card no Início e bolinha na aba (2026-12-07)
 - **Barra de progresso** até a zona de subida e **meta da semana** concreta ("Meta: 2 lições ou 3 vitórias") com atalho para a Escola.
 - **Card da liga no Início**: posição e frase da liga logo ao abrir o app.

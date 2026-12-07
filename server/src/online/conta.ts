@@ -75,6 +75,8 @@ export interface ContaRec extends EcoCampos {
   rankAparecer?: boolean;
   /** Rankings: ocultada pela administração. */
   rankOcultoAdm?: boolean;
+  /** Parabéns recebidos de amigos (mais novos primeiro, até 20). */
+  parabens?: { de: string; em: number }[];
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2' | 'compras'> & { temSenha?: boolean };
@@ -582,10 +584,16 @@ export class Conta {
         await this.gravar(c);
         return jsonRes({ oculto: b.oculto });
       }
+      case '/rank/parabens': {
+        if (typeof b.de !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        c.parabens = [{ de: b.de.slice(0, 40), em: agora(this.env) }, ...(c.parabens ?? [])].slice(0, 20);
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
       case '/rank/estado': {
         const soc = await this.state.storage.get<SocRec>('soc');
         const now = agora(this.env);
-        return jsonRes({ aparece: apareceNoRanking(c, soc?.maior13 ?? null, now), escolha: c.rankAparecer ?? null, maior13: soc?.maior13 ?? null, ocultoAdm: !!c.rankOcultoAdm });
+        return jsonRes({ aparece: apareceNoRanking(c, soc?.maior13 ?? null, now), escolha: c.rankAparecer ?? null, maior13: soc?.maior13 ?? null, ocultoAdm: !!c.rankOcultoAdm, parabens: (c.parabens ?? []).filter((p) => now - p.em < 7 * 86_400_000).map((p) => p.de) });
       }
       case '/bloqueou': {
         return jsonRes({ bloqueou: c.bloqueados.some((x) => x.id === b.id) });
