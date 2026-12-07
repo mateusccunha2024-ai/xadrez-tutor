@@ -12,6 +12,8 @@ import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
 import { migrarVoz } from '../platform/voice';
 import { applyDeviceClass, initDevice } from '../platform/device';
+import { reenviarPendentesAoAbrir } from '../online/moedas';
+import { atualizarCarteira } from '../online/carteiraSync';
 
 if (typeof window !== 'undefined') applyDeviceClass(); // antes do 1º desenho, sem piscar
 
@@ -24,7 +26,7 @@ export function App() {
   const route = matchRoute(routes, path);
   const Screen = route.component;
 
-  useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); }, []);
+  useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
   useEffect(() => initDevice(), []);
 
   useEffect(() => {

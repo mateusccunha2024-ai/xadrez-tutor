@@ -33,7 +33,18 @@ export const resgatada = (m: MissaoServidor): boolean => !!m.resgatada;
 export const completa = (m: MissaoServidor): boolean => progressoDe(m) >= m.meta;
 export const podeResgatar = (m: MissaoServidor): boolean => completa(m) && !resgatada(m);
 
+export type TipoItem = 'tabuleiro' | 'pecas' | 'tema' | 'acessorio' | 'efeito' | 'moldura' | 'titulo';
+export interface ItemLojaSrv { id: string; tipo: TipoItem; nome: string; preco: number }
+export interface PacoteSrv { productId: string; nome: string; moedas: number }
+export interface LojaSrv { itens: ItemLojaSrv[]; pacotes: PacoteSrv[]; evento: EventoGlobalSrv | null }
+export interface RespCompraItem { ok: boolean; itemId: string; preco: number; saldo: number; jaTinha: boolean; inventario: string[] }
+export interface RespCompraMoedas { ok: boolean; creditado?: boolean; jaCreditado?: boolean; moedas?: number; saldo: number }
+export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
+
 export const economia = {
+  loja: (token: string) => chamar<LojaSrv>('GET', '/online/loja', undefined, token),
+  comprarItem: (token: string, itemId: string) => chamar<RespCompraItem>('POST', '/online/loja/comprar', { itemId }, token),
+  comprarMoedas: (token: string, productId: string, purchaseToken: string) => chamar<RespCompraMoedas>('POST', '/online/moedas/compra', { productId, purchaseToken }, token),
   carteira: (token: string) => chamar<Carteira>('GET', '/online/carteira', undefined, token),
   progresso: (token: string, tipo: TipoMissaoCliente, n: number) => chamar<RespProgresso>('POST', '/online/missoes/progresso', { tipo, n }, token),
   bau: (token: string) => chamar<RespBau>('POST', '/online/bau', undefined, token),
@@ -69,6 +80,43 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
     historicoMoedas: Array.isArray(c.historicoMoedas) ? c.historicoMoedas : [],
     bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
   };
+}
+
+/** Valida a resposta de GET /online/loja (ignora entradas malformadas). */
+export function normalizarLoja(raw: unknown): LojaSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as { itens?: unknown; pacotes?: unknown; evento?: unknown };
+  const itens: ItemLojaSrv[] = [];
+  for (const x of Array.isArray(o.itens) ? o.itens : []) {
+    const i = x as Partial<ItemLojaSrv> | null;
+    if (i && typeof i.id === 'string' && typeof i.tipo === 'string' && Number.isFinite(i.preco) && (i.preco as number) >= 0) itens.push({ id: i.id, tipo: i.tipo, nome: typeof i.nome === 'string' ? i.nome : i.id, preco: Math.floor(i.preco as number) });
+  }
+  const pacotes: PacoteSrv[] = [];
+  for (const x of Array.isArray(o.pacotes) ? o.pacotes : []) {
+    const p = x as Partial<PacoteSrv> | null;
+    if (p && typeof p.productId === 'string' && Number.isFinite(p.moedas) && (p.moedas as number) > 0) pacotes.push({ productId: p.productId, nome: typeof p.nome === 'string' ? p.nome : `${p.moedas} moedas`, moedas: Math.floor(p.moedas as number) });
+  }
+  return { itens, pacotes, evento: o.evento && typeof o.evento === 'object' ? (o.evento as EventoGlobalSrv) : null };
+}
+
+/** Histórico de moedas vindo da carteira (entradas inválidas somem). */
+export function normalizarHistorico(h: unknown): MovMoeda[] {
+  if (!Array.isArray(h)) return [];
+  const out: MovMoeda[] = [];
+  for (const x of h) {
+    const m = x as Partial<MovMoeda> | null;
+    if (m && Number.isFinite(m.em) && Number.isFinite(m.delta) && Number.isFinite(m.saldo) && typeof m.motivo === 'string') out.push({ em: m.em as number, delta: m.delta as number, motivo: m.motivo, saldo: m.saldo as number });
+  }
+  return out;
+}
+
+/** Texto amigável do motivo de uma movimentação ("loja:tema-neon" -> "Compra na Loja: tema-neon"). */
+export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string | undefined): string {
+  if (motivo.startsWith('loja:')) { const id = motivo.slice(5); return `Compra na Loja: ${nomeItem?.(id) ?? id}`; }
+  if (motivo.startsWith('compra:')) return 'Compra de moedas';
+  if (motivo.startsWith('missao:')) return 'Missão resgatada';
+  if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';
+  return motivo;
 }
 
 export type MotivoResgate = 'incompleta' | 'ja_resgatada' | 'erro';

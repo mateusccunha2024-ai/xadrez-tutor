@@ -45,19 +45,28 @@ export const CHAVE_ECONOMIA = 'economia:v1';
 export const NIVEL_MAX = 100;
 
 export const PADRAO: Economia = {
+  // ids = os do app: tab-<id do tabuleiro>, pecas-<id do conjunto>, tema-<id do tema>, acc-<id do acessório>, titulo-<id do título de loja>
   itens: [
-    { id: 'tab-madeira', tipo: 'tabuleiro', nome: 'Tabuleiro de madeira', preco: 300, ativo: true },
     { id: 'tab-marmore', tipo: 'tabuleiro', nome: 'Tabuleiro de mármore', preco: 500, ativo: true },
-    { id: 'pecas-classicas', tipo: 'pecas', nome: 'Peças clássicas', preco: 400, ativo: true },
-    { id: 'pecas-neon', tipo: 'pecas', nome: 'Peças neon', preco: 700, ativo: true },
-    { id: 'tema-noite', tipo: 'tema', nome: 'Tema Noite', preco: 600, ativo: true },
-    { id: 'tema-floresta', tipo: 'tema', nome: 'Tema Floresta', preco: 600, ativo: true },
-    { id: 'acc-cartola', tipo: 'acessorio', nome: 'Cartola do Clever Hans', preco: 250, ativo: true },
-    { id: 'acc-oculos', tipo: 'acessorio', nome: 'Óculos do Clever Hans', preco: 200, ativo: true },
-    { id: 'efeito-faiscas', tipo: 'efeito', nome: 'Faíscas no lance', preco: 350, ativo: true },
-    { id: 'efeito-confete', tipo: 'efeito', nome: 'Confete na vitória', preco: 450, ativo: true },
-    { id: 'moldura-dourada', tipo: 'moldura', nome: 'Moldura dourada', preco: 400, ativo: true },
+    { id: 'tab-oceano', tipo: 'tabuleiro', nome: 'Tabuleiro oceano', preco: 400, ativo: true },
+    { id: 'tab-areia', tipo: 'tabuleiro', nome: 'Tabuleiro areia do deserto', preco: 400, ativo: true },
+    { id: 'tab-neon', tipo: 'tabuleiro', nome: 'Tabuleiro neon', preco: 600, ativo: true },
+    { id: 'pecas-chessnut', tipo: 'pecas', nome: 'Peças castanha', preco: 400, ativo: true },
+    { id: 'pecas-rhosgfx', tipo: 'pecas', nome: 'Peças gráficas', preco: 400, ativo: true },
+    { id: 'pecas-fantasy', tipo: 'pecas', nome: 'Peças de fantasia', preco: 500, ativo: true },
+    { id: 'tema-aurora', tipo: 'tema', nome: 'Tema Aurora', preco: 300, ativo: true },
+    { id: 'tema-floresta', tipo: 'tema', nome: 'Tema Floresta', preco: 300, ativo: true },
+    { id: 'tema-poente', tipo: 'tema', nome: 'Tema Poente', preco: 400, ativo: true },
+    { id: 'tema-neon', tipo: 'tema', nome: 'Tema Neon', preco: 500, ativo: true },
+    { id: 'tema-menta', tipo: 'tema', nome: 'Tema Menta', preco: 300, ativo: true },
+    { id: 'tema-areia', tipo: 'tema', nome: 'Tema Areia', preco: 300, ativo: true },
+    { id: 'tema-sakura', tipo: 'tema', nome: 'Tema Sakura', preco: 400, ativo: true },
+    { id: 'acc-gorro', tipo: 'acessorio', nome: 'Gorro do Clever Hans', preco: 250, ativo: true },
+    { id: 'acc-monoculo', tipo: 'acessorio', nome: 'Monóculo do Clever Hans', preco: 200, ativo: true },
+    { id: 'acc-capa', tipo: 'acessorio', nome: 'Capa do Clever Hans', preco: 350, ativo: true },
     { id: 'titulo-estrategista', tipo: 'titulo', nome: 'Título: Estrategista', preco: 800, ativo: true },
+    { id: 'titulo-gambito-de-ouro', tipo: 'titulo', nome: 'Título: Gambito de Ouro', preco: 900, ativo: true },
+    { id: 'titulo-xeque-mate', tipo: 'titulo', nome: 'Título: Xeque-mate', preco: 1000, ativo: true },
   ],
   pacotes: [
     { productId: 'moedas_500', nome: '500 moedas', moedas: 500, ativo: true },

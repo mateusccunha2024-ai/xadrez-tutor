@@ -28,7 +28,7 @@ export function salvarConta(c: ContaLocal, s: Pick<Storage, 'setItem'> = localSt
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, msg: string) { super(msg); }
+  constructor(public status: number, msg: string, public codigo?: string) { super(msg); }
 }
 
 export async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token?: string): Promise<T> {
@@ -47,8 +47,8 @@ export async function chamar<T>(metodo: string, caminho: string, corpo?: unknown
   } catch { throw new ApiError(0, 'Sem conexão com o servidor.'); }
   finally { clearTimeout(limite); }
   if (!r.ok) {
-    const m = (j as { erro?: string; msg?: string } | null);
-    throw new ApiError(r.status, m?.erro || m?.msg || (r.status === 429 ? 'Calma! Muitas tentativas, espere um pouco.' : `Erro ${r.status}`));
+    const m = (j as { erro?: string; msg?: string; codigo?: string } | null);
+    throw new ApiError(r.status, m?.erro || m?.msg || (r.status === 429 ? 'Calma! Muitas tentativas, espere um pouco.' : `Erro ${r.status}`), typeof m?.codigo === 'string' ? m.codigo : undefined);
   }
   return j as T;
 }

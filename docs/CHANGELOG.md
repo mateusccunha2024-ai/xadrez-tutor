@@ -1,5 +1,10 @@
 # Changelog
 
+## Fase M4 — loja e moedas no app (2026-12-06)
+- Contador de moedas no topo e tela Loja: temas, tabuleiros, peças, acessórios do Clever Hans e títulos de loja (os 100 de mérito continuam só por mérito). Preço fixo, confirmação, Equipar o que já é seu.
+- Itens de loja ficam trancados até comprar; histórico de moedas no Perfil.
+- Pacotes moedas_500, moedas_1200 e moedas_3000 pela Google Play (só Android, com conta, maiores de 13); o servidor confere e confirma a compra.
+
 ## Fase M3 — progressão da Escola (2026-12-06)
 - Barra de XP e nível do jogador na Escola e no Início, com meta curta ("faltam N XP para o nível X"); combo de acertos seguidos até 2×; teto diário de XP.
 - 3 missões diárias e 3 semanais com Resgatar (moedas e XP vêm do servidor); baú diário grátis com raridade; "Subiu de nível!" com confete (espera o exercício acabar); "+XP" e "+moedas" voando até o contador.

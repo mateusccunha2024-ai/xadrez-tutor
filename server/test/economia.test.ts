@@ -201,12 +201,12 @@ describe('economia: rotas do jogador', () => {
   it('comprar: sem saldo recusa; compra debita; repetida não cobra de novo; item fora da loja não existe', async () => {
     const s = await setup();
     const a = await s.conta('Ana_A');
-    expect((await s.req('POST', '/online/loja/comprar', { itemId: 'tab-madeira' }, a.token))).toMatchObject({ status: 402, j: { codigo: 'saldo_insuficiente' } });
+    expect((await s.req('POST', '/online/loja/comprar', { itemId: 'tab-oceano' }, a.token))).toMatchObject({ status: 402, j: { codigo: 'saldo_insuficiente' } });
     await s.eco(a.id, 'creditar', { n: 1000, motivo: 'teste' });
-    const r1 = await s.req('POST', '/online/loja/comprar', { itemId: 'tab-madeira' }, a.token);
-    expect(r1).toMatchObject({ status: 200, j: { saldo: 700, jaTinha: false, inventario: ['tab-madeira'] } });
-    const r2 = await s.req('POST', '/online/loja/comprar', { itemId: 'tab-madeira' }, a.token);
-    expect(r2).toMatchObject({ status: 200, j: { saldo: 700, jaTinha: true } });
+    const r1 = await s.req('POST', '/online/loja/comprar', { itemId: 'tab-oceano' }, a.token);
+    expect(r1).toMatchObject({ status: 200, j: { saldo: 600, jaTinha: false, inventario: ['tab-oceano'] } });
+    const r2 = await s.req('POST', '/online/loja/comprar', { itemId: 'tab-oceano' }, a.token);
+    expect(r2).toMatchObject({ status: 200, j: { saldo: 600, jaTinha: true } });
     expect((await s.req('POST', '/online/loja/comprar', { itemId: 'nao-existe' }, a.token)).status).toBe(404);
     expect((await s.req('POST', '/online/loja/comprar', { itemId: 'Inválido!' }, a.token)).status).toBe(400);
     // 10 compras do mesmo item ao mesmo tempo: cobra uma vez só

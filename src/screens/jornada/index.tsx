@@ -11,7 +11,9 @@ import { ApiError, lerConta } from '../../online/api';
 import './jornada.css';
 
 export const ID_BARRA_XP = 'xt-xp-barra';
-export const ID_MOEDAS = 'xt-moedas';
+import { ContadorMoedas, ID_MOEDAS } from '../loja/ContadorMoedas';
+import { guardarPosse } from '../../online/posse';
+export { ID_MOEDAS };
 const ID_MOEDAS_BAU = 'xt-moedas-bau';
 
 /** XP total mostrado: o local (estudo) mais o que o servidor creditou por missões e baú. Acompanha outras abas via evento 'storage'. */
@@ -241,6 +243,7 @@ export function PainelMissoes() {
       if (!vivo.current) return;
       if (!c) { setEst({ t: 'offline' }); return; }
       gravarXpServidor(c.xp);
+      guardarPosse({ moedas: c.moedas, inventario: c.inventario });
       setEst({ t: 'ok', c });
     } catch { if (vivo.current) setEst({ t: 'offline' }); }
   };
@@ -258,6 +261,7 @@ export function PainelMissoes() {
       const r = await economia.resgatar(token, m.id);
       if (!vivo.current) return;
       setEst((e) => (e.t === 'ok' ? { t: 'ok', c: { ...e.c, moedas: r.saldo, xp: r.xp, nivel: r.nivel, missoes: normalizarCarteira({ ...e.c, missoes: r.missoes })!.missoes } } : e));
+      guardarPosse({ moedas: r.saldo });
       if (r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: el, para: `#${ID_MOEDAS}`, tom: 'moeda' });
       if (r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: el, para: `#${ID_BARRA_XP}`, tom: 'xp' });
       setMsg(`Missão resgatada: ${r.ganhou.moedas} moedas e ${r.ganhou.xp} XP.`);
@@ -279,7 +283,7 @@ export function PainelMissoes() {
     <section class="jx-missoes" aria-labelledby="jx-m-t">
       <div class="jx-missoes__topo">
         <h2 id="jx-m-t" class="hub-sec__h">Missões</h2>
-        {est.t === 'ok' && <span class="jx-moedas" id={ID_MOEDAS} aria-label={`${est.c.moedas} moedas`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={est.c.moedas} /></span>}
+        {est.t === 'ok' && <ContadorMoedas />}
       </div>
       {est.t === 'carregando' && <p class="muted" aria-busy="true">Carregando missões…</p>}
       {est.t === 'sem-conta' && <p class="muted">Entre na sua conta (Perfil) para ver as missões e ganhar moedas. Seu estudo continua valendo XP e fica guardado.</p>}

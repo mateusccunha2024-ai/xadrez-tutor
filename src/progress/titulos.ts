@@ -35,7 +35,7 @@ export interface Titulo {
   como: string;
   icone: string;
   raridade: Raridade;
-  grupo: 'Escola' | 'Puzzles' | 'Sequência' | 'Computador' | 'Bots' | 'Online' | 'Estilo' | 'Coleção';
+  grupo: 'Escola' | 'Puzzles' | 'Sequência' | 'Computador' | 'Bots' | 'Online' | 'Estilo' | 'Coleção' | 'Loja';
   /** Progresso atual e meta. */
   prog: (s: StatsTitulos) => [number, number];
 }
@@ -157,7 +157,19 @@ export const TITULOS: Titulo[] = [
   n('imperador-do-metchess', 'Imperador do Metchess', 'Ganhe todos os outros 99 títulos.', '🌟', 'mitico', 'Coleção', meta((s) => s.titulos ?? 0, 99)),
 ];
 
-const POR_ID = new Map(TITULOS.map((t) => [t.id, t]));
+/**
+ * Títulos de LOJA (grupo à parte): comprados com moedas, não contam nos 100 de mérito nem no Imperador.
+ * O id do título é o próprio id do item no servidor (`titulo-...`); o preço oficial vem do servidor.
+ */
+export interface TituloLoja extends Titulo { preco: number }
+const tl = (id: string, nome: string, icone: string, raridade: Raridade, preco: number): TituloLoja => ({ id, nome, como: 'Disponível na Loja.', icone, raridade, grupo: 'Loja', prog: () => [0, 1], preco });
+export const TITULOS_LOJA: TituloLoja[] = [
+  tl('titulo-estrategista', 'Estrategista', '♟', 'raro', 800),
+  tl('titulo-gambito-de-ouro', 'Gambito de Ouro', '♞', 'epico', 900),
+  tl('titulo-xeque-mate', 'Xeque-mate', '♚', 'epico', 1000),
+];
+
+const POR_ID = new Map<string, Titulo>([...TITULOS, ...TITULOS_LOJA].map((t) => [t.id, t]));
 export const tituloPorId = (id: string | undefined | null): Titulo | undefined => (id ? POR_ID.get(id) : undefined);
 
 export interface StatusTitulo { t: Titulo; atual: number; meta: number; ganho: boolean }

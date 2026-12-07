@@ -13,6 +13,7 @@ import { atualizarWidgetPuzzle } from '../../platform/widget';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
 import { BarraXp, BauDiario, JornadaFx } from '../jornada';
+import { ContadorMoedas } from '../loja/ContadorMoedas';
 import { NewMedalToast } from '../profile/Achievements';
 import { NovoTituloToast } from '../profile/Titulos';
 import '../../ui/hub.css';
@@ -110,6 +111,7 @@ function HomeScreen() {
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <BarraXp compacta />
         <BauDiario />
+        <div class="lj-home"><ContadorMoedas class="lj-moedas--home" /></div>
       </div>
 
       <section class="hub-hero hero-vivo entra" style={{ '--i': 0 }} aria-labelledby="h-online">
