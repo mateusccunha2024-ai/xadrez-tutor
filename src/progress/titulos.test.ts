@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { temIcone } from '../ui/icons';
-import { avaliarTitulos, novosTitulos, TITULOS, TITULOS_ADM, TITULOS_LOJA, tituloPorId, type StatsTitulos } from './titulos';
+import { avaliarTitulos, novosTitulos, TITULOS, TITULOS_ADM, TITULOS_LOJA, TITULOS_BOTS, tituloPorId, type StatsTitulos } from './titulos';
 
 const zero: StatsTitulos = {
   provas: [], provas100: 0, licoes: 0, mestre: 0, dominadas: 0, puzzles: 0, streak: 0, partidas: 0, vitorias: 0, empates: 0,
@@ -8,8 +8,16 @@ const zero: StatsTitulos = {
 };
 
 describe('títulos', () => {
+  it('Liga de Bots: 100 títulos "Venceu ..." à parte; vencer o bot dá o título', () => {
+    expect(TITULOS_BOTS).toHaveLength(100);
+    expect(TITULOS_BOTS.every((t) => t.grupo === 'Bots' && /^[a-z0-9-]{2,32}$/.test(t.id))).toBe(true);
+    const st = avaliarTitulos({ ...zero, venceu: ['bot-liga-001'] });
+    expect(st).toHaveLength(99);
+    expect(TITULOS_BOTS[0].prog({ ...zero, venceu: ['bot-liga-001'] })).toEqual([1, 1]);
+    expect(TITULOS_BOTS[1].prog({ ...zero, venceu: ['bot-liga-001'] })).toEqual([0, 1]);
+  });
   it('todo título (mérito, loja e ADM) tem ícone do conjunto do app, não emoji solto', () => {
-    for (const t of [...TITULOS, ...TITULOS_LOJA, ...TITULOS_ADM]) expect(temIcone(t.icone), `${t.nome} ${t.icone}`).toBe(true);
+    for (const t of [...TITULOS, ...TITULOS_LOJA, ...TITULOS_ADM, ...TITULOS_BOTS]) expect(temIcone(t.icone), `${t.nome} ${t.icone}`).toBe(true);
   });
   it('são 99 de mérito, com ids e nomes únicos, começando pelo Rei', () => {
     expect(TITULOS).toHaveLength(99);

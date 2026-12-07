@@ -433,7 +433,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const cartao = (c: Cor, nome: string, voce: boolean) => (
     <Cartao nome={nome} voce={voce} cor={c} rating={est.ratings?.[c]} ms={c === 'b' ? rel.b : rel.p} naVez={!est.fim && est.vez === c}
       nivel={diaria ? 'ok' : nivelTempo(c === 'b' ? rel.b : rel.p, baseMs)} mat={mat} diaria={diaria}
-      avatar={voce ? lerAvatarLocal() : null} contaId={est.ids?.[c]} titulo={est.titulos?.[c] ?? (voce ? lerEquipado() ?? undefined : undefined)} />
+      avatar={voce ? lerAvatarLocal() : est.avatares?.[c] ?? null} contaId={est.ids?.[c]} titulo={est.titulos?.[c] ?? (voce ? lerEquipado() ?? undefined : undefined)} />
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
