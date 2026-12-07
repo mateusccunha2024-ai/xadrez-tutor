@@ -1,0 +1,30 @@
+.rk-cats { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: var(--s-1); scrollbar-width: none; }
+.rk-cats::-webkit-scrollbar { display: none; }
+.rk-cat {
+  display: inline-flex; align-items: center; gap: var(--s-1); flex: 0 0 auto; min-height: var(--tap, 44px);
+  padding: 0 var(--s-3); border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.rk-cat[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.rk-filtros { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: space-between; }
+.rk-filtros .tabs__tab[aria-pressed='true'] { background: var(--surface-2); font-weight: 700; }
+.rk-dica, .rk-nota { color: var(--text-muted); font-size: var(--fs-sm); margin: 0; }
+.rk-eu { margin: 0; font-size: var(--fs-sm); }
+.rk-quase { margin: var(--s-1) 0 0; font-weight: 700; color: var(--accent-strong); }
+.rk-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.rk-linha {
+  display: grid; grid-template-columns: 2.2rem 36px 1fr auto; align-items: center; gap: var(--s-2);
+  padding: var(--s-2); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border);
+}
+.rk-linha--eu { border-color: var(--accent); background: var(--surface-2); }
+.rk-pos { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rk-pos--ouro { color: #b8860b; }
+.rk-pos--prata { color: #7d8691; }
+.rk-pos--bronze { color: #a0522d; }
+.rk-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rk-voce { color: var(--text-muted); font-weight: 400; }
+.rk-tit { display: block; font-size: var(--fs-xs); }
+.rk-valor { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-sep { text-align: center; color: var(--text-muted); margin: 0; }
+.rk-chave { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap, 44px); cursor: pointer; }
+.rk-chave input { width: 22px; height: 22px; }

@@ -16,7 +16,8 @@ export const TETO_XP_DIA = 800;
 
 export type AcaoJornada = 'licao' | 'exercicio' | 'prova' | 'revisao' | 'puzzle' | 'partida';
 /** Tipos que o app pode declarar ao servidor (partida e vitória o servidor conta sozinho). */
-export type TipoMissaoCliente = 'licao' | 'exercicio' | 'prova' | 'puzzle' | 'sequencia';
+/** bot/botv: partida terminada / vitória contra o computador (contam nos Rankings; o servidor limita por dia). */
+export type TipoMissaoCliente = 'licao' | 'exercicio' | 'prova' | 'puzzle' | 'sequencia' | 'bot' | 'botv';
 
 export const XP_ACAO: Record<AcaoJornada, number> = { licao: 30, exercicio: 6, prova: 50, revisao: 6, puzzle: 8, partida: 20 };
 /** Prova reprovada ainda rende um pouco: tentar é estudar. */
@@ -77,7 +78,7 @@ export const estadoInicial = (): JornadaEstado => ({ xp: 0, combo: 0, melhorComb
 export const diaLocal = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const num = (v: unknown, min = 0, max = 1e9): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.floor(v))) : min);
-const TIPOS_FILA: readonly TipoMissaoCliente[] = ['licao', 'exercicio', 'prova', 'puzzle', 'sequencia'];
+const TIPOS_FILA: readonly TipoMissaoCliente[] = ['licao', 'exercicio', 'prova', 'puzzle', 'sequencia', 'bot', 'botv'];
 export const FILA_MAX = 40;
 
 export function parseJornada(raw: string | null): JornadaEstado {

@@ -23,6 +23,7 @@ export { Conta } from './online/conta';
 export { Game } from './online/game';
 export { Fila } from './online/fila';
 export { Chat } from './social/chat';
+export { Ranking } from './ranking/ranking';
 
 const defaultDeps: Deps = { fetch: (...a) => fetch(...a), now: () => Date.now() };
 

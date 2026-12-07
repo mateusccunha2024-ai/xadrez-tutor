@@ -1,0 +1,101 @@
+/**
+ * Rankings (aba "Rankings" do app): regras PURAS de pontuação e ordenação.
+ * Só entra o que o servidor já validou: partidas online (fim de partida no servidor), eventos com teto diário
+ * (/eco/progresso) e moedas ganhas por missão/baú (compras e ajustes do ADM NÃO contam).
+ * Privacidade: a entrada pública tem só apelido, avatar de catálogo (nunca foto) e título. Sem id, idade ou e-mail.
+ */
+import type { PoolRating } from '../online/protocol';
+
+export const CATEGORIAS = ['jogador', 'online', 'partidas', 'moedas', 'escola', 'bots'] as const;
+export type Categoria = (typeof CATEGORIAS)[number];
+export const PERIODOS = ['semana', 'geral'] as const;
+export type Periodo = (typeof PERIODOS)[number];
+
+/** Pontos por evento validado. Escola: lição e prova valem mais que um exercício solto. */
+export const PESO_ESCOLA: Record<string, number> = { licao: 10, prova: 15, exercicio: 1 };
+/** Mínimo de partidas valendo rating num ritmo para entrar no ranking "Melhor jogador". */
+export const MIN_PARTIDAS_RATING = 5;
+
+export interface RankRec {
+  /** Segunda-feira (AAAA-MM-DD, Brasília) da semana a que `s` se refere. */
+  semana: string;
+  s: Partial<Record<Categoria, number>>;
+  g: Partial<Record<Categoria, number>>;
+}
+
+/** Soma pontos numa categoria (semana + geral). Virou a semana: zera a parte semanal. */
+export function pontuar(r: RankRec | undefined, cat: Categoria, n: number, semana: string): RankRec {
+  const out: RankRec = r && r.semana === semana ? { semana, s: { ...r.s }, g: { ...r.g } } : { semana, s: {}, g: { ...(r?.g ?? {}) } };
+  if (!Number.isFinite(n) || n === 0) return out;
+  out.s[cat] = (out.s[cat] ?? 0) + n;
+  if (cat !== 'jogador') out.g[cat] = Math.max(0, (out.g[cat] ?? 0) + n); // "jogador" geral é o rating, não soma
+  return out;
+}
+
+/** Melhor rating entre os ritmos com partidas suficientes (null = ainda não entra). */
+export function melhorRating(pools: Partial<Record<PoolRating, { rating: number; partidas: number }>> | undefined): number | null {
+  let m: number | null = null;
+  for (const p of Object.values(pools ?? {})) if (p && p.partidas >= MIN_PARTIDAS_RATING && (m === null || p.rating > m)) m = p.rating;
+  return m === null ? null : Math.round(m);
+}
+
+/** Avatar que pode aparecer no ranking: só os de catálogo ('p:...'); foto ('f:...') nunca. */
+export const avatarPublico = (a: string | undefined): string | undefined => (a && a.startsWith('p:') ? a : undefined);
+
+export interface Entrada {
+  id: string;
+  apelido: string;
+  avatar?: string;
+  titulo?: string;
+  semana: string;
+  s: Partial<Record<Categoria, number>>;
+  g: Partial<Record<Categoria, number>>;
+}
+
+/** Valor de uma entrada numa categoria/período; 0 ou menos = não aparece. Semana antiga conta como zerada. */
+export function valorDe(e: Entrada, cat: Categoria, periodo: Periodo, semanaAtual: string): number {
+  if (periodo === 'semana') return e.semana === semanaAtual ? e.s[cat] ?? 0 : 0;
+  return e.g[cat] ?? 0;
+}
+
+export interface Linha { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean }
+
+/** Ordena (maior primeiro; empate: apelido) e numera. Empate de valor = mesma posição. */
+export function ordenar(entradas: Entrada[], cat: Categoria, periodo: Periodo, semanaAtual: string): { e: Entrada; valor: number; pos: number }[] {
+  const l = entradas.map((e) => ({ e, valor: valorDe(e, cat, periodo, semanaAtual) })).filter((x) => x.valor > 0);
+  l.sort((a, b) => b.valor - a.valor || a.e.apelido.localeCompare(b.e.apelido));
+  let pos = 0;
+  return l.map((x, i) => {
+    if (i === 0 || x.valor !== l[i - 1].valor) pos = i + 1;
+    return { ...x, pos };
+  });
+}
+
+export interface Visao {
+  cat: Categoria;
+  periodo: Periodo;
+  total: number;
+  top: Linha[];
+  /** Sua vizinhança (5 acima, 5 abaixo) quando você não está no top. */
+  perto: Linha[];
+  eu: { pos: number; valor: number; faltaParaSubir: number | null } | null;
+}
+
+const linha = (x: { e: Entrada; valor: number; pos: number }, euId: string | null): Linha => ({
+  pos: x.pos, apelido: x.e.apelido, ...(x.e.avatar ? { avatar: x.e.avatar } : {}), ...(x.e.titulo ? { titulo: x.e.titulo } : {}), valor: x.valor, ...(x.e.id === euId ? { eu: true } : {}),
+});
+
+/** O que a tela mostra: top N, a sua posição com 5 acima/abaixo e quanto falta para passar o próximo. */
+export function visao(entradas: Entrada[], cat: Categoria, periodo: Periodo, semanaAtual: string, euId: string | null, topN = 10): Visao {
+  const l = ordenar(entradas, cat, periodo, semanaAtual);
+  const top = l.slice(0, topN).map((x) => linha(x, euId));
+  const i = euId ? l.findIndex((x) => x.e.id === euId) : -1;
+  let perto: Linha[] = [];
+  let eu: Visao['eu'] = null;
+  if (i >= 0) {
+    const acima = l.slice(0, i).reverse().find((x) => x.valor > l[i].valor);
+    eu = { pos: l[i].pos, valor: l[i].valor, faltaParaSubir: acima ? acima.valor - l[i].valor + 1 : null };
+    if (i >= topN) perto = l.slice(Math.max(topN, i - 5), i + 6).map((x) => linha(x, euId));
+  }
+  return { cat, periodo, total: l.length, top, perto, eu };
+}
