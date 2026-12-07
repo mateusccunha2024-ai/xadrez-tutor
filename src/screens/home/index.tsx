@@ -10,6 +10,7 @@ import { loadMetodo, proximaLicao } from '../train/escolaMetodoDados';
 import { kv } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
 import { atualizarWidgetPuzzle } from '../../platform/widget';
+import { Sino } from '../../ui/Sino';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
 import { BarraXp, BauDiario, JornadaFx } from '../jornada';
@@ -100,6 +101,7 @@ function HomeScreen() {
         {FUNDO.map(([g, x, d, t], i) => <span key={i} style={{ '--x': `${x}%`, '--d': `${d}s`, '--t': `${t}s` }}>{g}</span>)}
       </div>
       <h1 class="sr-only">Início</h1>
+      <Sino />
       <NewMedalToast snap={snap} />
       <NovoTituloToast snap={snap} />
       <JornadaFx />

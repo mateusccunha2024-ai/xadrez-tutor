@@ -5,6 +5,11 @@
 - Só conta o que o servidor validou: partidas online, eventos com teto diário (lição 10, prova 15, exercício 1 ponto), vitórias contra o computador (novos eventos `bot`/`botv`, até 30/20 por dia, 1 por minuto) e moedas ganhas em missões e no baú (compradas e dadas pelo ADM não contam). "Melhor jogador" geral pede 5+ partidas valendo; na semana é quanto o rating subiu.
 - Privacidade: só apelido, avatar de catálogo (nunca foto) e título. Menores de 13 ou sem idade começam fora; qualquer pessoa liga/desliga "Aparecer nos rankings". Suspensos, contas com 2+ marcas de fair play em 14 dias e contas ocultadas pelo ADM (ficha → Rankings) ficam de fora.
 - Servidor: Durable Object `Ranking` novo (migração v4), rotas `GET /online/ranking` e `POST /online/ranking/aparecer`, ação `ranking` no ADM v2.
+## Sino de notificações na tela inicial (2026-12-07)
+- 🔔 no canto da tela inicial com contador de não lidas: guarda no aparelho todas as notificações (push recebidas com o app aberto, tocadas ou que estavam na barra) e os presentes da administração. Tocar leva à tela certa; "Limpar" apaga.
+
+## Presentes do ADM chegam sem reabrir o app (2026-12-07)
+- O app busca títulos/conquistas dados pela administração também ao voltar para o app (no máx. 1x por minuto) e ao abrir a tela de Títulos; a lista se redesenha na hora.
 
 ## Site de ADM: aba Presentes (2026-12-07)
 - Nova aba **Presentes** só para os títulos exclusivos do ADM (Primeira Dama e Tirano): busca o jogador pelo apelido, mostra quais ele tem e dá ou tira com um clique.
