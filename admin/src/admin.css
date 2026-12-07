@@ -95,3 +95,4 @@ td input, td select { min-width: 90px; min-height: 36px; }
 .grafico__parte { fill: var(--accent-strong); }
 .grafico__vazio { fill: var(--border); }
 .grafico__eixo { fill: var(--text-muted); font-size: 11px; }
+.grafico__perigo { fill: var(--danger); }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handle, mkDeps, mkEnv, post, jsonRes } from './helpers';
-import { validarEnvio, resumir, serieDiaria, somaDias, type Linha } from '../src/metricas';
+import { validarEnvio, resumir, serieDiaria, serieSequencias, somaDias, type Linha } from '../src/metricas';
 import type { D1Db, D1Stmt } from '../src/types';
 
 const AGORA = Date.UTC(2026, 11, 7, 12);
@@ -128,6 +128,24 @@ describe('série diária do painel', () => {
     expect(s[3]).toMatchObject({ ativos: 7, instalacoes: 0, d1: null });
     expect(s[4]).toMatchObject({ ativos: 2, instalacoes: 2, d1: null }); // 06 → D1 é hoje (07), ainda não fechou
     expect(resumir(linhas, '2026-12-07').porDia).toHaveLength(28);
+  });
+});
+
+describe('sequências no painel', () => {
+  it('soma mantidas, congeladas e quebradas por dia e quebras por tamanho', () => {
+    const L = (dia: string, evento: string, n: number) => ({ instalado: '2026-11-01', dia, evento, n });
+    const s = serieSequencias([
+      L('2026-12-05', 'seq_mantida', 10), L('2026-12-05', 'seq_congelada', 2), L('2026-12-05', 'seq_quebrada', 3),
+      L('2026-12-05', 'quebra_1', 2), L('2026-12-05', 'quebra_7', 1), L('2026-12-06', 'seq_mantida', 4), L('2026-10-01', 'seq_quebrada', 99),
+    ], '2026-12-07', 3);
+    expect(s.porDia).toEqual([
+      { dia: '2026-12-04', mantidas: 0, congeladas: 0, quebradas: 0 },
+      { dia: '2026-12-05', mantidas: 10, congeladas: 2, quebradas: 3 },
+      { dia: '2026-12-06', mantidas: 4, congeladas: 0, quebradas: 0 },
+    ]);
+    expect(s.quebrasPorTamanho).toEqual({ quebra_1: 2, quebra_3: 0, quebra_7: 1, quebra_30: 0 });
+    expect(s.totais).toEqual({ mantidas: 14, congeladas: 2, quebradas: 3 });
+    expect(validarEnvio({ instalado: '2026-12-01', dias: { '2026-12-05': { quebra_30: 1 } } }, Date.UTC(2026, 11, 7))).toHaveLength(1);
   });
 });
 

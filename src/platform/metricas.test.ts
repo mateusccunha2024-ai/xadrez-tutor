@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { diasParaContar, aoAbrir, primeiraVitoria, enviar, lerFila, somar, faixaVitoria, eventosDeOntem, definirLigado, reparou, K, MAX_DIAS_FILA, type Mem } from './metricas';
+import { faixaQuebra, diasParaContar, aoAbrir, primeiraVitoria, enviar, lerFila, somar, faixaVitoria, eventosDeOntem, definirLigado, reparou, K, MAX_DIAS_FILA, type Mem } from './metricas';
 import { registerActivity, type HabitDays } from '../progress/habit';
 
 function mem(): Mem & { m: Map<string, string> } {
@@ -54,12 +54,12 @@ describe('métricas anônimas', () => {
     expect(eventosDeOntem(h, new Date(2026, 0, 5, 9))).toEqual(['seq_mantida', 'meta']);
     // na dev a sequência segue a meta, com 1 congelamento por semana: 1 dia sem estudo é coberto, 2 quebram
     expect(eventosDeOntem(h, new Date(2026, 0, 6, 9))).toEqual(['seq_congelada']);
-    expect(eventosDeOntem(h, new Date(2026, 0, 7, 9))).toEqual(['seq_quebrada']);
+    expect(eventosDeOntem(h, new Date(2026, 0, 7, 9))).toEqual(['seq_quebrada', 'quebra_1']);
     expect(eventosDeOntem({}, new Date(2026, 0, 7, 9))).toEqual([]);
     expect(eventosDeOntem(h, new Date(2026, 0, 8, 9))).toEqual([]); // a quebra só conta uma vez
     // meta de hoje não salva ontem
     const h2 = registerActivity(registerActivity(h, new Date(2026, 0, 7, 12), 10, 1), new Date(2026, 0, 4, 12), 0, 0);
-    expect(eventosDeOntem(h2, new Date(2026, 0, 7, 9))).toEqual(['seq_quebrada']);
+    expect(eventosDeOntem(h2, new Date(2026, 0, 7, 9))).toEqual(['seq_quebrada', 'quebra_1']);
   });
   it('conta eventos de ontem no dia de ontem, na primeira abertura', () => {
     const m = mem();
@@ -103,6 +103,12 @@ describe('métricas anônimas', () => {
   });
 });
 
+describe('faixa da sequência quebrada', () => {
+  it('1–2, 3–6, 7–29 e 30+ dias', () => {
+    expect([1, 2, 3, 6, 7, 29, 30, 400].map(faixaQuebra)).toEqual(['quebra_1', 'quebra_1', 'quebra_3', 'quebra_3', 'quebra_7', 'quebra_7', 'quebra_30', 'quebra_30']);
+  });
+});
+
 describe('volta depois de pausa e dias antes da instalação', () => {
   it('conta cada dia desde a última abertura, nunca antes da instalação', () => {
     expect(diasParaContar(new Date(2026, 0, 10, 9), '2026-01-06', '2026-01-01')).toEqual(['2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09']);
@@ -117,7 +123,7 @@ describe('volta depois de pausa e dias antes da instalação', () => {
     const f = lerFila(m);
     expect(f['2026-01-04']).toMatchObject({ seq_mantida: 1, meta: 1 });
     expect(f['2026-01-05']).toEqual({ seq_congelada: 1 });
-    expect(f['2026-01-06']).toEqual({ seq_quebrada: 1 });
+    expect(f['2026-01-06']).toEqual({ seq_quebrada: 1, quebra_1: 1 });
     expect(f['2026-01-07']).toBeUndefined();
   });
   it('4xx do servidor descarta a fila (não trava); 5xx guarda para depois', async () => {

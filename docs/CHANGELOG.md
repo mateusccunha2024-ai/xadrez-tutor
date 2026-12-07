@@ -1,5 +1,9 @@
 # Changelog
 
+## Painel ADM: Sequências (2026-12-07)
+- Aba **Sequências** (anônima, 28 dias): dias mantidos, dias salvos pelo congelamento, quebras e taxa de quebra; barras por dia; quebras pelo tamanho da sequência perdida (1–2, 3–6, 7–29, 30+ dias), com alerta quando as quebras longas passam de 25%.
+- App: a métrica de sequência quebrada agora manda também a faixa do tamanho (`quebra_1|3|7|30`). Servidor aceita os novos eventos e devolve `sequencias` em `GET /admin/v2/metricas`.
+
 ## Painel ADM: ações em massa e evento agendado (2026-12-07)
 - Aba **Em massa**: dar moedas a várias contas (até 500 por vez, enviadas em lotes de 10). Cola a lista ou puxa um grupo da liga; "Conferir" mostra quem existe antes; cada envio tem id de lote gravado na própria conta (atômico), então repetir depois de uma falha pula quem já recebeu. Cada conta vai para a Auditoria.
 - Economia: botão **Agendar o próximo fim de semana** (sábado 00:00 a segunda 00:00, Brasília) e aviso claro de evento agendado / valendo / terminado.
