@@ -80,7 +80,7 @@ export function LigaCard({ token }: { token: string }) {
               {linhas.map((x) => (
                 <li key={x.apelido} aria-label={`${x.pos}º ${x.apelido}, ${x.valor} pontos${x.pos <= l.sobem ? ', zona de subida' : g.zonaQueda !== null && x.pos > g.zonaQueda ? ', zona de queda' : ''}`} class={`rk-linha${x.eu ? ' rk-linha--eu' : ''}${x.pos <= l.sobem ? ' rk-linha--sobe' : g.zonaQueda !== null && x.pos > g.zonaQueda ? ' rk-linha--desce' : ''}`} aria-current={x.eu ? 'true' : undefined}>
                   <span class="rk-pos">{x.pos}</span>
-                  <Avatar nome={x.apelido} avatar={x.avatar ?? null} tam={32} />
+                  <Avatar nome={x.apelido} avatar={x.avatar ?? null} contaId={x.id} tam={32} />
                   <span class="rk-nome">{x.apelido}{x.eu && <small class="rk-voce"> (você)</small>}</span>
                   <span class="rk-valor">{x.valor} pts</span>
                 </li>

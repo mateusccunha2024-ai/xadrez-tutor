@@ -26,6 +26,11 @@
 - Servidor: leitura de dado pessoal (ficha, carteira, progresso, conteúdo de moderação) entra na auditoria como `ler:*`, uma vez por hora por ADM/alvo; xp e título equipado só auditam quando dão certo; a ficha abre mesmo se e-mail/idade/push falharem.
 - Site: Content-Security-Policy no `_headers`.
 
+## Ranking: todo mundo aparece e com foto (2026-12-07)
+- Acabou a opção "Aparecer nos rankings": todas as contas entram no ranking e na liga (só a ADM/suspensão/fair play tiram).
+- O ranking e a liga mostram a **foto de perfil** (antes só avatar de catálogo). Contas marcadas como menores de 13 aparecem com avatar/iniciais, sem foto.
+- Servidor: `apareceNoRanking` sempre verdadeiro (exceto ADM/suspensão/marcas), `avatarPublico(a, comFoto)`, linha do ranking leva `id` só quando o avatar é foto. Testes: `server/test/ranking.test.ts`.
+
 ## Foto de perfil aparece para o adversário, no grupo e na ligação (2026-12-07)
 - Partida online: o servidor agora manda o avatar das duas cores (`avatares` no estado do jogo); o cartão do adversário mostra a foto dele (buscada em `GET /online/avatar/:id`). Antes só aparecia a sua.
 - Chat em grupo (bolinha ao lado da mensagem) e tela de ligação também mostram a foto do amigo.
