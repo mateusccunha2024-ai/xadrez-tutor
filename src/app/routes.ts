@@ -1,6 +1,7 @@
 import type { ComponentType } from 'preact';
 import Home from '../screens/home';
 import Play from '../screens/play';
+import Bots from '../screens/bots';
 import Review from '../screens/review';
 import AnalysisBoard from '../screens/analysis-board';
 import Train from '../screens/train';
@@ -28,6 +29,7 @@ export interface Route {
 export const routes: Route[] = [
   { path: '/', title: 'Início', component: Home, nav: 'home' },
   { path: '/play', title: 'Jogar', component: Play, nav: 'play' },
+  { path: '/bots', title: 'Liga de Bots', component: Bots, nav: 'play' },
   { path: '/review', title: 'Análise', component: Review, nav: 'play' },
   { path: '/analise-livre', title: 'Tabuleiro de análise', component: AnalysisBoard, nav: 'play' },
   { path: '/online', title: 'Jogar online', component: Online, nav: 'play' },

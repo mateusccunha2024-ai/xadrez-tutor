@@ -1,5 +1,6 @@
 // Títulos (99 de mérito + 2 exclusivos do ADM): ganhos com tarefas da Escola, puzzles, sequência de estudo, vitórias contra os bots/Stockfish e partidas online.
 // O título equipado aparece para o adversário nas partidas online. Lógica pura: as estatísticas vêm de `statsTitulos`.
+import { BOTS_LIGA } from '../bots/liga';
 
 export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico';
 export const RARIDADE_NOME: Record<Raridade, string> = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário', mitico: 'Mítico' };
@@ -35,7 +36,7 @@ export interface Titulo {
   como: string;
   icone: string;
   raridade: Raridade;
-  grupo: 'Escola' | 'Puzzles' | 'Sequência' | 'Computador' | 'Bots' | 'Online' | 'Estilo' | 'Coleção' | 'Loja' | 'ADM';
+  grupo: 'Escola' | 'Puzzles' | 'Sequência' | 'Computador' | 'Bots' | 'Online' | 'Estilo' | 'Coleção' | 'Loja' | 'ADM' | 'Bots';
   /** Progresso atual e meta. */
   prog: (s: StatsTitulos) => [number, number];
 }
@@ -172,7 +173,14 @@ export const TITULOS_LOJA: TituloLoja[] = [
 const ta = (id: string, nome: string, icone: string): Titulo => ({ id, nome, como: 'Exclusivo: só a administração dá.', icone, raridade: 'mitico', grupo: 'ADM', prog: () => [0, 1] });
 export const TITULOS_ADM: Titulo[] = [ta('primeira-dama', 'Primeira Dama', '♛'), ta('tirano', 'Tirano', '⚔')];
 
-const POR_ID = new Map<string, Titulo>([...TITULOS, ...TITULOS_LOJA, ...TITULOS_ADM].map((t) => [t.id, t]));
+/** Liga de Bots: um título "Venceu Fulano" por bot (grupo à parte; não conta nos 99 de mérito). */
+const RAR_FAIXA: Raridade[] = ['comum', 'comum', 'raro', 'raro', 'epico', 'epico', 'lendario', 'lendario', 'mitico', 'mitico'];
+export const TITULOS_BOTS: Titulo[] = BOTS_LIGA.map((b, i) => ({
+  id: `venceu-${b.id}`, nome: `Venceu ${b.nome}`, como: `Vença o bot ${b.nome} (${b.rating}) na Liga de Bots.`, icone: b.avatar,
+  raridade: RAR_FAIXA[Math.floor(i / 10)], grupo: 'Bots', prog: venceu(`bot-${b.id}`),
+}));
+
+const POR_ID = new Map<string, Titulo>([...TITULOS, ...TITULOS_LOJA, ...TITULOS_ADM, ...TITULOS_BOTS].map((t) => [t.id, t]));
 export const tituloPorId = (id: string | undefined | null): Titulo | undefined => (id ? POR_ID.get(id) : undefined);
 
 export interface StatusTitulo { t: Titulo; atual: number; meta: number; ganho: boolean }

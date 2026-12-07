@@ -102,6 +102,7 @@ export function AudioPilula({ url, dur, seed }: { url: string; dur: number; seed
 
 export interface TelaLigacaoProps {
   nome: string; video: boolean; estado: 'chamando' | 'tocando' | 'conectando' | 'ativa'; inicio: number;
+  avatar?: string; contaId?: string;
   remotoRef: preact.RefObject<HTMLVideoElement | null>; localRef: preact.RefObject<HTMLVideoElement | null>;
   onAceitar(): void; onRecusar(): void; onDesligar(): void; onMudo(v: boolean): void; onCamera(v: boolean): void; onAlto(v: boolean): void;
 }
@@ -124,7 +125,7 @@ export function TelaLigacao(p: TelaLigacaoProps) {
       <video ref={p.localRef} class={`so__vlocal${p.video && p.estado !== 'tocando' ? '' : ' so__vremoto--off'}`} autoPlay playsInline muted />
       {!comVideo && (
         <div class="so__tela-id">
-          <Avatar nome={p.nome} tam={132} class="so__av--pulso" />
+          <Avatar nome={p.nome} tam={132} class="so__av--pulso" avatar={p.avatar} contaId={p.contaId} />
           <h2 class="so__tela-nome">{p.nome}</h2>
           <p class="so__tela-st" role="status">{status}</p>
         </div>
