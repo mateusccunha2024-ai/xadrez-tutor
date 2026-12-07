@@ -16,6 +16,7 @@ import { BarraXp, BauDiario, JornadaFx } from '../jornada';
 import { ContadorMoedas } from '../loja/ContadorMoedas';
 import { NewMedalToast } from '../profile/Achievements';
 import { NovoTituloToast } from '../profile/Titulos';
+import { REVISOES_REPARO } from '../../progress/habit';
 import '../../ui/hub.css';
 import './home.css';
 
@@ -111,6 +112,7 @@ function HomeScreen() {
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <BarraXp compacta />
         <BauDiario />
+        <CartaoReparo snap={snap} />
         <div class="lj-home"><ContadorMoedas class="lj-moedas--home" /></div>
       </div>
 
@@ -182,7 +184,7 @@ function HomeScreen() {
               <p class="lesson__sub">
                 {cumpriu ? 'Meta de hoje cumprida! Pode continuar se quiser.' : plan ? `${plan.minutosTotal} min no total · meta de ${meta} min` : `Meta de ${meta} min por dia`}
               </p>
-              {snap.streak > 0 && <span class="streak-chip" aria-label={`${snap.streak} dias seguidos`}><Icone de="flame" size={16} class="ico-inline" /> {snap.streak} {snap.streak === 1 ? 'dia' : 'dias'}</span>}
+              <ChipSequencia snap={snap} />
             </div>
           </div>
           {plan ? (
@@ -209,5 +211,35 @@ function HomeScreen() {
 
       </section>
     </div>
+  );
+}
+
+/** Chama da sequência + congelamentos guardados (gelo) e quanto falta para o próximo. */
+function ChipSequencia({ snap }: { snap: Snapshot }) {
+  const e = snap.sequencia;
+  if (snap.streak <= 0 && !e?.congelamentos) return null;
+  const gelo = e?.congelamentos ?? 0;
+  const dica = e ? (gelo > 0 ? `${gelo} ${gelo === 1 ? 'congelamento guardado' : 'congelamentos guardados'}: um dia sem treino não quebra a sequência.` : e.faltamParaCongelar > 0 ? `Mais ${e.faltamParaCongelar} ${e.faltamParaCongelar === 1 ? 'dia' : 'dias'} seguidos e você ganha um congelamento.` : '') : '';
+  return (
+    <span class="seq-linha">
+      {snap.streak > 0 && <span class="streak-chip" aria-label={`${snap.streak} dias seguidos`}><Icone de="flame" size={16} class="ico-inline" /> {snap.streak} {snap.streak === 1 ? 'dia' : 'dias'}</span>}
+      {gelo > 0 && <span class="streak-chip streak-chip--gelo" aria-label={`${gelo} ${gelo === 1 ? 'congelamento guardado' : 'congelamentos guardados'}`}><span aria-hidden="true">❄</span> {gelo}</span>}
+      {dica && <small class="seq-dica">{dica}</small>}
+    </span>
+  );
+}
+
+/** Saída gentil: a sequência quebrou ontem, mas dá para reparar hoje revisando erros antigos (e aprendendo com eles). */
+function CartaoReparo({ snap }: { snap: Snapshot }) {
+  const e = snap.sequencia;
+  if (!e?.reparavel) return null;
+  const faltam = Math.max(0, REVISOES_REPARO - e.revisoesHoje);
+  return (
+    <Card>
+      <p class="lesson__sub" style={{ margin: 0 }}>
+        <strong>Ontem ficou sem treino.</strong> Revise {faltam} {faltam === 1 ? 'erro antigo' : 'erros antigos'} hoje e sua sequência de {e.sequenciaAntesDoReparo} {e.sequenciaAntesDoReparo === 1 ? 'dia' : 'dias'} volta.
+      </p>
+      <Button href="#/train?aba=erros">Revisar meus erros</Button>
+    </Card>
   );
 }

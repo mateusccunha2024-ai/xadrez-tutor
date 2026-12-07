@@ -45,8 +45,23 @@ describe('Progress', () => {
     const p = mk();
     await p.registerActivity(clock, 15);
     expect(await p.streak(clock)).toBe(1);
+    expect((await p.sequencia(clock)).metaHoje).toBe(true);
+    // a meta não decide mais a sequência: só o "dia completo"
     await p.setDailyGoal({ minutes: 30, exercises: 0 });
-    expect(await p.streak(clock)).toBe(0);
+    expect(await p.streak(clock)).toBe(1);
+    expect((await p.sequencia(clock)).metaHoje).toBe(false);
+  });
+  it('reparo da sequência pela fachada', async () => {
+    const p = mk();
+    for (let d = 1; d <= 3; d++) await p.registerActivity(new Date(2026, 0, d, 12), 0, 1);
+    const hoje = new Date(2026, 0, 5, 12); // dia 4 perdido
+    expect(await p.repararSequencia(hoje)).toBe(false);
+    await p.registerActivity(hoje, 3, 6, 6);
+    expect(await p.repararSequencia(hoje)).toBe(true);
+    expect(await p.streak(hoje)).toBe(4);
+    const backup = JSON.parse(await p.exportJson()) as { data: { daily: Record<string, { reparado?: boolean }> } };
+    expect(backup.data.daily['2026-01-04'].reparado).toBe(true);
+    await p.importJson(JSON.stringify(backup));
   });
   it('export/import round-trip', async () => {
     clock = new Date(2026, 0, 5, 12);

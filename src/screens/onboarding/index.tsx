@@ -1,3 +1,4 @@
+import { primeiraVitoria } from '../../platform/metricas';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { COACH_NAME } from '../../coach';
 import type { Puzzle } from '../../content/puzzles';
@@ -174,7 +175,7 @@ function Puzzles({ pool, onDone }: { pool: Puzzle[]; onDone: (nivel: number) => 
     const step = playRun(puzzle, run, from + to + (promo ?? ''));
     lock.current = true;
     if (!step.correct) { setFb('erro'); return; }
-    if (step.state.done) { setRun(step.state); setFb('ok'); return; }
+    if (step.state.done) { setRun(step.state); setFb('ok'); primeiraVitoria(localStorage); return; }
     setRun({ ...run, fen: step.midFen!, last: [from, to] });
     setTimeout(() => { setRun(step.state); lock.current = false; }, 450);
   }

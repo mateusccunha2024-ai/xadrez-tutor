@@ -6,6 +6,7 @@ import { CHAVE_AVISO } from '../economia/aviso';
 import { permissoesEfetivas, type Permissoes } from '../economia/carteira';
 import { CHAVE_ECONOMIA, carregarEconomia, nivelPorXp, PADRAO, validarEconomia, type Economia } from '../economia/catalogo';
 import { montarCarteira } from '../economia/rotas';
+import { lerLinhas, resumir } from '../metricas';
 import { intVar, sha256Hex } from '../util';
 import type { ContaInfo } from '../online/conta';
 import { contaPorApelido, contaStub } from '../online/jogos';
@@ -70,6 +71,13 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
   const aud = (alvo: string, acao: string, antes: unknown, depois: unknown) => auditar(env, quem, alvo, acao, antes, depois, now);
 
   if (sub === '/eu' && metodo === 'GET') return resp({ login: quem }, 200, cors);
+
+  // ---------------- retenção (métricas anônimas) ----------------
+  if (sub === '/metricas' && metodo === 'GET') {
+    const semanas = intVar(q.get('semanas') ?? undefined, 8, 1, 26);
+    const hoje = new Date(now).toISOString().slice(0, 10);
+    return resp({ ...resumir(await lerLinhas(env, hoje, semanas), hoje, semanas), banco: !!env.DB }, 200, cors);
+  }
 
   // ---------------- usuários ----------------
   if (sub === '/usuarios' && metodo === 'GET') {

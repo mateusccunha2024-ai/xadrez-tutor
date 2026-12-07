@@ -16,6 +16,9 @@
 .shortcut { display: flex; flex-direction: column; gap: 2px; min-height: 84px; justify-content: center; }
 .shortcut__k { font-weight: 800; font-size: var(--fs-md); }
 .shortcut__v { color: var(--text-muted); font-size: var(--fs-sm); }
+.seq-linha { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.seq-dica { flex-basis: 100%; color: var(--text-2, inherit); opacity: .85; }
+.streak-chip--gelo { color: #3b9edb; }
 .streak-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border); font-size: var(--fs-sm); font-weight: 700; }
 
 /* ---------- Início vivo: fundo com peças, cartão animado, entrada em cascata (desliga com "Animações" off) ---------- */

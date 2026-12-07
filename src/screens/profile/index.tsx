@@ -31,6 +31,7 @@ import PickerFigurinhas from '../../figurinhas/Picker';
 import { chatDesconhecidos, salvarChatDesconhecidos } from '../../online/prefsChat';
 import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
+import { ligado as metricasLigadas, definirLigado as definirMetricas } from '../../platform/metricas';
 import Achievements from './Achievements';
 import Titulos from './Titulos';
 import ContaCard from './ContaCard';
@@ -386,6 +387,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
         <Notificacoes />
+        <SwitchMetricas />
       </div>
     </Card>
   );
@@ -548,5 +550,16 @@ function Backup({ setAviso, onImported }: { setAviso: (a: Aviso) => void; onImpo
         </Modal>
       )}
     </Card>
+  );
+}
+
+/** Estatísticas anônimas de uso (sem nome, apelido nem id): ajudam a saber se o app está ajudando a criar o hábito. */
+function SwitchMetricas() {
+  const [on, setOn] = useState(() => metricasLigadas(localStorage));
+  return (
+    <div class="stack" style={{ gap: '4px' }}>
+      <Switch label="Enviar estatísticas anônimas de uso" checked={on} onChange={(v) => { definirMetricas(localStorage, v); setOn(v); }} />
+      <small style={{ opacity: 0.8 }}>Só contagens por dia (quantos abriram, sequências), sem nome, apelido ou identificador.</small>
+    </div>
   );
 }
