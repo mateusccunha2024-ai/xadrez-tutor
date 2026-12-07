@@ -1,5 +1,11 @@
 # Changelog
 
+## Liga: rival, urgência, recorde e "como ganhar pontos" (2026-12-07)
+- **Rival da semana**: o card da liga mostra quem está logo à sua frente e por quantos pontos (alvo próximo, fluxo).
+- **Urgência no fim**: nas últimas 24 h aparece "Faltam X h para a liga fechar" (antes disso, nada de pressão).
+- **Recorde pessoal**: quando sua semana passa a melhor semana de pontos, aparece "Novo recorde" (1 vez por semana).
+- **Compartilhar posição** (só apelido e posição) e card **Como ganhar pontos** com atalhos para Escola, bot e online.
+
 ## Ligas semanais (2026-12-07)
 - Divisões Peão → Cavalo → Bispo → Torre → Dama → Rei. Ao pontuar na semana você entra num grupo de até 30 da sua divisão. Pontos de liga: escola + 5 por vitória (bot ou online) + 1 por partida.
 - Domingo fecha: 7 primeiros sobem, 5 últimos descem. Saídas gentis: Peão não cai, quem não pontuou não cai, grupo com menos de 10 não rebaixa, e o **escudo** (ganho pontuando em 3 dias da semana, 1 por mês, até 2) segura uma queda.

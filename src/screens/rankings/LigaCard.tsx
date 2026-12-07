@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Icone, Modal } from '../../ui';
 import { dispararConfete } from '../../ui/Confete';
-import { DIVISOES, fraseLiga, ranking, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
+import { avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 
 const VISTO = 'xt.liga.visto';
@@ -41,6 +41,8 @@ export function LigaCard({ token }: { token: string }) {
             {DIVISOES.map((d, i) => <li key={d} class={i === l.div ? 'is-on' : i < l.div ? 'is-feito' : ''} aria-current={i === l.div ? 'true' : undefined}>{d}</li>)}
           </ol>
           <p class={`rk-quase${z === 'queda' ? ' rk-quase--queda' : ''}`}>{fraseLiga(l)}</p>
+          {(() => { const a = avisoFechamento(l.semana); return a && g ? <p class="rk-urg" role="status"><Icone de="clock" size={14} class="ico-inline" /> {a}</p> : null; })()}
+          {(() => { const r = rivalDaLiga(l); return r ? <p class="rk-nota">Seu rival: <strong>{r.apelido}</strong>, {r.diferenca} ponto{r.diferenca === 1 ? '' : 's'} à frente.</p> : null; })()}
           {g && g.pos !== null && <p class="rk-nota">Você: {g.pos}º de {g.total} · {g.valor} pontos · {l.escudos ? <><Icone de="shield" size={14} class="ico-inline" /> {l.escudos} escudo{l.escudos > 1 ? 's' : ''}</> : 'sem escudo (estude em 3 dias da semana para ganhar um)'}</p>}
           {g && (
             <ol class="rk-lista" aria-label={`Grupo da liga ${l.nome}`}>
@@ -55,6 +57,9 @@ export function LigaCard({ token }: { token: string }) {
             </ol>
           )}
           {g && g.linhas.length > linhas.length && <button type="button" class="jx-link" onClick={() => setTodos(true)}>Ver o grupo todo ({g.total})</button>}
+          {textoCompartilhar(l) && typeof navigator !== 'undefined' && 'share' in navigator && (
+            <button type="button" class="jx-link" onClick={() => void navigator.share({ text: textoCompartilhar(l)! }).catch(() => {})}>Compartilhar minha posição</button>
+          )}
           {l.ultimo?.bau && !l.ultimo.bauPego && <Button onClick={() => void abrirBau()}><Icone de="trophy" size={18} /> Abrir baú da liga ({l.ultimo.pos}º lugar)</Button>}
           {bau !== null && <p class="rk-quase" role="status">+{bau} moedas do baú da liga!</p>}
         </div>

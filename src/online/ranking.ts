@@ -116,6 +116,38 @@ export function textoResultado(u: NonNullable<Liga['ultimo']>): { titulo: string
   return { titulo: `Você segue na liga ${de}`, texto: `Terminou a semana em ${u.pos}º de ${u.total}.` };
 }
 
+/** Rival da semana: quem está logo à sua frente no grupo (alvo concreto e alcançável). */
+export function rivalDaLiga(l: Pick<Liga, 'grupo'>): { apelido: string; diferenca: number } | null {
+  const g = l.grupo;
+  if (!g || g.pos === null || g.pos <= 1) return null;
+  const eu = g.linhas.find((x) => x.eu);
+  const acima = [...g.linhas].reverse().find((x) => !x.eu && x.valor > (eu?.valor ?? g.valor));
+  return acima ? { apelido: acima.apelido, diferenca: acima.valor - (eu?.valor ?? g.valor) } : null;
+}
+
+/** Horas até a liga fechar (segunda 00h de Brasília = 03h UTC). */
+export function horasParaFechar(semana: string, agora = Date.now()): number {
+  return Math.max(0, Math.ceil((Date.parse(`${semana}T03:00:00Z`) + 7 * 86_400_000 - agora) / 3_600_000));
+}
+
+/** Urgência só no fim (domingo): "Faltam 5 h para a liga fechar". Antes disso, null. */
+export function avisoFechamento(semana: string, agora = Date.now()): string | null {
+  const h = horasParaFechar(semana, agora);
+  return h > 0 && h <= 24 ? `Faltam ${h} h para a liga fechar.` : null;
+}
+
+/** Texto para compartilhar (prova social para fora do app). Só apelido e posição. */
+export function textoCompartilhar(l: Liga): string | null {
+  const g = l.grupo;
+  if (!g || g.pos === null) return null;
+  return `Estou em ${g.pos}º na liga ${l.nome} do Metchess esta semana, com ${g.valor} pontos. Bora estudar xadrez comigo?`;
+}
+
+/** Recorde semanal de pontos de liga (progresso constante): devolve o novo recorde quando passa o anterior. */
+export function novoRecorde(atual: number, recorde: number): number | null {
+  return atual > recorde && recorde > 0 ? atual : null;
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),
