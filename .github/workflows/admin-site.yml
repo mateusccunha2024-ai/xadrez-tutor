@@ -50,4 +50,6 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # cria o projeto no Pages na primeira vez (se já existir, segue)
+          preCommands: wrangler pages project create metchess-admin --production-branch=main || true
           command: pages deploy admin/dist --project-name=metchess-admin --branch=main

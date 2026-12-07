@@ -1,5 +1,8 @@
 # Changelog
 
+## Site de ADM: cria o projeto do Pages na primeira publicação (2026-12-07)
+- `admin-site.yml` roda `wrangler pages project create metchess-admin` antes do deploy (o deploy falhava porque o projeto não existia).
+
 ## Segredos do login GitHub do site de ADM pelo build (2026-12-07)
 - O `build-apk.yml` agora grava no Worker os segredos `GITHUB_OAUTH_CLIENT_ID` e `GITHUB_OAUTH_CLIENT_SECRET` a partir dos GitHub Secrets `GH_OAUTH_ID` e `GH_OAUTH_SECRET` (antes era `wrangler secret put` manual) e mostra no log a URL de callback.
 - Quem entra no ADM continua definido por `ADMIN_GITHUB_LOGINS` + `ADMIN_GITHUB_IDS` no `server/wrangler.toml`.
