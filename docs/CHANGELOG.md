@@ -1,12 +1,5 @@
 # Changelog
 
-## Painel de administrador web com login GitHub (2026-12-07)
-- Painel separado do APK: `<URL do servidor>/admin` (página simples servida pelo próprio Worker). Botão **Entrar com GitHub**.
-- `GET /online/gh/entrar` → GitHub OAuth; `GET /online/gh/volta` só aceita logins de `ADMIN_GITHUB` e dá uma sessão de 12 h (JWT com chave própria derivada do `JWT_SECRET`).
-- As rotas `/online/admin/*` (usuários, dar/tirar título ou conquista, e-mail, senha, ADM extra, suspender, denúncias) aceitam essa sessão, além da conta ADM e do `ADMIN_SECRET`.
-- Segredos novos (GitHub Secrets → `wrangler secret put` no build): `GH_OAUTH_ID`, `GH_OAUTH_SECRET`, `ADMIN_GITHUB`.
-- Testes: `server/test/admin-github.test.ts`.
-
 ## Backup e restauração do servidor (2026-12-06)
 - GitHub → Actions → "Backup do servidor": baixa todas as contas (senha, amigos, títulos, progresso, fotos), conversas e dados do KV e guarda como arquivo **criptografado** com o ADMIN_SECRET (90 dias).
 - "Restaurar servidor": coloca o backup num servidor novo (outra conta Cloudflare), com o mesmo ADMIN_SECRET.

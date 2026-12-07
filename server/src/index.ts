@@ -6,7 +6,6 @@ import { checkIntegrity } from './integrity';
 import { consumeIpDaily, consumeQuota, dailyLimit, ipRateLimit, refundBudget, refundIpDaily, refundQuota, reserveBudget, usedToday } from './limits';
 import { RECHECK_MS, premiumStillActive, readRecord, verifyWithGoogle, type PurchaseRecord } from './play';
 import { verifyGameRef } from './fairplay';
-import { paginaAdmin } from './admin-page';
 import { handleOnline } from './online/routes';
 import type { Deps, Env, Plan } from './types';
 import { FALLBACK, parseCoachRequest } from './validate';
@@ -211,13 +210,10 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
   const cors = corsHeaders(origin, env);
-  // o painel web /admin é servido por este mesmo Worker: a própria origem sempre vale
-  if (origin && origin !== url.origin && !allowedOrigins(env).includes(origin)) return json({ erro: 'origem_nao_permitida' }, 403);
+  if (origin && !allowedOrigins(env).includes(origin)) return json({ erro: 'origem_nao_permitida' }, 403);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...SEC_HEADERS, ...cors } });
   if (request.method === 'GET' && url.pathname === '/health') return json({ ok: true }, 200, cors);
-  const pag = paginaAdmin(request);
-  if (pag) return pag;
   const ip = ipKey(request.headers.get('cf-connecting-ip') ?? 'desconhecido');
   if (url.pathname.startsWith('/online/')) {
     try {

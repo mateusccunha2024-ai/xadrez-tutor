@@ -36,9 +36,6 @@ export interface Env {
   CHATS?: DONamespace; // Durable Object `Chat` (1 por conversa; Fase J)
   FCM_SERVICE_ACCOUNT?: string; // JSON da conta de serviço do Firebase (notificações push); vazio = sem push
   ADMIN_SECRET?: string; // segredo para listar marcações/denúncias
-  GH_OAUTH_ID?: string; // painel web /admin: OAuth App do GitHub (Client ID)
-  GH_OAUTH_SECRET?: string; // painel web /admin: Client secret do OAuth App
-  ADMIN_GITHUB?: string; // logins do GitHub que entram no painel (separados por vírgula)
   ONLINE_IP_PER_MINUTE?: string; // requisições online por IP/min (padrão 120)
   ONLINE_CONTAS_POR_HORA?: string; // contas novas por IP/hora (padrão 5)
   clock?: () => number; // SÓ TESTES: relógio falso para os Durable Objects
