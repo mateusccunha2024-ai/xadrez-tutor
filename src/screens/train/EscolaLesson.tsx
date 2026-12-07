@@ -37,9 +37,12 @@ export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: 
         <BotaoFoco />
       </div>
       <PassosLicao passos={STEPS} atual={step} onPick={(id) => setStep(id as Step)} />
-      {step === 'aprender' && <Aprender licao={licao} passos={passos} me={me} onNext={() => setStep('praticar')} />}
-      {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} />}
-      {step === 'jogar' && <Jogar key="j" licao={licao} me={me} startFen={finalFen} onExit={onExit} />}
+      {/* troca de etapa: cortina de luz (cinema.css) */}
+      <div key={step} class="cine-etapa">
+        {step === 'aprender' && <Aprender licao={licao} passos={passos} me={me} onNext={() => setStep('praticar')} />}
+        {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} />}
+        {step === 'jogar' && <Jogar key="j" licao={licao} me={me} startFen={finalFen} onExit={onExit} />}
+      </div>
     </div>
   );
 }

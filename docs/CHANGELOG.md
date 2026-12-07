@@ -1,5 +1,17 @@
 # Changelog
 
+## Cinema do tabuleiro (2026-12-07)
+Referências: dois vídeos enviados pelo Mateus (vitrine de produto 3D em fundo escuro com luz azul, órbitas finas, ondas concêntricas e legendas técnicas; e objeto que se desfaz em fios com ponta em brasa e se remonta). Princípios aplicados ao xadrez: antecipação → impacto → continuação → assentamento, câmera que enquadra o momento, luz fria como protagonista, partículas que desfazem e remontam, peso proporcional à importância do lance.
+- **Lance**: rastro fino de luz azul da casa de origem até o destino; roque ganha órbita e legenda.
+- **Captura**: clarão, duas ondas de choque, micro-tremor de câmera e a peça capturada se desfaz em fios com ponta em brasa (na cor dela); legenda "CAPTURA" com linha fina.
+- **Xeque**: raio vermelho do atacante ao rei, pulsos no rei, bordas avermelhadas e a câmera "respira"; legenda "XEQUE".
+- **Promoção**: coluna de luz na casa, fios que chegam de fora e se juntam num núcleo aceso de onde nasce a peça nova.
+- **Xeque-mate** (2,6 s): pausa de impacto, zoom que traz o rei para o centro sem mostrar fundo, tarjas de cinema, foco de luz no rei, rei tomba (antecipa e cai), ondas concêntricas e poeira de luz, título "Xeque-mate". O resultado em tela cheia espera a cena terminar (Jogar e Online).
+- **Lições**: troca de etapa (Aprender → Praticar → Jogar) com cortina e faixa de luz.
+- **Design system** (`#/design`): seção "Cinema do tabuleiro" com botões para ver cada cena.
+- Desempenho: só transform/opacity, partículas limitadas por `limiteParticulas` (menos em aparelho fraco), `will-change` só durante a cena, nada recebe toque. Sem animação (setting ou "reduzir movimento"), nada disso roda. Navegar pelos lances da análise não dispara cenas (só lance único a partir da posição anterior).
+- Correção: giro/escala de peças do chessground (pousar, rei tremendo, cavalo empinando) usavam a origem errada e "voavam" para longe da casa; agora a origem é calculada a partir do canto do tabuleiro (`origemNaCasa`).
+
 ## Rodada Design 1: o hábito do dia no topo (2026-12-07)
 - **Início "Hoje"** (padrão Duolingo/Headspace): a Aula de hoje virou o primeiro cartão, com anel da meta de 120px, chama da sequência grande e um botão só. XP, baú, moedas e liga ficam num bloco compacto abaixo; níveis do computador viram carrossel.
 - **Semana da sequência** (padrão Gentler Streak): 7 bolinhas S T Q Q S S D; dia salvo pelo congelamento aparece como gelo, com frase gentil. Função pura `semanaSequencia()` em `progress/habit.ts`, mesma regra de `streak()`.

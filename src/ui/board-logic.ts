@@ -104,3 +104,16 @@ export function coordLabel(kind: 'rank' | 'file', n: number, orientation: 'white
     : `${String.fromCharCode(96 + n)}${white ? 1 : 8}`;
   return { square, textLight: !isLightSquare(square) };
 }
+
+/**
+ * `transform-origin` de uma peça do chessground para girar/escalar em volta dela mesma.
+ * O chessground posiciona a peça com `transform: translate(...)`, e `rotate`/`scale` são aplicados
+ * antes dessa translação; por isso a origem precisa ser contada a partir do canto do tabuleiro,
+ * em múltiplos do tamanho da peça (100% = uma casa). `ox`/`oy` são o ponto dentro da casa (0..100).
+ */
+export function origemNaCasa(sq: string, orientation: 'white' | 'black', ox = 50, oy = 50): string {
+  const p = squarePos(sq, orientation);
+  const col = Math.round(p.left / 12.5);
+  const lin = Math.round(p.top / 12.5);
+  return `${col * 100 + ox}% ${lin * 100 + oy}%`;
+}

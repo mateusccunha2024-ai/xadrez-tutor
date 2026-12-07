@@ -5,6 +5,8 @@ import { ativarPush } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, EmptyState, Icone, Modal, ResultadoPalco, Toast, VsPalco, type TipoResultado } from '../../ui';
+import { efeitosPermitidos } from '../../ui/motion';
+import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
@@ -372,6 +374,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   // celebrações: "VS" ao entrar numa partida em andamento; faixa de resultado só se a partida acabou com você aqui
   const fase = useRef<'antes' | 'jogando' | 'pronto'>('antes');
   const [cena, setCena] = useState<null | 'vs' | { tipo: TipoResultado; motivo: string; rating?: { de: number; para: number } }>(null);
+  const esperaMate = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(esperaMate.current), []);
   useEffect(() => {
     if (!est) return;
     if (fase.current === 'antes') {
@@ -388,7 +392,14 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     const tipo: TipoResultado = est.fim.resultado === '1/2-1/2' ? 'empate' : resultadoPara(est.fim.resultado, c) === 1 ? 'vitoria' : 'derrota';
     const r = est.fim.rating?.[c];
     const m = motivoTexto(est.fim.motivo);
-    setCena({ tipo, motivo: m.charAt(0).toUpperCase() + m.slice(1), rating: r ? { de: r.rating - r.delta, para: r.rating } : undefined });
+    const fim = { tipo, motivo: m.charAt(0).toUpperCase() + m.slice(1), rating: r ? { de: r.rating - r.delta, para: r.rating } : undefined };
+    // no mate, a câmera do tabuleiro conta o lance final antes do resultado em tela cheia
+    if (est.fim.motivo === 'xeque_mate' && efeitosPermitidos()) {
+      // timer fora da limpeza do efeito: `est` muda (relógio) antes de 2,1 s e a fase já virou 'pronto'
+      esperaMate.current = setTimeout(() => setCena(fim), ESPERA_RESULTADO_MATE);
+      return;
+    }
+    setCena(fim);
   }, [est]);
 
   // já confirmou 13+ neste aparelho: garante que o servidor sabe e pede para reconferir o chat (uma vez por partida)
