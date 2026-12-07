@@ -48,7 +48,7 @@ function gerar(n: number): Personalidade {
   const t = (n - 1) / (TOTAL_LIGA - 1); // 0 → 1
   const faixa = FAIXAS[Math.floor((n - 1) / 10)];
   const estilo = n === TOTAL_LIGA ? 'classico' : ESTILOS[(n - 1) % ESTILOS.length];
-  const rating = Math.round((250 + t * 2950) / 10) * 10;
+  const rating = Math.round((100 + t * 3100) / 10) * 10;
   return {
     id: idLiga(n),
     nome: NOMES[n - 1],

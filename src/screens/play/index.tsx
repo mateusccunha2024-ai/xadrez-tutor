@@ -12,7 +12,8 @@ import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
 import { descreverCandidatos, escolherLance, personalidadePorId, todasPersonalidades } from '../../bots/personalities';
-import { BOTS_LIGA, liberadoAte, numeroLiga, vencidosLiga } from '../../bots/liga';
+import { idLiga, liberadoAte, vencidosLiga } from '../../bots/liga';
+import MenuBots from './MenuBots';
 import { loadSnapshot } from '../../platform';
 import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
 import { ID_ESPELHO, lanceDoLivro } from '../../bots/estilo';
@@ -28,7 +29,7 @@ import { BotaoFalarLance, PensarAlto, useFalaDisponivel } from './VozPanel';
 import '../../ui/hub.css';
 import './play.css';
 import {
-  MAIA_RATINGS, PlayGame, hintAdvance, hintView, liveClassify, liveVerdict, liveWarning, nextSeed, opponentKey, opponentName, opponentRating, parseOpponent,
+  PlayGame, hintAdvance, hintView, liveClassify, liveVerdict, liveWarning, nextSeed, opponentKey, opponentName, opponentRating, parseOpponent,
   type HintStep, type HintView, type Opponent, type Side,
 } from './state';
 
@@ -473,55 +474,12 @@ export default function Play() {
         <section class="stack" aria-labelledby="opp-h">
           <h2 id="opp-h" class="hub-sec__h">Jogar contra o computador</h2>
           <div class="seg" role="radiogroup" aria-label="Tipo de adversário">
-            <button type="button" role="radio" aria-checked={opp.kind === 'stockfish'} class="seg__btn" onClick={() => setOpp({ kind: 'stockfish', level: opp.kind === 'stockfish' ? opp.level : 1 })}>Computador</button>
-            <button type="button" role="radio" aria-checked={opp.kind === 'maia'} class="seg__btn" onClick={() => setOpp({ kind: 'maia', rating: opp.kind === 'maia' ? opp.rating : 1100 })}>Bot humano</button>
-            <button type="button" role="radio" aria-checked={opp.kind === 'persona'} class="seg__btn" onClick={() => setOpp({ kind: 'persona', id: opp.kind === 'persona' ? opp.id : todasPersonalidades()[0].id })}>Personagens</button>
+            <button type="button" role="radio" aria-checked={opp.kind !== 'amigo'} class="seg__btn" onClick={() => { if (opp.kind === 'amigo') setOpp({ kind: 'persona', id: idLiga(Math.min(ligaLib, 100)) }); }}>Bots</button>
             <button type="button" role="radio" aria-checked={opp.kind === 'amigo'} class="seg__btn" onClick={() => setOpp({ kind: 'amigo' })}>Amigo</button>
           </div>
-          {opp.kind === 'amigo' ? (
-            <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida.</p>
-          ) : opp.kind === 'persona' ? (
-            <>
-              <div class="persona-grid" role="radiogroup" aria-label="Personagem">
-                {[...todasPersonalidades(), ...BOTS_LIGA].map((p) => {
-                  const n = numeroLiga(p.id);
-                  const preso = n !== null && n > ligaLib;
-                  return (
-                    <button key={p.id} type="button" role="radio" aria-checked={opp.id === p.id} class="persona" disabled={preso}
-                      aria-label={preso ? `${p.nome}, bloqueado: vença o bot ${ligaLib} da liga` : undefined} onClick={() => setOpp({ kind: 'persona', id: p.id })}>
-                      <span class="persona__avatar" aria-hidden="true">{preso ? <Icone de="lock" size={24} /> : <Icone de={p.avatar} size={28} />}</span>
-                      <span class="persona__nome">{n !== null ? `${n}. ` : ''}{p.nome}</span>
-                      <span class="persona__sub">{p.rating} · {p.estilo}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <p class="muted">{personalidadePorId(opp.id)?.descricao}</p>
-              {opp.id.startsWith('liga-') && <p class="muted"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots: {personalidadePorId(opp.id)?.nome} ({personalidadePorId(opp.id)?.rating})</p>}
-              <a class="btn btn--secondary btn--full" href="#/bots"><Icone de="trophy" size={16} class="ico-inline" /> Progresso da Liga de Bots</a>
-            </>
-          ) : opp.kind === 'stockfish' ? (
-            <div class="opts" role="radiogroup" aria-label="Nível do computador">
-              {LEVELS.map((l) => (
-                <button key={l.id} type="button" role="radio" aria-checked={opp.level === l.id} class="opt" onClick={() => setOpp({ kind: 'stockfish', level: l.id })}>
-                  <span class="opt__main">{l.id}. {l.nome}</span>
-                  <span class="opt__sub">~{opponentRating({ kind: 'stockfish', level: l.id })}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <>
-              <div class="opts" role="radiogroup" aria-label="Rating do bot humano">
-                {MAIA_RATINGS.map((r) => (
-                  <button key={r} type="button" role="radio" aria-checked={opp.rating === r} class="opt" onClick={() => setOpp({ kind: 'maia', rating: r })}>
-                    <span class="opt__main">Maia {r}</span>
-                    <span class="opt__sub">{r === 1100 ? 'iniciante' : r === 1500 ? 'intermediário' : 'avançado'}</span>
-                  </button>
-                ))}
-              </div>
-              <p class="muted">O bot humano erra como gente de verdade. Carrega na primeira partida.</p>
-            </>
-          )}
+          {opp.kind === 'amigo'
+            ? <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida.</p>
+            : <MenuBots opp={opp} ligaLib={ligaLib} onEscolher={setOpp} />}
         </section>
         {opp.kind !== 'amigo' && <section class="stack" aria-labelledby="color-h">
           <h2 id="color-h" class="hub-sec__h">Sua cor</h2>

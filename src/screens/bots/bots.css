@@ -42,3 +42,6 @@
 .liga__r { font-size: 11px; color: var(--lg-mudo); }
 .liga__check { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--lg-verde); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .liga__barra span { transition: none; } }
+.liga--embed { margin: 0; border-radius: 16px; min-height: 0; }
+.liga__ver { grid-column: 1 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--lg-mudo); text-decoration: none; }
+.liga__bot:disabled { cursor: not-allowed; }

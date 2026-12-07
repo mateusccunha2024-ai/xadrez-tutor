@@ -1,5 +1,10 @@
 # Changelog
 
+## Menu único de bots em "Jogar contra o computador" (2026-12-07)
+- As abas Computador / Bot humano / Personagens viraram uma só: **Bots** (e Amigo). O menu junta personagens, os 100 da Liga, Stockfish 1–8 e Maia, em ordem de rating e agrupados em 10 faixas, com o visual escuro da Liga (palco do bot escolhido + grade com cadeados).
+- A Liga agora começa no **rating 100** e vai até o Bobby Mega Blaster (3200, força máxima).
+- Código: `src/screens/play/MenuBots.tsx` (+ teste). 
+
 ## Bots todos numa seção só (2026-12-07)
 - Jogar → Personagens agora lista os personagens e os **100 bots da Liga** juntos, numerados (1. Tito … 100. Bobby Mega Blaster). Os ainda não liberados aparecem com cadeado; vencer um libera o próximo. O botão "Progresso da Liga de Bots" abre a tela da Liga.
 
