@@ -8,9 +8,10 @@ import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { semanaBR } from '../economia/catalogo';
 import { CATEGORIAS, PERIODOS, visao, type Categoria, type Entrada, type Periodo } from './pontos';
-import { DIVISOES, fecharSemana, ligaNova, pontosLiga, posicaoNoGrupo, SOBEM, DESCEM, MIN_PARA_DESCER, TAM_GRUPO, type LigaRec } from './liga';
+import { DIVISOES, fecharSemana, ligaNova, pontosLiga, posicaoNoGrupo, SOBEM, DESCEM, MIN_PARA_DESCER, TAM_GRUPO, MAX_ESCUDOS, type LigaRec } from './liga';
 
-interface LigaDO extends LigaRec { aberta?: string; grupo?: string; voltou?: string }
+/** `fora`: semana em que o ADM tirou a conta do grupo (não entra em outro até a semana virar). */
+interface LigaDO extends LigaRec { aberta?: string; grupo?: string; voltou?: string; fora?: string }
 
 const ID_RE = /^[a-f0-9]{16}$/;
 
@@ -53,7 +54,7 @@ export class Ranking {
   /** Põe a conta num grupo da sua divisão nesta semana (o primeiro com vaga). */
   async entrarNaLiga(id: string, semana: string): Promise<void> {
     const l = await this.fechar(id, semana);
-    if (l.aberta === semana) return;
+    if (l.aberta === semana || l.fora === semana) return;
     // voltou depois de 2+ semanas sem pontuar: escudo de boas-vindas (volta sem medo de cair)
     if (l.fechada && Date.parse(semana) - Date.parse(l.fechada) >= 14 * 86_400_000 && l.escudos < 2) { l.escudos += 1; l.voltou = semana; }
     const n = (await this.state.storage.get<number>(`gc:${semana}:${l.div}`)) ?? 0;
@@ -83,6 +84,71 @@ export class Ranking {
     const faltaSubir = eu && eu.pos > SOBEM && corte ? corte.valor - eu.valor + 1 : 0;
     const desce = l.div > 0 && linhas.length >= MIN_PARA_DESCER;
     return { ...base, grupo: { linhas, total: linhas.length, pos: eu?.pos ?? null, valor: eu?.valor ?? 0, faltaSubir, zonaQueda: desce ? linhas.length - DESCEM : null } };
+  }
+
+  /** ADM: resumo das divisões da semana e, se pedir `div`, os grupos dela com membros (inclui id e quem está oculto). */
+  async admLigas(div: number | null): Promise<unknown> {
+    const semana = semanaBR(agora(this.env));
+    const m = await this.todas();
+    const divisoes = await Promise.all(DIVISOES.map(async (nome, d) => {
+      const n = (await this.state.storage.get<number>(`gc:${semana}:${d}`)) ?? 0;
+      let jogadores = 0;
+      for (let i = 0; i < n; i++) jogadores += ((await this.state.storage.get<string[]>(`gm:${semana}:${d}:${i}`)) ?? []).length;
+      return { div: d, nome, grupos: n, jogadores };
+    }));
+    if (div === null) return { semana, sobem: SOBEM, descem: DESCEM, minParaDescer: MIN_PARA_DESCER, divisoes, grupos: [] };
+    const n = (await this.state.storage.get<number>(`gc:${semana}:${div}`)) ?? 0;
+    const grupos = [];
+    for (let i = 0; i < n; i++) {
+      const ids = (await this.state.storage.get<string[]>(`gm:${semana}:${div}:${i}`)) ?? [];
+      const lista = ids.map((id) => {
+        const e = m.get(id);
+        const naSemana = !!e && e.semana === semana;
+        return { id, apelido: e?.apelido ?? null, pontos: naSemana ? pontosLiga(e.s) : 0, dias: naSemana ? (e.dias ?? 0) : 0, aparece: !!e };
+      }).sort((a, b) => b.pontos - a.pontos || String(a.apelido).localeCompare(String(b.apelido)));
+      let pos = 0;
+      const linhas = lista.map((x, j) => { if (j === 0 || x.pontos !== lista[j - 1].pontos) pos = j + 1; return { pos, ...x }; });
+      const desce = div > 0 && linhas.length >= MIN_PARA_DESCER;
+      grupos.push({ grupo: i, total: linhas.length, zonaQueda: desce ? linhas.length - DESCEM : null, linhas });
+    }
+    return { semana, sobem: SOBEM, descem: DESCEM, minParaDescer: MIN_PARA_DESCER, divisoes, div, grupos };
+  }
+
+  /** ADM: estado da liga de uma conta (fecha a semana passada se precisar). */
+  async admConta(id: string): Promise<unknown> {
+    const semana = semanaBR(agora(this.env));
+    const l = await this.fechar(id, semana);
+    return { semana, div: l.div, nome: DIVISOES[l.div], melhor: l.melhor, escudos: l.escudos, maxEscudos: MAX_ESCUDOS, grupo: l.aberta === semana ? l.grupo ?? null : null, ultimo: l.ultimo ?? null, divisoes: DIVISOES };
+  }
+
+  /** ADM: muda divisão/escudos e/ou tira a conta do grupo desta semana (ex.: trapaça). Devolve antes e depois. */
+  async admAjustar(id: string, b: Record<string, unknown>): Promise<{ status: number; corpo: unknown }> {
+    const semana = semanaBR(agora(this.env));
+    const l: LigaDO = await this.fechar(id, semana);
+    const antes = { div: l.div, escudos: l.escudos, grupo: l.aberta === semana ? l.grupo ?? null : null };
+    const novo: LigaDO = { ...l };
+    if (b.div !== undefined) {
+      if (typeof b.div !== 'number' || !Number.isInteger(b.div) || b.div < 0 || b.div >= DIVISOES.length) return { status: 400, corpo: { codigo: 'div_invalida' } };
+      if (b.div !== l.div && antes.grupo) return { status: 409, corpo: { codigo: 'em_grupo', erro: 'Tire do grupo desta semana antes de mudar a divisão.' } };
+      novo.div = b.div;
+      novo.melhor = Math.max(novo.melhor, b.div);
+    }
+    if (b.escudos !== undefined) {
+      if (typeof b.escudos !== 'number' || !Number.isInteger(b.escudos) || b.escudos < 0 || b.escudos > MAX_ESCUDOS) return { status: 400, corpo: { codigo: 'escudos_invalidos' } };
+      novo.escudos = b.escudos;
+    }
+    if (b.tirarDoGrupo === true) {
+      if (!antes.grupo) return { status: 409, corpo: { codigo: 'sem_grupo', erro: 'A conta não está em grupo nesta semana.' } };
+      const chave = `gm:${semana}:${antes.grupo}`;
+      const membros = (await this.state.storage.get<string[]>(chave)) ?? [];
+      await this.state.storage.put(chave, membros.filter((x) => x !== id));
+      delete novo.aberta;
+      delete novo.grupo;
+      // não volta sozinho nesta semana: só entra de novo na próxima
+      novo.fora = semana;
+    }
+    await this.state.storage.put(`l:${id}`, novo);
+    return { status: 200, corpo: { antes, depois: { div: novo.div, escudos: novo.escudos, grupo: novo.aberta === semana ? novo.grupo ?? null : null } } };
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -137,6 +203,20 @@ export class Ranking {
         l.ultimo = { ...l.ultimo, bauPego: true };
         await this.state.storage.put(`l:${b.id}`, l);
         return jsonRes({ ok: true, semana: l.ultimo.semana, pos: l.ultimo.pos, div: l.ultimo.de });
+      }
+      case '/adm/ligas': {
+        const div = b.div === undefined || b.div === null ? null : Number(b.div);
+        if (div !== null && (!Number.isInteger(div) || div < 0 || div >= DIVISOES.length)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        return jsonRes(await this.admLigas(div));
+      }
+      case '/adm/conta': {
+        if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        return jsonRes(await this.admConta(b.id));
+      }
+      case '/adm/ajustar': {
+        if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = await this.admAjustar(b.id, b as Record<string, unknown>);
+        return jsonRes(r.corpo, r.status);
       }
       case '/tem':
         return jsonRes({ aparece: typeof b.id === 'string' && m.has(b.id) });

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emitirTokenAdm } from '../src/admin/auth';
 import { signJwt } from '../src/jwt';
 import { CHAVE_ECONOMIA, PADRAO } from '../src/economia/catalogo';
-import { SECRET, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm, type MemKV } from './helpers';
+import { SECRET, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm, MemDO, type MemKV } from './helpers';
+import { Ranking } from '../src/ranking/ranking';
 
 const SITE = 'https://adm.exemplo.pages.dev';
 
@@ -448,5 +449,48 @@ describe('ADM v2: retenção (métricas anônimas)', () => {
     expect(r.j.banco).toBe(false);
     expect(r.j.coortes).toEqual([]);
     expect(r.j.vitoria.medianaAte).toBeNull();
+  });
+});
+
+describe('ADM v2: ligas semanais', () => {
+  it('vê divisões e grupos, ajusta divisão/escudos e tira trapaceiro do grupo da semana (tudo auditado)', async () => {
+    const s = setup();
+    s.env.RANKING = new MemDO((st) => new Ranking(st, s.env));
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    for (const c of [a, b]) await s.req('POST', '/online/social/idade', { maior13: true }, c.token);
+    expect((await s.req('POST', '/online/missoes/progresso', { tipo: 'licao', n: 1 }, a.token)).status).toBe(200);
+    expect((await s.req('POST', '/online/missoes/progresso', { tipo: 'botv', n: 1 }, b.token)).status).toBe(200);
+
+    expect((await s.req('GET', '/admin/v2/ligas')).status).toBe(404); // sem token de ADM
+    const resumo = (await s.v2('GET', '/ligas')).j;
+    expect(resumo.divisoes[0]).toMatchObject({ nome: 'Peão', grupos: 1, jogadores: 2 });
+    expect(resumo.grupos).toEqual([]);
+    const peao = (await s.v2('GET', '/ligas?div=0')).j;
+    expect(peao.grupos[0].linhas.map((x: any) => [x.pos, x.apelido, x.pontos])).toEqual([[1, 'Ana_A', 15], [2, 'Beto_B', 10]]);
+    expect(peao.grupos[0].linhas[0].id).toBe(a.id);
+    expect((await s.v2('GET', '/ligas?div=9')).status).toBe(400);
+
+    const u = `/usuarios/${b.id}/liga`;
+    expect((await s.v2('GET', u)).j).toMatchObject({ div: 0, nome: 'Peão', escudos: 0, grupo: '0:0' });
+    expect((await s.v2('POST', u, { div: 2 })).status).toBe(409); // em grupo: tira antes
+    expect((await s.v2('POST', u, { escudos: 5 })).status).toBe(400);
+    expect((await s.v2('POST', u, {})).status).toBe(400);
+    expect((await s.v2('POST', u, { tirarDoGrupo: true })).j).toMatchObject({ antes: { grupo: '0:0' }, depois: { grupo: null } });
+    expect((await s.v2('POST', u, { tirarDoGrupo: true })).status).toBe(409);
+    // pontuar de novo na mesma semana não devolve ao grupo
+    await s.req('POST', '/online/missoes/progresso', { tipo: 'licao', n: 1 }, b.token);
+    expect((await s.v2('GET', '/ligas?div=0')).j.grupos[0].linhas.map((x: any) => x.apelido)).toEqual(['Ana_A']);
+    expect((await s.v2('POST', u, { div: 2, escudos: 1 })).j).toMatchObject({ antes: { div: 0, escudos: 0 }, depois: { div: 2, escudos: 1, grupo: null } });
+    expect((await s.v2('GET', u)).j).toMatchObject({ div: 2, nome: 'Bispo', escudos: 1, melhor: 2 });
+
+    const log = await s.auditoria();
+    expect(log.map((x) => x.acao).slice(0, 2)).toEqual(['liga:ajustar', 'liga:tirar-do-grupo']);
+    expect(log[0]).toMatchObject({ alvo: `Beto_B (${b.id})`, antes: { div: 0 }, depois: { div: 2 } });
+  });
+  it('sem o Durable Object de ranking: 503', async () => {
+    const s = setup();
+    s.env.RANKING = undefined;
+    expect((await s.v2('GET', '/ligas')).status).toBe(503);
   });
 });
