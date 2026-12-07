@@ -12,10 +12,11 @@ export function novoId(): string {
 export const JOGO_ID_RE = /^[a-f0-9]{24}$/;
 
 /** Jogador com o rating do pool do ritmo (sem ritmo = rating antigo, o de blitz). */
-export function jogadorDe(c: Pick<ContaInfo, 'id' | 'apelido' | 'rating' | 'rd' | 'vol' | 'pools'> & { titulo?: string }, ritmo?: Ritmo): JogadorInfo {
+export function jogadorDe(c: Pick<ContaInfo, 'id' | 'apelido' | 'rating' | 'rd' | 'vol' | 'pools'> & { titulo?: string; avatar?: string }, ritmo?: Ritmo): JogadorInfo {
   const r = ritmo ? ratingDoPool(c, poolDoRitmo(ritmo)) : c;
   const j: JogadorInfo = { id: c.id, apelido: c.apelido, rating: r.rating, rd: r.rd, vol: r.vol };
   if (c.titulo) j.titulo = c.titulo;
+  if (c.avatar && /^[pf]:[\w-]{1,64}$/.test(c.avatar)) j.avatar = c.avatar;
   return j;
 }
 
