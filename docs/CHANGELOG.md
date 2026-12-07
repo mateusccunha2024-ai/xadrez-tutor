@@ -1,5 +1,9 @@
 # Changelog
 
+## Livro de aberturas na análise + tempo esgotado é derrota (2026-12-07)
+- A análise e o Professor ao vivo agora conhecem a teoria: 1.d4, 1.c4, 1.Cf3, 1.g3, 1.b3, 1.f4, Siciliana, Francesa, Caro-Kann, Gambito da Dama, Índias, Inglesa etc. Lance de livro (até o 10º lance) nunca vira imprecisão/erro; na revisão aparece "Lance de livro". Código: `src/analysis/livro.ts` (+ teste).
+- Online: tempo esgotado agora é **sempre derrota** de quem deixou o tempo acabar (antes era empate quando o adversário não tinha material para dar mate). Vale também para o prazo das diárias.
+
 ## Menu único de bots em "Jogar contra o computador" (2026-12-07)
 - As abas Computador / Bot humano / Personagens viraram uma só: **Bots** (e Amigo). O menu junta personagens, os 100 da Liga, Stockfish 1–8 e Maia, em ordem de rating e agrupados em 10 faixas, com o visual escuro da Liga (palco do bot escolhido + grade com cadeados).
 - A Liga agora começa no **rating 100** e vai até o Bobby Mega Blaster (3200, força máxima).

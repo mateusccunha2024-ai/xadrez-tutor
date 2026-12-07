@@ -121,7 +121,7 @@ export default function Play() {
       const a = await engine.analyze(before, { depth: LIVE_DEPTH, skill: 20 });
       const b = await engine.analyze(after, { depth: LIVE_DEPTH, skill: 20 });
       if (!alive.current || myGen !== g.gen || after !== g.fen) return;
-      const { cls } = liveClassify(a, b, g.player);
+      const { cls } = liveClassify(a, b, g.player, after);
       let bestSan: string | undefined;
       if (a.bestMove) {
         try { bestSan = new Chess(before).move({ from: a.bestMove.slice(0, 2), to: a.bestMove.slice(2, 4), promotion: a.bestMove[4] }).san; } catch { /* sem SAN */ }

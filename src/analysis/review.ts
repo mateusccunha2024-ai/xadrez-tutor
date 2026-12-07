@@ -1,4 +1,5 @@
 import { Chess, type Color, type Move } from 'chess.js';
+import { ehDeLivro } from './livro';
 import { classifyMove, CLEARLY_WON_WIN, cpLossFromScores, MATE_CP, scoreToCp, type Classificacao } from './classify';
 import { forks, hangingPieces, type TacticalFact } from './tactics';
 
@@ -34,6 +35,8 @@ export interface MoveReview {
   mateAfter: number | null;
   cpLoss: number;
   classificacao: Classificacao;
+  /** Lance de livro (teoria de abertura): nunca conta como erro. */
+  livro?: boolean;
   bestMoveUci: string | null;
   bestMoveSan: string | null;
   fatos: {
@@ -167,7 +170,8 @@ export async function analyzeGame(
     const uci = uciOf(m);
     const isBest = before.bestMove === uci;
     const sign = m.color === 'w' ? 1 : -1;
-    const cpLoss = isBest ? 0 : cpLossFromScores(before.cp, after.cp, m.color);
+    const livro = ehDeLivro(fens[idx + 1], idx + 1);
+    const cpLoss = isBest || livro ? 0 : cpLossFromScores(before.cp, after.cp, m.color);
     const povMateBefore = before.mateW !== null && before.mateW !== 0 ? sign * before.mateW : null;
     const hadMate = povMateBefore !== null && povMateBefore > 0;
     const povAfter = sign * after.cp;
@@ -176,7 +180,7 @@ export async function analyzeGame(
     // Mate perdido só conta se era curto (≤ 4) e a posição deixou de ser claramente ganha.
     const missedMate =
       !isBest && hadMate && povMateBefore! <= 4 && winA < CLEARLY_WON_WIN;
-    const classificacao = classifyMove(cpLoss, { missedMate, winBefore: winB, winAfter: winA });
+    const classificacao = livro ? 'otimo' : classifyMove(cpLoss, { missedMate, winBefore: winB, winAfter: winA });
 
     let bestMoveSan: string | null = null;
     const melhorLanceGanhava: TacticalFact[] = [];
@@ -238,6 +242,7 @@ export async function analyzeGame(
       mateAfter: after.mateW,
       cpLoss,
       classificacao,
+      ...(livro ? { livro: true } : {}),
       bestMoveUci: before.bestMove,
       bestMoveSan,
       fatos: { deixouPendurado, melhorLanceGanhava },
