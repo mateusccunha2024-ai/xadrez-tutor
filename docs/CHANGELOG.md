@@ -1,5 +1,11 @@
 # Changelog
 
+## Liga visível: barra, meta, card no Início e bolinha na aba (2026-12-07)
+- **Barra de progresso** até a zona de subida e **meta da semana** concreta ("Meta: 2 lições ou 3 vitórias") com atalho para a Escola.
+- **Card da liga no Início**: posição e frase da liga logo ao abrir o app.
+- **Bolinha na aba Ranking** quando há resultado novo da liga ou baú por abrir.
+- No resultado da semana (quando não subiu): sugestão didática de revisar os próprios erros.
+
 ## Puzzles valem pontos no ranking (2026-12-07)
 - Puzzle certo vale 2 pontos na Escola e na liga (o servidor já limita a 100 por dia). Treinar tática agora também sobe na liga.
 

@@ -1,0 +1,25 @@
+// Card curto da liga na tela inicial: o gatilho aparece logo ao abrir o app (loop de hábito: gatilho → ação → recompensa).
+import { useEffect, useState } from 'preact/hooks';
+import { Card } from '../../ui';
+import { lerConta, onlineConfigurado } from '../../online/api';
+import { fraseLiga, progressoSubida, ranking, type Liga } from '../../online/ranking';
+import './rankings.css';
+
+export function LigaMini() {
+  const [l, setL] = useState<Liga | null>(null);
+  useEffect(() => {
+    const t = onlineConfigurado() ? lerConta()?.token : undefined;
+    if (!t) return;
+    let vivo = true;
+    void ranking.liga(t).then((x) => { if (vivo) setL(x); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  if (!l) return null;
+  const pct = Math.round(progressoSubida(l) * 100);
+  return (
+    <Card href="#/rankings" title={`Liga ${l.nome}${l.grupo?.pos ? ` · ${l.grupo.pos}º de ${l.grupo.total}` : ''}`}>
+      <p class="rk-nota">{fraseLiga(l)}</p>
+      {l.grupo && <div class="rk-barra" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>}
+    </Card>
+  );
+}

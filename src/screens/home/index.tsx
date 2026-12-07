@@ -15,6 +15,7 @@ import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton
 import Onboarding from '../onboarding';
 import { BarraXp, BauDiario, JornadaFx } from '../jornada';
 import { ContadorMoedas } from '../loja/ContadorMoedas';
+import { LigaMini } from '../rankings/LigaMini';
 import { NewMedalToast } from '../profile/Achievements';
 import { NovoTituloToast } from '../profile/Titulos';
 import '../../ui/hub.css';
@@ -113,6 +114,7 @@ function HomeScreen() {
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <BarraXp compacta />
         <BauDiario />
+        <LigaMini />
         <div class="lj-home"><ContadorMoedas class="lj-moedas--home" /></div>
       </div>
 
