@@ -141,17 +141,17 @@ function Xp({ onEnviar }: { onEnviar(delta: number, motivo: string): void }) {
 }
 
 function DarDado({ atuais, onMudar }: { atuais: string[]; onMudar(item: string, dar: boolean): void }) {
-  const [item, setItem] = useState(`t:${TITULOS_ADM[0].id}`);
+  const [item, setItem] = useState(`t:${TITULOS[0].id}`);
   return (
     <>
       <Campo rotulo="Título ou conquista">
         <select value={item} onChange={(e) => setItem((e.target as HTMLSelectElement).value)}>
-          <optgroup label="Títulos exclusivos (só ADM)">{TITULOS_ADM.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.nome}</option>)}</optgroup>
           <optgroup label="Títulos">{TITULOS.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.nome}</option>)}</optgroup>
           <optgroup label="Conquistas">{MEDALS.map((m) => <option key={m.id} value={`m:${m.id}`}>{m.nome}</option>)}</optgroup>
         </select>
       </Campo>
       <Botao onClick={() => onMudar(item, true)}>Dar</Botao>
+      <p class="mudo">Títulos exclusivos (Primeira Dama, Tirano): aba <a href="#/presentes">Presentes</a>.</p>
       {atuais.length === 0 ? <p class="mudo">Nada dado pela administração.</p> : (
         <ul class="lista">{atuais.map((x) => <li key={x}><span>{nomeDado(x)}</span> <Botao variante="sec" rotulo={`Tirar ${nomeDado(x)}`} onClick={() => onMudar(x, false)}>Tirar</Botao></li>)}</ul>
       )}

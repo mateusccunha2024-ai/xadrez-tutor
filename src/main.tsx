@@ -1,4 +1,4 @@
-import { sincronizarConta } from './platform/contaProgresso';
+import { sincronizarAoVoltar, sincronizarConta } from './platform/contaProgresso';
 import { render } from 'preact';
 import './ui/tokens.css';
 import './ui/ui.css';
@@ -35,6 +35,7 @@ void reagendarLembrete(settings.get().lembrete);
 void ouvirAberturaWidget((rota) => { window.location.hash = rota; });
 void iniciarPush(pushServidor);
 void sincronizarConta();
+sincronizarAoVoltar();
 
 // Métricas anônimas de retenção (sem id): conta a abertura e os eventos da sequência de ontem, depois envia a fila.
 async function abrirMetricas(): Promise<void> {

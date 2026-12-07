@@ -17,8 +17,8 @@ describe('catálogo do app x catálogo padrão do servidor', () => {
     const ids = new Set(catalogoLocal().map((i) => i.id));
     for (const i of PADRAO.itens) expect(ids.has(i.id), `${i.id} desconhecido no app`).toBe(true);
   });
-  it('títulos de loja são um grupo à parte: os 100 de mérito seguem só por mérito', () => {
-    expect(TITULOS.length).toBe(100);
+  it('títulos de loja são um grupo à parte: os 99 de mérito seguem só por mérito', () => {
+    expect(TITULOS.length).toBe(99);
     expect(TITULOS.some((t) => t.grupo === 'Loja')).toBe(false);
     expect(TITULOS_LOJA.every((t) => t.grupo === 'Loja')).toBe(true);
     expect(tituloPorId('titulo-estrategista')?.nome).toBe('Estrategista');

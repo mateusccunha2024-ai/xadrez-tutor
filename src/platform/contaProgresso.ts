@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'preact/hooks';
 import { api, lerConta, salvarConta, type ContaLocal } from '../online/api';
 
 /** Chaves que são do aparelho (conta, push) e não vão para a conta. */
 const FORA = new Set(['xt.online.conta', 'xt.push', 'xt.adm.dados', 'xt.prog.em']);
 const DADOS_KEY = 'xt.adm.dados';
 const SEIS_H = 6 * 3600_000;
+/** Disparado quando chegam títulos/conquistas dados pela administração (as telas se redesenham). */
+export const EVENTO_DADOS = 'xt:dados-adm';
 
 type KV = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'>;
 
@@ -48,9 +51,29 @@ export async function sincronizarConta(): Promise<void> {
   if (!c) return;
   try {
     const me = await api.me(c.token);
-    localStorage.setItem(DADOS_KEY, JSON.stringify(me.dados ?? []));
+    const novo = JSON.stringify(me.dados ?? []);
+    const mudou = localStorage.getItem(DADOS_KEY) !== novo;
+    localStorage.setItem(DADOS_KEY, novo);
+    if (mudou && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_DADOS));
     salvarConta({ ...c, admin: me.admin ?? null, temSenha: !!me.temSenha });
     const ult = Number(localStorage.getItem('xt.prog.em') || 0);
     if (me.temSenha && Date.now() - ult > SEIS_H) await enviarProgresso(c);
   } catch { /* sem rede: tenta na próxima */ }
+}
+
+/** Presentes da administração chegam sem reabrir o app: busca de novo ao voltar para o app (no máx. 1 vez por minuto). */
+export function sincronizarAoVoltar(): void {
+  let ult = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - ult < 60_000) return;
+    ult = Date.now();
+    void sincronizarConta();
+  });
+}
+
+/** Hook: número que muda quando chegam presentes da administração (use nas dependências do useMemo). */
+export function useDadosAdm(): number {
+  const [n, setN] = useState(0);
+  useEffect(() => { const f = () => setN((v) => v + 1); window.addEventListener(EVENTO_DADOS, f); return () => window.removeEventListener(EVENTO_DADOS, f); }, []);
+  return n;
 }
