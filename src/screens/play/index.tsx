@@ -1,4 +1,5 @@
 import { marcarAula } from '../../progress/aulaHoje';
+import { primeiraVitoria } from '../../platform/metricas';
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, ResultadoPalco, Skeleton, Toast, type TipoResultado } from '../../ui';
@@ -220,6 +221,7 @@ export default function Play() {
         void progress.listGames().then(async (gs) => atualizarEspelho(gs, (await progress.getProfile()).ratingEstimado)).catch(() => {});
         await progress.registerActivity(new Date(), g.minutes());
         marcarAula('partida');
+        if (out.result >= 1) primeiraVitoria(localStorage);
         if (g.plies >= 20) registrarPartidaBot(out.result === 1); // Rankings: partidas curtas demais não contam
         window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
