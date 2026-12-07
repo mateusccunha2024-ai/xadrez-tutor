@@ -141,15 +141,16 @@ export function apareceNoRanking(c: ContaRec, maior13: boolean | null, now: numb
   if (c.rankOcultoAdm) return false;
   if (c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now)) return false;
   if (c.marcas.filter((m) => now - m.data < MARCAS_JANELA_MS).length >= 2) return false;
-  return c.rankAparecer ?? maior13 === true;
+  void maior13; // todo mundo aparece (decisão do dono do app); a idade só decide se a foto vai junto
+  return true;
 }
 /** Entrada pública do ranking: só apelido, avatar de catálogo e título (nada pessoal). */
-export function entradaDe(c: ContaRec, semana: string): Entrada {
+export function entradaDe(c: ContaRec, semana: string, comFoto = false): Entrada {
   const r = c.rank && c.rank.semana === semana ? c.rank : { semana, s: {}, g: { ...(c.rank?.g ?? {}) } };
   const jog = melhorRating(c.pools);
   const g = { ...r.g };
   if (jog !== null) g.jogador = jog; else delete g.jogador;
-  const av = avatarPublico(c.avatar);
+  const av = avatarPublico(c.avatar, comFoto);
   return { id: c.id, apelido: c.apelido, semana, s: { ...r.s }, g, ...(r.dias?.length ? { dias: r.dias.length } : {}), ...(av ? { avatar: av } : {}), ...(c.titulo ? { titulo: c.titulo } : {}) };
 }
 const PROG_MAX = 1_500_000;
@@ -186,7 +187,7 @@ export class Conta {
     if (!c || !st) return;
     const now = agora(this.env);
     const soc = await this.state.storage.get<SocRec>('soc');
-    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now))) });
+    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now), soc?.maior13 !== false)) });
     else await st.fetch('https://ranking/remover', { method: 'POST', body: JSON.stringify({ id: c.id }) });
   }
 

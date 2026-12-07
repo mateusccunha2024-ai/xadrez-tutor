@@ -7,7 +7,7 @@ import type { Env } from '../types';
 import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { semanaBR } from '../economia/catalogo';
-import { CATEGORIAS, PERIODOS, visao, type Categoria, type Entrada, type Periodo } from './pontos';
+import { CATEGORIAS, PERIODOS, idDaFoto, visao, type Categoria, type Entrada, type Periodo } from './pontos';
 import { DIVISOES, fecharSemana, ligaNova, pontosLiga, posicaoNoGrupo, SOBEM, DESCEM, MIN_PARA_DESCER, TAM_GRUPO, MAX_ESCUDOS, type LigaRec } from './liga';
 
 /** `fora`: semana em que o ADM tirou a conta do grupo (não entra em outro até a semana virar). */
@@ -77,7 +77,7 @@ export class Ranking {
     const m = await this.todas();
     const ids = (await this.state.storage.get<string[]>(`gm:${semana}:${l.grupo}`)) ?? [];
     const lista = ids.map((x) => m.get(x)).filter((e): e is Entrada => !!e && e.semana === semana)
-      .map((e) => ({ apelido: e.apelido, avatar: e.avatar, titulo: e.titulo, valor: pontosLiga(e.s), eu: e.id === id || undefined }))
+      .map((e) => ({ apelido: e.apelido, avatar: e.avatar, ...idDaFoto(e), titulo: e.titulo, valor: pontosLiga(e.s), eu: e.id === id || undefined }))
       .sort((a, b) => b.valor - a.valor || a.apelido.localeCompare(b.apelido));
     let pos = 0;
     const linhas = lista.map((x, i) => { if (i === 0 || x.valor !== lista[i - 1].valor) pos = i + 1; return { pos, ...x }; });
@@ -165,7 +165,7 @@ export class Ranking {
         const limpa: Entrada = {
           id: e.id, apelido: e.apelido.slice(0, 40), semana: String(e.semana ?? ''),
           s: numeros(e.s), g: numeros(e.g),
-          ...(typeof e.avatar === 'string' && e.avatar.startsWith('p:') ? { avatar: e.avatar.slice(0, 40) } : {}),
+          ...(typeof e.avatar === 'string' && /^[pf]:[\w-]{1,40}$/.test(e.avatar) ? { avatar: e.avatar } : {}),
           ...(typeof e.titulo === 'string' ? { titulo: e.titulo.slice(0, 32) } : {}),
           ...(typeof e.dias === 'number' ? { dias: Math.max(0, Math.min(7, Math.round(e.dias))) } : {}),
         };
