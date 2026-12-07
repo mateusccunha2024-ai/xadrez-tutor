@@ -1,5 +1,8 @@
 # Changelog
 
+## Presentes do ADM chegam sem reabrir o app (2026-12-07)
+- O app busca títulos/conquistas dados pela administração também ao voltar para o app (no máx. 1x por minuto) e ao abrir a tela de Títulos; a lista se redesenha na hora.
+
 ## Site de ADM: aba Presentes (2026-12-07)
 - Nova aba **Presentes** só para os títulos exclusivos do ADM (Primeira Dama e Tirano): busca o jogador pelo apelido, mostra quais ele tem e dá ou tira com um clique.
 - Na ficha do usuário, "Dar título" volta a listar só os títulos normais e aponta para a aba Presentes.

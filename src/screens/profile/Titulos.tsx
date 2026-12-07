@@ -1,5 +1,5 @@
-import { lerDadosAdm } from '../../platform/contaProgresso';
-import { useMemo, useState } from 'preact/hooks';
+import { lerDadosAdm, sincronizarConta, useDadosAdm } from '../../platform/contaProgresso';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, Toast } from '../../ui';
 import { avaliarTitulos, TITULOS_ADM, lerEquipado, novosTitulos, RARIDADE_NOME, salvarEquipado, tituloPorId, type StatusTitulo } from '../../progress/titulos';
 import { statsTitulos } from '../../progress/titulosStats';
@@ -31,7 +31,9 @@ type Filtro = 'todos' | 'ganhos' | 'faltam' | 'presentes';
 
 /** Perfil: os títulos de mérito (com progresso), os presentes exclusivos do ADM numa aba à parte, raridade e o botão Equipar. */
 export default function Titulos({ snap }: { snap: Snapshot }) {
-  const todos = useMemo(() => statusTitulos(snap), [snap]);
+  const chegou = useDadosAdm();
+  useEffect(() => { void sincronizarConta(); }, []);
+  const todos = useMemo(() => statusTitulos(snap), [snap, chegou]);
   const presentes = todos.filter((x) => x.t.grupo === 'ADM');
   const lista = todos.filter((x) => x.t.grupo !== 'ADM');
   const [eq, setEq] = useState(lerEquipado);
