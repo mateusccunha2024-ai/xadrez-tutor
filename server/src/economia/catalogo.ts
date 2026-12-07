@@ -7,7 +7,8 @@ import type { Env } from '../types';
 
 export const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'] as const;
 export type TipoItem = (typeof TIPOS_ITEM)[number];
-export const TIPOS_EVENTO = ['licao', 'exercicio', 'prova', 'puzzle', 'partida', 'vitoria', 'sequencia'] as const;
+/** bot/botv: partida terminada / vitória contra o computador (o app informa; o servidor limita por dia e por intervalo). */
+export const TIPOS_EVENTO = ['licao', 'exercicio', 'prova', 'puzzle', 'partida', 'vitoria', 'sequencia', 'bot', 'botv'] as const;
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 
 export interface ItemLoja { id: string; tipo: TipoItem; nome: string; preco: number; ativo: boolean }
@@ -98,6 +99,8 @@ export const PADRAO: Economia = {
     partida: { porChamada: 1, porDia: 30 },
     vitoria: { porChamada: 1, porDia: 30 },
     sequencia: { porChamada: 1, porDia: 1 },
+    bot: { porChamada: 1, porDia: 30, intervaloSeg: 60 },
+    botv: { porChamada: 1, porDia: 20, intervaloSeg: 60 },
   },
   tetoMoedasDia: 600,
   nivel: { base: 100, passo: 50 },

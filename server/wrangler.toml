@@ -32,6 +32,10 @@ class_name = "Fila"
 name = "CHATS"
 class_name = "Chat"
 
+[[durable_objects.bindings]]
+name = "RANKING"
+class_name = "Ranking"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Counter"]
@@ -43,6 +47,10 @@ new_sqlite_classes = ["Conta", "Game", "Fila"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Chat"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Ranking"]
 
 # Rate Limiting nativo da Cloudflare: não conta no limite diário de Durable Objects (o contador em DO custava 2 chamadas por pedido).
 [[ratelimits]]

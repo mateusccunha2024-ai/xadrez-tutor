@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { iniciarAvisos } from '../platform/avisos';
-import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, IconTrain } from '../ui';
+import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
 import { UpdateNotice } from './UpdateNotice';
@@ -18,7 +18,7 @@ import { atualizarCarteira } from '../online/carteiraSync';
 if (typeof window !== 'undefined') applyDeviceClass(); // antes do 1º desenho, sem piscar
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
-  home: <IconHome />, play: <IconPlay />, train: <IconTrain />, chesscom: <IconChesscom />, amigos: <IconPeople />, profile: <IconProfile />,
+  home: <IconHome />, play: <IconPlay />, train: <IconTrain />, rankings: <IconTrophy />, chesscom: <IconChesscom />, amigos: <IconPeople />, profile: <IconProfile />,
 };
 
 export function App() {
