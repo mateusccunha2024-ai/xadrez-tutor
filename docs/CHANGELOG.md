@@ -1,5 +1,11 @@
 # Changelog
 
+## Marcos, primeira liga e urgência gentil (2026-12-07)
+- Ranking geral mostra o **próximo marco** ("Próximo marco: 1.000 pontos, faltam 120").
+- Liga: mensagem de **primeira liga** para quem começa, **compartilhar resultado** da semana e escudos visíveis no card do Início.
+- **Bolinha de urgência** na aba Ranking só no último dia da semana, se você está na zona de queda e sem escudo (nunca antes disso).
+- Fecha os 50 ciclos de engajamento desta rodada: rankings, quase lá, ligas, escudos, baú, rival, parabéns, presença diária, lição perfeita, marcos e avisos.
+
 ## "Fulano te passou", selo top % e atalhos (2026-12-07)
 - Liga: aviso **"Ana te passou! Faltam 5 pontos para recuperar o lugar"** (aversão à perda, com o caminho de volta), **recorde de liga** no resultado e o card do Início destaca a zona de queda.
 - Ranking: **selo Top 1/5/10/25%** (com 20+ pessoas), atalhos para jogar/estudar quando você ainda não pontuou na categoria e convite para desafiar amigos.

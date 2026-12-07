@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quemTePassou, seloTop, variacaoPosicao, temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
+import { proximoMarco, textoResultadoCompartilhar, urgenciaQueda, quemTePassou, seloTop, variacaoPosicao, temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -131,5 +131,22 @@ describe('selo e quem te passou', () => {
     expect(quemTePassou({ pos: 3 }, { pos: 4, rival: { apelido: 'Ana', diferenca: 4 } })).toBe('Ana te passou! Faltam 5 pontos para recuperar o lugar.');
     expect(quemTePassou({ pos: 4 }, { pos: 3, rival: { apelido: 'Ana', diferenca: 4 } })).toBeNull();
     expect(quemTePassou(null, { pos: 4, rival: { apelido: 'Ana', diferenca: 4 } })).toBeNull();
+  });
+});
+
+describe('marcos, compartilhar resultado e urgência', () => {
+  it('próximo marco', () => {
+    expect(proximoMarco(880)).toEqual({ marco: 1000, falta: 120 });
+    expect(proximoMarco(0)).toEqual({ marco: 100, falta: 100 });
+    expect(proximoMarco(99999)).toBeNull();
+  });
+  it('compartilhar resultado', () => {
+    expect(textoResultadoCompartilhar({ semana: 's', pos: 2, total: 20, pontos: 9, bau: true, de: 1, para: 2, mov: 'subiu' })).toMatch(/liga Bispo/);
+  });
+  it('urgência só no último dia, na queda e sem escudo', () => {
+    const l: Liga = { div: 2, nome: 'Bispo', melhor: 'Bispo', escudos: 0, semana: '2026-12-07', sobem: 7, descem: 5, ultimo: null, grupo: { linhas: [], total: 30, pos: 28, valor: 1, faltaSubir: 30, zonaQueda: 25 } };
+    expect(urgenciaQueda(l, Date.parse('2026-12-13T20:00:00Z'))).toBe(true);
+    expect(urgenciaQueda(l, Date.parse('2026-12-09T20:00:00Z'))).toBe(false);
+    expect(urgenciaQueda({ ...l, escudos: 1 }, Date.parse('2026-12-13T20:00:00Z'))).toBe(false);
   });
 });

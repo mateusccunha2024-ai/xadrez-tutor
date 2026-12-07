@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card, EmptyState, Icone, Skeleton } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
-import { seloTop, variacaoPosicao, textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
+import { proximoMarco, seloTop, variacaoPosicao, textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 import { SeloTitulo } from '../profile/Titulos';
 import { useLocation } from '../../app/router';
@@ -110,6 +110,7 @@ export default function Rankings() {
             <p class="rk-eu"><strong>Você está em {v.eu.pos}º</strong> de {v.total} · {rotuloValor(cat, periodo, v.eu.valor)}{seloTop(v.eu.pos, v.total) && <span class="rk-selo">{seloTop(v.eu.pos, v.total)}</span>}</p>
             {variacao !== null && variacao > 0 && <p class="rk-subiu">▲ Subiu {variacao} posiç{variacao === 1 ? 'ão' : 'ões'} desde a sua última visita</p>}
             {quase && <p class="rk-quase">{quase}</p>}
+            {periodo === 'geral' && cat !== 'jogador' && (() => { const m = proximoMarco(v.eu.valor); return m ? <p class="rk-nota">Próximo marco: {rotuloValor(cat, 'geral', m.marco)} (faltam {m.falta.toLocaleString('pt-BR')}).</p> : null; })()}
           </Card>
         )}
         {v && !v.eu && v.voce.aparece && (

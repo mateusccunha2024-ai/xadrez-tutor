@@ -4,7 +4,7 @@ import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, I
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
 import { lerConta, onlineConfigurado } from '../online/api';
-import { ligaTemNovidade, ranking } from '../online/ranking';
+import { ligaTemNovidade, ranking, urgenciaQueda } from '../online/ranking';
 import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
@@ -36,7 +36,7 @@ export function App() {
   useEffect(() => {
     const t = onlineConfigurado() ? lerConta()?.token : undefined;
     if (!t) return;
-    const checar = () => void ranking.liga(t).then((l) => setNovidadeLiga(ligaTemNovidade(l, localStorage.getItem('xt.liga.visto')))).catch(() => {});
+    const checar = () => void ranking.liga(t).then((l) => setNovidadeLiga(ligaTemNovidade(l, localStorage.getItem('xt.liga.visto')) || urgenciaQueda(l))).catch(() => {});
     checar();
     window.addEventListener('xt:liga-vista', checar);
     return () => window.removeEventListener('xt:liga-vista', checar);
