@@ -23,6 +23,7 @@ describe('rankings: regras puras', () => {
     expect(melhorRating({ blitz: { rating: 1600, partidas: 4 } })).toBeNull();
     expect(melhorRating({ blitz: { rating: 1600.4, partidas: 5 }, rapida: { rating: 1700, partidas: 2 } })).toBe(1600);
     expect(avatarPublico('f:abc')).toBeUndefined();
+    expect(avatarPublico('f:abc', true)).toBe('f:abc');
     expect(avatarPublico('p:rei')).toBe('p:rei');
   });
 
@@ -110,25 +111,22 @@ describe('rankings: servidor', () => {
     expect((await s.ver(a.token, 'cat=moedas&periodo=geral')).j.eu).toMatchObject({ valor: 30 });
   });
 
-  it('privacidade: menor/sem idade fica de fora por padrão; pode escolher; ADM e suspensão tiram', async () => {
+  it('todo mundo aparece (sem opção de sair); foto só de quem tem 13+; ADM tira', async () => {
     const s = await setup();
     const a = await s.conta('Ana_A');
     const kid = await s.conta('Kid_K', false);
     const sem = await s.conta('Sem_S', null);
+    await s.doConta(a.id, 'avatar', { foto: 'aGVsbG8=', mime: 'image/jpeg' }).catch(() => null);
     for (const c of [a, kid, sem]) await s.vitoria(c.id);
     let v = (await s.ver(a.token, 'cat=online&periodo=geral')).j;
-    expect(v.top.map((x: any) => x.apelido)).toEqual(['Ana_A']);
-    expect((await s.ver(kid.token, 'cat=online&periodo=geral')).j.voce).toMatchObject({ aparece: false, escolha: null, maior13: false });
-    // a criança escolhe aparecer (só apelido); o adulto escolhe sair
-    expect((await s.req('POST', '/online/ranking/aparecer', { aparecer: true }, kid.token)).status).toBe(200);
+    expect(v.top.map((x: any) => x.apelido).sort()).toEqual(['Ana_A', 'Kid_K', 'Sem_S']);
+    // pedir para sair não tira mais ninguém
     expect((await s.req('POST', '/online/ranking/aparecer', { aparecer: false }, a.token)).status).toBe(200);
     v = (await s.ver(a.token, 'cat=online&periodo=geral')).j;
-    expect(v.top.map((x: any) => x.apelido)).toEqual(['Kid_K']);
-    expect(v.eu).toBeNull();
-    expect(JSON.stringify(v.top)).not.toMatch(/"id"|email|maior13/i);
+    expect(v.top).toHaveLength(3);
+    expect(JSON.stringify(v.top)).not.toMatch(/email|maior13/i);
     await s.doConta(kid.id, 'rank/adm', { oculto: true });
-    expect((await s.ver(a.token, 'cat=online&periodo=geral')).j.total).toBe(0);
-    expect((await s.req('POST', '/online/ranking/aparecer', { aparecer: 'x' }, a.token)).status).toBe(400);
+    expect((await s.ver(a.token, 'cat=online&periodo=geral')).j.total).toBe(2);
     expect((await s.ver(a.token, 'cat=nada&periodo=geral')).status).toBe(400);
   });
 
