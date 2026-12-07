@@ -1,3 +1,4 @@
+import { anotar } from './sino';
 // Notificações fora do app (Firebase Cloud Messaging via @capacitor/push-notifications). Só no app nativo.
 // Sem google-services.json o register() falha: marcamos "indisponível" e escondemos o pedido.
 import { abrirAjustesNotificacoesNativo, estadoNotificacoesNativo, garantirNotificacoesNativo } from './sistema';
@@ -40,6 +41,7 @@ export interface PushApi {
   requestPermissions(): Promise<{ receive: string }>;
   register(): Promise<void>;
   addListener(ev: string, cb: (x: any) => void): Promise<{ remove(): Promise<void> }>;
+  getDeliveredNotifications?(): Promise<{ notifications: { id?: string; title?: string; body?: string; data?: DadosPush }[] }>;
 }
 export interface PushServidor {
   registrar(token: string): Promise<unknown>;
@@ -122,12 +124,22 @@ export async function ativarPush(srv: PushServidor): Promise<ResultadoPush> {
   return api ? ativarCom(api, srv) : 'indisponivel';
 }
 
+/** Toda notificação recebida vai também para o sino do app. */
+function guardarNoSino(n: { id?: string; title?: string; body?: string; data?: DadosPush } | undefined): void {
+  if (!n || (!n.title && !n.body)) return;
+  anotar({ id: n.id || `${n.title}|${n.body}`, titulo: n.title || 'Metchess', corpo: n.body || '', rota: n.data ? rotaDaNotificacao(n.data) : undefined });
+}
+
 /** Ao abrir o app: escuta toques nas notificações e renova o token (ele pode mudar). */
 export async function iniciarPush(srv: PushServidor): Promise<void> {
   const api = await carregar();
   if (!api) return;
   try {
-    await api.addListener('pushNotificationActionPerformed', (a) => aoTocar(a?.notification?.data));
+    await api.addListener('pushNotificationActionPerformed', (a) => { guardarNoSino(a?.notification); aoTocar(a?.notification?.data); });
+    await api.addListener('pushNotificationReceived', (n) => guardarNoSino(n));
+    const lerEntregues = () => api.getDeliveredNotifications?.().then((r) => r.notifications.forEach(guardarNoSino)).catch(() => {});
+    void lerEntregues();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void lerEntregues(); });
     // Permissão dada = push ligado, sem depender do cartão "Permitir" (que só aparece uma vez) nem de uma marca
     // "indisponível" antiga (APK de antes do Firebase). O token vai ao servidor a cada abertura (idempotente).
     if ((await api.checkPermissions()).receive !== 'granted') { salvarEstado({ ativo: false }); return; }

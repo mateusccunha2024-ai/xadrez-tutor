@@ -1,5 +1,8 @@
 # Changelog
 
+## Sino de notificações na tela inicial (2026-12-07)
+- 🔔 no canto da tela inicial com contador de não lidas: guarda no aparelho todas as notificações (push recebidas com o app aberto, tocadas ou que estavam na barra) e os presentes da administração. Tocar leva à tela certa; "Limpar" apaga.
+
 ## Presentes do ADM chegam sem reabrir o app (2026-12-07)
 - O app busca títulos/conquistas dados pela administração também ao voltar para o app (no máx. 1x por minuto) e ao abrir a tela de Títulos; a lista se redesenha na hora.
 

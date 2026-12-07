@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
+import { anotar } from './sino';
+import { tituloPorId } from '../progress/titulos';
 import { api, lerConta, salvarConta, type ContaLocal } from '../online/api';
 
 /** Chaves que são do aparelho (conta, push) e não vão para a conta. */
@@ -52,7 +54,11 @@ export async function sincronizarConta(): Promise<void> {
   try {
     const me = await api.me(c.token);
     const novo = JSON.stringify(me.dados ?? []);
+    const antes = lerDadosAdm();
     const mudou = localStorage.getItem(DADOS_KEY) !== novo;
+    for (const x of me.dados ?? []) if (!antes.includes(x) && localStorage.getItem(DADOS_KEY) !== null) {
+      anotar({ id: `adm:${x}:${Date.now()}`, titulo: '🎁 Presente da administração', corpo: x.startsWith('t:') ? `Você ganhou um título: ${tituloPorId(x.slice(2))?.nome ?? x.slice(2)}` : 'Você ganhou uma conquista!', rota: '#/profile' });
+    }
     localStorage.setItem(DADOS_KEY, novo);
     if (mudou && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_DADOS));
     salvarConta({ ...c, admin: me.admin ?? null, temSenha: !!me.temSenha });
