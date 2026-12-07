@@ -502,7 +502,7 @@ describe('ADM v2: moedas em massa', () => {
     const s = setup();
     const a = await s.conta('Ana_A');
     const b = await s.conta('Beto_B');
-    const sim = (await s.v2('POST', '/massa/moedas', { apelidos: ['ana_a', 'Beto_B', 'Fantasma', 'ana_a'], simular: true })).j;
+    const sim = (await s.v2('POST', '/massa/moedas', { apelidos: ['ana_a', 'Beto_B', 'Fantasma', 'ANA_A'], simular: true })).j;
     expect(sim.resultados).toEqual([
       { apelido: 'Ana_A', id: a.id, estado: 'encontrado' },
       { apelido: 'Beto_B', id: b.id, estado: 'encontrado' },
@@ -519,7 +519,7 @@ describe('ADM v2: moedas em massa', () => {
     // validações
     for (const ruim of [
       { ...corpo, delta: -5 }, { ...corpo, delta: 100_001 }, { ...corpo, motivo: 'x' }, { ...corpo, lote: 'x' }, { ...corpo, apelidos: [] },
-      { ...corpo, apelidos: Array.from({ length: 21 }, (_, i) => `ap${i}`) },
+      { ...corpo, apelidos: Array.from({ length: 11 }, (_, i) => `ap${i}`) },
     ]) expect((await s.v2('POST', '/massa/moedas', ruim)).status).toBe(400);
   });
 });
