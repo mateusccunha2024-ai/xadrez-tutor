@@ -1,6 +1,6 @@
 // Prova de nível cronometrada: 10 posições, tempo por posição configurável, 80% para passar. Lógica pura.
 import type { Exercicio, NivelCurriculo } from '../../content/escola';
-import { hash, PROVA_MIN } from './escolaMetodo';
+import { hash, PROVA_MIN } from './escolaMetodoDados';
 import type { KV } from './logic';
 
 export const PROVA_N = 10;

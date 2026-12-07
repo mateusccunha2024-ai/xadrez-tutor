@@ -1,5 +1,32 @@
 # Changelog
 
+## Fase M4 — loja e moedas no app (2026-12-06)
+- Contador de moedas no topo e tela Loja: temas, tabuleiros, peças, acessórios do Clever Hans e títulos de loja (os 100 de mérito continuam só por mérito). Preço fixo, confirmação, Equipar o que já é seu.
+- Itens de loja ficam trancados até comprar; histórico de moedas no Perfil.
+- Pacotes moedas_500, moedas_1200 e moedas_3000 pela Google Play (só Android, com conta, maiores de 13); o servidor confere e confirma a compra.
+
+## Fase M3 — progressão da Escola (2026-12-06)
+- Barra de XP e nível do jogador na Escola e no Início, com meta curta ("faltam N XP para o nível X"); combo de acertos seguidos até 2×; teto diário de XP.
+- 3 missões diárias e 3 semanais com Resgatar (moedas e XP vêm do servidor); baú diário grátis com raridade; "Subiu de nível!" com confete (espera o exercício acabar); "+XP" e "+moedas" voando até o contador.
+- Progresso enviado ao servidor em segundo plano, por conta, sem perder nada offline; tilt detectado troca as missões por uma frase tranquila.
+
+## Fase M2 — site de ADM separado (2026-12-06)
+- Novo site em `admin/` (Cloudflare Pages, projeto metchess-admin): entrar com GitHub (só a conta do dono), usuários (busca, online, suspensos), ficha com todas as edições (títulos, conquistas, moedas, XP, itens, ilimitado/premium, suspensão, senha, e-mail, apelido, progresso), economia e loja (preços, pacotes, missões, baú, evento em dobro), avisos globais, moderação, fair play e auditoria. Confirmação nas ações destrutivas.
+- Saiu do jogo o painel de administrador e a tela de moderação (agora só no site).
+
+## Fase M1 — servidor: moedas, loja, missões, permissões e ADM pelo GitHub (2026-12-06)
+- Carteira no servidor: moedas, itens comprados, XP e nível, missões diárias e semanais (horário de Brasília), histórico de moedas. Loja com preço fixo; compra sem saldo é recusada; item repetido não cobra.
+- Pacotes de moedas da Google Play: o servidor confere, credita uma vez só e confirma (consume) a compra; compra de teste recusada; menores de 13 não compram.
+- Missões: partidas e vitórias contadas pelo próprio servidor; demais ações com intervalo mínimo e teto diário de moedas (600, editável).
+- Permissões por conta: jogar ilimitado e premium manual com validade (valem na hora no professor IA).
+- ADM v2: login com GitHub (só a conta do dono, por login e id), sessão de 30 min, rotas /admin/v2 que editam tudo de cada usuário e a economia, aviso global, moderação e registro de auditoria de toda ação. Saiu o "virar ADM" pelo código; ADMIN_SECRET fica só para backup.
+
+## Fase M5 — Clever Hans mais vivo e mais didático (2026-12-06)
+- Mascote com 6 estados animados (parado respirando, falando, pensando, comemorando, preocupado, apontando) e troca suave.
+- Balão: a fala aparece palavra por palavra ("Mostrar tudo" ou toque mostra inteira); casas citadas viram marcas e são destacadas no tabuleiro.
+- Falas no roteiro observar → perguntar → dica → porquê → regra → mini-checagem; frases curtas, tom calmo, sem palavras humilhantes (teste automático). falas.json regenerado (1088 falas).
+- Corrigido: no Windows o app não abria por dois arquivos com nome igual exceto maiúscula (escolaMetodo/escolaFinais viraram escolaMetodoDados/escolaFinaisDados).
+
 ## Backup e restauração do servidor (2026-12-06)
 - GitHub → Actions → "Backup do servidor": baixa todas as contas (senha, amigos, títulos, progresso, fotos), conversas e dados do KV e guarda como arquivo **criptografado** com o ADMIN_SECRET (90 dias).
 - "Restaurar servidor": coloca o backup num servidor novo (outra conta Cloudflare), com o mesmo ADMIN_SECRET.

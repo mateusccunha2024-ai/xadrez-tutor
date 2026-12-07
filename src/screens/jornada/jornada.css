@@ -1,0 +1,49 @@
+/* Jornada (M3): só tokens do tema; animações respeitam .sem-animacao / prefers-reduced-motion. */
+.jx-barra { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); color: var(--text); }
+.jx-barra--compacta { padding: var(--s-2) var(--s-3); }
+.jx-barra__topo { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; }
+.jx-barra__nivel { font-size: var(--fs-md); }
+.jx-barra__xp { font-size: var(--fs-sm); color: var(--text-muted); }
+.jx-barra__trilho { height: 10px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.jx-barra__trilho i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); transition: width .6s cubic-bezier(.32, .72, 0, 1); }
+.jx-barra__meta { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.jx-barra__combo { color: var(--text); font-weight: 700; }
+.jx-prox { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.jx-prox strong { color: var(--text); }
+
+.jx-nivel { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.jx-nivel__num { width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-2xl); font-weight: 900; }
+.jx-nivel__t { margin: 0; font-size: var(--fs-lg); font-weight: 800; }
+.jx-nivel__r { margin: 0; }
+
+.jx-bau { display: flex; align-items: center; gap: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); }
+.jx-bau__btn { flex: none; width: 56px; height: 56px; min-width: var(--tap); min-height: var(--tap); border-radius: var(--r-md); border: 2px solid var(--accent-strong); background: var(--accent-soft); color: var(--accent); cursor: pointer; display: grid; place-items: center; }
+.jx-bau__btn:disabled { cursor: default; }
+.jx-bau__btn--aberto { border-color: var(--border); background: var(--surface-2); color: var(--text-muted); }
+.jx-bau__btn--abrindo { animation: jx-balanca .6s ease-in-out; }
+.jx-bau__t { margin: 0; font-size: var(--fs-md); }
+.jx-bau__s { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+@keyframes jx-balanca { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-10deg) scale(1.08); } 40% { transform: rotate(10deg) scale(1.12); } 60% { transform: rotate(-8deg) scale(1.1); } 80% { transform: rotate(6deg) scale(1.05); } }
+.sem-animacao .jx-bau__btn--abrindo, .sem-animacao .jx-barra__trilho i { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .jx-bau__btn--abrindo { animation: none; } .jx-barra__trilho i { transition: none; } }
+
+.jx-missoes { display: flex; flex-direction: column; gap: var(--s-3); }
+.jx-missoes__topo { display: flex; justify-content: space-between; align-items: center; }
+.jx-moedas { font-weight: 800; padding: var(--s-1) var(--s-3); border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border); }
+.jx-missoes__h { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.jx-missoes__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.jx-missao { display: flex; align-items: center; gap: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3); }
+.jx-missao--pronta { border-color: var(--accent); background: var(--accent-soft); }
+.jx-missao--feita { opacity: .75; }
+.jx-missao__corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.jx-missao__t { font-weight: 700; }
+.jx-missao__trilho { height: 8px; }
+.jx-missao__s { font-size: var(--fs-xs); color: var(--text-muted); }
+.jx-missao__btn { flex: none; min-width: 96px; min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); border: 1px solid var(--accent-strong); background: var(--accent); color: var(--text-on-accent); font-weight: 800; cursor: pointer; }
+.jx-missao__btn:disabled { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); cursor: default; }
+.jx-missoes__msg { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.jx-evento { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.jx-link { min-height: var(--tap); background: none; border: 0; color: var(--focus); text-decoration: underline; cursor: pointer; font: inherit; padding: 0 var(--s-2); }
+.jx-bau__btn--rara { border-color: var(--focus); }
+.jx-bau__btn--lendaria { border-color: var(--mv-imprecisao); }
+.jx-bau .jx-moedas { margin-left: auto; }

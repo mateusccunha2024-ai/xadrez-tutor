@@ -6,11 +6,12 @@ import { CALCULO, PARTIDAS_MESTRE, type Exercicio, type LicaoCalculo, type Parti
 import Calculo from './EscolaCalculo';
 import { calculoComoExercicio } from './escolaVisual';
 import { kv, legalDests } from './logic';
+import { registrarAcao } from '../../progress/jornadaServico';
 import {
   calculosVencidos,
   conferirLanceTexto, contarDominadas, dayIndex, dominada, revisoesDeHoje, escolherVisualizacao, exerciciosDoTema, loadMetodo, mediaPontos, nivelAtual, notaMestre, nomeTema, passosDeLances,
   planoDiario, pontosProximidade, radarAreas, radarPoligono, registrarResultado, revisoesVencidas, saveMetodo, VIS_SEGUNDOS, type MetodoEstado, type PlanoItem,
-} from './escolaMetodo';
+} from './escolaMetodoDados';
 import Exercicios from './EscolaExercicios';
 
 type Sub = 'plano' | 'revisao' | 'visao' | 'mestre' | 'radar';
@@ -21,7 +22,8 @@ export default function Metodo({ inicial }: { inicial?: string }) {
   const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === inicial)?.id ?? 'plano') as Sub);
   const [mestreId, setMestreId] = useState<string | undefined>();
   const atualiza = (fn: (e: MetodoEstado) => MetodoEstado) => setEstado((e) => { const n = fn(e); saveMetodo(kv(), n); return n; });
-  const registrar = (ex: Exercicio, ok: boolean) => atualiza((e) => registrarResultado(e, ex, ok, Date.now()));
+  const registrar = (ex: Exercicio, ok: boolean) => { registrarAcao('exercicio', ok); atualiza((e) => registrarResultado(e, ex, ok, Date.now())); };
+  const registrarRev = (ex: Exercicio, ok: boolean) => { registrarAcao('revisao', ok); atualiza((e) => registrarResultado(e, ex, ok, Date.now())); };
   const ir = (s: Sub, m?: string) => { setSub(s); if (m) setMestreId(m); };
   return (
     <div class="curr">
@@ -29,7 +31,7 @@ export default function Metodo({ inicial }: { inicial?: string }) {
         {SUBS.map((s) => <button key={s.id} type="button" class="chip" aria-pressed={sub === s.id} onClick={() => setSub(s.id)}>{s.nome}</button>)}
       </div>
       {sub === 'plano' && <Plano estado={estado} registrar={registrar} ir={ir} />}
-      {sub === 'revisao' && <Revisao estado={estado} registrar={registrar} />}
+      {sub === 'revisao' && <Revisao estado={estado} registrar={registrarRev} />}
       {sub === 'visao' && <Visualizacao registrar={registrar} nivel={nivelAtual(estado)} />}
       {sub === 'mestre' && <Mestre estado={estado} inicial={mestreId} salvar={(id, pct) => atualiza((e) => ({ ...e, mestre: { ...e.mestre, [id]: Math.max(e.mestre[id] ?? 0, pct) } }))} />}
       {sub === 'radar' && <Radar estado={estado} />}

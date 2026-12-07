@@ -14,9 +14,20 @@ export const ACESSORIOS: readonly Acessorio[] = [
   { id: 'faixa', nome: 'Faixa de campeão', slot: 'pescoco', medalha: 'vit-1', dica: 'Vença o computador pela primeira vez.' },
 ];
 
+/** Roupas/acessórios vendidos na Loja (comprados com moedas; id do item no servidor = `acc-<id>`). Separados dos de conquista. */
+export interface AcessorioLoja { id: string; nome: string; slot: Slot; preco: number }
+export const ACESSORIOS_LOJA: readonly AcessorioLoja[] = [
+  { id: 'gorro', nome: 'Gorro', slot: 'cabeca', preco: 250 },
+  { id: 'monoculo', nome: 'Monóculo', slot: 'rosto', preco: 200 },
+  { id: 'capa', nome: 'Capa', slot: 'pescoco', preco: 350 },
+];
+export const itemAcessorioLoja = (id: string): string => `acc-${id}`;
+
 export type Equipados = Partial<Record<Slot, string>>;
 
-export const acessorioPorId = (id: string): Acessorio | undefined => ACESSORIOS.find((a) => a.id === id);
+export const acessorioPorId = (id: string): { id: string; nome: string; slot: Slot } | undefined => ACESSORIOS.find((a) => a.id === id) ?? ACESSORIOS_LOJA.find((a) => a.id === id);
+/** Ids de loja que o inventário do servidor libera. */
+export const liberadosPorInventario = (inventario: readonly string[]): string[] => ACESSORIOS_LOJA.filter((a) => inventario.includes(itemAcessorioLoja(a.id))).map((a) => a.id);
 
 /** IDs liberados, dado o conjunto de medalhas ganhas. */
 export function desbloqueados(medalhasGanhas: readonly string[]): string[] {
@@ -49,7 +60,7 @@ export const ACESSORIOS_KEY = 'xt.mascote.acessorios';
 /** Lê a escolha (sem checar desbloqueio aqui: só ids conhecidos no slot certo). */
 export function lerEquipados(s: Armazem | null): Equipados {
   if (!s) return {};
-  try { return sanear(JSON.parse(s.getItem(ACESSORIOS_KEY) ?? '{}'), ACESSORIOS.map((a) => a.id)); } catch { return {}; }
+  try { return sanear(JSON.parse(s.getItem(ACESSORIOS_KEY) ?? '{}'), [...ACESSORIOS, ...ACESSORIOS_LOJA].map((a) => a.id)); } catch { return {}; }
 }
 export function gravarEquipados(s: Armazem | null, e: Equipados): void {
   try { s?.setItem(ACESSORIOS_KEY, JSON.stringify(e)); } catch { /* sem armazenamento */ }

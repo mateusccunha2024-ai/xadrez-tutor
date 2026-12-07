@@ -6,7 +6,7 @@ import {
 import { dimensoesAlvo } from './media';
 import { abrirConversa } from './chat';
 import { Ligacao } from './call';
-import { admin, social, SocialError } from './api';
+import { social, SocialError } from './api';
 import { MAX_TEXTO, SOCIAL_FRASES, type Mensagem, type MsgSocialCliente, type ResumoConversa } from './protocol';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
@@ -126,13 +126,6 @@ describe('social/api (fetch falso)', () => {
     const ch = prepara(() => ({ body: msg(9) }));
     await social.enviarMidia('c 1', 'audio', new Blob(['x'], { type: 'audio/webm' }), 12.6);
     expect(ch[0].url).toBe('https://s.test/online/social/conversa/c%201/midia?tipo=audio&dur=13');
-  });
-  it('moderação usa a senha como Bearer e não grava em disco', async () => {
-    const ch = prepara(() => ({ body: { denuncias: [] } }));
-    await admin.denuncias('segredo', 'abertas');
-    expect((ch[0].init.headers as Record<string, string>).authorization).toBe('Bearer segredo');
-    expect(ch[0].url).toContain('/online/admin/denuncias?estado=abertas');
-    expect(JSON.stringify([...store.values()])).not.toContain('segredo');
   });
   it('sem conta, falha sem chamar a rede', async () => {
     localStorage.setItem('xt.online.url', 'https://s.test');

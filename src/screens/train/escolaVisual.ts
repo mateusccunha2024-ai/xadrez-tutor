@@ -1,7 +1,7 @@
 // Lições de cálculo ("visualize"): posições depois de cada lance e conferência da resposta. Lógica pura.
 import { Chess } from 'chess.js';
 import type { Exercicio, LicaoCalculo } from '../../content/escola';
-import { conferirLanceTexto } from './escolaMetodo';
+import { conferirLanceTexto } from './escolaMetodoDados';
 
 const INICIAL = new Chess().fen();
 

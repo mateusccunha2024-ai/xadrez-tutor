@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { CALCULO, LICOES, NIVEIS, IDEIAS_ABERTURA } from '../../content/escola';
-import { agendarErro, contarDominadas, dominada, estadoVazio, feitosHoje, META_DIA, parseMetodo, registrarResultado, revisoesDeHoje, revisoesVencidas, nivelLiberado } from './escolaMetodo';
+import { agendarErro, contarDominadas, dominada, estadoVazio, feitosHoje, META_DIA, parseMetodo, registrarResultado, revisoesDeHoje, revisoesVencidas, nivelLiberado } from './escolaMetodoDados';
 import { formatarTempo, lerTempoProva, notaProva, PROVA_N, salvarTempoProva, segundosRestantes, selecionarProva, tempoEsgotado } from './escolaProva';
 import { novosConcluidos, provaDisponivel, tarefaHoje } from './escolaHoje';
-import { FINAIS_ESCOLA, finalAtual, finalDominado, parseFinaisEsc, progressoFinais, registrarFinalEsc, VITORIAS_PARA_DOMINAR } from './escolaFinais';
+import { FINAIS_ESCOLA, finalAtual, finalDominado, parseFinaisEsc, progressoFinais, registrarFinalEsc, VITORIAS_PARA_DOMINAR } from './escolaFinaisDados';
 import { gerarPorque, razaoDoLance, responderPorque } from './escolaPorque';
 import { estadoDaLinha, lanceDoLivroLinha, prefixoComum, temIdeias } from './escolaLinha';
 import { conferirCalculo, fenFinalCalculo, listaDeLances, passosDoCalculo } from './escolaVisual';

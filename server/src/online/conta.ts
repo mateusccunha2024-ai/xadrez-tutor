@@ -7,6 +7,8 @@ import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
+import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
+import { EVENTOS_SERVIDOR, TIPOS_EVENTO } from '../economia/catalogo';
 
 export interface Bloqueado {
   id: string;
@@ -17,7 +19,7 @@ export interface Marca {
   sinais: string[];
   data: number;
 }
-export interface ContaRec {
+export interface ContaRec extends EcoCampos {
   id: string;
   apelido: string;
   tokenHash: string;
@@ -60,15 +62,13 @@ export interface ContaRec {
   email?: string;
   /** Tokens extras de outros aparelhos (login com senha), só o hash; até 5. */
   tokens2?: string[];
-  /** Administração: 'dono' (entrou com o código) ou 'extra' (escolhido pelo dono, só 1). */
-  admin?: 'dono' | 'extra';
   /** Títulos (t:id) e conquistas (m:id) dados pela administração. */
   dados?: string[];
   /** Quando o progresso do app foi guardado na conta. */
   progEm?: number;
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
-export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2'> & { temSenha?: boolean };
+export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2' | 'compras'> & { temSenha?: boolean };
 
 const MAX_HISTORICO = 30;
 const MAX_BLOQUEADOS = 100;
@@ -82,12 +82,15 @@ export function ratingDoPool(c: Pick<ContaRec, 'rating' | 'rd' | 'vol' | 'pools'
 }
 
 function publico(c: ContaRec): ContaInfo {
-  const { tokenHash: _t, denunciantes: _d, push: _p, senha, email: _e, tokens2: _x, ...resto } = c;
+  const { tokenHash: _t, denunciantes: _d, push: _p, senha, email: _e, tokens2: _x, compras: _c, ...resto } = c;
   void _t;
   void _d;
   void _p;
   void _e;
   void _x;
+  void _c;
+  // contas antigas podem ter o campo `admin` (ADM pela conta foi removido: não dá mais poder nenhum)
+  delete (resto as { admin?: unknown }).admin;
   return { ...resto, temSenha: !!senha };
 }
 
@@ -105,6 +108,16 @@ async function confereSenha(senha: unknown, guardada: string | undefined): Promi
 }
 export const senhaValida = (s: unknown): s is string => typeof s === 'string' && s.length >= 6 && s.length <= 100;
 export const emailValido = (s: unknown): s is string => typeof s === 'string' && s.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+/** Missões do dia que o Worker manda junto (o DO não conhece o catálogo): só id/meta/evento/recompensa. */
+function limitesDe(b: Record<string, any>): Record<string, { porChamada: number; porDia: number }> {
+  const l = b.limites && typeof b.limites === 'object' ? b.limites : {};
+  return Object.fromEntries(Object.entries(l).filter(([, v]: [string, any]) => v && Number.isFinite(v.porDia)).map(([k, v]: [string, any]) => [k, { porChamada: Number(v.porChamada) || 1, porDia: Number(v.porDia) }]));
+}
+function defsDe(b: Record<string, any>): MissoesDoDia {
+  const ler = (v: unknown) => (Array.isArray(v) ? v : []).slice(0, 20).filter((d) => d && typeof d.id === 'string' && Number.isInteger(d.meta) && typeof d.evento === 'string')
+    .map((d) => ({ id: String(d.id), texto: String(d.texto ?? ''), meta: Number(d.meta), evento: d.evento, moedas: Number(d.moedas) || 0, xp: Number(d.xp) || 0 }));
+  return { diarias: ler(b.diarias), semanais: ler(b.semanais) };
+}
 const PROG_PEDACO = 100_000;
 const PROG_MAX = 1_500_000;
 
@@ -125,16 +138,17 @@ export class Conta {
     if (bk) return bk;
     // progresso do app (grande: vai em pedaços, cada valor do storage tem limite de 128 KiB)
     if (path === '/prog/set') {
+      const t = await request.text(); // lê o corpo ANTES de ler a conta (await fora do storage entre ler e gravar perderia escritas)
       const c0 = await this.ler();
       if (!c0) return jsonRes({ codigo: 'conta_inexistente' }, 404);
-      const t = await request.text();
       if (t.length > PROG_MAX) return jsonRes({ codigo: 'progresso_grande' }, 413);
       const n = Math.ceil(t.length / PROG_PEDACO);
       for (let i = 0; i < n; i++) await this.state.storage.put(`prog:${i}`, t.slice(i * PROG_PEDACO, (i + 1) * PROG_PEDACO));
       await this.state.storage.put('prog:n', String(n));
-      c0.progEm = agora(this.env);
-      await this.gravar(c0);
-      return jsonRes({ ok: true, em: c0.progEm });
+      const c1 = (await this.ler()) ?? c0;
+      c1.progEm = agora(this.env);
+      await this.gravar(c1);
+      return jsonRes({ ok: true, em: c1.progEm });
     }
     const b = request.method === 'POST' ? await lerJson(request) : {};
     if (b === null) return jsonRes({ codigo: 'corpo_invalido' }, 400);
@@ -191,35 +205,132 @@ export class Conta {
         let okTok = await safeEqual(h, c.tokenHash);
         for (const x of c.tokens2 ?? []) if (!okTok && (await safeEqual(h, x))) okTok = true;
         if (!okTok) return jsonRes({ codigo: 'nao_autorizado' }, 401);
+        // os awaits acima não são de storage: reler antes de gravar, senão uma escrita feita nesse meio tempo se perderia
+        const f = (await this.ler()) ?? c;
         const t = agora(this.env);
         let mudou = false;
-        if (c.ativo && c.ativo.ate < t) {
-          delete c.ativo;
+        if (f.ativo && f.ativo.ate < t) {
+          delete f.ativo;
           mudou = true;
         }
-        if (!c.visto || t - c.visto > 30_000) {
-          c.visto = t;
+        if (!f.visto || t - f.visto > 30_000) {
+          f.visto = t;
           mudou = true;
         }
-        if (mudou) await this.gravar(c);
-        return jsonRes(publico(c));
+        if (mudou) await this.gravar(f);
+        return jsonRes(publico(f));
       }
       case '/dados':
         return jsonRes(publico(c));
+      // ---- economia (Fase M): cada operação lê, muda e grava sem `await` no meio => atômica ----
+      case '/eco/carteira': {
+        const defs = defsDe(b);
+        const m = absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
+        await this.gravar(c);
+        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia) });
+      }
+      case '/eco/ajustar': {
+        // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
+        if (typeof b.delta !== 'number' || typeof b.motivo !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = ajustar(c, b.delta, b.motivo, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ saldo: r.saldo });
+      }
+      case '/eco/creditar':
+      case '/eco/debitar': {
+        if (typeof b.n !== 'number' || typeof b.motivo !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = (path === '/eco/creditar' ? creditar : debitar)(c, b.n, b.motivo, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ saldo: r.saldo });
+      }
+      case '/eco/comprar': {
+        if (typeof b.itemId !== 'string' || typeof b.preco !== 'number' || !Number.isInteger(b.preco) || b.preco < 0) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = comprarItem(c, b.itemId, b.preco, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo, saldo: saldoDe(c) }, r.status);
+        if (!r.jaTinha) await this.gravar(c);
+        return jsonRes({ saldo: r.saldo, jaTinha: r.jaTinha, inventario: c.inventario ?? [] });
+      }
+      case '/eco/inventario': {
+        if (typeof b.itemId !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(b.itemId)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const inv = inventarioAjustar(c, b.itemId, b.dar !== false);
+        await this.gravar(c);
+        return jsonRes({ inventario: inv });
+      }
+      case '/eco/permissoes': {
+        const p = mesclarPermissoes(c.permissoes, b.permissoes);
+        if (!p) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        if (Object.keys(p).length) c.permissoes = p; else delete c.permissoes;
+        await this.gravar(c);
+        return jsonRes({ permissoes: c.permissoes ?? {} });
+      }
+      case '/eco/xp': {
+        if (typeof b.n !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = somarXp(c, b.n);
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ xp: r.xp });
+      }
+      case '/eco/progresso': {
+        const tipo = String(b.tipo);
+        const lim = b.limite as { porChamada?: unknown; porDia?: unknown } | undefined;
+        if (!(TIPOS_EVENTO as readonly string[]).includes(tipo) || typeof b.n !== 'number' || typeof lim?.porChamada !== 'number' || typeof lim?.porDia !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        // partida/vitória só o servidor conta (fim de partida online): o app não declara
+        if ((EVENTOS_SERVIDOR as readonly string[]).includes(tipo)) return jsonRes({ codigo: 'tipo_somente_servidor' }, 400);
+        const defs = defsDe(b);
+        absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
+        const r = aplicarProgresso(c, tipo as (typeof TIPOS_EVENTO)[number], b.n, defs, { porChamada: lim.porChamada, porDia: lim.porDia, intervaloSeg: typeof (lim as any).intervaloSeg === 'number' ? (lim as any).intervaloSeg : 0 }, String(b.dia), String(b.semana), agora(this.env));
+        if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
+        await this.gravar(c);
+        return jsonRes({ aplicado: r.aplicado, limiteDia: r.limiteDia, missoes: visaoMissoes(c.missoes!, defs) });
+      }
+      case '/eco/resgatar': {
+        if (typeof b.missaoId !== 'string' || typeof b.mult !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const defs = defsDe(b);
+        absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
+        const r = resgatarMissao(c, b.missaoId, defs, b.mult, String(b.dia), String(b.semana), agora(this.env), typeof b.teto === 'number' ? b.teto : Infinity);
+        if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
+        await this.gravar(c);
+        return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, xp: r.xpTotal, missoes: visaoMissoes(c.missoes!, defs) });
+      }
+      case '/eco/bau': {
+        // {dia, moedas, xp}: sorteio feito no Worker; aqui só a trava de 1/dia + crédito, sem await entre ler e gravar
+        if (typeof b.dia !== 'string' || typeof b.moedas !== 'number' || typeof b.xp !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = abrirBau(c, b.dia, b.moedas, b.xp, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ saldo: r.saldo, xp: r.xpTotal });
+      }
+      case '/eco/bau/estado':
+        return jsonRes({ aberto: c.bauDia === String(b.dia) });
+      case '/eco/compra-moedas': {
+        if (typeof b.hash !== 'string' || !/^[a-f0-9]{32}$/.test(b.hash) || typeof b.qtd !== 'number' || typeof b.productId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = creditarCompra(c, b.hash, b.qtd, b.productId, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (r.creditado) await this.gravar(c);
+        return jsonRes({ creditado: r.creditado, saldo: r.saldo });
+      }
+      case '/eco/compra-moedas/tem':
+        return jsonRes({ tem: typeof b.hash === 'string' && (c.compras ?? []).includes(b.hash) });
       case '/senha': {
         // {senha, email, atual?}: cria ou troca a senha (trocar exige a atual); admin: {senha, forcar:true}
         if (!senhaValida(b.senha) || (b.email !== undefined && !emailValido(b.email))) return jsonRes({ codigo: 'senha_invalida' }, 400);
         if (c.senha && b.forcar !== true && !(await confereSenha(b.atual, c.senha))) return jsonRes({ codigo: 'senha_atual' }, 403);
-        c.senha = await hashSenha(b.senha);
-        if (typeof b.email === 'string') c.email = b.email.trim().toLowerCase();
-        await this.gravar(c);
+        const novaSenha = await hashSenha(b.senha);
+        const f = (await this.ler()) ?? c; // reler depois dos awaits de hash
+        f.senha = novaSenha;
+        if (typeof b.email === 'string') f.email = b.email.trim().toLowerCase();
+        await this.gravar(f);
         return jsonRes({ ok: true });
       }
       case '/login': {
         if (!(await confereSenha(b.senha, c.senha))) return jsonRes({ codigo: 'login_invalido' }, 401);
         const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
-        c.tokens2 = [await sha256Hex(segredo), ...(c.tokens2 ?? [])].slice(0, 5);
-        await this.gravar(c);
+        const hs = await sha256Hex(segredo);
+        const f = (await this.ler()) ?? c;
+        f.tokens2 = [hs, ...(f.tokens2 ?? [])].slice(0, 5);
+        await this.gravar(f);
         return jsonRes({ id: c.id, token: `${c.id}.${segredo}`, apelido: c.apelido, rating: Math.round(c.rating) });
       }
       case '/prog': {
@@ -229,10 +340,20 @@ export class Conta {
         for (let i = 0; i < n; i++) t += (await this.state.storage.get<string>(`prog:${i}`)) ?? '';
         return jsonRes({ dados: t, em: c.progEm ?? null });
       }
-      case '/admin': {
-        if (b.nivel === 'dono' || b.nivel === 'extra') c.admin = b.nivel; else delete c.admin;
+      case '/prog/del': {
+        // ADM: apaga o progresso da Escola guardado na conta
+        const n = Number((await this.state.storage.get<string>('prog:n')) ?? 0);
+        for (let i = 0; i < n; i++) await this.state.storage.delete(`prog:${i}`);
+        await this.state.storage.delete('prog:n');
+        delete c.progEm;
         await this.gravar(c);
-        return jsonRes({ admin: c.admin ?? null });
+        return jsonRes({ ok: true });
+      }
+      case '/email/set': {
+        if (!emailValido(b.email)) return jsonRes({ codigo: 'senha_invalida' }, 400);
+        c.email = b.email.trim().toLowerCase();
+        await this.gravar(c);
+        return jsonRes({ ok: true });
       }
       case '/dar': {
         if (typeof b.item !== 'string' || !/^[tm]:[a-z0-9_-]{1,40}$/i.test(b.item)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
@@ -358,6 +479,7 @@ export class Conta {
             delta = Math.round(novo.rating) - Math.round(atual.rating);
           }
           c.partidas++;
+          contarPartida(c, b.score === 1); // missões "jogue/vença uma partida": contadas aqui, pelo servidor
           const item: HistoricoItem = {
             jogoId: String(b.jogoId),
             oponente: String(b.oponente),

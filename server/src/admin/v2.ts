@@ -1,0 +1,304 @@
+/**
+ * ADM v2 (`/admin/v2/*`): exige o JWT de ADM (Bearer) emitido pelo login com GitHub. Sem token válido = 404 (não revela que existe).
+ * Toda escrita grava auditoria no KV (quem, quando, alvo, ação, antes/depois resumidos).
+ */
+import { CHAVE_AVISO } from '../economia/aviso';
+import { permissoesEfetivas, type Permissoes } from '../economia/carteira';
+import { CHAVE_ECONOMIA, carregarEconomia, nivelPorXp, PADRAO, validarEconomia, type Economia } from '../economia/catalogo';
+import { montarCarteira } from '../economia/rotas';
+import { intVar, sha256Hex } from '../util';
+import type { ContaInfo } from '../online/conta';
+import { contaPorApelido, contaStub } from '../online/jogos';
+import { chaveApelido } from '../online/nick';
+import { renomearConta } from '../online/renomear';
+import { handleAdminSocial } from '../social/admin';
+import { suspensa } from '../social/routes';
+import type { Deps, Env } from '../types';
+import { admDoPedido } from './auth';
+import { auditar, listarAuditoria } from './auditoria';
+
+type Cors = Record<string, string>;
+const resp = (data: unknown, status: number, cors: Cors) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors } });
+const naoEncontrado = (cors: Cors) => resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
+const invalido = (cors: Cors, codigo = 'corpo_invalido', extra: object = {}) => resp({ erro: 'Pedido inválido.', codigo, ...extra }, 400, cors);
+
+const ID_RE = /^[a-f0-9]{16}$/;
+const MAX_CORPO = 64 * 1024;
+const MAX_CORPO_PROGRESSO = 1_600_000;
+const MOTIVO_MIN = 3;
+
+async function corpo(request: Request, max = MAX_CORPO): Promise<Record<string, any> | null> {
+  try {
+    const t = await request.text();
+    if (t.length > max) return null;
+    const v = t ? JSON.parse(t) : {};
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+const post = (body: unknown = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
+const dadosDe = async (env: Env, id: string): Promise<ContaInfo | null> => {
+  const r = await contaStub(env, id).fetch('https://conta/dados', post());
+  return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+};
+const motivoOk = (m: unknown): m is string => typeof m === 'string' && m.trim().length >= MOTIVO_MIN && m.length <= 200;
+const inteiro = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= max;
+
+async function resumoEconomia(e: Economia, raw: string | null) {
+  return { itens: e.itens.length, pacotes: e.pacotes.length, missoesDiarias: e.missoesDiarias.length, missoesSemanais: e.missoesSemanais.length, evento: e.evento?.nome ?? null, json: raw === null ? null : (await sha256Hex(raw)).slice(0, 12) };
+}
+
+function resumoUsuario(c: ContaInfo, now: number) {
+  return {
+    id: c.id, apelido: c.apelido, visto: c.visto ?? null, online: !!c.visto && now - c.visto < 120_000, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : null,
+    atividade: c.atividade && c.atividade.ate > now ? c.atividade : null, rating: Math.round(c.rating), partidas: c.partidas,
+    suspensao: suspensa(c, now) ? c.suspensao : null, titulo: c.titulo ?? null, dados: c.dados ?? [], criadoEm: c.criadoEm, temSenha: !!c.temSenha,
+    progEm: c.progEm ?? null, denuncias: c.denuncias, moedas: c.moedas ?? 0, xp: c.xp ?? 0, permissoes: permissoesEfetivas(c.permissoes, now),
+  };
+}
+
+export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors: Cors, path: string): Promise<Response> {
+  const quem = await admDoPedido(env, request, deps.now());
+  if (!quem) return naoEncontrado(cors);
+  const now = deps.now();
+  const metodo = request.method;
+  const url = new URL(request.url);
+  const sub = path.slice('/admin/v2'.length) || '/';
+  const q = url.searchParams;
+  const aud = (alvo: string, acao: string, antes: unknown, depois: unknown) => auditar(env, quem, alvo, acao, antes, depois, now);
+
+  if (sub === '/eu' && metodo === 'GET') return resp({ login: quem }, 200, cors);
+
+  // ---------------- usuários ----------------
+  if (sub === '/usuarios' && metodo === 'GET') {
+    const limite = intVar(q.get('limite') ?? undefined, 50, 1, 50);
+    const termo = (q.get('q') ?? '').trim();
+    const cursor = q.get('cursor') || undefined;
+    const l = (await env.KV.list?.({ prefix: 'ativ:', limit: limite, cursor })) ?? { keys: [] as { name: string }[] };
+    let ids = l.keys.map((k) => k.name.slice(5));
+    if (termo) {
+      // busca por parte do apelido (índice ativ:<id> = apelido), uma página do índice por pedido; na 1ª página põe o apelido exato na frente
+      const alvo = chaveApelido(termo);
+      const aps = await Promise.all(ids.map(async (id) => [id, (await env.KV.get(`ativ:${id}`)) ?? ''] as const));
+      ids = aps.filter(([, a]) => chaveApelido(a).includes(alvo)).map(([id]) => id);
+      if (!cursor && termo.length >= 3 && termo.length <= 40) {
+        const exato = await contaPorApelido(env, termo).catch(() => null);
+        if (exato) ids = [exato.id, ...ids.filter((x) => x !== exato.id)];
+      }
+    }
+    const contas = (await Promise.all(ids.map((id) => dadosDe(env, id)))).filter((c): c is ContaInfo => !!c);
+    return resp({ usuarios: contas.map((c) => resumoUsuario(c, now)), proximo: l.list_complete === false ? (l.cursor ?? null) : null }, 200, cors);
+  }
+
+  const mu = /^\/usuarios\/([a-f0-9]{16})(?:\/([a-z]+))?$/.exec(sub);
+  if (mu) {
+    const id = mu[1];
+    const acao = mu[2];
+    if (!ID_RE.test(id)) return naoEncontrado(cors);
+    const c = await dadosDe(env, id);
+    if (!c) return resp({ erro: 'Jogador não encontrado.', codigo: 'usuario_inexistente' }, 404, cors);
+
+    if (!acao && metodo === 'GET') {
+      // ficha completa: tudo menos hash de senha e tokens (nem o e-mail sai dos outros endpoints; aqui é o ADM)
+      const email = ((await (await contaStub(env, id).fetch('https://conta/email', post())).json()) as { email: string | null }).email;
+      const idade = ((await (await contaStub(env, id).fetch('https://conta/soc/get', post())).json()) as { maior13: boolean | null }).maior13;
+      const push = ((await (await contaStub(env, id).fetch('https://conta/push/alvo', post({ de: '' }))).json()) as { tokens: string[] }).tokens.length;
+      const eco = await carregarEconomia(env);
+      return resp({ ...c, email, maior13: idade, aparelhosPush: push, nivel: nivelPorXp(c.xp ?? 0, eco.nivel), permissoesEfetivas: permissoesEfetivas(c.permissoes, now), suspensa: suspensa(c, now) }, 200, cors);
+    }
+    if (acao === 'carteira' && metodo === 'GET') return resp(await montarCarteira(env, id, now, undefined, false), 200, cors);
+    if (acao === 'progresso' && metodo === 'GET') return resp(await (await contaStub(env, id).fetch('https://conta/prog', post())).json(), 200, cors);
+    if (!acao || metodo !== 'POST') return naoEncontrado(cors);
+
+    const b = await corpo(request, acao === 'progresso' ? MAX_CORPO_PROGRESSO : MAX_CORPO);
+    if (!b) return invalido(cors);
+    const alvo = `${c.apelido} (${c.id})`;
+    const pedir = (rota: string, corpoDo: unknown) => contaStub(env, id).fetch(`https://conta/${rota}`, post(corpoDo));
+
+    switch (acao) {
+      case 'dados': {
+        // títulos (t:id) e conquistas (m:id) dados pela administração
+        if (typeof b.item !== 'string' || !/^[tm]:[a-z0-9_-]{1,40}$/i.test(b.item)) return invalido(cors);
+        const r = await pedir('dar', { item: b.item, dar: b.dar !== false });
+        if (r.status !== 200) return resp(await r.json(), r.status, cors);
+        const j = (await r.json()) as { dados: string[] };
+        await aud(alvo, `dados:${b.dar === false ? 'tirar' : 'dar'}:${b.item}`, c.dados ?? [], j.dados);
+        return resp(j, 200, cors);
+      }
+      case 'moedas': {
+        if (!inteiro(b.delta, 10_000_000) || b.delta === 0 || !motivoOk(b.motivo)) return invalido(cors, 'moedas_invalido');
+        const r = await pedir('eco/ajustar', { delta: b.delta, motivo: `adm:${quem}: ${b.motivo.trim()}` });
+        const j = (await r.json()) as { saldo?: number; codigo?: string };
+        if (r.status !== 200) return resp({ erro: j.codigo === 'saldo_insuficiente' ? 'O saldo ficaria negativo.' : 'Falha.', codigo: j.codigo }, r.status === 402 ? 409 : r.status, cors);
+        await aud(alvo, `moedas:${b.delta > 0 ? '+' : ''}${b.delta}`, { moedas: c.moedas ?? 0 }, { moedas: j.saldo, motivo: b.motivo.trim() });
+        return resp({ saldo: j.saldo }, 200, cors);
+      }
+      case 'xp': {
+        if (!inteiro(b.delta, 10_000_000) || b.delta === 0 || !motivoOk(b.motivo)) return invalido(cors, 'xp_invalido');
+        const r = await pedir('eco/xp', { n: b.delta });
+        const j = (await r.json()) as { xp: number };
+        await aud(alvo, `xp:${b.delta > 0 ? '+' : ''}${b.delta}`, { xp: c.xp ?? 0 }, { xp: j.xp, motivo: b.motivo.trim() });
+        return resp(j, 200, cors);
+      }
+      case 'inventario': {
+        if (typeof b.itemId !== 'string') return invalido(cors);
+        const r = await pedir('eco/inventario', { itemId: b.itemId, dar: b.dar !== false });
+        if (r.status !== 200) return resp(await r.json(), r.status, cors);
+        const j = (await r.json()) as { inventario: string[] };
+        await aud(alvo, `inventario:${b.dar === false ? 'tirar' : 'dar'}:${b.itemId}`, c.inventario ?? [], j.inventario);
+        return resp(j, 200, cors);
+      }
+      case 'permissoes': {
+        const r = await pedir('eco/permissoes', { permissoes: b.permissoes });
+        if (r.status !== 200) return invalido(cors, 'permissoes_invalidas');
+        const j = (await r.json()) as { permissoes: Permissoes };
+        await aud(alvo, 'permissoes', c.permissoes ?? {}, j.permissoes);
+        return resp({ ...j, efetivas: permissoesEfetivas(j.permissoes, now) }, 200, cors);
+      }
+      case 'suspensao': {
+        const dur = b.duracao;
+        const sr = dur === 'remover'
+          ? await handleAdminSocial(new Request(request.url, { method: 'POST', body: JSON.stringify({ apelido: c.apelido }) }), env, cors, now, '/online/admin/suspensao/remover')
+          : await handleAdminSocial(new Request(request.url, { method: 'POST', body: JSON.stringify({ apelido: c.apelido, duracao: dur, motivo: typeof b.motivo === 'string' ? b.motivo : undefined }) }), env, cors, now, '/online/admin/suspender');
+        if (!sr || sr.status !== 200) return sr ?? invalido(cors);
+        await aud(alvo, `suspensao:${String(dur)}`, c.suspensao ?? null, { duracao: dur, motivo: typeof b.motivo === 'string' ? b.motivo.slice(0, 200) : null });
+        return sr;
+      }
+      case 'senha': {
+        const r = await pedir('senha', { senha: b.senha, forcar: true });
+        if (r.status !== 200) return resp({ erro: 'A senha precisa ter de 6 a 100 caracteres.', codigo: 'senha_invalida' }, 400, cors);
+        await aud(alvo, 'senha:redefinida', { temSenha: !!c.temSenha }, { temSenha: true }); // nunca registra a senha
+        return resp({ ok: true }, 200, cors);
+      }
+      case 'email': {
+        const antes = ((await (await pedir('email', {})).json()) as { email: string | null }).email;
+        const r = await pedir('email/set', { email: b.email });
+        if (r.status !== 200) return resp({ erro: 'E-mail inválido.', codigo: 'email_invalido' }, 400, cors);
+        await aud(alvo, 'email', { email: mascarar(antes) }, { email: mascarar(String(b.email).trim().toLowerCase()) });
+        return resp({ ok: true }, 200, cors);
+      }
+      case 'apelido': {
+        const r = await renomearConta(env, c, b.apelido, now, true);
+        if (!r.ok) return resp({ codigo: r.codigo }, r.status, cors);
+        await aud(alvo, 'apelido', { apelido: c.apelido }, { apelido: r.conta.apelido });
+        return resp({ apelido: r.conta.apelido }, 200, cors);
+      }
+      case 'titulo': {
+        if (b.id !== null && (typeof b.id !== 'string' || !/^[a-z0-9-]{2,32}$/.test(b.id))) return invalido(cors);
+        const r = await pedir('titulo', { id: b.id });
+        await aud(alvo, 'titulo', { titulo: c.titulo ?? null }, { titulo: b.id });
+        return resp(await r.json(), r.status, cors);
+      }
+      case 'progresso': {
+        // {dados: "<json do app>"} substitui o progresso guardado da Escola; {apagar:true} apaga
+        if (b.apagar === true) {
+          await pedir('prog/del', {});
+          await aud(alvo, 'progresso:apagar', { progEm: c.progEm ?? null }, null);
+          return resp({ ok: true }, 200, cors);
+        }
+        if (typeof b.dados !== 'string') return invalido(cors);
+        try { JSON.parse(b.dados); } catch { return invalido(cors, 'progresso_invalido'); }
+        const r = await contaStub(env, id).fetch('https://conta/prog/set', { method: 'POST', body: b.dados });
+        if (r.status !== 200) return resp(await r.json(), r.status, cors);
+        await aud(alvo, 'progresso:substituir', { progEm: c.progEm ?? null }, { bytes: b.dados.length });
+        return resp(await r.json(), 200, cors);
+      }
+    }
+    return naoEncontrado(cors);
+  }
+
+  // ---------------- economia ----------------
+  if (sub === '/economia' && metodo === 'GET') {
+    const raw = await env.KV.get(CHAVE_ECONOMIA);
+    let valida = true;
+    let erros: string[] = [];
+    if (raw) {
+      try { const r = validarEconomia(JSON.parse(raw)); if (!r.ok) { valida = false; erros = r.erros; } } catch { valida = false; erros = ['JSON ilegível']; }
+    }
+    return resp({ efetiva: await carregarEconomia(env), personalizada: raw ? safeParse(raw) : null, valida, erros, padrao: PADRAO }, 200, cors);
+  }
+  if (sub === '/economia' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b) return invalido(cors);
+    const antesRaw = await env.KV.get(CHAVE_ECONOMIA);
+    const antes = await resumoEconomia(await carregarEconomia(env), antesRaw);
+    if (b.restaurar === true) {
+      await env.KV.delete(CHAVE_ECONOMIA);
+      await aud('economia', 'economia:restaurar-padrao', antes, await resumoEconomia(structuredClone(PADRAO), null));
+      return resp({ ok: true, efetiva: structuredClone(PADRAO) }, 200, cors);
+    }
+    const v = validarEconomia(b.economia);
+    if (!v.ok) return resp({ erro: 'Economia inválida.', codigo: 'economia_invalida', erros: v.erros }, 400, cors);
+    const raw = JSON.stringify(b.economia);
+    await env.KV.put(CHAVE_ECONOMIA, raw);
+    await aud('economia', 'economia:gravar', antes, await resumoEconomia(v.economia, raw));
+    return resp({ ok: true, efetiva: v.economia }, 200, cors);
+  }
+
+  // ---------------- aviso global ----------------
+  if (sub === '/aviso' && metodo === 'GET') return resp({ aviso: safeParse((await env.KV.get(CHAVE_AVISO)) ?? 'null') }, 200, cors);
+  if (sub === '/aviso' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b) return invalido(cors);
+    const antes = safeParse((await env.KV.get(CHAVE_AVISO)) ?? 'null');
+    if (b.remover === true) {
+      await env.KV.delete(CHAVE_AVISO);
+      await aud('aviso', 'aviso:remover', antes, null);
+      return resp({ ok: true }, 200, cors);
+    }
+    if (typeof b.texto !== 'string' || b.texto.trim().length < 1 || b.texto.length > 300 || typeof b.ate !== 'number' || !Number.isFinite(b.ate) || b.ate <= now || b.ate > now + 90 * 86_400_000) {
+      return invalido(cors, 'aviso_invalido');
+    }
+    const aviso = { texto: b.texto.trim(), ate: Math.floor(b.ate), em: now };
+    await env.KV.put(CHAVE_AVISO, JSON.stringify(aviso), { expirationTtl: Math.max(60, Math.ceil((aviso.ate - now) / 1000)) });
+    await aud('aviso', 'aviso:gravar', antes, { texto: aviso.texto.slice(0, 80), ate: aviso.ate });
+    return resp({ ok: true, aviso: { texto: aviso.texto, ate: aviso.ate } }, 200, cors);
+  }
+
+  // ---------------- moderação (social/admin.ts) e revisão de fair play ----------------
+  const mm = /^\/moderacao\/(.+)$/.exec(sub);
+  if (mm) {
+    const logico = `/online/admin/${mm[1]}`;
+    const escreve = metodo !== 'GET';
+    const resumo = escreve ? await resumoCorpoModeracao(request) : null;
+    const r = await handleAdminSocial(request, env, cors, now, logico);
+    if (!r) return naoEncontrado(cors);
+    if (escreve && r.status < 400) await aud(String(resumo?.apelido ?? mm[1]), `moderacao:${mm[1].replace(/[a-f0-9]{24}/g, ':id').slice(0, 60)}`, null, { ...resumo, status: r.status });
+    return r;
+  }
+  if (sub === '/revisao' && metodo === 'GET') {
+    const listar = async (prefix: string) => {
+      const l = (await env.KV.list?.({ prefix, limit: 100 })) ?? { keys: [] };
+      return Promise.all(l.keys.map(async (k) => safeParse((await env.KV.get(k.name)) ?? 'null')));
+    };
+    return resp({ marcacoes: await listar('fp:'), denuncias: await listar('rep:') }, 200, cors);
+  }
+
+  // ---------------- auditoria ----------------
+  if (sub === '/auditoria' && metodo === 'GET') {
+    return resp(await listarAuditoria(env, intVar(q.get('limite') ?? undefined, 50, 1, 100), q.get('cursor') || undefined), 200, cors);
+  }
+
+  return naoEncontrado(cors);
+}
+
+/** E-mail mascarado na auditoria (ana@x.com -> a**@x.com). */
+function mascarar(e: string | null): string | null {
+  if (!e) return null;
+  const [u, d] = e.split('@');
+  return `${u.slice(0, 1)}**@${d ?? ''}`;
+}
+function safeParse(raw: string): unknown {
+  try { return JSON.parse(raw); } catch { return null; }
+}
+async function resumoCorpoModeracao(request: Request): Promise<{ apelido?: string; duracao?: string; motivo?: string; nota?: string } | null> {
+  try {
+    const b = JSON.parse(await request.clone().text()) as Record<string, unknown>;
+    const s = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+    return { apelido: s(b.apelido, 40), duracao: s(b.duracao, 20), motivo: s(b.motivo, 200), nota: s(b.nota, 200) };
+  } catch {
+    return null;
+  }
+}

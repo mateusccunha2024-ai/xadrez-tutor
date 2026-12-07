@@ -3,10 +3,11 @@ import { allowedOrigins, corsHeaders } from './cors';
 import { signJwt, verifyJwt, type Claims } from './jwt';
 import { signFala, verifyFala } from './history';
 import { checkIntegrity } from './integrity';
-import { consumeIpDaily, consumeQuota, dailyLimit, ipRateLimit, refundBudget, refundIpDaily, refundQuota, reserveBudget, usedToday } from './limits';
+import { consumeIpDaily, consumeQuota, dailyLimit, ipRateLimit, permissoesDaConta, refundBudget, refundIpDaily, refundQuota, reserveBudget, usedToday } from './limits';
 import { RECHECK_MS, premiumStillActive, readRecord, verifyWithGoogle, type PurchaseRecord } from './play';
 import { verifyGameRef } from './fairplay';
-import { handleOnline } from './online/routes';
+import { handleAdmin } from './admin';
+import { handleOnline, autenticarToken } from './online/routes';
 import type { Deps, Env, Plan } from './types';
 import { FALLBACK, parseCoachRequest } from './validate';
 import { intVar, safeEqual, sha256Hex } from './util';
@@ -52,10 +53,17 @@ async function issueToken(env: Env, deps: Deps, sub: string, plan: Plan) {
   return { token: await signJwt(claims, env.JWT_SECRET), expiraEm: claims.exp * 1000 };
 }
 
-/** Resolve o plano real: premium só vale com compra ativa, reconsultada na Google se a checagem tiver >1h. */
-async function effectivePlan(env: Env, deps: Deps, claims: Claims): Promise<Plan> {
-  if (claims.plan !== 'premium' || !claims.sub.startsWith('p:')) return 'free';
-  return (await premiumStillActive(env, deps, `purchase:${claims.sub.slice(2)}`)) ? 'premium' : 'free';
+/**
+ * Resolve o plano real. `p:` = compra na Google (reconsultada se a checagem tiver >1h); `c:` = permissões da conta
+ * (`ilimitado` = sem cota nem limite do plano grátis; `premiumAte` no futuro = premium), relidas a cada pergunta.
+ */
+async function effectivePlan(env: Env, deps: Deps, claims: Claims): Promise<{ plan: Plan; ilimitado: boolean }> {
+  if (claims.sub.startsWith('c:')) {
+    const p = await permissoesDaConta(env, claims.sub.slice(2), deps.now());
+    return { plan: p.ilimitado || p.premium ? 'premium' : 'free', ilimitado: p.ilimitado };
+  }
+  if (claims.plan !== 'premium' || !claims.sub.startsWith('p:')) return { plan: 'free', ilimitado: false };
+  return { plan: (await premiumStillActive(env, deps, `purchase:${claims.sub.slice(2)}`)) ? 'premium' : 'free', ilimitado: false };
 }
 
 async function handleSession(request: Request, env: Env, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -66,7 +74,19 @@ async function handleSession(request: Request, env: Env, deps: Deps, cors: Recor
 
   let sub = `i:${b.installId}`;
   let plan: Plan = 'free';
-  if (b.purchaseToken !== undefined || b.productId !== undefined) {
+  let ilimitado = false;
+  // Conta do jogo online (opcional): permissões da conta (ilimitado / premium manual) valem no professor
+  if (b.contaToken !== undefined) {
+    // token de conta ausente/vencido: segue como grátis (não bloqueia o professor)
+    const conta = typeof b.contaToken === 'string' ? await autenticarToken(env, b.contaToken) : null;
+    const p = conta ? await permissoesDaConta(env, conta.id, deps.now()) : null;
+    if (conta && p && (p.ilimitado || p.premium)) {
+      sub = `c:${conta.id}`;
+      plan = 'premium';
+      ilimitado = p.ilimitado;
+    }
+  }
+  if (plan === 'free' && (b.purchaseToken !== undefined || b.productId !== undefined)) {
     if (typeof b.purchaseToken !== 'string' || !TOKEN_RE.test(b.purchaseToken) || typeof b.productId !== 'string' || !PRODUCT_RE.test(b.productId)) {
       return json({ erro: 'compra_invalida' }, 400, cors);
     }
@@ -83,7 +103,7 @@ async function handleSession(request: Request, env: Env, deps: Deps, cors: Recor
   }
   const { token, expiraEm } = await issueToken(env, deps, sub, plan);
   const limite = dailyLimit(env, plan);
-  return json({ token, plan, expiraEm, limiteDia: limite, usadoHoje: await usedToday(env, sub, deps.now()) }, 200, cors);
+  return json({ token, plan, expiraEm, limiteDia: ilimitado ? null : limite, ...(ilimitado ? { ilimitado: true } : {}), usadoHoje: await usedToday(env, sub, deps.now()) }, 200, cors);
 }
 
 /** Usa o registro em cache (<1h) ou consulta o Google de novo. */
@@ -117,7 +137,7 @@ async function handleCoach(request: Request, env: Env, deps: Deps, cors: Record<
   const auth = request.headers.get('authorization') ?? '';
   const m = /^Bearer (\S+)$/.exec(auth);
   const claims = m ? await verifyJwt(m[1], env.JWT_SECRET, deps.now()) : null;
-  if (!claims) return json({ erro: 'nao_autorizado' }, 401, cors);
+  if (!claims || claims.aud) return json({ erro: 'nao_autorizado' }, 401, cors); // token de ADM/estado não vale aqui
 
   const body = await readJson(request);
   if (body instanceof Response) return withCors(body, cors);
@@ -141,13 +161,14 @@ async function handleCoach(request: Request, env: Env, deps: Deps, cors: Record<
     if (!v.ok) return json({ erro: v.erro }, v.status, cors);
   }
 
-  const plan = await effectivePlan(env, deps, claims);
+  const { plan, ilimitado } = await effectivePlan(env, deps, claims);
   const limite = dailyLimit(env, plan);
   const now = deps.now();
-  const q = await consumeQuota(env, claims.sub, limite, now);
+  // ilimitado: sem cota diária e sem os limites do plano grátis (por IP); o teto global de gasto (premium) continua valendo
+  const q = ilimitado ? { ok: true, usado: 0 } : await consumeQuota(env, claims.sub, limite, now);
   if (!q.ok) return json({ erro: 'limite_diario', limiteDia: limite, plan }, 429, cors);
 
-  const refunds: (() => Promise<void>)[] = [() => refundQuota(env, claims.sub, now)];
+  const refunds: (() => Promise<void>)[] = ilimitado ? [] : [() => refundQuota(env, claims.sub, now)];
   const undo = async () => {
     for (const f of refunds) await f();
   };
@@ -172,7 +193,7 @@ async function handleCoach(request: Request, env: Env, deps: Deps, cors: Record<
     return json({ ...FALLBACK, erro: 'professor_indisponivel' }, 502, cors);
   }
   if (!out.fallback) out.falaId = await signFala(env.JWT_SECRET, claims.sub, out.fala, deps.now());
-  return json({ ...out, plan, restantesHoje: Math.max(0, limite - q.usado) }, 200, cors);
+  return json({ ...out, plan, restantesHoje: ilimitado ? null : Math.max(0, limite - q.usado) }, 200, cors);
 }
 
 /** RTDN (Pub/Sub push): reconsulta a compra e atualiza o KV. Exige RTDN_SECRET. */
@@ -209,6 +230,8 @@ function withCors(res: Response, cors: Record<string, string>): Response {
 export async function handle(request: Request, env: Env, deps: Deps = defaultDeps): Promise<Response> {
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
+  // ADM v2 (login com GitHub e /admin/v2/*): CORS próprio, só a origem do site de ADM
+  if (url.pathname.startsWith('/admin/')) return handleAdmin(request, env, deps, ipKey(request.headers.get('cf-connecting-ip') ?? 'desconhecido'));
   const cors = corsHeaders(origin, env);
   if (origin && !allowedOrigins(env).includes(origin)) return json({ erro: 'origem_nao_permitida' }, 403);
 

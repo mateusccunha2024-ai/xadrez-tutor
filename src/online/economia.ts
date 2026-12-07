@@ -1,0 +1,188 @@
+// Cliente da economia (Fase M3): carteira, missões e fila de eventos. Moedas são autoridade do servidor: o app só mostra.
+// Sem conta, sem servidor configurado ou offline: nada trava; os eventos ficam na fila local (src/progress/jornada.ts) e vão depois.
+import { ApiError, baseUrl, chamar, lerConta, onlineConfigurado } from './api';
+import { descontarFila, filaDaConta, type ItemFila, type TipoMissaoCliente } from '../progress/jornada';
+
+export interface NivelServidor { nivel: number; xp: number; xpNoNivel: number; xpDoNivel: number; xpProximo: number | null; faltam: number | null }
+export interface MissaoServidor {
+  id: string; texto: string; evento: string; meta: number;
+  /** Progresso atual (0..meta), já limitado pelo servidor. */
+  progresso: number; resgatada: boolean; pronta: boolean;
+  recompensa: { moedas: number; xp: number };
+}
+export interface Missoes { dia: string; semana: string; diarias: MissaoServidor[]; semanais: MissaoServidor[] }
+export interface EventoGlobalSrv { nome: string; multiplicador: number; de?: number; ate: number }
+export interface Carteira {
+  moedas: number;
+  inventario: string[];
+  xp: number;
+  nivel: NivelServidor;
+  permissoes?: Record<string, boolean>;
+  missoes: Missoes;
+  evento: EventoGlobalSrv | null;
+  historicoMoedas: unknown[];
+  bau?: { abertoHoje: boolean; proximoEm?: number | null };
+}
+export type RaridadeBau = 'comum' | 'boa' | 'rara' | 'lendaria';
+export interface RespBau { ok: boolean; ganhou: { moedas: number; xp: number; raridade: RaridadeBau }; saldo: number; xp: number; nivel: NivelServidor; proximoEm?: number | null }
+export interface RespProgresso { ok: boolean; aplicado: number; limiteDia?: number; missoes?: Missoes }
+export interface RespResgate { ok: boolean; ganhou: { moedas: number; xp: number }; saldo: number; xp: number; nivel: NivelServidor; multiplicador: number; missoes: Missoes }
+
+export const progressoDe = (m: MissaoServidor): number => Math.max(0, Math.min(m.meta, m.progresso ?? 0));
+export const resgatada = (m: MissaoServidor): boolean => !!m.resgatada;
+export const completa = (m: MissaoServidor): boolean => progressoDe(m) >= m.meta;
+export const podeResgatar = (m: MissaoServidor): boolean => completa(m) && !resgatada(m);
+
+export type TipoItem = 'tabuleiro' | 'pecas' | 'tema' | 'acessorio' | 'efeito' | 'moldura' | 'titulo';
+export interface ItemLojaSrv { id: string; tipo: TipoItem; nome: string; preco: number }
+export interface PacoteSrv { productId: string; nome: string; moedas: number }
+export interface LojaSrv { itens: ItemLojaSrv[]; pacotes: PacoteSrv[]; evento: EventoGlobalSrv | null }
+export interface RespCompraItem { ok: boolean; itemId: string; preco: number; saldo: number; jaTinha: boolean; inventario: string[] }
+export interface RespCompraMoedas { ok: boolean; creditado?: boolean; jaCreditado?: boolean; moedas?: number; saldo: number }
+export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
+
+export const economia = {
+  loja: (token: string) => chamar<LojaSrv>('GET', '/online/loja', undefined, token),
+  comprarItem: (token: string, itemId: string) => chamar<RespCompraItem>('POST', '/online/loja/comprar', { itemId }, token),
+  comprarMoedas: (token: string, productId: string, purchaseToken: string) => chamar<RespCompraMoedas>('POST', '/online/moedas/compra', { productId, purchaseToken }, token),
+  carteira: (token: string) => chamar<Carteira>('GET', '/online/carteira', undefined, token),
+  progresso: (token: string, tipo: TipoMissaoCliente, n: number) => chamar<RespProgresso>('POST', '/online/missoes/progresso', { tipo, n }, token),
+  bau: (token: string) => chamar<RespBau>('POST', '/online/bau', undefined, token),
+  resgatar: (token: string, missaoId: string) => chamar<RespResgate>('POST', '/online/missoes/resgatar', { missaoId }, token),
+};
+
+const numero = (v: unknown, pad = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : pad);
+function normMissao(m: unknown): MissaoServidor | null {
+  if (!m || typeof m !== 'object') return null;
+  const x = m as Partial<MissaoServidor>;
+  const meta = Math.floor(numero(x.meta));
+  if (typeof x.id !== 'string' || meta < 1) return null; // meta 0 daria divisão por zero
+  const rec = (x.recompensa ?? {}) as { moedas?: number; xp?: number };
+  return {
+    id: x.id, texto: typeof x.texto === 'string' ? x.texto : x.id, evento: typeof x.evento === 'string' ? x.evento : '', meta,
+    progresso: Math.max(0, Math.min(meta, numero(x.progresso))), resgatada: !!x.resgatada, pronta: !!x.pronta, recompensa: { moedas: numero(rec.moedas), xp: numero(rec.xp) },
+  };
+}
+export function normalizarMissoes(m: unknown): Missoes {
+  const o = (m && typeof m === 'object' ? m : {}) as Partial<Missoes>;
+  const lista = (v: unknown) => (Array.isArray(v) ? v.map(normMissao).filter((x): x is MissaoServidor => !!x) : []);
+  return { dia: typeof o.dia === 'string' ? o.dia : '', semana: typeof o.semana === 'string' ? o.semana : '', diarias: lista(o.diarias), semanais: lista(o.semanais) };
+}
+/** Valida a carteira do servidor antes de renderizar (campos ausentes viram valores seguros). */
+export function normalizarCarteira(raw: unknown): Carteira | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const c = raw as Partial<Carteira>;
+  const n = (c.nivel ?? {}) as Partial<NivelServidor>;
+  return {
+    moedas: Math.max(0, numero(c.moedas)), inventario: Array.isArray(c.inventario) ? c.inventario.filter((x): x is string => typeof x === 'string') : [], xp: Math.max(0, numero(c.xp)),
+    nivel: { nivel: Math.max(1, numero(n.nivel, 1)), xp: numero(n.xp), xpNoNivel: numero(n.xpNoNivel), xpDoNivel: numero(n.xpDoNivel), xpProximo: n.xpProximo ?? null, faltam: n.faltam ?? null },
+    permissoes: c.permissoes, missoes: normalizarMissoes(c.missoes), evento: c.evento && typeof c.evento === 'object' ? c.evento : null,
+    historicoMoedas: Array.isArray(c.historicoMoedas) ? c.historicoMoedas : [],
+    bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
+  };
+}
+
+/** Valida a resposta de GET /online/loja (ignora entradas malformadas). */
+export function normalizarLoja(raw: unknown): LojaSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as { itens?: unknown; pacotes?: unknown; evento?: unknown };
+  const itens: ItemLojaSrv[] = [];
+  for (const x of Array.isArray(o.itens) ? o.itens : []) {
+    const i = x as Partial<ItemLojaSrv> | null;
+    if (i && typeof i.id === 'string' && typeof i.tipo === 'string' && Number.isFinite(i.preco) && (i.preco as number) >= 0) itens.push({ id: i.id, tipo: i.tipo, nome: typeof i.nome === 'string' ? i.nome : i.id, preco: Math.floor(i.preco as number) });
+  }
+  const pacotes: PacoteSrv[] = [];
+  for (const x of Array.isArray(o.pacotes) ? o.pacotes : []) {
+    const p = x as Partial<PacoteSrv> | null;
+    if (p && typeof p.productId === 'string' && Number.isFinite(p.moedas) && (p.moedas as number) > 0) pacotes.push({ productId: p.productId, nome: typeof p.nome === 'string' ? p.nome : `${p.moedas} moedas`, moedas: Math.floor(p.moedas as number) });
+  }
+  return { itens, pacotes, evento: o.evento && typeof o.evento === 'object' ? (o.evento as EventoGlobalSrv) : null };
+}
+
+/** Histórico de moedas vindo da carteira (entradas inválidas somem). */
+export function normalizarHistorico(h: unknown): MovMoeda[] {
+  if (!Array.isArray(h)) return [];
+  const out: MovMoeda[] = [];
+  for (const x of h) {
+    const m = x as Partial<MovMoeda> | null;
+    if (m && Number.isFinite(m.em) && Number.isFinite(m.delta) && Number.isFinite(m.saldo) && typeof m.motivo === 'string') out.push({ em: m.em as number, delta: m.delta as number, motivo: m.motivo, saldo: m.saldo as number });
+  }
+  return out;
+}
+
+/** Texto amigável do motivo de uma movimentação ("loja:tema-neon" -> "Compra na Loja: tema-neon"). */
+export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string | undefined): string {
+  if (motivo.startsWith('loja:')) { const id = motivo.slice(5); return `Compra na Loja: ${nomeItem?.(id) ?? id}`; }
+  if (motivo.startsWith('compra:')) return 'Compra de moedas';
+  if (motivo.startsWith('missao:')) return 'Missão resgatada';
+  if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';
+  return motivo;
+}
+
+export type MotivoResgate = 'incompleta' | 'ja_resgatada' | 'erro';
+export function motivoResgate(e: unknown): MotivoResgate {
+  if (e instanceof ApiError && e.status === 409) return /já foi resgatada|ja_resgatada/i.test(e.message) ? 'ja_resgatada' : /ainda não|incompleta/i.test(e.message) ? 'incompleta' : 'erro';
+  return 'erro';
+}
+
+/** Limite por chamada que o servidor aceita (espelha PADRAO.limites.porChamada). Mandar mais só seria cortado. */
+export const POR_CHAMADA: Record<TipoMissaoCliente, number> = { licao: 3, exercicio: 10, prova: 1, puzzle: 5, sequencia: 1 };
+
+export const temConta = (): boolean => onlineConfigurado() && !!lerConta()?.token;
+
+export interface ResultadoEnvio {
+  /** Fila que sobrou (o que falhou por rede/servidor continua; o que o servidor recusou de vez sai). */
+  fila: ItemFila[];
+  /** Última lista de missões devolvida pelo servidor, se alguma chamada deu certo. */
+  missoes: Missoes | null;
+  enviou: boolean;
+  /** Parou por falha temporária (rede, 5xx, 401/403/404/429): quem chama deve esperar mais antes de tentar de novo. */
+  falhou: boolean;
+}
+
+type EnviarFn = (tipo: TipoMissaoCliente, n: number) => Promise<RespProgresso>;
+/** Só estes status significam "o servidor entendeu e recusou este evento": o item sai da fila. */
+const RECUSA_DEFINITIVA = new Set([400, 409, 422]);
+
+/**
+ * Envia a fila em ordem, um item por vez. Recusas são silenciosas:
+ *  - 400/409/422: descarta só aquele item e segue;
+ *  - qualquer outro erro (rede, 401/403/404, 429, 5xx): para e mantém a fila para depois.
+ */
+export async function enviarFila(fila: readonly ItemFila[], enviar: EnviarFn): Promise<ResultadoEnvio> {
+  let restante = fila.map((i) => ({ ...i }));
+  let missoes: Missoes | null = null;
+  let enviou = false;
+  for (const item of fila) {
+    let falta = item.n;
+    const tira = (n: number) => { restante = descontarFila(restante, item.tipo, n, item.conta); };
+    while (falta > 0) {
+      const n = Math.min(falta, POR_CHAMADA[item.tipo] ?? 1);
+      try {
+        const r = await enviar(item.tipo, n);
+        tira(n);
+        falta -= n;
+        enviou = true;
+        if (r?.missoes) missoes = normalizarMissoes(r.missoes);
+        if ((r && r.ok === false) || (r && typeof r.aplicado === 'number' && r.aplicado < n)) { tira(falta); falta = 0; }
+      } catch (e) {
+        const st = e instanceof ApiError ? e.status : 0;
+        if (!RECUSA_DEFINITIVA.has(st)) return { fila: restante, missoes, enviou, falhou: true };
+        tira(falta);
+        falta = 0;
+      }
+    }
+  }
+  return { fila: restante, missoes, enviou, falhou: false };
+}
+
+/** Envia só os itens da conta logada. Sem conta/servidor: nada sai e a fila volta intacta. */
+export async function sincronizarFila(fila: readonly ItemFila[]): Promise<ResultadoEnvio> {
+  const conta = lerConta();
+  const propria = conta ? filaDaConta(fila, conta.id) : [];
+  if (!conta?.token || !onlineConfigurado() || propria.length === 0) return { fila: fila.map((i) => ({ ...i })), missoes: null, enviou: false, falhou: false };
+  const r = await enviarFila(propria, (t, n) => economia.progresso(conta.token, t, n));
+  return { ...r, fila: [...fila.filter((i) => i.conta !== conta.id).map((i) => ({ ...i })), ...r.fila] };
+}
+
+export { baseUrl };

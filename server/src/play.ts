@@ -165,3 +165,54 @@ export async function premiumStillActive(env: Env, deps: Deps, key: string): Pro
   }
   return now - rec.checkedAt < OUTAGE_GRACE_MS;
 }
+
+export type ConsumivelResult =
+  | { ok: true; orderId: string | null; consumida: boolean }
+  | { ok: false; status: number; erro: string };
+
+/**
+ * Confere na Google Play um produto CONSUMÍVEL (pacote de moedas): purchases.products.get.
+ * Só vale `purchaseState` 0 (comprado); cancelado/pendente não credita. Reusa a conta de serviço das assinaturas.
+ * Quem garante "uma vez só por token" é o chamador (contador global + lista na conta).
+ */
+export async function verifyConsumable(env: Env, deps: Deps, purchaseToken: string, productId: string): Promise<ConsumivelResult> {
+  if (!env.ANDROID_PACKAGE) return { ok: false, status: 503, erro: 'verificacao_indisponivel' };
+  const access = await getGoogleAccessToken(env, deps);
+  if (!access) return { ok: false, status: 503, erro: 'verificacao_indisponivel' };
+  const url =
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(env.ANDROID_PACKAGE)}` +
+    `/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`;
+  const res = await deps.fetch(url, { headers: { authorization: `Bearer ${access}` } });
+  if (res.status === 401) await env.KV.delete('google:access_token');
+  if (res.status === 400 || res.status === 404 || res.status === 410) return { ok: false, status: 400, erro: 'compra_invalida' };
+  if (!res.ok) return { ok: false, status: 502, erro: 'google_indisponivel' };
+  const j = (await res.json()) as { purchaseState?: number; consumptionState?: number; orderId?: string; purchaseType?: number };
+  if (j.purchaseState !== 0) return { ok: false, status: 400, erro: 'compra_nao_concluida' };
+  // purchaseType 0 = compra de teste (licença de teste da Play): só com PLAY_ACEITA_TESTE="1"
+  if (j.purchaseType === 0 && env.PLAY_ACEITA_TESTE !== '1') return { ok: false, status: 400, erro: 'compra_de_teste' };
+  return { ok: true, orderId: typeof j.orderId === 'string' ? j.orderId : null, consumida: j.consumptionState === 1 };
+}
+
+/**
+ * Confirma o consumível na Play depois de creditar (senão a Google estorna em 3 dias e as moedas ficariam).
+ * Tenta `:consume` e, se a API recusar o método, `:acknowledge`. Devolve false se não conseguiu (o chamador registra e tenta de novo no reenvio).
+ * Compra já consumida/confirmada conta como sucesso.
+ */
+export async function confirmarConsumivel(env: Env, deps: Deps, purchaseToken: string, productId: string): Promise<boolean> {
+  try {
+    if (!env.ANDROID_PACKAGE) return false;
+    const access = await getGoogleAccessToken(env, deps);
+    if (!access) return false;
+    const base =
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(env.ANDROID_PACKAGE)}` +
+      `/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`;
+    const chamar = (acao: string) => deps.fetch(`${base}:${acao}`, { method: 'POST', headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' }, body: '{}' });
+    const r = await chamar('consume');
+    if (r.ok) return true;
+    if (r.status === 404 || r.status === 405 || r.status === 501) return (await chamar('acknowledge')).ok;
+    // 400 = já consumida/confirmada
+    return r.status === 400;
+  } catch {
+    return false;
+  }
+}

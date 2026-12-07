@@ -68,6 +68,9 @@ npx wrangler secret put ANTHROPIC_API_KEY
 npx wrangler secret put JWT_SECRET            # 32+ caracteres aleatórios: openssl rand -base64 48
 npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON < chave-da-service-account.json
 npx wrangler secret put RTDN_SECRET           # opcional (só se usar RTDN)
+npx wrangler secret put GITHUB_OAUTH_CLIENT_ID      # ADM v2 (ver "ADM v2" abaixo)
+npx wrangler secret put GITHUB_OAUTH_CLIENT_SECRET  # ADM v2
+npx wrangler secret put ADMIN_SECRET          # SÓ backup/restauração (CI); não dá acesso ao ADM
 
 npx wrangler deploy
 ```
@@ -78,6 +81,45 @@ Para testar local: `npx wrangler dev` (segredos em `server/.dev.vars`, que o `.g
 Play Console → Monetização → Configuração → Notificações do desenvolvedor em tempo real: crie um tópico Pub/Sub e uma assinatura
 **push** apontando para `https://<worker>/v1/rtdn?secret=<RTDN_SECRET>`. O servidor reconsulta a Google quando chega aviso de uma
 compra já conhecida. Sem RTDN, o estado é reverificado a cada hora quando o app renova a sessão.
+
+## Economia (Fase M): moedas, loja, missões
+Tudo no servidor (o aparelho só mostra). Rotas do jogador, autenticadas como as de `/online/*` (`Authorization: Bearer <id>.<segredo>`):
+
+| Rota | Pedido → resposta |
+|---|---|
+| `GET /online/carteira` | → `{moedas, inventario[], xp, nivel{nivel,xp,xpNoNivel,xpDoNivel,xpProximo,faltam}, permissoes{ilimitado,premium,premiumAte,flags[]}, missoes{dia,semana,diarias[],semanais[]}, evento\|null, bau{abertoHoje,proximoEm}, historicoMoedas[]}` |
+| `GET /online/loja` | → `{itens[] (ativos), pacotes[{productId,nome,moedas}], evento}` |
+| `POST /online/loja/comprar` | `{itemId}` → `{ok, itemId, preco, saldo, jaTinha, inventario}`; sem saldo = 402 `saldo_insuficiente`; item repetido não cobra |
+| `POST /online/missoes/progresso` | `{tipo, n}` (`tipo` ∈ licao, exercicio, prova, puzzle, partida, vitoria, sequencia) → `{ok, aplicado, limiteDia, missoes}`; o servidor limita `n` por chamada, o total por dia e o intervalo mínimo entre eventos do mesmo tipo (400 `n_invalido`, 429 `muito_rapido`). `partida` e `vitoria` **não** podem ser enviados (400 `tipo_somente_servidor`): o servidor conta no fim da partida online. Teto diário de moedas de missões (`tetoMoedasDia`, editável pelo ADM): acima dele o resgate paga só o que falta (`limitadoPeloTeto`) |
+| `POST /online/missoes/resgatar` | `{missaoId}` → `{ok, ganhou{moedas,xp}, saldo, xp, nivel, multiplicador, missoes}`; 409 `missao_incompleta` / `ja_resgatada` |
+| `POST /online/bau` | sem corpo → `{ok, ganhou{moedas,xp,raridade:'comum'\|'boa'\|'rara'\|'lendaria'}, saldo, xp, nivel, proximoEm}`; já aberto hoje = 409 `ja_aberto` com `proximoEm` (ISO da próxima meia-noite de Brasília) |
+| `POST /online/moedas/compra` | `{productId, purchaseToken}` → `{ok, creditado, moedas, saldo}` (reenvio: `jaCreditado:true`); 403 `menor_de_13` / `idade_nao_informada`; 409 `compra_ja_usada` |
+| `GET /online/aviso` | público → `{aviso: {texto, ate} \| null}` (aviso global definido pelo ADM) |
+
+- **Catálogo** (itens, pacotes, missões diárias/semanais, limites de progresso, curva de nível, evento "moedas em dobro") vem do código (`src/economia/catalogo.ts`) e pode ser sobrescrito pelo ADM em `KV: economia:v1` (JSON validado; inválido = padrão).
+- **Compra de moedas**: produto **consumível** na Play (`purchases.products.get`, mesma conta de serviço das assinaturas). A quantidade vem do catálogo do servidor, não do app. Credita uma vez por `purchaseToken` (trava global em contador + hash na conta; o token cru nunca é guardado). Só maiores de 13 (`/online/social/idade`); sem idade informada, recusa. Depois de creditar, o servidor **consome** a compra na Play (`purchases.products.consume`, com `acknowledge` de reserva), senão a Google estorna em 3 dias; se isso falhar o crédito fica, o erro é registrado (`consume:falha:<hash>` no KV) e o reenvio (`jaCreditado`) tenta de novo. O app não deve consumir por conta própria antes de receber a resposta. Compras de teste (`purchaseType` 0) são recusadas, a menos que `PLAY_ACEITA_TESTE="1"`. **Pendente:** estorno (*voided purchases*) não é tratado: moedas de compra estornada ficam com o jogador.
+- **Permissões** (`ContaRec.permissoes`): `ilimitado` = sem cota diária do professor e sem os limites do plano grátis (o teto global de gasto continua); `premiumAte` no futuro = premium. Para valerem no professor, o app manda `contaToken` (o token da conta do jogo) em `POST /v1/session`; a sessão passa a ser `c:<id>` e as permissões são relidas a cada pergunta (revogar vale na hora). Resposta com `ilimitado:true` e `limiteDia:null`.
+- **Baú diário grátis**: 1 abertura por dia (dia de Brasília, mesma função das missões), recompensa só grátis. O sorteio é no servidor, pela tabela `bau` do catálogo (`{xp, faixas[{peso,min,max,raridade}]}`; padrão: 60% 10–20 moedas `comum`, 30% 25–40 `boa`, 9% 60 `rara`, 1% 100 `lendaria`, XP fixo 20), editável pelo ADM em `economia:v1` e validada (inválida = padrão). Não conta no teto diário de missões e não recebe o multiplicador do evento "dobro". A trava (`bauDia` na conta) e o crédito são atômicos no DO (`/eco/bau`); registra "Baú diário" em `historicoMoedas`. Testes injetam o aleatório por `deps.random`.
+- Dia e semana das missões seguem o horário de Brasília (UTC-3); a semana começa na segunda.
+
+## ADM v2 (login com GitHub)
+O ADM pela conta do jogo (`/online/admin/virar` etc.) **foi removido**; o campo `admin` da conta não dá poder nenhum. `ADMIN_SECRET` só serve ao backup/restauração (`/online/admin/backup/*`, `/online/admin/restaurar/*`).
+
+**Criar o OAuth App no GitHub** (uma vez): GitHub → Settings → Developer settings → OAuth Apps → New OAuth App.
+- Homepage URL: a URL do site de ADM. **Authorization callback URL: `<url do worker>/admin/oauth/callback`** (ex.: `https://xadrez-tutor-server.<conta>.workers.dev/admin/oauth/callback`).
+- Gere um *Client secret*. Depois: `npx wrangler secret put GITHUB_OAUTH_CLIENT_ID` e `... GITHUB_OAUTH_CLIENT_SECRET`.
+- **Allowlist por id numérico** (`ADMIN_GITHUB_IDS`, o login pode ser trocado/reaproveitado, o id não): ache o id em `https://api.github.com/users/<login>` (campo `id`). Com logins E ids configurados, os dois precisam bater; só ids (logins vazio) também vale. O JWT carrega o id.
+- No `wrangler.toml` ajuste `ADMIN_GITHUB_LOGINS` (logins separados por vírgula, sem diferenciar maiúsculas) e `ADMIN_SITE_URL` (URL do site de ADM; é a única origem aceita no CORS de `/admin/*`).
+
+Fluxo: o site abre `GET /admin/oauth/login` → GitHub → `GET /admin/oauth/callback` → o Worker confere o login na lista e redireciona para `ADMIN_SITE_URL#token=<JWT de 30 min>`. Login fora da lista (ou sem configuração) = 404. O JWT vai em `Authorization: Bearer` nas rotas `/admin/v2/*` (sem ele, ou com ele inválido/vencido: 404). Tirar o login da lista derruba os tokens já emitidos.
+
+Rotas `/admin/v2/*` (todas as escritas são `POST` e gravam auditoria no KV):
+- `GET /eu`; `GET /usuarios?q=&limite=&cursor=` (→ `{usuarios[], proximo}`); `GET /usuarios/:id` (ficha completa, sem hash de senha nem tokens); `GET /usuarios/:id/carteira`; `GET /usuarios/:id/progresso`.
+- `POST /usuarios/:id/` + `dados` `{item:"t:id"|"m:id", dar?}` · `moedas` `{delta, motivo}` (motivo obrigatório; saldo nunca fica negativo) · `xp` `{delta, motivo}` · `inventario` `{itemId, dar?}` · `permissoes` `{permissoes:{ilimitado?, premiumAte?, <flag>?}}` · `suspensao` `{duracao:"1d"|"7d"|"permanente"|"remover", motivo?}` · `senha` `{senha}` · `email` `{email}` · `apelido` `{apelido}` · `titulo` `{id|null}` · `progresso` `{dados:"<json>"}` ou `{apagar:true}`.
+- `GET /economia` (efetiva, personalizada, padrão, valida) · `POST /economia` `{economia:{...}}` ou `{restaurar:true}`.
+- `GET /aviso` · `POST /aviso` `{texto, ate}` ou `{remover:true}`.
+- `ANY /moderacao/<denuncias|suspender|suspensao/remover|conta...>` (encaminha para `social/admin.ts`) · `GET /revisao` (fair play + denúncias).
+- `GET /auditoria?limite=&cursor=` → `{registros[{em,quem,alvo,acao,antes,depois}], proximo}` (mais nova primeiro).
 
 ## Testes
 `npx vitest run` e `npx tsc --noEmit` (nenhum teste usa a rede; fetch, KV e Durable Objects são falsos; o contador real roda em memória).

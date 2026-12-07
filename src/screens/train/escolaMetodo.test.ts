@@ -4,7 +4,7 @@ import {
   adicionarAoSrs, analisarPartida, aprovado, areaDoTema, classeDaPerda, conferirLanceTexto, estadoVazio, exerciciosDaPartida, exerciciosDoTema, lanceResolve,
   nivelAtual, parseMetodo, passosDeLances, planoDiario, pontosProximidade, provaDoNivel, proximaLicao, radarAreas, radarPoligono, registrarResultado,
   resumoPartida, revisoesVencidas, saveMetodo, loadMetodo, temasFracos, type Avaliacao,
-} from './escolaMetodo';
+} from './escolaMetodoDados';
 
 const DIA = 86_400_000;
 const T0 = Date.UTC(2026, 0, 5, 12);

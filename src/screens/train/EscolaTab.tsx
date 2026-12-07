@@ -12,7 +12,7 @@ import Metodo from './EscolaMetodo';
 import EscolaInicio from './EscolaInicio';
 import Finais from './EscolaFinais';
 import CalculoTodos from './EscolaCalculoLista';
-import { loadMetodo } from './escolaMetodo';
+import { loadMetodo } from './escolaMetodoDados';
 import '../../ui/hub.css';
 import { Icone } from '../../ui';
 

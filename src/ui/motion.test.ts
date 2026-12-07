@@ -57,3 +57,63 @@ describe('fonte e layout', () => {
     expect(classesEscala(85, 90)).toEqual({ grande: false, maior: false });
   });
 });
+
+import { duracaoContagem, easeOutCubic, efeitosPermitidos, gerarParticulas, limiteParticulas, trajetoriaVoo, valorContado } from './motion';
+describe('efeitos', () => {
+  it('easeOutCubic limita em 0..1 e é crescente', () => {
+    expect(easeOutCubic(-1)).toBe(0);
+    expect(easeOutCubic(2)).toBe(1);
+    expect(easeOutCubic(0.5)).toBeGreaterThan(0.5);
+  });
+  it('valorContado vai de de até para, inclusive para baixo', () => {
+    expect(valorContado(0, 100, 0)).toBe(0);
+    expect(valorContado(0, 100, 1)).toBe(100);
+    expect(valorContado(100, 40, 1)).toBe(40);
+    const meio = valorContado(0, 100, 0.5);
+    expect(meio).toBeGreaterThan(50);
+    expect(meio).toBeLessThan(100);
+  });
+  it('duracaoContagem: 0 sem mudança, cresce e tem teto', () => {
+    expect(duracaoContagem(5, 5)).toBe(0);
+    expect(duracaoContagem(0, 10)).toBeLessThan(duracaoContagem(0, 1000));
+    expect(duracaoContagem(0, 10_000_000)).toBe(900);
+  });
+  it('limiteParticulas respeita teto e aparelho fraco', () => {
+    expect(limiteParticulas(100, 8, 8)).toBe(24);
+    expect(limiteParticulas(100, 4, 8)).toBe(12);
+    expect(limiteParticulas(100, 8, 2)).toBe(12);
+    expect(limiteParticulas(5, 8, 8)).toBe(5);
+    expect(limiteParticulas(-3, 8, 8)).toBe(0);
+  });
+  it('gerarParticulas: quantidade, faixas e determinismo', () => {
+    let s = 7;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const a = gerarParticulas(20, 100, rnd);
+    expect(a).toHaveLength(20);
+    for (const p of a) {
+      expect(p.tam).toBeGreaterThanOrEqual(6);
+      expect(p.tam).toBeLessThanOrEqual(10);
+      expect(p.atraso).toBeLessThanOrEqual(90);
+      expect(Math.abs(p.dx)).toBeLessThanOrEqual(100);
+    }
+    s = 7;
+    expect(gerarParticulas(20, 100, rnd)).toEqual(a);
+    expect(gerarParticulas(0)).toEqual([]);
+  });
+  it('trajetoriaVoo termina no alvo, some ao chegar e só usa transform/opacity', () => {
+    const t = trajetoriaVoo({ x: 10, y: 300 }, { x: 310, y: 20 });
+    const ult = t.frames[t.frames.length - 1];
+    expect(ult.transform).toContain('translate3d(300px, -280px');
+    expect(ult.opacity).toBe(0);
+    expect(t.frames[0].offset).toBe(0);
+    expect(ult.offset).toBe(1);
+    expect(t.duracao).toBeLessThanOrEqual(1100);
+    expect(t.frames.every((f) => Object.keys(f).sort().join() === 'offset,opacity,transform')).toBe(true);
+  });
+  it('efeitosPermitidos: desligado com sem-animacao ou sem raiz', () => {
+    const raiz = (c: string[]) => ({ classList: { contains: (x: string) => c.includes(x) } });
+    expect(efeitosPermitidos(null)).toBe(false);
+    expect(efeitosPermitidos(raiz(['sem-animacao']))).toBe(false);
+    expect(efeitosPermitidos(raiz([]))).toBe(true); // node: sem matchMedia, não há pedido de movimento reduzido
+  });
+});

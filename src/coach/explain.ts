@@ -1,7 +1,7 @@
 import { Chess, type Color, type Square } from 'chess.js';
 import { hangingPieces, materialBalance, mateThreat, type MoveReview, type TacticalFact } from '../analysis';
-import { corNome, descPeca, PECAS, frase, listar, oposta, pick, sanPt, type Dono } from './persona';
-import type { CoachMessage, Seta } from './types';
+import { CHECAGENS, corNome, descPeca, PECAS, PORQUES, REGRAS, frase, listar, oposta, pick, sanPt, type Dono, type Tema } from './persona';
+import type { CoachMessage, Seta, TipoFala } from './types';
 
 export interface FactCtx {
   /** Lado do aluno ("seu cavalo" = peça deste lado). */
@@ -89,11 +89,44 @@ function uciToSetas(uci: string, cor: Seta['cor']): Seta[] {
   return [{ de: uci.slice(0, 2) as Square, para: uci.slice(2, 4) as Square, cor }];
 }
 
-/** Explica um lance revisado: classificação, o que ficou pendurado e o que o melhor lance ganhava. */
+const TIPO_CLASSE: Record<MoveReview['classificacao'], TipoFala> = {
+  otimo: 'elogio',
+  bom: 'elogio',
+  imprecisao: 'observar',
+  erro: 'erro',
+  capivarada: 'erro',
+};
+
+/** Tema principal do lance: define porquê, regra e mini-checagem. */
+export function temaDoReview(r: MoveReview): Tema {
+  const sinal = r.cor === 'w' ? 1 : -1;
+  if (r.mateBefore !== null && sinal * r.mateBefore > 0) return 'mate';
+  if (r.fatos.deixouPendurado.length) return 'pendurada';
+  const g = r.fatos.melhorLanceGanhava;
+  if (g.some((f) => f.tipo === 'mateEm1')) return 'mate';
+  if (g.some((f) => f.tipo === 'garfo')) return 'garfo';
+  if (g.some((f) => f.tipo === 'cravada')) return 'cravada';
+  if (g.some((f) => f.tipo === 'captura')) return 'captura';
+  return 'generico';
+}
+
+/** Porquê (consequência), regra para levar e mini-checagem de um tema. */
+export function fechoDidatico(tema: Tema): CoachMessage[] {
+  return [
+    { fala: PORQUES[tema], tipo: 'porque' },
+    { fala: `${frase('regraIntro')} ${REGRAS[tema]}`, tipo: 'regra' },
+    { fala: `${frase('checagemIntro')} ${CHECAGENS[tema]}`, tipo: 'checagem' },
+  ];
+}
+
+/**
+ * Explica um lance revisado seguindo o roteiro: observar (classificação e fatos) → porquê → regra → mini-checagem.
+ * Lance ótimo/bom: só o elogio.
+ */
 export function explainReview(r: MoveReview, seed = 0): CoachMessage[] {
   const aluno = r.cor;
   const out: CoachMessage[] = [];
-  out.push({ fala: `${frase(CLASSE_FRASE[r.classificacao], seed)} (${sanPt(r.san)})` });
+  out.push({ fala: `${frase(CLASSE_FRASE[r.classificacao], seed)} (${sanPt(r.san)})`, tipo: TIPO_CLASSE[r.classificacao] });
   if (r.classificacao === 'otimo' || r.classificacao === 'bom') return out;
 
   const sinal = r.cor === 'w' ? 1 : -1;
@@ -101,11 +134,12 @@ export function explainReview(r: MoveReview, seed = 0): CoachMessage[] {
     out.push({
       fala: `Você tinha mate forçado. O lance era ${sanPt(r.bestMoveSan)}.`,
       setas: r.bestMoveUci ? uciToSetas(r.bestMoveUci, 'verde') : undefined,
+      tipo: 'observar',
     });
   }
   for (const f of r.fatos.deixouPendurado.slice(0, 2)) {
     const m = explainFact(f, { aluno, seed });
-    out.push({ ...m, fala: `Depois de ${sanPt(r.san)}: ${m.fala.charAt(0).toLowerCase()}${m.fala.slice(1)}` });
+    out.push({ ...m, fala: `Depois de ${sanPt(r.san)}: ${m.fala.charAt(0).toLowerCase()}${m.fala.slice(1)}`, tipo: 'observar' });
   }
   if (r.bestMoveSan) {
     const ganhos = r.fatos.melhorLanceGanhava;
@@ -113,11 +147,13 @@ export function explainReview(r: MoveReview, seed = 0): CoachMessage[] {
       fala: `O melhor era ${sanPt(r.bestMoveSan)}.`,
       setas: r.bestMoveUci ? uciToSetas(r.bestMoveUci, 'verde') : undefined,
       destaque: r.bestMoveUci ? [r.bestMoveUci.slice(0, 2) as Square, r.bestMoveUci.slice(2, 4) as Square] : undefined,
+      tipo: 'observar',
     });
     for (const f of ganhos.slice(0, 2)) {
-      out.push(explainFact(f, { aluno, modo: 'melhor', seed }));
+      out.push({ ...explainFact(f, { aluno, modo: 'melhor', seed }), tipo: 'observar' });
     }
   }
+  out.push(...fechoDidatico(temaDoReview(r)));
   return out;
 }
 

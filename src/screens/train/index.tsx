@@ -11,6 +11,7 @@ import EscolaTab from './EscolaTab';
 import RushTab from './RushTab';
 import ParecidasTab from './ParecidasTab';
 import TiltAviso from './TiltAviso';
+import { BarraXp, JornadaFx } from '../jornada';
 
 type Tab = 'escola' | 'puzzles' | 'corrida' | 'erros' | 'licoes' | 'visao' | 'finais' | 'aberturas' | 'seuserros' | 'parecidas';
 const TABS: { id: Tab; label: string }[] = [
@@ -37,6 +38,8 @@ export default function Screen() {
     <div class="train">
       <h1 class="screen-title">Treinar</h1>
       <TiltAviso />
+      <JornadaFx />
+      <BarraXp compacta />
       <div class="tabs" role="tablist" aria-label="Tipo de treino">
         {TABS.map((t) => (
           <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" class="tabs__tab" aria-selected={tab === t.id} aria-controls="train-panel" onClick={() => { setTab(t.id); history.replaceState(null, '', `#/train?aba=${t.id}`); }}>

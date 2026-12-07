@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { marcarAtividade } from '../../progress/jornadaServico';
 import { Chess } from 'chess.js';
 import { Button, CoachBubble } from '../../ui';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { tocarSom } from './escolaFx';
 import { formatarTempo, segundosRestantes } from './escolaProva';
+import { textoDica } from './escolaDicas';
 import { gerarPorque, responderPorque, type Porque } from './escolaPorque';
 import { SpeakButton } from '../../platform/SpeakButton';
 import type { Exercicio } from '../../content/escola';
 import { legalDests } from './logic';
-import { lanceResolve, nomeTema } from './escolaMetodo';
+import { lanceResolve, nomeTema } from './escolaMetodoDados';
 
 export interface FimSerie { acertos: number; total: number; tempo?: number }
 
@@ -30,6 +32,8 @@ export default function Exercicios({ lista, onResultado, onFim, onSair, rotuloFi
   const [acertos, setAcertos] = useState(0);
   const [tempos, setTempos] = useState(0);
   const total = lista.length;
+  // enquanto a série roda, a tela "Subiu de nível!" espera (não interrompe o exercício)
+  useEffect(() => { marcarAtividade(true); return () => marcarAtividade(false); }, []);
   if (!total) return <p class="muted">Nenhum exercício disponível.</p>;
   const ex = lista[i];
   return (
@@ -145,7 +149,7 @@ function Um({ ex, numero, total, onFeito, proximo, ultimo, rotuloFim, onSair, te
     s.erros += 1; setErros(s.erros); if (!prova) reagir('erro');
     setFen(game.current.fen());
     const alvo = ex.solucao[s.passo];
-    setMsg(s.erros >= 2 ? 'Quase. A seta mostra o lance: jogue-o para continuar.' : 'Não foi esse. Pense de novo: quais peças estão soltas, em xeque ou em mate?');
+    setMsg(`Não foi esse, e tudo bem. ${textoDica(s.erros >= 2 ? 3 : 1)}`);
     if (s.erros >= 2) { try { const m = new Chess(game.current.fen()).move(alvo); setSeta([{ from: m.from, to: m.to }]); } catch { /* sem seta */ } }
   }
   function responderPorque_(id: string) {
