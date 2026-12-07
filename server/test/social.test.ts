@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline } from './helpers';
+import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm } from './helpers';
 
-const ADMIN = 'admin-secreto-123';
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(40).fill(7)]);
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...new Array(40).fill(9)]);
 
 function setup() {
-  const m = mkEnvOnline({ ADMIN_SECRET: ADMIN, ONLINE_IP_PER_MINUTE: '10000' });
+  const m = mkEnvOnline({ ADMIN_SECRET: 'admin-secreto-123', ADMIN_GITHUB_LOGINS: 'dono-teste', ONLINE_IP_PER_MINUTE: '10000' });
   const { deps } = mkDeps(() => jsonRes({}, 500), () => m.t.now);
   let n = 0;
   const raw = async (metodo: string, path: string, body?: BodyInit | null, headers: Record<string, string> = {}) => {
@@ -20,7 +19,8 @@ function setup() {
     const r = await raw(metodo, path, body === undefined ? undefined : JSON.stringify(body), headers);
     return { status: r.status, j: (await r.json().catch(() => null)) as any };
   };
-  const admin = (metodo: string, path: string, body?: unknown) => req(metodo, path, body, ADMIN);
+  // moderação agora é /admin/v2/moderacao/* com o JWT de ADM (o ADMIN_SECRET só serve ao backup)
+  const admin = async (metodo: string, path: string, body?: unknown) => req(metodo, path.replace('/online/admin/', '/admin/v2/moderacao/'), body, await tokenAdm(m.env, m.t.now));
   const conta = async (apelido: string, maior13: boolean | null = true) => {
     const r = await req('POST', '/online/conta', { apelido });
     expect(r.status).toBe(201);
@@ -511,7 +511,8 @@ describe('denúncia e moderação', () => {
     expect((await a.api('GET', `/conversa/${conv}/mensagens`)).j.mensagens.filter((m: any) => m.tipo !== 'sistema')).toHaveLength(0);
     // admin
     expect((await s.req('GET', '/online/admin/denuncias')).status).toBe(404);
-    expect((await s.req('GET', '/online/admin/denuncias', undefined, 'errado')).status).toBe(404);
+    expect((await s.req('GET', '/online/admin/denuncias', undefined, 'admin-secreto-123')).status).toBe(404); // o segredo não vale mais na moderação
+    expect((await s.req('GET', '/admin/v2/moderacao/denuncias', undefined, 'errado')).status).toBe(404);
     const l = (await s.admin('GET', '/online/admin/denuncias')).j.denuncias;
     expect(l).toHaveLength(1);
     expect(l[0]).toMatchObject({ de: 'Alfa1', contra: 'Beta1', motivo: 'assedio', resolvida: false, totalMensagens: 30 });
@@ -520,7 +521,7 @@ describe('denúncia e moderação', () => {
     const ultima = rec.mensagens.at(-1);
     expect(ultima.tipo).toBe('imagem');
     expect(rec.mensagens.at(-2).texto).toBe('mensagem 35');
-    const midia = await s.raw('GET', `/online/admin/denuncias/${d.j.id}/midia/${ultima.midia.id}`, undefined, { authorization: `Bearer ${ADMIN}` });
+    const midia = await s.raw('GET', `/admin/v2/moderacao/denuncias/${d.j.id}/midia/${ultima.midia.id}`, undefined, { authorization: `Bearer ${await tokenAdm(s.env, s.t.now)}` });
     expect(midia.status).toBe(200);
     expect(new Uint8Array(await midia.arrayBuffer())).toEqual(JPEG);
     expect((await s.admin('POST', `/online/admin/denuncias/${d.j.id}/resolver`, { nota: 'ok' })).status).toBe(200);
@@ -529,7 +530,7 @@ describe('denúncia e moderação', () => {
     // 30 dias depois a mídia preservada some
     s.t.now += 31 * 86_400_000;
     await s.chats.obj(conv).alarm();
-    expect((await s.raw('GET', `/online/admin/denuncias/${d.j.id}/midia/${ultima.midia.id}`, undefined, { authorization: `Bearer ${ADMIN}` })).status).toBe(404);
+    expect((await s.raw('GET', `/admin/v2/moderacao/denuncias/${d.j.id}/midia/${ultima.midia.id}`, undefined, { authorization: `Bearer ${await tokenAdm(s.env, s.t.now)}` })).status).toBe(404);
     void b;
   });
   it('suspender (1 dia, 7 dias, permanente) bloqueia fila, chat e ligação; remover e expirar liberam', async () => {

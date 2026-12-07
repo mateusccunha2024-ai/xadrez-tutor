@@ -7,7 +7,10 @@ import { resetPuzzles } from '../../services';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
-import { Button, Card, Modal, Mascot, Skeleton, Toast, IconSettings } from '../../ui';
+import { Button, Card, Icone, Modal, Mascot, Skeleton, Toast, IconSettings } from '../../ui';
+import { temaLiberado } from '../../online/posse';
+import { usePosse } from '../loja/usePosse';
+import HistoricoMoedas from './HistoricoMoedas';
 import { useLocation } from '../../app/router';
 import { ConfigPanel } from './Config';
 import { aplicarLembrete, ultimoErro } from '../../platform/reminder';
@@ -89,6 +92,7 @@ export default function Profile() {
       </div>
 
       <ContaCard />
+      <HistoricoMoedas />
       <Titulos snap={snap} />
       <Achievements snap={snap} />
       <Acessorios snap={snap} />
@@ -352,6 +356,7 @@ function Notificacoes() {
 
 function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 'som' | 'notif' }) {
   const store = getSettings();
+  const posse = usePosse();
   const [s, setS] = useState(store.get());
   const [chatDesc, setChatDesc] = useState(() => chatDesconhecidos());
   const [figuras, setFiguras] = useState(false);
@@ -399,15 +404,20 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
           <span id="tema-l">Cores do app</span>
           <div class="pf-themes" role="radiogroup" aria-labelledby="tema-l">
             {THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={s.tema === t.id} class="pf-theme" onClick={() => store.update({ tema: t.id })}>
+              <button key={t.id} type="button" role="radio" aria-checked={s.tema === t.id} class="pf-theme" disabled={!temaLiberado(t.id, posse.inventario)}
+                aria-label={temaLiberado(t.id, posse.inventario) ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} moedas`} onClick={() => store.update({ tema: t.id })}>
                 <span class="pf-theme__sw" aria-hidden="true" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
                   <span style={{ background: t.palette.accent }} />
                   <span style={{ background: `linear-gradient(135deg, ${t.palette['board-light']} 50%, ${t.palette['board-dark']} 50%)` }} />
                 </span>
                 <span class="pf-theme__n">{t.nome}</span>
+                {t.acesso === 'loja' && (temaLiberado(t.id, posse.inventario)
+                  ? <span class="pf-theme__loja">Seu (Loja)</span>
+                  : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> Bloqueado · {t.preco} moedas</span>)}
               </button>
             ))}
           </div>
+          <a class="pf-lojalink" href="#/loja">Ver na Loja</a>
         </div>
         <Escala titulo="Tamanho da letra" valor={s.fonte} faixa={FONTE} onChange={(v) => store.update({ fonte: v })} />
         <Escala titulo="Tamanho do layout" dica="Botões, espaços e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
@@ -452,8 +462,6 @@ function Escala({ titulo, dica, valor, faixa, onChange }: { titulo: string; dica
 
 /* ---------------- atualização ---------------- */
 function Updates() {
-  const toques = useRef(0);
-  const toqueT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [m, setM] = useState<Manifest | null>(null);
@@ -469,7 +477,7 @@ function Updates() {
   return (
     <Card title="Atualização">
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
-        <div class="pf-row" onClick={() => { toques.current++; clearTimeout(toqueT.current); toqueT.current = setTimeout(() => { toques.current = 0; }, 2500); if (toques.current >= 7) { toques.current = 0; location.hash = '#/moderacao'; } }}><span>Versão instalada</span><b>{APP_VERSION_NAME}</b></div>
+        <div class="pf-row"><span>Versão instalada</span><b>{APP_VERSION_NAME}</b></div>
         <p class="pf-muted">O app procura versões novas sozinho e baixa puzzles novos sem precisar reinstalar.</p>
         <Button variant="secondary" full disabled={busy} onClick={() => void procurar()}>Procurar atualização</Button>
         {status && <p class="pf-muted" role="status">{status}</p>}

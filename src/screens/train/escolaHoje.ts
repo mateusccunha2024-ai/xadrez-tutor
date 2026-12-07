@@ -1,6 +1,6 @@
 // Cartão "Hoje" da Escola: uma tarefa clara por vez. Lógica pura.
 import { NIVEIS } from '../../content/escola';
-import { feitosHoje, META_DIA, nivelAtual, revisoesDeHoje, provaPassou, type MetodoEstado } from './escolaMetodo';
+import { feitosHoje, META_DIA, nivelAtual, revisoesDeHoje, provaPassou, type MetodoEstado } from './escolaMetodoDados';
 
 export type AcaoHoje = 'revisao' | 'prova' | 'exercicios' | 'ok';
 export interface TarefaHoje { acao: AcaoHoje; texto: string; botao: string; nivel?: number }

@@ -1,3 +1,4 @@
+import type { Square } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { analyzeGame, type GameReview, type MoveReview } from '../../analysis';
 import { CoachDialog, sanPt, type CoachMessage } from '../../coach';
@@ -315,7 +316,8 @@ function TutorItem({ input, m, index: i, total, onNext, onExit }: { input: Revie
     const a = coachArrows(msg?.setas);
     return a.length || !revealed ? a : moveArrows(m);
   }, [msg, revealed, m]);
-  const highlights = useMemo(() => coachHighlights(msg?.destaque), [msg]);
+  const [citadas, setCitadas] = useState<string[]>([]);
+  const highlights = useMemo(() => coachHighlights([...new Set([...(msg?.destaque ?? []), ...citadas])] as Square[]), [msg, citadas]);
   const last = i === total - 1;
 
   return (
@@ -333,6 +335,9 @@ function TutorItem({ input, m, index: i, total, onNext, onExit }: { input: Revie
         text={msg ? (extra ? `${msg.fala} ${extra}` : msg.fala) : undefined}
         mood={revealed ? (msg?.acertou === false ? 'alerta' : 'feliz') : 'pensando'}
         thinking={!msg}
+        tipo={msg?.tipo}
+        checagem={revealed ? msg?.checagem : undefined}
+        onDestacar={setCitadas}
         options={!revealed ? msg?.opcoes?.map((o) => ({ id: o.id, label: o.texto })) : undefined}
         onPick={(id) => apply(dialog.current!.answer(id))}
       />

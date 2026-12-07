@@ -1,4 +1,5 @@
 import type { CounterOp } from './counter';
+import { permissoesEfetivas, type Permissoes, type PermissoesEfetivas } from './economia/carteira';
 import type { Env, Plan } from './types';
 import { dayKey, intVar } from './util';
 
@@ -73,4 +74,17 @@ export async function refundBudget(env: Env, tokens: number, nowMs: number) {
   const day = dayKey(nowMs);
   await counterOp(env, `g:calls:${day}`, { op: 'decr' });
   await counterOp(env, `g:tokens:${day}`, { op: 'decr', by: tokens });
+}
+
+/** Permissões efetivas de uma conta (ilimitado / premium manual com validade). Sem conta ou sem Durable Object = nada. */
+export async function permissoesDaConta(env: Env, contaId: string, nowMs: number): Promise<PermissoesEfetivas> {
+  const nenhuma = permissoesEfetivas(undefined, nowMs);
+  if (!env.CONTAS || !/^[a-f0-9]{16}$/.test(contaId)) return nenhuma;
+  try {
+    const r = await env.CONTAS.get(env.CONTAS.idFromName(contaId)).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+    if (r.status !== 200) return nenhuma;
+    return permissoesEfetivas(((await r.json()) as { permissoes?: Permissoes }).permissoes, nowMs);
+  } catch {
+    return nenhuma;
+  }
 }

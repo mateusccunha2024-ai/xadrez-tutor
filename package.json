@@ -11,7 +11,9 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
-    "e2e": "node e2e/run.cjs"
+    "e2e": "node e2e/run.cjs",
+    "admin:dev": "vite --config admin/vite.config.ts",
+    "admin:build": "tsc --noEmit -p admin && vite build --config admin/vite.config.ts"
   },
   "repository": {
     "type": "git",

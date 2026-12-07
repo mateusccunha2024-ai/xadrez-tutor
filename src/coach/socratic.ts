@@ -44,7 +44,7 @@ export class CoachDialog {
       this.opcoes = [];
       this.pendente = null;
       this.etapa = 'fim';
-      return { fala: frase(review.classificacao, this.seed), fim: true };
+      return { fala: frase(review.classificacao, this.seed), fim: true, tipo: 'elogio' };
     }
     this.opcoes = [];
     this.pendente = review.fatos.deixouPendurado[0] ?? null;
@@ -94,7 +94,7 @@ export class CoachDialog {
         return this.revelacao(undefined);
       case 'revelado':
         this.etapa = 'fim';
-        return { fala: frase('fechamento', this.seed), fim: true };
+        return { fala: frase('fechamento', this.seed), fim: true, tipo: 'elogio' };
       default:
         return this.atual();
     }
@@ -145,11 +145,12 @@ export class CoachDialog {
 
   private mensagemPergunta(): CoachMessage {
     const r = this.review as MoveReview;
+    const obs = frase('observar', this.seed);
     const fala =
       this.kind === 'ameaca'
-        ? `Você jogou ${sanPt(r.san)}. O que as ${corNome(oposta(r.cor))} ameaçam depois desse lance?`
-        : `Você jogou ${sanPt(r.san)}. Qual destes lances era melhor?`;
-    return { fala, opcoes: this.visiveis() };
+        ? `${obs} Você jogou ${sanPt(r.san)}. O que as ${corNome(oposta(r.cor))} ameaçam depois desse lance?`
+        : `${obs} Você jogou ${sanPt(r.san)}. Qual destes lances era melhor?`;
+    return { fala, opcoes: this.visiveis(), tipo: 'pergunta' };
   }
 
   private mensagemDica(): CoachMessage {
@@ -158,31 +159,37 @@ export class CoachDialog {
     if (this.kind === 'ameaca' && this.pendente?.tipo === 'pecaPendurada') {
       const f = this.pendente;
       return {
-        fala: `${quase} Olhe as peças que ninguém protege e quem as ataca.`,
+        fala: `${quase} Procure uma peça sua que ninguém protege. As casas marcadas mostram quem a ataca.`,
         opcoes: this.visiveis(),
         destaque: [...f.atacantes],
         acertou: false,
+        tipo: 'dica',
       };
     }
     const de = r.bestMoveUci?.slice(0, 2);
     return {
-      fala: `${quase} O melhor lance sai desta casa.`,
+      fala: `${quase} O melhor lance sai da casa marcada. Pense no que ele ameaça.`,
       opcoes: this.visiveis(),
       destaque: de ? [sq(de)] : undefined,
       acertou: false,
+      tipo: 'dica',
     };
   }
 
   private revelacao(acertou: boolean | undefined): CoachMessage {
     const r = this.review as MoveReview;
-    const partes = explainReview(r, this.seed).slice(1);
+    const todas = explainReview(r, this.seed);
+    const checagem = todas.find((m) => m.tipo === 'checagem')?.fala;
+    const partes = todas.slice(1).filter((m) => m.tipo !== 'checagem');
     const abertura = acertou === true ? frase('acerto', this.seed) : frase('revela', this.seed);
-    const msgs = partes.length ? partes : explainReview(r, this.seed);
+    const msgs = partes.length ? partes : todas;
     const fala = [abertura, ...msgs.map((m) => m.fala)].join(' ');
     const setas = msgs.flatMap((m) => m.setas ?? []);
     const destaque = [...new Set(msgs.flatMap((m) => m.destaque ?? []))];
     return {
       fala,
+      tipo: acertou === true ? 'acerto' : 'porque',
+      ...(checagem ? { checagem } : {}),
       setas: setas.length ? setas : undefined,
       destaque: destaque.length ? destaque : undefined,
       ...(acertou === undefined ? {} : { acertou }),
@@ -193,7 +200,7 @@ export class CoachDialog {
     if (this.etapa === 'pergunta') return this.mensagemPergunta();
     if (this.etapa === 'dica') return this.mensagemDica();
     if (this.etapa === 'revelado') return this.revelacao(undefined);
-    if (this.etapa === 'fim') return { fala: frase('fechamento', this.seed), fim: true };
+    if (this.etapa === 'fim') return { fala: frase('fechamento', this.seed), fim: true, tipo: 'elogio' };
     return { fala: frase('saudacao', this.seed) };
   }
 }

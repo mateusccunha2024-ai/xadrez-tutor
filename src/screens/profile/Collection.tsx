@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { Card } from '../../ui';
 import { BOARDS, boardCss } from '../../ui/boards';
 import { boardImage, getTheme } from '../../ui/themes';
-import { PIECE_SETS, REWARDS, SONS_LANCE, earnedPrizes, unlockedBoards, unlockedPieces, type SomLance } from '../../ui/collection';
+import { LOJA_PECAS, LOJA_TABULEIROS, PIECE_SETS, REWARDS, SONS_LANCE, earnedPrizes, unlockedBoards, unlockedPieces, type SomLance } from '../../ui/collection';
+import { usePosse } from '../loja/usePosse';
 import { playMoveSound } from '../../platform/sound';
 import { getSettings } from '../../platform/settings';
 import type { GameSummary } from '../../progress';
@@ -34,9 +35,10 @@ export default function Collection({ games }: { games: GameSummary[] }) {
   const store = getSettings();
   const [s, setS] = useState(store.get());
   useEffect(() => store.subscribe(() => setS(store.get())), []);
+  const { inventario } = usePosse();
   const earned = earnedPrizes(games);
-  const boards = unlockedBoards(earned);
-  const pieces = unlockedPieces(earned);
+  const boards = unlockedBoards(earned, inventario);
+  const pieces = unlockedPieces(earned, inventario);
   const th = getTheme(s.tema).palette;
   const total = BOARDS.length + PIECE_SETS.length;
   const tem = boards.length + pieces.length;
@@ -60,6 +62,7 @@ export default function Collection({ games }: { games: GameSummary[] }) {
             );
           })}
         </div>
+        {BOARDS.some((b) => LOJA_TABULEIROS.includes(b.id) && !boards.includes(b.id)) && <a class="pf-lojalink" href="#/loja">Ver tabuleiros na Loja</a>}
         <span id="pec-l" class="pf-h">Peças</span>
         <div class="pf-themes" role="radiogroup" aria-labelledby="pec-l">
           {PIECE_SETS.map((p) => {
@@ -75,6 +78,7 @@ export default function Collection({ games }: { games: GameSummary[] }) {
             );
           })}
         </div>
+        {PIECE_SETS.some((p) => LOJA_PECAS.includes(p.id) && !pieces.includes(p.id)) && <a class="pf-lojalink" href="#/loja">Ver peças na Loja</a>}
         <span id="som-l" class="pf-h">Som dos lances</span>
         <div class="ob__chips" role="radiogroup" aria-labelledby="som-l">
           {SONS_LANCE.map((o) => (

@@ -1,7 +1,7 @@
 // Junta as estatísticas dos títulos a partir do que o app já guarda (Escola, puzzles, partidas, online).
 import type { Snapshot } from '../platform/snapshot';
 import { loadPuzzleState, type KV } from '../screens/train/logic';
-import { contarDominadas, loadMetodo, provaPassou } from '../screens/train/escolaMetodo';
+import { contarDominadas, loadMetodo, provaPassou } from '../screens/train/escolaMetodoDados';
 import { lerContOnline, lerHistorico } from '../online/state';
 import type { StatsTitulos } from './titulos';
 

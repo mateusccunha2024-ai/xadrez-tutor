@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { CALCULO, NIVEIS } from '../../content/escola';
-import { estadoVazio, nivelLiberado, parseMetodo, provaPassou, registrarProva, METODO_KEY } from './escolaMetodo';
+import { estadoVazio, nivelLiberado, parseMetodo, provaPassou, registrarProva, METODO_KEY } from './escolaMetodoDados';
 import { fenFinalCalculo } from './escolaVisual';
 import { provaDisponivel } from './escolaHoje';
 import { estrelasNivel } from './EscolaInicio';

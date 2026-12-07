@@ -1,9 +1,9 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline } from './helpers';
+import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm } from './helpers';
 
 function setup(over = {}) {
-  const m = mkEnvOnline({ ADMIN_SECRET: 'admin-secreto-123', ...over });
+  const m = mkEnvOnline({ ADMIN_SECRET: 'admin-secreto-123', ADMIN_GITHUB_LOGINS: 'dono-teste', ...over });
   const { deps } = mkDeps(() => jsonRes({}, 500), () => m.t.now);
   let n = 0;
   const req = async (metodo: string, path: string, body?: unknown, token?: string, ip = '9.9.9.9') => {
@@ -423,8 +423,9 @@ describe('denunciar, bloquear e revisão de Fair Play', () => {
     const c = await s.conta('Caio_C');
     expect((await s.req('POST', '/online/denuncia', { jogoId, motivo: 'outro' }, c.token)).status).toBe(404); // não jogou essa partida
     // revisão: só com o segredo
-    expect((await s.req('GET', '/online/admin/revisao')).status).toBe(404);
-    const rev = await s.req('GET', '/online/admin/revisao', undefined, 'admin-secreto-123');
+    expect((await s.req('GET', '/admin/v2/revisao')).status).toBe(404);
+    expect((await s.req('GET', '/online/admin/revisao', undefined, 'admin-secreto-123')).status).toBe(404);
+    const rev = await s.req('GET', '/admin/v2/revisao', undefined, await tokenAdm(s.env, s.t.now));
     expect(rev.j.denuncias[0]).toMatchObject({ de: 'Ana_A', contra: 'Beto_B', motivo: 'trapaca', jogoId });
     // bloquear pela partida
     expect((await s.req('POST', '/online/bloquear', { jogoId }, a.token)).j.bloqueados).toEqual(['Beto_B']);
@@ -450,7 +451,7 @@ describe('denunciar, bloquear e revisão de Fair Play', () => {
     }
     expect(brancas.ws.ultimo('estado').fim).toBeUndefined();
     await brancas.enviar({ t: 'desistir' });
-    const rev = await s.req('GET', '/online/admin/revisao', undefined, 'admin-secreto-123');
+    const rev = await s.req('GET', '/admin/v2/revisao', undefined, await tokenAdm(s.env, s.t.now));
     expect(rev.j.marcacoes.length).toBe(2);
     expect(rev.j.marcacoes[0]).toMatchObject({ jogoId, sinais: ['tempo-uniforme'], precisao: null });
     const conta = s.contas.estado(a.id).store.get('c') as any;

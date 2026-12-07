@@ -14,11 +14,13 @@ import { ajusteAoAbrir } from './platform/horarioInteligente';
 import { ouvirAberturaWidget } from './platform/widget';
 import { iniciarPush } from './platform/push';
 import { pushServidor } from './app/PushPrompt';
+import { escutarPosse, inventarioLocal, temaEfetivo } from './online/posse';
 
 const settings = getSettings();
-const aplicar = () => { const st = settings.get(); applyTheme(st.tema); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(st.fonte, st.layout); };
+const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(st.fonte, st.layout); };
 aplicar();
 settings.subscribe(aplicar);
+escutarPosse(aplicar); // comprou (ou entrou em outra conta): o tema liberado vale na hora
 
 render(<App />, document.getElementById('app')!);
 

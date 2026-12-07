@@ -1,6 +1,6 @@
 export interface KV {
   get(key: string): Promise<string | null>;
-  list?(opts?: { prefix?: string; limit?: number }): Promise<{ keys: { name: string }[] }>;
+  list?(opts?: { prefix?: string; limit?: number; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete?: boolean; cursor?: string }>;
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
   delete(key: string): Promise<void>;
 }
@@ -46,6 +46,8 @@ export interface Env {
   JWT_SECRET: string;
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   RTDN_SECRET?: string;
+  GITHUB_OAUTH_CLIENT_ID?: string; // ADM v2: OAuth App do GitHub
+  GITHUB_OAUTH_CLIENT_SECRET?: string;
   // Variáveis (wrangler.toml)
   ALLOWED_ORIGINS?: string;
   COACH_MODEL?: string;
@@ -61,12 +63,18 @@ export interface Env {
   DAILY_BUDGET_CALLS_PREMIUM?: string; // teto global/dia para o premium (padrão 5x o grátis)
   DAILY_BUDGET_TOKENS?: string; // idem, em tokens estimados (padrão 1.000.000)
   DAILY_BUDGET_TOKENS_PREMIUM?: string;
+  PLAY_ACEITA_TESTE?: string; // "1" = aceita compras de teste (purchaseType 0) nas moedas; padrão: recusa
+  ADMIN_GITHUB_IDS?: string; // ids numéricos do GitHub permitidos no ADM (veja README)
+  ADMIN_GITHUB_LOGINS?: string; // logins do GitHub que podem entrar no ADM (separados por vírgula, sem diferenciar maiúsculas)
+  ADMIN_SITE_URL?: string; // URL do site de ADM: destino do login (#token=) e única origem aceita no CORS de /admin/*
   REQUIRE_INTEGRITY?: string; // "true" => sessão grátis exige Play Integrity
 }
 
 export interface Deps {
   fetch: typeof fetch;
   now: () => number;
+  /** Aleatório em [0,1) (injetável nos testes); padrão: crypto. */
+  random?: () => number;
 }
 
 export type Plan = 'free' | 'premium';

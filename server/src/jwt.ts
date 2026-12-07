@@ -6,6 +6,10 @@ export interface Claims {
   plan: Plan;
   iat: number; // segundos
   exp: number;
+  /** Finalidade do token (ADM v2 usa 'adm' e 'adm-state'); tokens do professor não têm. */
+  aud?: string;
+  /** ADM v2: id numérico do GitHub de quem entrou. */
+  gid?: number;
 }
 
 async function hmacKey(secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> {

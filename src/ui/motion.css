@@ -65,14 +65,40 @@
 .ring__bar { transition: stroke-dashoffset var(--dur-slow) var(--ease-out), stroke var(--dur); }
 .upd-pill i { transition: width var(--dur-slow) var(--ease-out); }
 
+/* ---------- Efeitos de recompensa e feedback (só transform/opacity) ---------- */
+/* confete: ~12-24 <i> criados por dispararConfete() */
+@keyframes xt-confete { 0% { transform: translate3d(0, 0, 0) rotate(0) scale(.6); opacity: 1; } 15% { opacity: 1; } 100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)) scale(1); opacity: 0; } }
+.xt-confete { position: fixed; z-index: 2000; width: 0; height: 0; pointer-events: none; }
+.xt-confete__p { position: absolute; left: 0; top: 0; display: block; background: var(--cor, var(--accent)); border-radius: 2px; opacity: 0; will-change: transform, opacity; animation: xt-confete 1.1s cubic-bezier(.2, .7, .3, 1) forwards; }
+.xt-confete__p--r { border-radius: 50%; }
+
+/* "+N" voando (a trajetória é feita por element.animate em VoaAte.tsx) */
+.xt-voa { position: fixed; z-index: 2000; pointer-events: none; margin: -.6em 0 0 -1em; font-weight: 800; font-size: var(--fs-lg, 1.1rem); line-height: 1; padding: 4px 8px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); opacity: 0; will-change: transform, opacity; }
+.xt-voa--moeda { background: var(--mv-imprecisao); color: var(--mv-ink); }
+@keyframes xt-bump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.xt-bump { animation: xt-bump .4s var(--ease-spring); }
+
+/* acerto / erro em cartões e botões (adicione a classe por 500 ms) */
+@keyframes xt-tremer { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@keyframes xt-acerto { 0% { transform: scale(1); } 40% { transform: scale(1.05); } 100% { transform: scale(1); } }
+.xt-erro { animation: xt-tremer .4s ease-in-out; }
+.xt-acerto { animation: xt-acerto .35s var(--ease-spring); }
+
+/* esqueleto: brilho que passa por transform (mais leve que animar background-position) */
+.skel { position: relative; overflow: hidden; background: var(--surface-2); animation: none; }
+.skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--surface-3), transparent); transform: translateX(-100%); animation: xt-skel 1.4s ease-in-out infinite; will-change: transform; }
+@keyframes xt-skel { to { transform: translateX(100%); } }
+
 /* chave geral: setting "Animações" desligado, ou sistema pede menos movimento */
 html.sem-animacao *, html.sem-animacao *::before, html.sem-animacao *::after {
   animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
 }
-html.sem-animacao .bfx { display: none; }
+html.sem-animacao .bfx, html.sem-animacao .xt-confete, html.sem-animacao .xt-voa { display: none; }
+html.sem-animacao .skel::after { animation: none; display: none; }
 html.sem-animacao .board piece.xt-pousou, html.sem-animacao .board piece.fading, html.sem-animacao .bend { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
+  .xt-confete, .xt-voa, .skel::after { display: none; }
   html *, html *::before, html *::after {
     animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;

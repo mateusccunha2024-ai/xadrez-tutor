@@ -19,6 +19,12 @@ export function Peca({ id }: { id: string }) {
       return (<g><polygon points="126,166 100,152 100,180" fill="#2a6fdb" /><polygon points="126,166 152,152 152,180" fill="#2a6fdb" /><circle cx="126" cy="166" r="7" fill="#1b4fa3" /></g>);
     case 'faixa':
       return (<g><path d="M84 150 L180 192" stroke="#f5c542" stroke-width="16" stroke-linecap="round" /><path d="M84 150 L180 192" stroke="#c0392b" stroke-width="4" stroke-linecap="round" /></g>);
+    case 'gorro':
+      return (<g transform="rotate(-5 122 62)"><path d="M92 76 Q96 36 122 34 Q148 36 152 76 z" fill="#2f7d5b" /><rect x="90" y="68" width="64" height="12" rx="6" fill="#256249" /><circle cx="122" cy="32" r="7" fill="#f1f1f1" /></g>);
+    case 'monoculo':
+      return (<g><circle cx="132" cy="99" r="13" fill="none" stroke="#b8860b" stroke-width="3" /><path d="M141 108 q10 18 4 40" stroke="#b8860b" stroke-width="2" fill="none" stroke-linecap="round" /></g>);
+    case 'capa':
+      return (<g><path d="M86 154 Q126 176 170 154 L184 232 Q128 214 72 232 z" fill="#8e1b2e" /><circle cx="126" cy="164" r="6" fill="#f5c542" /></g>);
     default:
       return null;
   }

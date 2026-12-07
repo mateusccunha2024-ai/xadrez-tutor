@@ -67,11 +67,18 @@ export function earnedPrizes(games: GameLite[]): string[] {
   const s = winStats(games);
   return REWARDS.filter((r) => r.ok(s)).map((r) => `${r.prize.kind}:${r.prize.id}`);
 }
-export function unlockedBoards(earned: string[]): string[] {
-  return BOARDS.filter((b) => FREE_BOARDS.includes(b.id) || earned.includes(`board:${b.id}`)).map((b) => b.id);
+/** Tabuleiros e peças que também se compram na Loja (atalho para quem não ganhou pela vitória). Id no servidor: `tab-<id>` / `pecas-<id>`. */
+export const LOJA_TABULEIROS = ['marmore', 'oceano', 'areia', 'neon'];
+export const LOJA_PECAS = ['chessnut', 'rhosgfx', 'fantasy'];
+export const itemTabuleiro = (id: string): string => `tab-${id}`;
+export const itemPecas = (id: string): string => `pecas-${id}`;
+
+/** `inventario` = itens comprados (vem do servidor); soma-se ao que é grátis ou ganho por mérito. */
+export function unlockedBoards(earned: string[], inventario: readonly string[] = []): string[] {
+  return BOARDS.filter((b) => FREE_BOARDS.includes(b.id) || earned.includes(`board:${b.id}`) || (LOJA_TABULEIROS.includes(b.id) && inventario.includes(itemTabuleiro(b.id)))).map((b) => b.id);
 }
-export function unlockedPieces(earned: string[]): string[] {
-  return PIECE_SETS.filter((p) => FREE_PIECES.includes(p.id) || earned.includes(`pieces:${p.id}`)).map((p) => p.id);
+export function unlockedPieces(earned: string[], inventario: readonly string[] = []): string[] {
+  return PIECE_SETS.filter((p) => FREE_PIECES.includes(p.id) || earned.includes(`pieces:${p.id}`) || (LOJA_PECAS.includes(p.id) && inventario.includes(itemPecas(p.id)))).map((p) => p.id);
 }
 /** Prêmios ganhos que o aluno ainda não viu (`vistos` guarda ids de recompensa já anunciados). */
 export function newRewards(games: GameLite[], vistos: string[]): Reward[] {

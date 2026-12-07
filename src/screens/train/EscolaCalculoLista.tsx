@@ -3,8 +3,9 @@ import { CALCULO, NIVEIS } from '../../content/escola';
 import { Card } from '../../ui';
 import Calculo from './EscolaCalculo';
 import { kv } from './logic';
+import { registrarAcao } from '../../progress/jornadaServico';
 import { calculoComoExercicio } from './escolaVisual';
-import { loadMetodo, registrarResultado, saveMetodo } from './escolaMetodo';
+import { loadMetodo, registrarResultado, saveMetodo } from './escolaMetodoDados';
 
 /** Todas as lições de cálculo e visualização, agrupadas por nível. */
 export default function CalculoTodos() {
@@ -20,6 +21,7 @@ export default function CalculoTodos() {
             {ls.map((c) => (
               <Calculo key={c.id} licao={c} onFeito={(ok) => {
                 setFeitos((f) => ({ ...f, [c.id]: ok }));
+                registrarAcao('exercicio', ok);
                 const s = kv();
                 saveMetodo(s, registrarResultado(loadMetodo(s), calculoComoExercicio(c), ok, Date.now()));
               }} />

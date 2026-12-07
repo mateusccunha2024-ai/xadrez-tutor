@@ -123,3 +123,54 @@ export function describeUnavailable(a: Availability): string {
 export async function manage(): Promise<void> {
   try { const { NativePurchases } = await plugin(); await NativePurchases.manageSubscriptions(); } catch { /* ignora */ }
 }
+
+// ---------------------------------------------------------------- pacotes de moedas (produtos consumíveis, Fase M4)
+// Fluxo: compra na Play (sem acknowledge/consume aqui) -> o app manda o purchaseToken ao servidor -> o servidor confere,
+// credita e faz o consume na Play. O app NUNCA consome por conta própria (senão perderia a prova da compra antes do crédito).
+
+export interface CompraMoedas { productId: string; purchaseToken: string }
+export type ResultadoCompraPlay =
+  | { ok: true; compra: CompraMoedas }
+  | { ok: false; cancelada?: boolean; pendente?: boolean; message: string };
+
+/** Preço em R$ de cada pacote, exatamente como a Play informa (productId -> "R$ 9,90"). Vazio se a Play não responder. */
+export async function precosMoedas(productIds: string[]): Promise<Record<string, string>> {
+  if (!isNativeAndroid() || productIds.length === 0) return {};
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await plugin();
+    const { isBillingSupported } = await NativePurchases.isBillingSupported();
+    if (!isBillingSupported) return {};
+    const { products } = await NativePurchases.getProducts({ productIdentifiers: productIds, productType: PURCHASE_TYPE.INAPP });
+    const out: Record<string, string> = {};
+    for (const p of products) if (p.priceString) out[p.identifier] = p.priceString;
+    return out;
+  } catch { return {}; }
+}
+
+/** Abre a compra do pacote na Play. Não acknowledge e não consome: quem faz isso é o servidor, depois de creditar. */
+export async function comprarPacoteMoedas(productId: string): Promise<ResultadoCompraPlay> {
+  if (!isNativeAndroid()) return { ok: false, message: 'Compra de moedas só no app Android.' };
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await plugin();
+    const tx = await NativePurchases.purchaseProduct({ productIdentifier: productId, productType: PURCHASE_TYPE.INAPP, isConsumable: false, autoAcknowledgePurchases: false });
+    if (!tx.purchaseToken) return { ok: false, message: 'A loja não devolveu o comprovante. Nada foi cobrado.' };
+    if (tx.purchaseState && tx.purchaseState !== 'PURCHASED' && tx.purchaseState !== '1') return { ok: false, pendente: true, message: 'Pagamento pendente. Assim que a Google confirmar, as moedas chegam.' };
+    return { ok: true, compra: { productId: tx.productIdentifier || productId, purchaseToken: tx.purchaseToken } };
+  } catch (e) {
+    const msg = String((e as { message?: string })?.message ?? e).toLowerCase();
+    if (msg.includes('cancel')) return { ok: false, cancelada: true, message: 'Compra cancelada.' };
+    return { ok: false, message: 'Não foi possível concluir a compra. Tente de novo.' };
+  }
+}
+
+/** Compras de moedas que a Play ainda mostra (pagas e ainda não consumidas pelo servidor). */
+export async function comprasMoedasNaPlay(productIds: string[]): Promise<CompraMoedas[]> {
+  if (!isNativeAndroid() || productIds.length === 0) return [];
+  try {
+    const { NativePurchases, PURCHASE_TYPE } = await plugin();
+    const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP });
+    return purchases
+      .filter((p) => !!p.purchaseToken && productIds.includes(p.productIdentifier) && (!p.purchaseState || p.purchaseState === 'PURCHASED' || p.purchaseState === '1'))
+      .map((p) => ({ productId: p.productIdentifier, purchaseToken: p.purchaseToken as string }));
+  } catch { return []; }
+}

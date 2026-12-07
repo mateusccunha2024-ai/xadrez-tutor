@@ -33,26 +33,16 @@ describe('conta com senha, progresso e painel ADM', () => {
     expect((await req('POST', '/online/senha', { senha: 'nova1234' }, c.token)).status).toBe(403);
     expect((await req('POST', '/online/senha', { senha: 'nova1234', atual: 'segredo1' }, c.token)).status).toBe(200);
   });
-  it('ADM: só com o código; dá título, vê usuários, escolhe 1 ADM extra', async () => {
+  it('ADM pela conta acabou: /virar e /online/admin/* respondem 404 e o campo admin não dá poder', async () => {
     const { req } = setup();
     const dono = (await req('POST', '/online/conta', { apelido: 'Mestre1', senha: 'segredo1' })).j;
-    const bia = (await req('POST', '/online/conta', { apelido: 'Bia22' })).j;
-    const caio = (await req('POST', '/online/conta', { apelido: 'Caio33' })).j;
-    expect((await req('GET', '/online/admin/usuarios', undefined, dono.token)).status).toBe(404);
-    expect((await req('POST', '/online/admin/virar', { codigo: 'errado' }, dono.token)).status).toBe(404);
-    expect((await req('POST', '/online/admin/virar', { codigo: 'codigo-secreto-adm-123456' }, dono.token)).status).toBe(200);
-    const us = (await req('GET', '/online/admin/usuarios', undefined, dono.token)).j;
-    expect(us.usuarios.map((u: any) => u.apelido).sort()).toEqual(['Bia22', 'Caio33', 'Mestre1']);
-    expect((await req('POST', '/online/admin/dar', { apelido: 'Bia22', item: 't:rei' }, dono.token)).status).toBe(200);
-    expect((await req('GET', '/online/me', undefined, bia.token)).j.dados).toEqual(['t:rei']);
-    // ADM extra: só um; o novo tira o anterior; o extra não promove ninguém
-    await req('POST', '/online/admin/promover', { apelido: 'Bia22' }, dono.token);
-    await req('POST', '/online/admin/promover', { apelido: 'Caio33' }, dono.token);
-    expect((await req('GET', '/online/me', undefined, bia.token)).j.admin).toBe(null);
-    expect((await req('GET', '/online/me', undefined, caio.token)).j.admin).toBe('extra');
-    expect((await req('POST', '/online/admin/promover', { apelido: 'Bia22' }, caio.token)).status).toBe(403);
-    // moderação antiga aceita a conta ADM
-    expect((await req('GET', '/online/admin/denuncias', undefined, caio.token)).status).toBe(200);
-    expect((await req('GET', '/online/admin/denuncias', undefined, bia.token)).status).toBe(404);
+    await req('POST', '/online/conta', { apelido: 'Bia22' });
+    expect((await req('POST', '/online/admin/virar', { codigo: 'codigo-secreto-adm-123456' }, dono.token)).status).toBe(404);
+    for (const p of ['/online/admin/usuarios', '/online/admin/denuncias', '/online/admin/revisao']) {
+      expect((await req('GET', p, undefined, dono.token)).status).toBe(404);
+      expect((await req('GET', p, undefined, 'codigo-secreto-adm-123456')).status).toBe(404); // nem o segredo vale (só no backup)
+    }
+    expect((await req('POST', '/online/admin/dar', { apelido: 'Bia22', item: 't:rei' }, dono.token)).status).toBe(404);
+    expect((await req('GET', '/online/me', undefined, dono.token)).j.admin).toBe(null);
   });
 });

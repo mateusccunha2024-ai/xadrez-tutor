@@ -8,9 +8,8 @@ import Chesscom from '../screens/chesscom';
 import Online from '../screens/online';
 import Social from '../screens/social';
 import Assistir from '../screens/social/Assistir';
-import Moderacao from '../screens/social/Moderacao';
-import Admin from '../screens/admin';
 import Profile from '../screens/profile';
+import Loja from '../screens/loja';
 import Onboarding from '../screens/onboarding';
 import { DesignPage } from '../ui/DesignPage';
 
@@ -35,9 +34,8 @@ export const routes: Route[] = [
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
   { path: '/amigos', title: 'Amigos', component: Social, nav: 'amigos' },
   { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'amigos' },
-  { path: '/moderacao', title: 'Moderação', component: Moderacao, nav: 'profile' },
-  { path: '/admin', title: 'Administrador', component: Admin, nav: 'profile' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
+  { path: '/loja', title: 'Loja', component: Loja, nav: 'profile' },
   { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },
   { path: '/design', title: 'Design system', component: DesignPage, nav: null },
 ];
