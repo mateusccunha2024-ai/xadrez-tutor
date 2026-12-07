@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
+import { ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -77,5 +77,26 @@ describe('liga extras', () => {
     expect(novoRecorde(50, 40)).toBe(50);
     expect(novoRecorde(30, 40)).toBeNull();
     expect(novoRecorde(30, 0)).toBeNull();
+  });
+});
+
+describe('liga: progresso e meta', () => {
+  const lg = (pos: number | null, valor: number, faltaSubir: number, ultimo: any = null) => ({ sobem: 7, ultimo, grupo: { linhas: [], total: 20, pos, valor, faltaSubir, zonaQueda: null } });
+  it('barra até a zona de subida', () => {
+    expect(progressoSubida(lg(10, 30, 10))).toBe(0.75);
+    expect(progressoSubida(lg(3, 30, 0))).toBe(1);
+    expect(progressoSubida({ sobem: 7, grupo: null })).toBe(0);
+  });
+  it('meta em lições/vitórias', () => {
+    expect(metaDaSemana(lg(10, 30, 12))).toBe('Meta: 2 lições (ou 3 vitórias) e você entra na zona de subida.');
+    expect(metaDaSemana(lg(10, 30, 4))).toBe('Meta: 1 lição (ou 1 vitória) e você entra na zona de subida.');
+    expect(metaDaSemana(lg(2, 30, 0))).toBeNull();
+  });
+  it('novidade: resultado não visto ou baú por abrir', () => {
+    const u = { semana: 's1', bau: false };
+    expect(ligaTemNovidade({ ultimo: u as any }, 's1')).toBe(false);
+    expect(ligaTemNovidade({ ultimo: u as any }, null)).toBe(true);
+    expect(ligaTemNovidade({ ultimo: { ...u, bau: true } as any }, 's1')).toBe(true);
+    expect(ligaTemNovidade({ ultimo: null }, null)).toBe(false);
   });
 });

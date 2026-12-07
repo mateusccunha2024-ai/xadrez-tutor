@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Icone, Modal } from '../../ui';
 import { dispararConfete } from '../../ui/Confete';
-import { avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
+import { metaDaSemana, progressoSubida, avisoFechamento, DIVISOES, fraseLiga, ranking, rivalDaLiga, textoCompartilhar, textoResultado, zonaLiga, type Liga } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 
-const VISTO = 'xt.liga.visto';
+export const VISTO = 'xt.liga.visto';
 
 export function LigaCard({ token }: { token: string }) {
   const [l, setL] = useState<Liga | null>(null);
@@ -24,9 +24,9 @@ export function LigaCard({ token }: { token: string }) {
   }, [token]);
   if (!l) return null;
 
-  const fechar = () => { if (l.ultimo) localStorage.setItem(VISTO, l.ultimo.semana); setAberto(false); };
+  const fechar = () => { if (l.ultimo) localStorage.setItem(VISTO, l.ultimo.semana); setAberto(false); window.dispatchEvent(new Event('xt:liga-vista')); };
   const abrirBau = async () => {
-    try { const r = await ranking.bauLiga(token); setBau(r.moedas); dispararConfete(); setL({ ...l, ultimo: l.ultimo && { ...l.ultimo, bauPego: true } }); } catch { /* já aberto */ }
+    try { const r = await ranking.bauLiga(token); setBau(r.moedas); dispararConfete(); window.dispatchEvent(new Event('xt:liga-vista')); setL({ ...l, ultimo: l.ultimo && { ...l.ultimo, bauPego: true } }); } catch { /* já aberto */ }
   };
   const res = l.ultimo ? textoResultado(l.ultimo) : null;
   const g = l.grupo;
@@ -41,6 +41,12 @@ export function LigaCard({ token }: { token: string }) {
             {DIVISOES.map((d, i) => <li key={d} class={i === l.div ? 'is-on' : i < l.div ? 'is-feito' : ''} aria-current={i === l.div ? 'true' : undefined}>{d}</li>)}
           </ol>
           <p class={`rk-quase${z === 'queda' ? ' rk-quase--queda' : ''}`}>{fraseLiga(l)}</p>
+          {g && g.pos !== null && (
+            <div class="rk-barra" role="progressbar" aria-label="Caminho até a zona de subida" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressoSubida(l) * 100)}>
+              <span style={{ width: `${Math.round(progressoSubida(l) * 100)}%` }} />
+            </div>
+          )}
+          {metaDaSemana(l) && <p class="rk-nota">{metaDaSemana(l)} <a href="#/train?aba=escola">Ir para a Escola</a></p>}
           {(() => { const a = avisoFechamento(l.semana); return a && g ? <p class="rk-urg" role="status"><Icone de="clock" size={14} class="ico-inline" /> {a}</p> : null; })()}
           {(() => { const r = rivalDaLiga(l); return r ? <p class="rk-nota">Seu rival: <strong>{r.apelido}</strong>, {r.diferenca} ponto{r.diferenca === 1 ? '' : 's'} à frente.</p> : null; })()}
           {g && g.pos !== null && <p class="rk-nota">Você: {g.pos}º de {g.total} · {g.valor} pontos · {l.escudos ? <><Icone de="shield" size={14} class="ico-inline" /> {l.escudos} escudo{l.escudos > 1 ? 's' : ''}</> : 'sem escudo (estude em 3 dias da semana para ganhar um)'}</p>}
@@ -67,6 +73,7 @@ export function LigaCard({ token }: { token: string }) {
       {aberto && res && (
         <Modal title={res.titulo} onClose={fechar} actions={<Button onClick={fechar}>Bora pra semana</Button>}>
           <p>{res.texto}</p>
+          {l.ultimo && l.ultimo.mov !== 'subiu' && <p>Dica para esta semana: <a href="#/train?aba=seuserros" onClick={fechar}>revise seus erros</a>. Quem treina os próprios erros sobe mais rápido.</p>}
           {l.ultimo?.bau && !l.ultimo.bauPego && <p>Você ficou no top 3 e ganhou um <strong>baú da liga</strong>. Abra na aba Ranking.</p>}
         </Modal>
       )}

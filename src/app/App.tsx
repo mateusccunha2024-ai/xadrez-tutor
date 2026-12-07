@@ -1,8 +1,10 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { iniciarAvisos } from '../platform/avisos';
 import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
+import { lerConta, onlineConfigurado } from '../online/api';
+import { ligaTemNovidade, ranking } from '../online/ranking';
 import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
@@ -29,6 +31,16 @@ export function App() {
 
   useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
   useEffect(() => initDevice(), []);
+  // bolinha na aba Ranking: resultado da liga não visto ou baú por abrir
+  const [novidadeLiga, setNovidadeLiga] = useState(false);
+  useEffect(() => {
+    const t = onlineConfigurado() ? lerConta()?.token : undefined;
+    if (!t) return;
+    const checar = () => void ranking.liga(t).then((l) => setNovidadeLiga(ligaTemNovidade(l, localStorage.getItem('xt.liga.visto')))).catch(() => {});
+    checar();
+    window.addEventListener('xt:liga-vista', checar);
+    return () => window.removeEventListener('xt:liga-vista', checar);
+  }, []);
 
   useEffect(() => {
     document.title = `${route.title} · Metchess`;
@@ -49,7 +61,7 @@ export function App() {
       <QuaseLaWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
-      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key] }))} activeKey={route.nav} />
+      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: n.key === 'rankings' && novidadeLiga }))} activeKey={route.nav} />
     </div>
   );
 }

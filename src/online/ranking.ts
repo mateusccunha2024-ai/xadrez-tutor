@@ -148,6 +148,29 @@ export function novoRecorde(atual: number, recorde: number): number | null {
   return atual > recorde && recorde > 0 ? atual : null;
 }
 
+/** Progresso até a zona de subida (0–1): progresso visível. Já na zona = 1. */
+export function progressoSubida(l: Pick<Liga, 'grupo' | 'sobem'>): number {
+  const g = l.grupo;
+  if (!g || g.pos === null) return 0;
+  if (g.pos <= l.sobem || g.faltaSubir <= 0) return 1;
+  const alvo = g.valor + g.faltaSubir;
+  return Math.max(0, Math.min(1, g.valor / alvo));
+}
+
+/** Meta concreta da semana (fluxo): quantas lições levam à zona de subida. */
+export function metaDaSemana(l: Pick<Liga, 'grupo' | 'sobem'>): string | null {
+  const g = l.grupo;
+  if (!g || g.pos === null || g.pos <= l.sobem || g.faltaSubir <= 0) return null;
+  const n = Math.ceil(g.faltaSubir / 10);
+  return `Meta: ${n} ${n === 1 ? 'lição' : 'lições'} (ou ${Math.ceil(g.faltaSubir / 5)} vitória${Math.ceil(g.faltaSubir / 5) === 1 ? '' : 's'}) e você entra na zona de subida.`;
+}
+
+/** Algo para ver na liga? (resultado novo ou baú por abrir) → bolinha na aba Ranking. */
+export function ligaTemNovidade(l: Pick<Liga, 'ultimo'>, vistoSemana: string | null): boolean {
+  const u = l.ultimo;
+  return !!u && ((u.bau && !u.bauPego) || vistoSemana !== u.semana);
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),
