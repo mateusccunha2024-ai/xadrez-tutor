@@ -150,7 +150,7 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.env.s.lances).toHaveLength(2);
   });
 
-  it('tempo esgotado contra material insuficiente é empate', async () => {
+  it('tempo esgotado é sempre derrota (mesmo contra material insuficiente)', async () => {
     const g = mk('1+0');
     await iniciar(g);
     // posição só com reis e um cavalo preto: brancas perdem no tempo, mas pretas não têm como dar mate
@@ -160,7 +160,7 @@ describe('partida online: núcleo do servidor', () => {
     c.s.relogioTs = g.env.t;
     g.env.t += 61_000;
     await c.tick(g.env.t);
-    expect(c.s.fim).toEqual({ resultado: '1/2-1/2', motivo: 'tempo' });
+    expect(c.s.fim).toEqual({ resultado: '0-1', motivo: 'tempo' });
   });
 
   it('reconexão: volta ao jogo com o estado certo; some por mais de 60 s = abandono', async () => {

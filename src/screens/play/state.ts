@@ -1,4 +1,5 @@
 // Lógica de estado da tela Jogar (pura, sem DOM): partida, adversários, dica socrática, resultado.
+import { ehDeLivro } from '../../analysis/livro';
 import { Chess, type Move } from 'chess.js';
 import { LEVELS } from '../../chess/levels';
 import { sanPt } from '../../coach';
@@ -321,7 +322,8 @@ interface Placar { scoreCp: number | null; mate: number | null }
  * Classifica o lance do aluno comparando a análise ANTES (vez do aluno) e DEPOIS (vez do adversário).
  * Placares são de quem joga em cada FEN.
  */
-export function liveClassify(antes: Placar, depois: Placar, mover: Side): { cls: Classificacao; loss: number } {
+export function liveClassify(antes: Placar, depois: Placar, mover: Side, fenDepois?: string): { cls: Classificacao; loss: number } {
+  if (fenDepois && ehDeLivro(fenDepois)) return { cls: 'otimo', loss: 0 };
   const turnoDepois: Side = mover === 'w' ? 'b' : 'w';
   const a = toWhitePerspective(antes, mover);
   const d = toWhitePerspective(depois, turnoDepois);

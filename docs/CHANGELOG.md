@@ -18,6 +18,21 @@
 - **Mascote otimizado**: na tela Início parada o app recalculava estilo e layout 60 vezes por segundo (bateria gasta sem ninguém ver). Causa: efeitos animados como filhos de um SVG grande (não vão para a GPU) e duas animações de transform no mesmo elemento. Agora cada efeito é um `<svg>` próprio e o pulo de comemoração fica na pose. Resultado: 0 layouts/s e 0 estilos/s parado em todas as telas.
 - `#/design` ganhou a seção **Celebrações** (nível, baú, VS, resultado, liga, conquista, confete), usada pela bateria.
 - **35 ideias de animação** em `docs/ANIMACOES-IDEIAS.md`.
+## Jogar contra o computador sem abas (2026-12-07)
+- Saíram as abas (Bots/Amigo): a seção mostra direto todos os bots juntos, num menu só, do rating 100 ao mais forte. "Amigo no aparelho" continua pelo atalho do Início.
+
+## Livro de aberturas na análise + tempo esgotado é derrota (2026-12-07)
+- A análise e o Professor ao vivo agora conhecem a teoria: 1.d4, 1.c4, 1.Cf3, 1.g3, 1.b3, 1.f4, Siciliana, Francesa, Caro-Kann, Gambito da Dama, Índias, Inglesa etc. Lance de livro (até o 10º lance) nunca vira imprecisão/erro; na revisão aparece "Lance de livro". Código: `src/analysis/livro.ts` (+ teste).
+- Online: tempo esgotado agora é **sempre derrota** de quem deixou o tempo acabar (antes era empate quando o adversário não tinha material para dar mate). Vale também para o prazo das diárias.
+
+## Menu único de bots em "Jogar contra o computador" (2026-12-07)
+- As abas Computador / Bot humano / Personagens viraram uma só: **Bots** (e Amigo). O menu junta personagens, os 100 da Liga, Stockfish 1–8 e Maia, em ordem de rating e agrupados em 10 faixas, com o visual escuro da Liga (palco do bot escolhido + grade com cadeados).
+- A Liga agora começa no **rating 100** e vai até o Bobby Mega Blaster (3200, força máxima).
+- Código: `src/screens/play/MenuBots.tsx` (+ teste). 
+
+## Bots todos numa seção só (2026-12-07)
+- Jogar → Personagens agora lista os personagens e os **100 bots da Liga** juntos, numerados (1. Tito … 100. Bobby Mega Blaster). Os ainda não liberados aparecem com cadeado; vencer um libera o próximo. O botão "Progresso da Liga de Bots" abre a tela da Liga.
+
 ## Painel ADM: Sequências (2026-12-07)
 - Aba **Sequências** (anônima, 28 dias): dias mantidos, dias salvos pelo congelamento, quebras e taxa de quebra; barras por dia; quebras pelo tamanho da sequência perdida (1–2, 3–6, 7–29, 30+ dias), com alerta quando as quebras longas passam de 25%.
 - App: a métrica de sequência quebrada agora manda também a faixa do tamanho (`quebra_1|3|7|30`). Servidor aceita os novos eventos e devolve `sequencias` em `GET /admin/v2/metricas`.
