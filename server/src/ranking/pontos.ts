@@ -6,7 +6,9 @@
  */
 import type { PoolRating } from '../online/protocol';
 
-export const CATEGORIAS = ['jogador', 'online', 'partidas', 'moedas', 'escola', 'bots'] as const;
+export const CATEGORIAS = ['jogador', 'online', 'partidas', 'moedas', 'escola', 'bots', 'presenca'] as const;
+/** Bônus de presença: o primeiro ponto de cada dia vale +1 dia de presença (5 pontos de liga). Loop de hábito diário. */
+export const BONUS_PRESENCA = 5;
 export type Categoria = (typeof CATEGORIAS)[number];
 export const PERIODOS = ['semana', 'geral'] as const;
 export type Periodo = (typeof PERIODOS)[number];
@@ -29,7 +31,11 @@ export interface RankRec {
 export function pontuar(r: RankRec | undefined, cat: Categoria, n: number, semana: string, dia?: string): RankRec {
   const out: RankRec = r && r.semana === semana ? { semana, s: { ...r.s }, g: { ...r.g }, ...(r.dias ? { dias: [...r.dias] } : {}) } : { semana, s: {}, g: { ...(r?.g ?? {}) } };
   if (!Number.isFinite(n) || n === 0) return out;
-  if (dia && n > 0 && !(out.dias ?? []).includes(dia)) out.dias = [...(out.dias ?? []), dia].slice(-7);
+  if (dia && n > 0 && cat !== 'moedas' && cat !== 'jogador' && !(out.dias ?? []).includes(dia)) {
+    out.dias = [...(out.dias ?? []), dia].slice(-7);
+    out.s.presenca = (out.s.presenca ?? 0) + 1;
+    out.g.presenca = (out.g.presenca ?? 0) + 1;
+  }
   out.s[cat] = (out.s[cat] ?? 0) + n;
   if (cat !== 'jogador') out.g[cat] = Math.max(0, (out.g[cat] ?? 0) + n); // "jogador" geral é o rating, não soma
   return out;

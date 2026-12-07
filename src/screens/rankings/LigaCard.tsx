@@ -40,6 +40,7 @@ export function LigaCard({ token }: { token: string }) {
           <ol class="rk-divs" aria-label="Divisões">
             {DIVISOES.map((d, i) => <li key={d} class={i === l.div ? 'is-on' : i < l.div ? 'is-feito' : ''} aria-current={i === l.div ? 'true' : undefined}>{d}</li>)}
           </ol>
+          {l.melhor !== l.nome && <p class="rk-nota">Sua melhor liga: {l.melhor}. Dá para voltar lá!</p>}
           {l.voltou && <p class="rk-quase">Bem-vindo de volta! Você ganhou um escudo: nesta semana não tem como cair.</p>}
           <p class={`rk-quase${z === 'queda' ? ' rk-quase--queda' : ''}`}>{fraseLiga(l)}</p>
           {g && g.pos !== null && (
@@ -50,6 +51,12 @@ export function LigaCard({ token }: { token: string }) {
           {metaDaSemana(l) && <p class="rk-nota">{metaDaSemana(l)} <a href="#/train?aba=escola">Ir para a Escola</a></p>}
           {(() => { const a = avisoFechamento(l.semana); return a && g ? <p class="rk-urg" role="status"><Icone de="clock" size={14} class="ico-inline" /> {a}</p> : null; })()}
           {(() => { const r = rivalDaLiga(l); return r ? <p class="rk-nota">Seu rival: <strong>{r.apelido}</strong>, {r.diferenca} ponto{r.diferenca === 1 ? '' : 's'} à frente.</p> : null; })()}
+          {!g && (
+            <details class="rk-como-liga">
+              <summary>Como funciona a liga</summary>
+              <p class="rk-nota">Toda semana você disputa com até 30 pessoas da sua divisão. No domingo, os {l.sobem} primeiros sobem e os {l.descem} últimos descem. Na liga Peão ninguém cai, e quem não jogou na semana também não cai.</p>
+            </details>
+          )}
           {g && g.pos !== null && <p class="rk-nota">Você: {g.pos}º de {g.total} · {g.valor} pontos · {l.escudos ? <><Icone de="shield" size={14} class="ico-inline" /> {l.escudos} escudo{l.escudos > 1 ? 's' : ''}</> : 'sem escudo (estude em 3 dias da semana para ganhar um)'}</p>}
           {g && (
             <ol class="rk-lista" aria-label={`Grupo da liga ${l.nome}`}>
@@ -74,6 +81,7 @@ export function LigaCard({ token }: { token: string }) {
       {aberto && res && (
         <Modal title={res.titulo} onClose={fechar} actions={<Button onClick={fechar}>Bora pra semana</Button>}>
           <p>{res.texto}</p>
+          {l.ultimo && <p class="rk-nota">Sua semana: <strong>{l.ultimo.pontos} pontos</strong>. Sua melhor liga até hoje: {l.melhor}.</p>}
           {l.ultimo && l.ultimo.mov !== 'subiu' && <p>Dica para esta semana: <a href="#/train?aba=seuserros" onClick={fechar}>revise seus erros</a>. Quem treina os próprios erros sobe mais rápido.</p>}
           {l.ultimo?.bau && !l.ultimo.bauPego && <p>Você ficou no top 3 e ganhou um <strong>baú da liga</strong>. Abra na aba Ranking.</p>}
         </Modal>

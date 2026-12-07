@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Toast } from '../ui';
 import { lerConta, onlineConfigurado } from '../online/api';
-import { categoriaDosTipos, DIVISOES, mensagemQuaseLa, novoRecorde, ranking, zonaLiga, type Categoria } from '../online/ranking';
+import { temBonusDoDia, categoriaDosTipos, DIVISOES, mensagemQuaseLa, novoRecorde, ranking, zonaLiga, type Categoria } from '../online/ranking';
 import { EVENTO_PONTOS } from '../progress/jornadaServico';
 
 const CHAVE = 'xt.quasela';
@@ -19,7 +19,8 @@ export function QuaseLaWatcher() {
   const [msg, setMsg] = useState('');
   useEffect(() => {
     const on = async (e: Event) => {
-      const cat = categoriaDosTipos(((e as CustomEvent).detail as string[]) ?? []);
+      const tipos = ((e as CustomEvent).detail as string[]) ?? [];
+      const cat = categoriaDosTipos(tipos);
       const token = onlineConfigurado() ? lerConta()?.token : undefined;
       if (!cat || !token) return;
       try {
@@ -37,11 +38,12 @@ export function QuaseLaWatcher() {
         const rec = mem.recordeAvisado !== v.semana ? novoRecorde(pts, mem.recorde ?? 0) : null;
         if (pts > (mem.recorde ?? 0)) mem.recorde = pts;
         if (rec) mem.recordeAvisado = v.semana;
-        const texto = rec ? `Novo recorde: ${rec} pontos numa semana! Sua melhor semana até hoje.` : entrouSubida ? `Zona de subida! Você está em ${liga!.grupo!.pos}º na liga ${liga!.nome}.` : mensagemQuaseLa(v, mem.pos[cat] ?? null);
+        const bonus = temBonusDoDia(tipos) && !!liga?.grupo;
+        const texto = bonus ? `Bônus do dia: +5 pontos na liga ${liga!.nome}! Volte amanhã para mais 5.` : rec ? `Novo recorde: ${rec} pontos numa semana! Sua melhor semana até hoje.` : entrouSubida ? `Zona de subida! Você está em ${liga!.grupo!.pos}º na liga ${liga!.nome}.` : mensagemQuaseLa(v, mem.pos[cat] ?? null);
         const agora = Date.now();
         const subiu = mem.pos[cat] === undefined || v.eu.pos < (mem.pos[cat] as number);
         mem.pos = { ...mem.pos, [cat]: v.eu.pos };
-        if (texto && (subiu || entrouSubida || rec || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); }
+        if (texto && (subiu || entrouSubida || rec || bonus || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); }
         localStorage.setItem(CHAVE, JSON.stringify(mem));
       } catch { /* sem rede: sem aviso */ }
     };

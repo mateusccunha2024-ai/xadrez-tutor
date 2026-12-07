@@ -14,10 +14,10 @@ export const DIAS_PARA_ESCUDO = 3;
 export const MAX_ESCUDOS = 2;
 export const TOP_BAU = 3;
 
-/** Pontos de liga da semana: estudo pesa, vitória vale 5, cada partida 1. */
+/** Pontos de liga da semana: estudo pesa, vitória vale 5, cada partida 1, cada dia em que estudou/jogou +5. */
 export function pontosLiga(s: Entrada['s'] | undefined): number {
   if (!s) return 0;
-  return Math.max(0, (s.escola ?? 0) + 5 * (s.bots ?? 0) + 5 * (s.online ?? 0) + (s.partidas ?? 0));
+  return Math.max(0, (s.escola ?? 0) + 5 * (s.bots ?? 0) + 5 * (s.online ?? 0) + (s.partidas ?? 0) + 5 * (s.presenca ?? 0));
 }
 
 export type Movimento = 'subiu' | 'caiu' | 'ficou' | 'escudo';
