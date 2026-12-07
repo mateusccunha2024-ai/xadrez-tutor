@@ -1,11 +1,11 @@
-/** Rankings (aba Rankings): cliente da API e regras puras de exibição. Só apelido, avatar de catálogo e título vêm do servidor. */
+/** Rankings (aba Rankings): cliente da API e regras puras de exibição. Vêm do servidor apelido, avatar (foto de quem tem 13+) e título. */
 import { chamar } from './api';
 
 export type Categoria = 'jogador' | 'online' | 'partidas' | 'moedas' | 'escola' | 'bots';
 export type Periodo = 'semana' | 'geral';
 export type Escopo = 'todos' | 'amigos';
 
-export interface LinhaRank { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean }
+export interface LinhaRank { pos: number; apelido: string; avatar?: string; id?: string; titulo?: string; valor: number; eu?: boolean }
 export interface VisaoRank {
   cat: Categoria;
   periodo: Periodo;
@@ -81,7 +81,7 @@ export function mensagemQuaseLa(v: Pick<VisaoRank, 'cat' | 'periodo' | 'eu' | 't
 }
 
 export type Movimento = 'subiu' | 'caiu' | 'ficou' | 'escudo';
-export interface LinhaLiga { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean }
+export interface LinhaLiga { pos: number; apelido: string; avatar?: string; id?: string; titulo?: string; valor: number; eu?: boolean }
 export interface Liga {
   voltou?: boolean; div: number; nome: string; melhor: string; escudos: number; semana: string; sobem: number; descem: number;
   ultimo: { semana: string; pos: number; total: number; mov: Movimento; de: number; para: number; pontos: number; bau: boolean; bauPego?: boolean } | null;

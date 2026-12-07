@@ -18,8 +18,11 @@ export function useCarga<T>(f: () => Promise<T>, deps: unknown[]): { dados: T | 
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [n, setN] = useState(0);
+  const chave = JSON.stringify(deps);
+  const ultima = useRef(chave);
   useEffect(() => {
     let vivo = true;
+    if (ultima.current !== chave) { ultima.current = chave; setDados(null); setErro(''); }
     setCarregando(true);
     f().then((d) => { if (vivo) { setDados(d); setErro(''); } }).catch((x) => { if (vivo) setErro(msgErro(x)); }).finally(() => { if (vivo) setCarregando(false); });
     return () => { vivo = false; };

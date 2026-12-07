@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'preact/hooks';
 import { Acessorios } from './MascotAcessorios';
 import { lerEquipados, type Equipados } from '../platform/acessorios';
 import { ESTADOS, estadoDeExpressao, type EstadoMascote, type Expression } from './mascotEstado';
@@ -74,8 +75,13 @@ function Efeitos() {
 export function Mascot({ expression = 'neutro', estado, size = 64, decorative = false, acessorios }: MascotProps) {
   const eq = acessorios ?? lerEquipados(typeof localStorage === 'undefined' ? null : localStorage);
   const st = estado ?? estadoDeExpressao(expression);
+  // as animações só começam com a imagem pronta e a tela já assentada: se começarem no meio da
+  // entrada da tela, o Chrome às vezes as deixa fora da GPU para sempre (estilo recalculado a cada quadro)
+  const [pronto, setPronto] = useState(false);
+  const aoCarregar = () => { requestAnimationFrame(() => requestAnimationFrame(() => setPronto(true))); };
+  useEffect(() => { const t = setTimeout(() => setPronto(true), 1500); return () => clearTimeout(t); }, []);
   return (
-    <span class="mascot-wrap mascot2" data-estado={st} style={{ width: size, height: size }}>
+    <span class={`mascot-wrap mascot2${pronto ? ' mascot2--pronto' : ''}`} data-estado={st} style={{ width: size, height: size }}>
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
           <img
@@ -86,6 +92,8 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
             height={size}
             alt={decorative ? '' : `Clever Hans, ${st}`}
             decoding="async"
+            onLoad={aoCarregar}
+            ref={(el) => { if (el?.complete && !pronto) aoCarregar(); }}
           />
           {(eq.cabeca || eq.rosto || eq.pescoco) && <Acessorios equipados={eq} />}
         </span>

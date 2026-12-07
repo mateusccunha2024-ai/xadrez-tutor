@@ -1,4 +1,5 @@
 import { marcarAula } from '../../progress/aulaHoje';
+import { primeiraVitoria } from '../../platform/metricas';
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, ResultadoPalco, Skeleton, Toast, type TipoResultado } from '../../ui';
@@ -53,6 +54,7 @@ export default function Play() {
   const { query } = useLocation();
   const [opp, setOpp] = useState<Opponent>(() => {
     if (query.opp === 'amigo') return { kind: 'amigo' };
+    if (typeof query.bot === 'string' && personalidadePorId(query.bot)) return { kind: 'persona', id: query.bot };
     const n = Number(query.nivel);
     if (LEVELS.some((l) => l.id === n)) return { kind: 'stockfish', level: n };
     return parseOpponent(localStorage.getItem(OPP_KEY));
@@ -220,6 +222,7 @@ export default function Play() {
         void progress.listGames().then(async (gs) => atualizarEspelho(gs, (await progress.getProfile()).ratingEstimado)).catch(() => {});
         await progress.registerActivity(new Date(), g.minutes());
         marcarAula('partida');
+        if (out.result >= 1) primeiraVitoria(localStorage);
         if (g.plies >= 20) registrarPartidaBot(out.result === 1); // Rankings: partidas curtas demais não contam
         window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
@@ -481,6 +484,8 @@ export default function Play() {
                 ))}
               </div>
               <p class="muted">{personalidadePorId(opp.id)?.descricao}</p>
+              {opp.id.startsWith('liga-') && <p class="muted"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots: {personalidadePorId(opp.id)?.nome} ({personalidadePorId(opp.id)?.rating})</p>}
+              <a class="btn btn--secondary btn--full" href="#/bots"><Icone de="trophy" size={16} class="ico-inline" /> Liga de Bots (100 bots)</a>
             </>
           ) : opp.kind === 'stockfish' ? (
             <div class="opts" role="radiogroup" aria-label="Nível do computador">

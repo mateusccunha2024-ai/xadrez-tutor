@@ -77,6 +77,8 @@ export interface ContaRec extends EcoCampos {
   rankOcultoAdm?: boolean;
   /** Parabéns recebidos de amigos (mais novos primeiro, até 20). */
   parabens?: { de: string; em: number }[];
+  /** Lotes de ações em massa do ADM já aplicados (os 20 mais novos): repetir um lote não credita de novo. */
+  lotesAdm?: string[];
 }
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2' | 'compras'> & { temSenha?: boolean };
@@ -139,15 +141,16 @@ export function apareceNoRanking(c: ContaRec, maior13: boolean | null, now: numb
   if (c.rankOcultoAdm) return false;
   if (c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now)) return false;
   if (c.marcas.filter((m) => now - m.data < MARCAS_JANELA_MS).length >= 2) return false;
-  return c.rankAparecer ?? maior13 === true;
+  void maior13; // todo mundo aparece (decisão do dono do app); a idade só decide se a foto vai junto
+  return true;
 }
 /** Entrada pública do ranking: só apelido, avatar de catálogo e título (nada pessoal). */
-export function entradaDe(c: ContaRec, semana: string): Entrada {
+export function entradaDe(c: ContaRec, semana: string, comFoto = false): Entrada {
   const r = c.rank && c.rank.semana === semana ? c.rank : { semana, s: {}, g: { ...(c.rank?.g ?? {}) } };
   const jog = melhorRating(c.pools);
   const g = { ...r.g };
   if (jog !== null) g.jogador = jog; else delete g.jogador;
-  const av = avatarPublico(c.avatar);
+  const av = avatarPublico(c.avatar, comFoto);
   return { id: c.id, apelido: c.apelido, semana, s: { ...r.s }, g, ...(r.dias?.length ? { dias: r.dias.length } : {}), ...(av ? { avatar: av } : {}), ...(c.titulo ? { titulo: c.titulo } : {}) };
 }
 const PROG_MAX = 1_500_000;
@@ -184,7 +187,7 @@ export class Conta {
     if (!c || !st) return;
     const now = agora(this.env);
     const soc = await this.state.storage.get<SocRec>('soc');
-    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now))) });
+    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now), soc?.maior13 !== false)) });
     else await st.fetch('https://ranking/remover', { method: 'POST', body: JSON.stringify({ id: c.id }) });
   }
 
@@ -287,8 +290,12 @@ export class Conta {
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
         if (typeof b.delta !== 'number' || typeof b.motivo !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        // `lote` (ações em massa): conferido e gravado junto com o crédito, no mesmo passo do objeto (atômico)
+        const lote = typeof b.lote === 'string' ? b.lote.slice(0, 40) : null;
+        if (lote && c.lotesAdm?.includes(lote)) return jsonRes({ saldo: saldoDe(c), repetido: true });
         const r = ajustar(c, b.delta, b.motivo, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (lote) c.lotesAdm = [lote, ...(c.lotesAdm ?? [])].slice(0, 20);
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo });
       }

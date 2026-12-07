@@ -175,6 +175,14 @@ export class Progress {
     });
   }
 
+  /** Dias de estudo brutos e a meta (para as métricas anônimas de retenção). */
+  habito(): Promise<{ days: HabitDays; goal: DailyGoal }> {
+    return this.serial(async () => ({
+      days: Object.fromEntries(await this.store.entries<DayRecord>('daily')),
+      goal: (await this.store.get<DailyGoal>('profile', GOAL_KEY)) ?? DEFAULT_GOAL,
+    }));
+  }
+
   streak(today: Date = this.now()): Promise<number> {
     return this.serial(async () => {
       const goal = (await this.store.get<DailyGoal>('profile', GOAL_KEY)) ?? DEFAULT_GOAL;

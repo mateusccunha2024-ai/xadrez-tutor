@@ -8,10 +8,14 @@ import { Avisos } from './pages/Avisos';
 import { Moderacao } from './pages/Moderacao';
 import { Revisao } from './pages/Revisao';
 import { Auditoria } from './pages/Auditoria';
+import { Ligas } from './pages/Ligas';
+import { Massa } from './pages/Massa';
+import { Sequencias } from './pages/Sequencias';
+import { Retencao } from './pages/Retencao';
 import { Presentes } from './pages/Presentes';
 
 const ABAS = [
-  ['usuarios', 'Usuários'], ['presentes', 'Presentes'], ['economia', 'Economia e loja'], ['avisos', 'Avisos'], ['moderacao', 'Moderação'], ['revisao', 'Fair play'], ['auditoria', 'Auditoria'],
+  ['usuarios', 'Usuários'], ['presentes', 'Presentes'], ['massa', 'Em massa'], ['economia', 'Economia e loja'], ['avisos', 'Avisos'], ['moderacao', 'Moderação'], ['revisao', 'Fair play'], ['ligas', 'Ligas'], ['retencao', 'Retenção'], ['sequencias', 'Sequências'], ['auditoria', 'Auditoria'],
 ] as const;
 
 function rotaAtual(): string[] { return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); }
@@ -28,7 +32,7 @@ function Login({ motivo }: { motivo?: string }) {
           <input type="url" value={api} onInput={(e) => setApi((e.target as HTMLInputElement).value)} placeholder="https://…" autoComplete="off" />
         </Campo>
       )}
-      <Botao desabilitado={!api} onClick={() => { definirApi(api); irParaLogin(); }}>Entrar com GitHub</Botao>
+      <Botao desabilitado={!api.trim()} onClick={() => { definirApi(api.trim()); irParaLogin(); }}>Entrar com GitHub</Botao>
     </main>
   );
 }
@@ -45,13 +49,15 @@ export function App() {
   useEffect(() => {
     if (!logado) return;
     req<{ login: string }>('GET', '/eu').then((r) => setLogin(r.login)).catch(() => { /* api.ts já volta ao login se o token não vale */ });
-    const t = setInterval(() => {
+    const tique = () => {
       const e = expiraEm();
       if (e === null) return setRestante('');
       const m = Math.ceil((e - Date.now()) / 60_000);
       if (m <= 0) { sair(); return; }
       setRestante(`${m} min`);
-    }, 15_000);
+    };
+    tique();
+    const t = setInterval(tique, 5_000);
     return () => clearInterval(t);
   }, [logado]);
   // login recém-concluído (token acabou de chegar no fragmento)
@@ -61,12 +67,16 @@ export function App() {
 
   const [aba, id] = rota;
   let tela;
-  if (aba === 'usuarios' && id) tela = <Ficha id={id} />;
+  if (aba === 'usuarios' && id) tela = <Ficha key={id} id={id} />;
   else if (aba === 'presentes') tela = <Presentes />;
   else if (aba === 'economia') tela = <Economia />;
   else if (aba === 'avisos') tela = <Avisos />;
   else if (aba === 'moderacao') tela = <Moderacao />;
   else if (aba === 'revisao') tela = <Revisao />;
+  else if (aba === 'ligas') tela = <Ligas />;
+  else if (aba === 'massa') tela = <Massa />;
+  else if (aba === 'retencao') tela = <Retencao />;
+  else if (aba === 'sequencias') tela = <Sequencias />;
   else if (aba === 'auditoria') tela = <Auditoria />;
   else tela = <Usuarios />;
   const ativa = aba && ABAS.some(([k]) => k === aba) ? aba : 'usuarios';
@@ -82,7 +92,7 @@ export function App() {
           </ul>
         </nav>
         <span class="quem">{login && <>@{login}</>}{restante && <small> · sessão: {restante}</small>}</span>
-        <Botao variante="sec" onClick={() => sair()}>Sair</Botao>
+        <Botao variante="sec" onClick={() => { sair(); setMotivo(''); }}>Sair</Botao>
       </header>
       <main id="conteudo" tabIndex={-1}>{tela}</main>
     </>

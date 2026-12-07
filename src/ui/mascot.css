@@ -80,3 +80,6 @@ html.sem-animacao .mascot2 .mascot2__pose { transform: none !important; }
 .coach__body { animation: coach-entra .25s ease-out; }
 html.sem-animacao .coach__body { animation: none; }
 @media (prefers-reduced-motion: reduce) { .coach__body { animation: none; } }
+
+/* espera a imagem e a entrada da tela (ver Mascot.tsx) */
+.mascot2:not(.mascot2--pronto) :is(.mascot2__pose, .mascot2__corpo, svg) { animation-play-state: paused; }

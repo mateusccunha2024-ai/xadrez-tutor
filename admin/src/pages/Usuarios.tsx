@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { req, msgErro } from '../api';
 import { Aviso, Botao, Campo, quando } from '../ui';
 
@@ -16,25 +16,29 @@ export function Usuarios() {
   const [carregando, setCarregando] = useState(false);
   const [soOnline, setSoOnline] = useState(false);
   const [soSusp, setSoSusp] = useState(false);
+  const [rodada, setRodada] = useState(0);
+  const ultimo = useRef(0);
 
   async function buscar(cursor?: string) {
+    const meu = ++ultimo.current;
     setCarregando(true); setErro('');
     try {
       const p = new URLSearchParams({ limite: '50' });
       if (termo) p.set('q', termo);
       if (cursor) p.set('cursor', cursor);
       const r = await req<{ usuarios: ResumoUsuario[]; proximo: string | null }>('GET', `/usuarios?${p}`);
+      if (meu !== ultimo.current) return; // resposta velha: outra busca já começou
       setLista((l) => (cursor ? [...l, ...r.usuarios] : r.usuarios));
       setProximo(r.proximo);
-    } catch (x) { setErro(msgErro(x)); } finally { setCarregando(false); }
+    } catch (x) { if (meu === ultimo.current) setErro(msgErro(x)); } finally { if (meu === ultimo.current) setCarregando(false); }
   }
-  useEffect(() => { setLista([]); void buscar(); }, [termo]);
+  useEffect(() => { setLista([]); void buscar(); }, [termo, rodada]);
 
   const vistos = lista.filter((u) => (!soOnline || u.online) && (!soSusp || u.suspensao));
   return (
     <div>
       <h1>Usuários</h1>
-      <form class="linha" role="search" onSubmit={(e) => { e.preventDefault(); setTermo(q.trim()); }}>
+      <form class="linha" role="search" onSubmit={(e) => { e.preventDefault(); setTermo(q.trim()); setRodada((n) => n + 1); }}>
         <Campo rotulo="Buscar por apelido"><input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} /></Campo>
         <Botao tipo="submit">Buscar</Botao>
       </form>

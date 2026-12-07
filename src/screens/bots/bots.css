@@ -1,0 +1,44 @@
+/* Liga de Bots: visual escuro próprio (inspirado no chess.com), cores por faixa. */
+.liga { --lg-bg: #262421; --lg-card: #312e2b; --lg-card-2: #3c3936; --lg-txt: #f2f0ec; --lg-mudo: #a7a39d; --lg-verde: #81b64c; --lg-verde-2: #5d8a32;
+  background: var(--lg-bg); color: var(--lg-txt); margin: calc(-1 * var(--s-3)); padding: var(--s-3); min-height: 100%; }
+.liga [data-faixa="0"], .liga [data-faixa="1"] { --fx: #8fbf5a; }
+.liga [data-faixa="2"], .liga [data-faixa="3"] { --fx: #4aa3df; }
+.liga [data-faixa="4"], .liga [data-faixa="5"] { --fx: #a072e0; }
+.liga [data-faixa="6"], .liga [data-faixa="7"] { --fx: #e6a23c; }
+.liga [data-faixa="8"], .liga [data-faixa="9"] { --fx: #e2504c; }
+.liga__topo { display: grid; gap: var(--s-2); margin-bottom: var(--s-3); }
+.liga__titulo { display: flex; align-items: center; gap: var(--s-2); }
+.liga__titulo h1 { margin: 0; font-size: 1.35rem; }
+.liga__prog { display: flex; align-items: center; gap: var(--s-2); }
+.liga__barra { flex: 1; height: 10px; border-radius: 999px; background: var(--lg-card-2); overflow: hidden; }
+.liga__barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--lg-verde-2), var(--lg-verde)); border-radius: inherit; transition: width .6s ease; }
+.liga__num { font-size: var(--fs-sm); color: var(--lg-mudo); } .liga__num b { color: var(--lg-txt); }
+.liga__palco { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: center; background: var(--lg-card); border-radius: 14px;
+  padding: var(--s-3); margin-bottom: var(--s-3); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.liga__avatar { width: 84px; height: 84px; border-radius: 16px; display: grid; place-items: center; font-size: 52px; line-height: 1;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--fx) 55%, #fff 0%), color-mix(in srgb, var(--fx) 35%, #000)); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.liga__palco.is-lock .liga__avatar { background: var(--lg-card-2); color: var(--lg-mudo); }
+.liga__info h2 { margin: 2px 0 4px; font-size: 1.25rem; }
+.liga__rating { font-size: var(--fs-sm); color: var(--lg-mudo); font-weight: 600; }
+.liga__faixa { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--lg-mudo); }
+.liga__fala { margin: 0; font-size: var(--fs-sm); color: #d6d3ce; background: var(--lg-card-2); border-radius: 10px; padding: 6px 10px; }
+.liga__selo { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: var(--fs-xs); color: var(--lg-verde); font-weight: 700; }
+.liga__jogar, .liga__aviso { grid-column: 1 / -1; margin: 0; text-align: center; }
+.liga__jogar { display: block; padding: 14px; border-radius: 12px; background: var(--lg-verde); color: #fff; font-weight: 800; font-size: 1.1rem;
+  text-decoration: none; box-shadow: inset 0 -4px 0 var(--lg-verde-2); }
+.liga__jogar:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--lg-verde-2); }
+.liga__aviso { color: var(--lg-mudo); font-size: var(--fs-sm); padding: 10px; }
+.liga__grupo h3 { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); margin: var(--s-3) 0 var(--s-2); color: var(--lg-txt); }
+.liga__grupo h3 small { margin-left: auto; color: var(--lg-mudo); font-weight: 600; }
+.liga__grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.liga__bot { position: relative; width: 100%; min-height: var(--tap, 44px); display: grid; justify-items: center; gap: 2px; padding: 10px 4px 8px; border: 2px solid transparent;
+  border-radius: 12px; background: var(--lg-card); color: var(--lg-txt); cursor: pointer; font: inherit; }
+.liga__bot.is-sel { border-color: var(--lg-verde); background: var(--lg-card-2); }
+.liga__bot:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
+.liga__mini { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 28px;
+  background: color-mix(in srgb, var(--fx) 40%, #222); }
+.liga__bot.is-lock { opacity: .55; } .liga__bot.is-lock .liga__mini { background: var(--lg-card-2); color: var(--lg-mudo); }
+.liga__nome { font-size: var(--fs-xs); font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liga__r { font-size: 11px; color: var(--lg-mudo); }
+.liga__check { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--lg-verde); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .liga__barra span { transition: none; } }

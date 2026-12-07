@@ -27,6 +27,8 @@ const SO = process.env.PERF_SO ? process.env.PERF_SO.split(',') : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Orçamento por perfil de CPU. Cenas do tabuleiro são mais curtas e precisam ser mais lisas. */
+// cada cena roda 3 vezes e vale a mediana (uma rodada isolada oscila com GC)
+const REPETICOES = Number(process.env.PERF_REPETICOES || 3);
 const ORCAMENTO = {
   4: { fpsMin: 50, p95Max: 34, travadosMax: 10, layoutsMax: 25, longasMax: 1 },
   6: { fpsMin: 40, p95Max: 50, travadosMax: 25, layoutsMax: 25, longasMax: 2 },
@@ -153,6 +155,8 @@ async function medirPerfil(browser, cpu) {
     await btn.scrollIntoViewIfNeeded();
     // centraliza o tabuleiro de demonstração na tela para as cenas dele
     if (c.grupo === 'tabuleiro') await page.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Cinema do tabuleiro'); window.scrollTo(0, h.getBoundingClientRect().top + scrollY - 60); });
+    const rodadas = [];
+    for (let rep = 0; rep < REPETICOES; rep++) {
     await sleep(300);
     const antes = await metricas(cdp);
     await page.evaluate(() => window.__perf.iniciar());
@@ -163,7 +167,7 @@ async function medirPerfil(browser, cpu) {
     if (c.fechar) { await page.keyboard.press('Escape'); await sleep(400); }
     await sleep(c.grupo === 'tabuleiro' ? 300 : 700);
     const s = resumo(r.quadros);
-    linhas.push({
+    rodadas.push({
       cena: c.nome, grupo: c.grupo, cpu, ...s, longas: r.longas, ...(process.env.PERF_DET ? (console.log('  det', c.nome, cpu, JSON.stringify(r.det)), {}) : {}),
       // excesso sobre a linha de base do coletor (0 = animação toda na GPU)
       layouts: Math.max(0, Math.round(depois.layouts - antes.layouts - basePorMs * c.ms)),
@@ -171,6 +175,8 @@ async function medirPerfil(browser, cpu) {
       layoutMs: Math.round(depois.layoutMs - antes.layoutMs),
       scriptMs: Math.round(depois.scriptMs - antes.scriptMs),
     });
+    }
+    linhas.push(mediana(rodadas));
   }
 
   // vazamentos: depois de tudo, nada de efeito deve sobrar rodando
@@ -190,6 +196,17 @@ async function medirPerfil(browser, cpu) {
   });
   await ctx.close();
   return { linhas, vaz, erros, repouso };
+}
+
+/** Junta as rodadas de uma cena pela mediana de cada número (tira o ruído de GC e do agendador). */
+function mediana(rodadas) {
+  const out = { ...rodadas[0] };
+  for (const k of Object.keys(out)) {
+    if (typeof out[k] !== 'number') continue;
+    const v = rodadas.map((r) => r[k]).sort((a, b) => a - b);
+    out[k] = v[Math.floor(v.length / 2)];
+  }
+  return out;
 }
 
 function avaliar(l) {

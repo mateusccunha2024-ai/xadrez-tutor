@@ -6,16 +6,18 @@ import { CHAVE_AVISO } from '../economia/aviso';
 import { permissoesEfetivas, type Permissoes } from '../economia/carteira';
 import { CHAVE_ECONOMIA, carregarEconomia, nivelPorXp, PADRAO, validarEconomia, type Economia } from '../economia/catalogo';
 import { montarCarteira } from '../economia/rotas';
+import { lerLinhas, resumir } from '../metricas';
 import { intVar, sha256Hex } from '../util';
 import type { ContaInfo } from '../online/conta';
 import { contaPorApelido, contaStub } from '../online/jogos';
 import { chaveApelido } from '../online/nick';
 import { renomearConta } from '../online/renomear';
 import { handleAdminSocial } from '../social/admin';
+import { rankingStub } from '../ranking/ranking';
 import { suspensa } from '../social/routes';
 import type { Deps, Env } from '../types';
 import { admDoPedido } from './auth';
-import { auditar, listarAuditoria } from './auditoria';
+import { auditar, listarAuditoria, auditarLeitura } from './auditoria';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -44,6 +46,9 @@ const dadosDe = async (env: Env, id: string): Promise<ContaInfo | null> => {
   return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
 };
 const motivoOk = (m: unknown): m is string => typeof m === 'string' && m.trim().length >= MOTIVO_MIN && m.length <= 200;
+/** Ações em massa: contas por pedido (cerca de 4 subpedidos por conta; cabe no limite de 50 do plano grátis) e moedas por conta. */
+export const MASSA_MAX = 10;
+export const MASSA_MAX_MOEDAS = 100_000;
 const inteiro = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= max;
 
 async function resumoEconomia(e: Economia, raw: string | null) {
@@ -68,8 +73,16 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
   const sub = path.slice('/admin/v2'.length) || '/';
   const q = url.searchParams;
   const aud = (alvo: string, acao: string, antes: unknown, depois: unknown) => auditar(env, quem, alvo, acao, antes, depois, now);
+  const audLer = (alvo: string, tipo: string) => auditarLeitura(env, quem, alvo, tipo, now);
 
   if (sub === '/eu' && metodo === 'GET') return resp({ login: quem }, 200, cors);
+
+  // ---------------- retenção (métricas anônimas) ----------------
+  if (sub === '/metricas' && metodo === 'GET') {
+    const semanas = intVar(q.get('semanas') ?? undefined, 8, 1, 26);
+    const hoje = new Date(now).toISOString().slice(0, 10);
+    return resp({ ...resumir(await lerLinhas(env, hoje, semanas), hoje, semanas), banco: !!env.DB }, 200, cors);
+  }
 
   // ---------------- usuários ----------------
   if (sub === '/usuarios' && metodo === 'GET') {
@@ -102,14 +115,28 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
 
     if (!acao && metodo === 'GET') {
       // ficha completa: tudo menos hash de senha e tokens (nem o e-mail sai dos outros endpoints; aqui é o ADM)
-      const email = ((await (await contaStub(env, id).fetch('https://conta/email', post())).json()) as { email: string | null }).email;
-      const idade = ((await (await contaStub(env, id).fetch('https://conta/soc/get', post())).json()) as { maior13: boolean | null }).maior13;
-      const push = ((await (await contaStub(env, id).fetch('https://conta/push/alvo', post({ de: '' }))).json()) as { tokens: string[] }).tokens.length;
+      // cada parte é opcional: se uma falhar, a ficha abre assim mesmo (com o campo vazio)
+      const lerDo = async <T>(rota: string, corpoDo: unknown = {}): Promise<T | null> => {
+        try { const r = await contaStub(env, id).fetch(`https://conta/${rota}`, post(corpoDo)); return r.ok ? ((await r.json()) as T) : null; } catch { return null; }
+      };
+      const [em, soc, alvo] = await Promise.all([
+        lerDo<{ email?: string | null }>('email'), lerDo<{ maior13?: boolean | null }>('soc/get'), lerDo<{ tokens?: unknown[] }>('push/alvo', { de: '' }),
+      ]);
+      const email = em?.email ?? null;
+      const idade = soc?.maior13 ?? null;
+      const push = Array.isArray(alvo?.tokens) ? alvo.tokens.length : 0;
       const eco = await carregarEconomia(env);
+      await audLer(c.apelido ?? id, 'ficha');
       return resp({ ...c, email, maior13: idade, aparelhosPush: push, nivel: nivelPorXp(c.xp ?? 0, eco.nivel), permissoesEfetivas: permissoesEfetivas(c.permissoes, now), suspensa: suspensa(c, now) }, 200, cors);
     }
-    if (acao === 'carteira' && metodo === 'GET') return resp(await montarCarteira(env, id, now, undefined, false), 200, cors);
-    if (acao === 'progresso' && metodo === 'GET') return resp(await (await contaStub(env, id).fetch('https://conta/prog', post())).json(), 200, cors);
+    if (acao === 'liga' && metodo === 'GET') {
+      const st = rankingStub(env);
+      if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
+      const r = await st.fetch('https://ranking/adm/conta', post({ id }));
+      return resp(await r.json(), r.status, cors);
+    }
+    if (acao === 'carteira' && metodo === 'GET') { await audLer(c.apelido ?? id, 'carteira'); return resp(await montarCarteira(env, id, now, undefined, false), 200, cors); }
+    if (acao === 'progresso' && metodo === 'GET') { await audLer(c.apelido ?? id, 'progresso'); return resp(await (await contaStub(env, id).fetch('https://conta/prog', post())).json(), 200, cors); }
     if (!acao || metodo !== 'POST') return naoEncontrado(cors);
 
     const b = await corpo(request, acao === 'progresso' ? MAX_CORPO_PROGRESSO : MAX_CORPO);
@@ -138,6 +165,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       case 'xp': {
         if (!inteiro(b.delta, 10_000_000) || b.delta === 0 || !motivoOk(b.motivo)) return invalido(cors, 'xp_invalido');
         const r = await pedir('eco/xp', { n: b.delta });
+        if (r.status !== 200) return resp(await r.json().catch(() => ({})), r.status, cors);
         const j = (await r.json()) as { xp: number };
         await aud(alvo, `xp:${b.delta > 0 ? '+' : ''}${b.delta}`, { xp: c.xp ?? 0 }, { xp: j.xp, motivo: b.motivo.trim() });
         return resp(j, 200, cors);
@@ -165,6 +193,18 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
         if (!sr || sr.status !== 200) return sr ?? invalido(cors);
         await aud(alvo, `suspensao:${String(dur)}`, c.suspensao ?? null, { duracao: dur, motivo: typeof b.motivo === 'string' ? b.motivo.slice(0, 200) : null });
         return sr;
+      }
+      case 'liga': {
+        // {div?, escudos?, tirarDoGrupo?}: ajusta a liga semanal (ex.: trapaceiro sai do grupo da semana)
+        const st = rankingStub(env);
+        if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
+        if (b.div === undefined && b.escudos === undefined && b.tirarDoGrupo !== true) return invalido(cors);
+        if (!motivoOk(b.motivo)) return invalido(cors, 'motivo_obrigatorio');
+        const r = await st.fetch('https://ranking/adm/ajustar', post({ id, div: b.div, escudos: b.escudos, tirarDoGrupo: b.tirarDoGrupo === true }));
+        const j = (await r.json()) as { antes?: unknown; depois?: unknown };
+        if (r.status !== 200) return resp(j, r.status, cors);
+        await aud(alvo, b.tirarDoGrupo === true ? 'liga:tirar-do-grupo' : 'liga:ajustar', j.antes, { ...(j.depois as object), motivo: b.motivo.trim() });
+        return resp(j, 200, cors);
       }
       case 'ranking': {
         // {oculto:boolean}: tira (ou devolve) a conta dos rankings públicos
@@ -196,7 +236,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       case 'titulo': {
         if (b.id !== null && (typeof b.id !== 'string' || !/^[a-z0-9-]{2,32}$/.test(b.id))) return invalido(cors);
         const r = await pedir('titulo', { id: b.id });
-        await aud(alvo, 'titulo', { titulo: c.titulo ?? null }, { titulo: b.id });
+        if (r.status === 200) await aud(alvo, 'titulo', { titulo: c.titulo ?? null }, { titulo: b.id });
         return resp(await r.json(), r.status, cors);
       }
       case 'progresso': {
@@ -273,6 +313,8 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
     const resumo = escreve ? await resumoCorpoModeracao(request) : null;
     const r = await handleAdminSocial(request, env, cors, now, logico);
     if (!r) return naoEncontrado(cors);
+    // leituras de conteúdo pessoal (conversa denunciada, mídia, consulta de conta) também ficam registradas
+    if (!escreve && r.status < 400 && mm[1] !== 'denuncias') await audLer(String(q.get('apelido') ?? mm[1]).slice(0, 60), `moderacao:${mm[1].split('/')[0]}`);
     if (escreve && r.status < 400) await aud(String(resumo?.apelido ?? mm[1]), `moderacao:${mm[1].replace(/[a-f0-9]{24}/g, ':id').slice(0, 60)}`, null, { ...resumo, status: r.status });
     return r;
   }
@@ -282,6 +324,46 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       return Promise.all(l.keys.map(async (k) => safeParse((await env.KV.get(k.name)) ?? 'null')));
     };
     return resp({ marcacoes: await listar('fp:'), denuncias: await listar('rep:') }, 200, cors);
+  }
+
+  // ---------------- ações em massa ----------------
+  // POST /massa/moedas {apelidos[], delta, motivo, lote, simular?}: dá moedas a até MASSA_MAX contas por pedido (o site manda em lotes).
+  // `lote` torna a ação idempotente: repetir o mesmo lote não credita duas vezes a mesma conta.
+  if (sub === '/massa/moedas' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || !Array.isArray(b.apelidos) || b.apelidos.length === 0 || b.apelidos.length > MASSA_MAX) return invalido(cors, 'lista_invalida');
+    const vistos = new Set<string>();
+    const apelidos = (b.apelidos as unknown[]).map((x) => (typeof x === 'string' ? x.trim() : '')).filter((x) => {
+      if (x.length < 2 || x.length > 40 || vistos.has(x.toLowerCase())) return false;
+      vistos.add(x.toLowerCase());
+      return true;
+    });
+    if (apelidos.length === 0) return invalido(cors, 'lista_invalida');
+    const simular = b.simular === true;
+    if (!simular && (!inteiro(b.delta, MASSA_MAX_MOEDAS) || b.delta <= 0 || !motivoOk(b.motivo) || typeof b.lote !== 'string' || !/^[\w-]{8,40}$/.test(b.lote))) return invalido(cors, 'massa_invalida');
+    const resultados: { apelido: string; id?: string; estado: 'ok' | 'ja_feito' | 'nao_encontrado' | 'falhou' | 'encontrado'; saldo?: number }[] = [];
+    for (const ap of apelidos) {
+      const c = await contaPorApelido(env, ap);
+      if (!c) { resultados.push({ apelido: ap, estado: 'nao_encontrado' }); continue; }
+      if (simular) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'encontrado' }); continue; }
+      const r = await contaStub(env, c.id).fetch('https://conta/eco/ajustar', post({ delta: b.delta, motivo: `adm:${quem}: ${String(b.motivo).trim()}`, lote: b.lote }));
+      if (r.status !== 200) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'falhou' }); continue; }
+      const j = (await r.json()) as { saldo?: number; repetido?: boolean };
+      if (j.repetido) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'ja_feito', saldo: j.saldo }); continue; }
+      await aud(`${c.apelido} (${c.id})`, `moedas:+${b.delta}`, { moedas: c.moedas ?? 0 }, { moedas: j.saldo, motivo: String(b.motivo).trim(), lote: b.lote });
+      resultados.push({ apelido: c.apelido, id: c.id, estado: 'ok', saldo: j.saldo });
+    }
+    return resp({ resultados }, 200, cors);
+  }
+
+  // ---------------- ligas ----------------
+  if (sub === '/ligas' && metodo === 'GET') {
+    const st = rankingStub(env);
+    if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
+    const d = q.get('div');
+    if (d !== null && d !== '' && !/^\d$/.test(d)) return invalido(cors);
+    const r = await st.fetch('https://ranking/adm/ligas', post({ div: d === null || d === '' ? null : Number(d) }));
+    return resp(await r.json(), r.status, cors);
   }
 
   // ---------------- auditoria ----------------

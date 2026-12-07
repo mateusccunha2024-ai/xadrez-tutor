@@ -15,6 +15,9 @@ import { ouvirAberturaWidget } from './platform/widget';
 import { iniciarPush } from './platform/push';
 import { pushServidor } from './app/PushPrompt';
 import { escutarPosse, inventarioLocal, temaEfetivo } from './online/posse';
+import { aoAbrir as metricasAoAbrir, enviar as enviarMetricas } from './platform/metricas';
+import { SERVER_URL } from './platform/config';
+import { getProgress } from './services';
 
 const settings = getSettings();
 const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(st.fonte, st.layout); };
@@ -33,3 +36,19 @@ void ouvirAberturaWidget((rota) => { window.location.hash = rota; });
 void iniciarPush(pushServidor);
 void sincronizarConta();
 sincronizarAoVoltar();
+
+// Métricas anônimas de retenção (sem id): conta a abertura e a sequência de ontem, depois envia a fila.
+async function abrirMetricas(): Promise<void> {
+  try {
+    const { days, goal } = await getProgress().habito();
+    metricasAoAbrir(localStorage, Date.now(), days, goal);
+  } catch {
+    metricasAoAbrir(localStorage);
+  }
+  void enviarMetricas(localStorage, SERVER_URL);
+}
+void abrirMetricas();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void abrirMetricas();
+  else void enviarMetricas(localStorage, SERVER_URL);
+});

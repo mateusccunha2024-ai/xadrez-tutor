@@ -10,13 +10,58 @@
   - **Chama com brasas**: brasas sobem da chama da sequência de dias (brilho estático, sem animar `filter`).
   - **Moedas com rastro**: o "+N" que voa até o contador deixa dois fantasmas de rastro.
 - **Xeque-mate mais leve**: a cena monta no quadro seguinte ao lance, a poeira entra 250 ms depois e a câmera não força mais layout síncrono. Tarefas longas no Android antigo (6x) caíram de 4 para 2.
-- `npm run perf:anim` cobre as cenas novas e a tela Treinar; tudo dentro do orçamento em 4x e 6x. `PERF_DET=1` mostra quando e quanto durou cada tarefa longa.
+- **Mascote**: às vezes, ao trocar de tela, a animação de respirar saía da GPU e recalculava estilo ~20 vezes/s parado. Agora ela só começa com a imagem carregada.
+- `npm run perf:anim` cobre as cenas novas e a tela Treinar, e cada cena roda 3 vezes (vale a mediana, para o resultado não oscilar). Tudo dentro do orçamento em 4x e 6x. `PERF_DET=1` mostra quando e quanto durou cada tarefa longa.
 
 ## Bateria de desempenho das animações (2026-12-07)
 - **`npm run perf:anim`** (`e2e/perf-animacoes.cjs`): Pixel 5 simulado com CPU 4x (Android médio) e 6x (Android antigo). Mede cada cena do cinema do tabuleiro e cada celebração (quadros por segundo, quadro p95, % travados, tarefas longas, layouts e estilos extras), as telas principais paradas (layouts/estilos por segundo) e vazamentos (overlays que sobram, animações rodando à toa, classe de câmera esquecida). Orçamento por perfil; sai com erro se algo passar. Relatório em `docs/perf/animacoes.md`.
 - **Mascote otimizado**: na tela Início parada o app recalculava estilo e layout 60 vezes por segundo (bateria gasta sem ninguém ver). Causa: efeitos animados como filhos de um SVG grande (não vão para a GPU) e duas animações de transform no mesmo elemento. Agora cada efeito é um `<svg>` próprio e o pulo de comemoração fica na pose. Resultado: 0 layouts/s e 0 estilos/s parado em todas as telas.
 - `#/design` ganhou a seção **Celebrações** (nível, baú, VS, resultado, liga, conquista, confete), usada pela bateria.
 - **35 ideias de animação** em `docs/ANIMACOES-IDEIAS.md`.
+## Painel ADM: Sequências (2026-12-07)
+- Aba **Sequências** (anônima, 28 dias): dias mantidos, dias salvos pelo congelamento, quebras e taxa de quebra; barras por dia; quebras pelo tamanho da sequência perdida (1–2, 3–6, 7–29, 30+ dias), com alerta quando as quebras longas passam de 25%.
+- App: a métrica de sequência quebrada agora manda também a faixa do tamanho (`quebra_1|3|7|30`). Servidor aceita os novos eventos e devolve `sequencias` em `GET /admin/v2/metricas`.
+
+## Painel ADM: ações em massa e evento agendado (2026-12-07)
+- Aba **Em massa**: dar moedas a várias contas (até 500 por vez, enviadas em lotes de 10). Cola a lista ou puxa um grupo da liga; "Conferir" mostra quem existe antes; cada envio tem id de lote gravado na própria conta (atômico), então repetir depois de uma falha pula quem já recebeu. Cada conta vai para a Auditoria.
+- Economia: botão **Agendar o próximo fim de semana** (sábado 00:00 a segunda 00:00, Brasília) e aviso claro de evento agendado / valendo / terminado.
+- Servidor: `POST /admin/v2/massa/moedas` (`simular`, `lote`, até 10 contas e 100.000 moedas por conta).
+
+## Painel ADM: Ligas (2026-12-07)
+- Aba **Ligas**: divisões da semana (grupos e jogadores) e, por divisão, cada grupo com posição, pontos, dias pontuados e zona de subida/queda (link para a ficha).
+- Ficha: cartão **Liga semanal** com divisão, escudos, grupo da semana e resultado da semana passada; ADM muda divisão e escudos e pode **tirar do grupo desta semana** (trapaça). A conta só volta a um grupo na semana seguinte. Tudo auditado (`liga:ajustar`, `liga:tirar-do-grupo`).
+- Servidor: rotas internas do Durable Object `Ranking` (`/adm/ligas`, `/adm/conta`, `/adm/ajustar`) e `GET /admin/v2/ligas`, `GET|POST /admin/v2/usuarios/:id/liga`.
+
+## Painel ADM: Retenção (2026-12-07)
+- **Métricas anônimas de retenção** (vindas do PR #1, sem a parte de sequência): o app conta por dia `ativo`, `abertura` (sessão = 30 min sem uso), `meta`, sequência de ontem (mantida, salva pelo congelamento, quebrada) e o tempo até a primeira vitória (puzzle, partida ou onboarding). Sem id: só a data de instalação. Fila offline; dá para desligar no Perfil.
+- Servidor: `POST /v1/metricas` grava somas num D1 (`xadrez-tutor-metricas`, o CI acha pelo nome); `GET /admin/v2/metricas` monta coortes D1/D7/D30, últimos 7 dias, primeira vitória e a série dos últimos 28 dias.
+- Painel: aba **Retenção** com tabela por semana de instalação, gráfico de ativos por dia (instalações em destaque), D1 por dia de instalação e primeira vitória.
+
+## Painel ADM: correções da bateria de testes (2026-12-07)
+- Trocar de um jogador para outro na URL não leva mais apelido, título e permissões do anterior (risco de salvar no jogador errado).
+- Moedas/XP: limite de 10 milhões no próprio formulário; o que foi digitado só some quando o servidor confirma.
+- Enter em "Nova flag" adiciona a flag em vez de salvar as permissões.
+- Economia: campo numérico vazio não vira 0 (trava o Salvar); "Aplicar ao editor" recusa JSON sem a forma da economia; o JSON acompanha os campos.
+- Busca de usuários: buscar de novo o mesmo termo recarrega; respostas velhas são ignoradas.
+- Login: endereço só com espaços não habilita o botão; queda de rede não derruba a sessão; sessão vencida é checada na hora e a cada 5 s.
+- Progresso da Escola vai compacto ao substituir (evita 413 por formatação).
+- Servidor: leitura de dado pessoal (ficha, carteira, progresso, conteúdo de moderação) entra na auditoria como `ler:*`, uma vez por hora por ADM/alvo; xp e título equipado só auditam quando dão certo; a ficha abre mesmo se e-mail/idade/push falharem.
+- Site: Content-Security-Policy no `_headers`.
+
+## Ranking: todo mundo aparece e com foto (2026-12-07)
+- Acabou a opção "Aparecer nos rankings": todas as contas entram no ranking e na liga (só a ADM/suspensão/fair play tiram).
+- O ranking e a liga mostram a **foto de perfil** (antes só avatar de catálogo). Contas marcadas como menores de 13 aparecem com avatar/iniciais, sem foto.
+- Servidor: `apareceNoRanking` sempre verdadeiro (exceto ADM/suspensão/marcas), `avatarPublico(a, comFoto)`, linha do ranking leva `id` só quando o avatar é foto. Testes: `server/test/ranking.test.ts`.
+
+## Foto de perfil aparece para o adversário, no grupo e na ligação (2026-12-07)
+- Partida online: o servidor agora manda o avatar das duas cores (`avatares` no estado do jogo); o cartão do adversário mostra a foto dele (buscada em `GET /online/avatar/:id`). Antes só aparecia a sua.
+- Chat em grupo (bolinha ao lado da mensagem) e tela de ligação também mostram a foto do amigo.
+- Ranking continua sem foto, como a tela promete. Teste: `server/test/online-core.test.ts`.
+
+## Liga de Bots: 100 adversários + títulos "Venceu Fulano" (2026-12-07)
+- Nova tela **Liga de Bots** (`#/bots`, atalho no Início e em Jogar → Personagens): 100 bots em 10 faixas, de "Acabei de aprender o movimento do cavalo" (250) até **Bobby Mega Blaster** (3200, força máxima). Visual escuro próprio, inspirado no chess.com: barra de progresso X/100, palco do bot escolhido com fala e botão "Jogar", grade por faixa com cadeado/check.
+- Progressão: vencer um bot libera o próximo. Cada vitória dá o título **"Venceu <Nome>"** (aba "Bots" em Títulos; fora dos 99 de mérito).
+- Código: `src/bots/liga.ts` (curva de força), `src/screens/bots/`, `TITULOS_BOTS` em `src/progress/titulos.ts`, `#/play?bot=liga-NNN`. Testes: `src/bots/liga.test.ts`, `titulos.test.ts`.
 
 ## Cadastro com verificação de e-mail + foto de perfil visível para todos (2026-12-07)
 - Criar conta (ou pôr senha numa conta antiga) agora pede um **código de 6 dígitos** enviado ao e-mail: botão "Verificar e-mail" → digita o código → "Confirmar e criar conta" (com "Reenviar código"). O código vale 15 min, 5 tentativas, uso único; no máx. 5 envios por e-mail e 10 por aparelho/hora.
@@ -123,10 +168,8 @@ Referências: dois vídeos enviados pelo Mateus (vitrine de produto 3D em fundo 
 - Quando lições, provas, exercícios ou partidas contra o computador chegam ao servidor, o app confere sua posição na semana (Escola, Bots ou Partidas) e mostra um aviso curto: "Você subiu para 4º", "Você entrou no ranking em 12º" ou "Escola: faltam 6 pontos para passar Ana" (só quando falta pouco).
 - Mecanismo: efeito de quase-acerto e progresso visível. No máximo um aviso a cada 10 min (subir de posição sempre avisa); quem não aparece no ranking não recebe nada.
 
-
 ## Sino no canto superior direito da tela inicial (2026-12-07)
 - O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
-
 
 ## Aba Rankings (2026-12-07)
 - Nova aba **Ranking** na barra inferior: Melhor jogador, Escola, Bots, 1v1, Partidas e Moedas, com filtros Semana/Geral e Todos/Amigos. Abre mostrando a sua posição (5 acima e 5 abaixo), o top 10 e quanto falta para passar o próximo. A semana zera toda segunda (00h de Brasília).
