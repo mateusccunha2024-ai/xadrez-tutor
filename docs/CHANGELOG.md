@@ -1,5 +1,11 @@
 # Changelog
 
+## Pré-lances em fila (2026-12-07)
+- **Vários pré-lances na vez do adversário**, inclusive com a mesma peça (ex.: Cf3 e depois Cg5). O tabuleiro mostra a posição já com a fila aplicada e as casas de cada lance em vermelho.
+- Saem em ordem, um por vez, quando chega a sua vez. Se o próximo não for legal, a fila inteira é descartada. Peão que chega ao fim vira dama; roque leva a torre e perde o direito se o rei ou a torre já se mexeram na fila.
+- **Cancelar**: clique direito no tabuleiro, toque fora dele ou toque numa casa vazia/inimiga sem peça selecionada. Desfazer, voltar o lance, nova partida ou lance recusado pelo servidor também limpam a fila.
+- Vale online e contra os bots. Lógica pura em `src/ui/premoveQueue.ts` (19 testes); integração no `Board.tsx` (o pré-lance único do chessground foi desligado).
+
 ## Cinema do tabuleiro (2026-12-07)
 Referências: dois vídeos enviados pelo Mateus (vitrine de produto 3D em fundo escuro com luz azul, órbitas finas, ondas concêntricas e legendas técnicas; e objeto que se desfaz em fios com ponta em brasa e se remonta). Princípios aplicados ao xadrez: antecipação → impacto → continuação → assentamento, câmera que enquadra o momento, luz fria como protagonista, partículas que desfazem e remontam, peso proporcional à importância do lance.
 - **Lance**: rastro fino de luz azul da casa de origem até o destino; roque ganha órbita e legenda.
