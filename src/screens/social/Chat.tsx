@@ -272,7 +272,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             <>
               {sep}
               <div key={m.id} class={`so__row2${meu ? ' so__row2--me' : ''}${pos === 'solo' || pos === 'fim' ? ' so__row2--gap' : ''}`}>
-                {!meu && resumo?.tipo === 'grupo' && <span class="so__row2-av">{(pos === 'solo' || pos === 'fim') && <Avatar nome={m.apelido} tam={26} />}</span>}
+                {!meu && resumo?.tipo === 'grupo' && <span class="so__row2-av">{(pos === 'solo' || pos === 'fim') && <Avatar nome={m.apelido} tam={26} {...(() => { const a = amigos.find((x) => x.id === m.de); return a ? { avatar: a.avatar, contaId: a.id } : {}; })()} />}</span>}
                 <div class="so__colb">
                   {nome && <span class="so__from">{m.apelido}</span>}
                   <div class={`so__bub so__bub--${pos}${meu ? ' so__bub--me' : ''}${solta ? ' so__bub--img' : ''}${m.apagada ? ' so__bub--del' : ''}`}
@@ -368,7 +368,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
       )}
 
       {emLigacao && (
-        <TelaLigacao nome={titulo} video={!!ligRef.current?.video} estado={lig as 'chamando' | 'tocando' | 'conectando' | 'ativa'} inicio={ligRef.current?.inicio ?? Date.now()}
+        <TelaLigacao nome={titulo} avatar={dm ? amigoDm?.avatar : undefined} contaId={dm ? amigoDm?.id : undefined} video={!!ligRef.current?.video} estado={lig as 'chamando' | 'tocando' | 'conectando' | 'ativa'} inicio={ligRef.current?.inicio ?? Date.now()}
           remotoRef={remotoRef} localRef={localRef}
           onAceitar={() => ligRef.current?.aceitar()} onRecusar={() => ligRef.current?.recusar()} onDesligar={() => ligRef.current?.desligar()}
           onMudo={(v) => ligRef.current?.mudo(v)} onCamera={(v) => ligRef.current?.camera(v)}
