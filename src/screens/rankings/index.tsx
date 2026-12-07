@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card, EmptyState, Icone, Skeleton } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
-import { CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
+import { textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 import { SeloTitulo } from '../profile/Titulos';
 import { useLocation } from '../../app/router';
@@ -13,7 +13,7 @@ import './rankings.css';
 
 const ehCat = (v: string | undefined): v is Categoria => CATEGORIAS.some((c) => c.id === v);
 
-function Linha({ l, cat, periodo }: { l: LinhaRank; cat: Categoria; periodo: Periodo }) {
+function Linha({ l, cat, periodo, parabens }: { l: LinhaRank; cat: Categoria; periodo: Periodo; parabens?: (apelido: string) => void }) {
   const medalha = l.pos <= 3 ? ['ouro', 'prata', 'bronze'][l.pos - 1] : '';
   return (
     <li class={`rk-linha${l.eu ? ' rk-linha--eu' : ''}`} aria-current={l.eu ? 'true' : undefined}>
@@ -24,6 +24,7 @@ function Linha({ l, cat, periodo }: { l: LinhaRank; cat: Categoria; periodo: Per
         {l.titulo && <span class="rk-tit"><SeloTitulo id={l.titulo} /></span>}
       </span>
       <span class="rk-valor">{rotuloValor(cat, periodo, l.valor)}</span>
+      {parabens && !l.eu && <button type="button" class="rk-parabens" aria-label={`Dar parabéns a ${l.apelido}`} onClick={() => parabens(l.apelido)}><Icone de="party" size={18} /></button>}
     </li>
   );
 }
@@ -36,6 +37,7 @@ export default function Rankings() {
   const [v, setV] = useState<VisaoRank | null>(null);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [aviso, setAviso] = useState('');
   const conta = onlineConfigurado() ? lerConta() : null;
 
   const carregar = async () => {
@@ -55,6 +57,9 @@ export default function Rankings() {
   }
 
   const info = CATEGORIAS.find((c) => c.id === cat)!;
+  const darParabens = escopo === 'amigos' ? (apelido: string) => {
+    void ranking.parabens(conta.token, apelido).then(() => setAviso(`Parabéns enviado para ${apelido}!`)).catch((e) => setAviso(e instanceof Error ? e.message : 'Não deu agora.'));
+  } : undefined;
   const quase = v ? fraseQuaseLa(v) : null;
   const trocarAparecer = async (aparecer: boolean) => {
     setSalvando(true);
@@ -86,6 +91,8 @@ export default function Rankings() {
         <p class="rk-dica">{info.dica}{periodo === 'semana' && v ? ` Zera em ${diasParaVirar(v.semana)} dia${diasParaVirar(v.semana) === 1 ? '' : 's'}.` : ''}</p>
         {erro && <p class="rk-nota" role="alert">Não deu para carregar: {erro} <button type="button" class="jx-link" onClick={() => void carregar()}>Tentar de novo</button></p>}
         {!erro && !v && <Skeleton height="240px" label="Carregando o ranking" />}
+        {v && textoParabens(v.voce.parabens ?? []) && <p class="rk-quase"><Icone de="party" size={16} class="ico-inline" /> {textoParabens(v.voce.parabens ?? [])}</p>}
+        {aviso && <p class="rk-nota" role="status">{aviso}</p>}
         {v && v.eu && (
           <Card>
             <p class="rk-eu"><strong>Você está em {v.eu.pos}º</strong> de {v.total} · {rotuloValor(cat, periodo, v.eu.valor)}</p>
@@ -98,7 +105,7 @@ export default function Rankings() {
         {v && v.total === 0 && <EmptyState title="Ninguém pontuou ainda" text={escopo === 'amigos' ? 'Chame um amigo para estudar com você.' : 'Seja a primeira pessoa do ranking!'} />}
         {v && v.top.length > 0 && (
           <ol class="rk-lista" aria-label={`Top ${v.top.length}: ${info.nome}`}>
-            {v.top.map((l) => <Linha key={`t${l.pos}${l.apelido}`} l={l} cat={cat} periodo={periodo} />)}
+            {v.top.map((l) => <Linha key={`t${l.pos}${l.apelido}`} l={l} cat={cat} periodo={periodo} parabens={darParabens} />)}
           </ol>
         )}
         {v && v.perto.length > 0 && (

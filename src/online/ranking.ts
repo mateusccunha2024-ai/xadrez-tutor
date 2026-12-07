@@ -14,7 +14,7 @@ export interface VisaoRank {
   perto: LinhaRank[];
   eu: { pos: number; valor: number; faltaParaSubir: number | null } | null;
   semana: string;
-  voce: { aparece: boolean; escolha: boolean | null; maior13: boolean | null; ocultoAdm: boolean };
+  voce: { aparece: boolean; escolha: boolean | null; maior13: boolean | null; ocultoAdm: boolean; parabens?: string[] };
 }
 
 export const CATEGORIAS: { id: Categoria; nome: string; icone: string; dica: string }[] = [
@@ -81,7 +81,7 @@ export function mensagemQuaseLa(v: Pick<VisaoRank, 'cat' | 'periodo' | 'eu' | 't
 export type Movimento = 'subiu' | 'caiu' | 'ficou' | 'escudo';
 export interface LinhaLiga { pos: number; apelido: string; avatar?: string; titulo?: string; valor: number; eu?: boolean }
 export interface Liga {
-  div: number; nome: string; melhor: string; escudos: number; semana: string; sobem: number; descem: number;
+  voltou?: boolean; div: number; nome: string; melhor: string; escudos: number; semana: string; sobem: number; descem: number;
   ultimo: { semana: string; pos: number; total: number; mov: Movimento; de: number; para: number; pontos: number; bau: boolean; bauPego?: boolean } | null;
   grupo: { linhas: LinhaLiga[]; total: number; pos: number | null; valor: number; faltaSubir: number; zonaQueda: number | null } | null;
 }
@@ -171,9 +171,18 @@ export function ligaTemNovidade(l: Pick<Liga, 'ultimo'>, vistoSemana: string | n
   return !!u && ((u.bau && !u.bauPego) || vistoSemana !== u.semana);
 }
 
+/** "Ana e Beto te deram parabéns" (reciprocidade). */
+export function textoParabens(de: readonly string[]): string | null {
+  const u = [...new Set(de)];
+  if (!u.length) return null;
+  const nomes = u.length <= 2 ? u.join(' e ') : `${u.slice(0, 2).join(', ')} e mais ${u.length - 2}`;
+  return `${nomes} ${u.length === 1 ? 'te deu' : 'te deram'} parabéns esta semana!`;
+}
+
 export const ranking = {
   ver: (token: string, cat: Categoria, periodo: Periodo, escopo: Escopo) =>
     chamar<VisaoRank>('GET', `/online/ranking?cat=${cat}&periodo=${periodo}&escopo=${escopo}`, undefined, token),
+  parabens: (token: string, apelido: string) => chamar<{ ok: true }>('POST', '/online/ranking/parabens', { apelido }, token),
   liga: (token: string) => chamar<Liga>('GET', '/online/ranking/liga', undefined, token),
   bauLiga: (token: string) => chamar<{ moedas: number; saldo: number | null; pos: number }>('POST', '/online/ranking/liga/bau', {}, token),
   aparecer: (token: string, aparecer: boolean) => chamar<{ aparecer: boolean }>('POST', '/online/ranking/aparecer', { aparecer }, token),

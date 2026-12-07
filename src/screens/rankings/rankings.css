@@ -40,3 +40,5 @@
 .rk-como { margin: 0; padding-left: 1.1rem; font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 4px; }
 .rk-barra { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .rk-barra > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #2e9e5b); border-radius: inherit; transition: width .6s var(--ease-out, ease); }
+.rk-linha:has(.rk-parabens) { grid-template-columns: 2.2rem 36px 1fr auto auto; }
+.rk-parabens { min-width: var(--tap, 44px); min-height: var(--tap, 44px); border: 0; background: transparent; color: var(--accent); cursor: pointer; border-radius: 50%; }
