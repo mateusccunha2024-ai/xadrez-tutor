@@ -1,5 +1,10 @@
 # Changelog
 
+## Painel ADM: Ligas (2026-12-07)
+- Aba **Ligas**: divisões da semana (grupos e jogadores) e, por divisão, cada grupo com posição, pontos, dias pontuados e zona de subida/queda (link para a ficha).
+- Ficha: cartão **Liga semanal** com divisão, escudos, grupo da semana e resultado da semana passada; ADM muda divisão e escudos e pode **tirar do grupo desta semana** (trapaça). A conta só volta a um grupo na semana seguinte. Tudo auditado (`liga:ajustar`, `liga:tirar-do-grupo`).
+- Servidor: rotas internas do Durable Object `Ranking` (`/adm/ligas`, `/adm/conta`, `/adm/ajustar`) e `GET /admin/v2/ligas`, `GET|POST /admin/v2/usuarios/:id/liga`.
+
 ## Painel ADM: Retenção (2026-12-07)
 - **Métricas anônimas de retenção** (vindas do PR #1, sem a parte de sequência): o app conta por dia `ativo`, `abertura` (sessão = 30 min sem uso), `meta`, sequência de ontem (mantida, salva pelo congelamento, quebrada) e o tempo até a primeira vitória (puzzle, partida ou onboarding). Sem id: só a data de instalação. Fila offline; dá para desligar no Perfil.
 - Servidor: `POST /v1/metricas` grava somas num D1 (`xadrez-tutor-metricas`, o CI acha pelo nome); `GET /admin/v2/metricas` monta coortes D1/D7/D30, últimos 7 dias, primeira vitória e a série dos últimos 28 dias.

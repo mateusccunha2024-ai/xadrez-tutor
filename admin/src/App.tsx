@@ -8,11 +8,12 @@ import { Avisos } from './pages/Avisos';
 import { Moderacao } from './pages/Moderacao';
 import { Revisao } from './pages/Revisao';
 import { Auditoria } from './pages/Auditoria';
+import { Ligas } from './pages/Ligas';
 import { Retencao } from './pages/Retencao';
 import { Presentes } from './pages/Presentes';
 
 const ABAS = [
-  ['usuarios', 'Usuários'], ['presentes', 'Presentes'], ['economia', 'Economia e loja'], ['avisos', 'Avisos'], ['moderacao', 'Moderação'], ['revisao', 'Fair play'], ['retencao', 'Retenção'], ['auditoria', 'Auditoria'],
+  ['usuarios', 'Usuários'], ['presentes', 'Presentes'], ['economia', 'Economia e loja'], ['avisos', 'Avisos'], ['moderacao', 'Moderação'], ['revisao', 'Fair play'], ['ligas', 'Ligas'], ['retencao', 'Retenção'], ['auditoria', 'Auditoria'],
 ] as const;
 
 function rotaAtual(): string[] { return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); }
@@ -70,6 +71,7 @@ export function App() {
   else if (aba === 'avisos') tela = <Avisos />;
   else if (aba === 'moderacao') tela = <Moderacao />;
   else if (aba === 'revisao') tela = <Revisao />;
+  else if (aba === 'ligas') tela = <Ligas />;
   else if (aba === 'retencao') tela = <Retencao />;
   else if (aba === 'auditoria') tela = <Auditoria />;
   else tela = <Usuarios />;

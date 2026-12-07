@@ -95,6 +95,10 @@ export function Ficha({ id }: { id: string }) {
           }} />
         </Cartao>
 
+        <Cartao titulo="Liga semanal" id="liga"><Liga id={id} onAjustar={(corpo, msg, conf) => {
+          const ir = async () => { await fazer('liga', corpo, msg); };
+          if (conf) pedir({ titulo: conf, texto: `${conf}: ${u.apelido}?`, confirmar: conf, acao: ir }); else void ir();
+        }} versao={f.dados} /></Cartao>
         <Cartao titulo="Rankings" id="rank">
           <p>{u.rankOcultoAdm ? 'Fora dos rankings públicos (pela administração).' : 'Aparece nos rankings se a própria pessoa permitir.'}</p>
           <button type="button" onClick={() => void fazer('ranking', { oculto: !u.rankOcultoAdm }, u.rankOcultoAdm ? 'Voltou aos rankings.' : 'Tirada dos rankings.')}>
@@ -293,6 +297,50 @@ function Progresso({ id, atualizadoEm, onSubstituir, onApagar }: { id: string; a
           </div>
         </>
       )}
+    </>
+  );
+}
+
+interface LigaConta { semana: string; div: number; nome: string; melhor: number; escudos: number; maxEscudos: number; grupo: string | null; divisoes: string[];
+  ultimo: { semana: string; pos: number; total: number; mov: string; pontos: number } | null }
+const MOV: Record<string, string> = { subiu: 'subiu', caiu: 'caiu', ficou: 'ficou', escudo: 'o escudo segurou a queda' };
+
+/** Liga da conta: divisão, escudos e grupo da semana; ajustes vão para a auditoria. */
+function Liga({ id, versao, onAjustar }: { id: string; versao: unknown; onAjustar(corpo: Record<string, unknown>, msg: string, confirmar?: string): void }) {
+  const c = useCarga(() => req<LigaConta>('GET', `/usuarios/${id}/liga`), [id, versao]);
+  const [div, setDiv] = useState<string>('');
+  const [esc, setEsc] = useState<string>('');
+  const [motivo, setMotivo] = useState('');
+  const motivoOk = motivo.trim().length >= 3;
+  if (c.carregando && !c.dados) return <p class="mudo" role="status">Carregando…</p>;
+  if (!c.dados) return <Aviso erro={c.erro} />;
+  const l = c.dados;
+  const novaDiv = div === '' ? l.div : Number(div);
+  const novoEsc = esc === '' ? l.escudos : Number(esc);
+  const mudou = novaDiv !== l.div || novoEsc !== l.escudos;
+  return (
+    <>
+      <dl class="dl">
+        <dt>Divisão</dt><dd>{l.nome} (melhor: {l.divisoes[l.melhor]})</dd>
+        <dt>Escudos</dt><dd>{l.escudos} de {l.maxEscudos}</dd>
+        <dt>Nesta semana</dt><dd>{l.grupo ? `grupo ${Number(l.grupo.split(':')[1]) + 1} de ${l.divisoes[Number(l.grupo.split(':')[0])]}` : 'fora de grupo'}</dd>
+        {l.ultimo && <><dt>Semana passada</dt><dd>{l.ultimo.pos}º de {l.ultimo.total}, {l.ultimo.pontos} pts, {MOV[l.ultimo.mov] ?? l.ultimo.mov}</dd></>}
+      </dl>
+      <Campo rotulo="Motivo (3 a 200 letras, vai para a Auditoria)"><input type="text" maxLength={200} value={motivo} onInput={(e) => setMotivo((e.target as HTMLInputElement).value)} /></Campo>
+      {l.grupo && <Botao variante="perigo" desabilitado={!motivoOk} onClick={() => onAjustar({ tirarDoGrupo: true, motivo: motivo.trim() }, 'Tirada do grupo desta semana.', 'Tirar do grupo da semana')}>Tirar do grupo desta semana…</Botao>}
+      <form class="linha" onSubmit={(e) => { e.preventDefault(); if (mudou && motivoOk) { onAjustar({ ...(novaDiv !== l.div ? { div: novaDiv } : {}), ...(novoEsc !== l.escudos ? { escudos: novoEsc } : {}), motivo: motivo.trim() }, 'Liga ajustada.'); setDiv(''); setEsc(''); } }}>
+        <Campo rotulo="Divisão" dica={l.grupo ? 'Para mudar a divisão, tire do grupo da semana antes.' : undefined}>
+          <select value={String(novaDiv)} disabled={!!l.grupo} onChange={(e) => setDiv((e.target as HTMLSelectElement).value)}>
+            {l.divisoes.map((n, i) => <option key={n} value={String(i)}>{n}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Escudos">
+          <select value={String(novoEsc)} onChange={(e) => setEsc((e.target as HTMLSelectElement).value)}>
+            {Array.from({ length: l.maxEscudos + 1 }, (_, i) => <option key={i} value={String(i)}>{i}</option>)}
+          </select>
+        </Campo>
+        <Botao tipo="submit" desabilitado={!mudou || !motivoOk}>Salvar liga</Botao>
+      </form>
     </>
   );
 }
