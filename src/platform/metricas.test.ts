@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { aoAbrir, primeiraVitoria, enviar, lerFila, somar, faixaVitoria, eventosDeOntem, definirLigado, reparou, K, MAX_DIAS_FILA, type Mem } from './metricas';
+import { faixaQuebra, aoAbrir, primeiraVitoria, enviar, lerFila, somar, faixaVitoria, eventosDeOntem, definirLigado, reparou, K, MAX_DIAS_FILA, type Mem } from './metricas';
 import { registerActivity, type HabitDays } from '../progress/habit';
 
 function mem(): Mem & { m: Map<string, string> } {
@@ -54,7 +54,7 @@ describe('métricas anônimas', () => {
     expect(eventosDeOntem(h, new Date(2026, 0, 5, 9))).toEqual(['seq_mantida', 'meta']);
     // na dev a sequência segue a meta, com 1 congelamento por semana: 1 dia sem estudo é coberto, 2 quebram
     expect(eventosDeOntem(h, new Date(2026, 0, 6, 9))).toEqual(['seq_congelada']);
-    expect(eventosDeOntem(h, new Date(2026, 0, 7, 9))).toEqual(['seq_quebrada']);
+    expect(eventosDeOntem(h, new Date(2026, 0, 7, 9))).toEqual(['seq_quebrada', 'quebra_1']);
     expect(eventosDeOntem({}, new Date(2026, 0, 7, 9))).toEqual([]);
   });
   it('conta eventos de ontem no dia de ontem, na primeira abertura', () => {
@@ -91,5 +91,11 @@ describe('métricas anônimas', () => {
   });
   it('sem servidor não envia', async () => {
     expect(await enviar(mem(), '')).toBe(false);
+  });
+});
+
+describe('faixa da sequência quebrada', () => {
+  it('1–2, 3–6, 7–29 e 30+ dias', () => {
+    expect([1, 2, 3, 6, 7, 29, 30, 400].map(faixaQuebra)).toEqual(['quebra_1', 'quebra_1', 'quebra_3', 'quebra_3', 'quebra_7', 'quebra_7', 'quebra_30', 'quebra_30']);
   });
 });

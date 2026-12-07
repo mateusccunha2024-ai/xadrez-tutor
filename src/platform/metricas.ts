@@ -12,6 +12,7 @@ export const EVENTOS = [
   'meta', // dia completo (meta cumprida), contado no dia seguinte
   'seq_mantida', 'seq_congelada', 'seq_reparada', 'seq_quebrada',
   'vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais', // tempo até a primeira vitória
+  'quebra_1', 'quebra_3', 'quebra_7', 'quebra_30', // tamanho da sequência que quebrou (1–2, 3–6, 7–29, 30+ dias)
 ] as const;
 export type Evento = (typeof EVENTOS)[number];
 export type Fila = Record<string, Partial<Record<Evento, number>>>;
@@ -83,6 +84,14 @@ export function faixaVitoria(seg: number): Evento {
   return 'vit_mais';
 }
 
+/** Faixa do tamanho da sequência perdida (puro). */
+export function faixaQuebra(dias: number): Evento {
+  if (dias >= 30) return 'quebra_30';
+  if (dias >= 7) return 'quebra_7';
+  if (dias >= 3) return 'quebra_3';
+  return 'quebra_1';
+}
+
 /** Eventos de ontem tirados da sequência e da meta (puro). Contados na primeira abertura do dia. */
 export function eventosDeOntem(days: HabitDays, hoje: Date, goal: DailyGoal = DEFAULT_GOAL): Evento[] {
   const dia = (n: number) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - n, 12);
@@ -93,7 +102,8 @@ export function eventosDeOntem(days: HabitDays, hoje: Date, goal: DailyGoal = DE
   } else if (streak(days, dia(2), goal) > 0) {
     // havia sequência até anteontem: ou o congelamento cobriu ontem, ou ela quebrou
     // (hoje entra só se já cumpriu a meta; o congelamento é decidido olhando a corrente que passa por ontem)
-    out.push(streak(days, dia(0), goal) > 0 ? 'seq_congelada' : 'seq_quebrada');
+    if (streak(days, dia(0), goal) > 0) out.push('seq_congelada');
+    else out.push('seq_quebrada', faixaQuebra(streak(days, dia(2), goal)));
   }
   return out;
 }

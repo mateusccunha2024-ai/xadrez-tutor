@@ -9,6 +9,7 @@ import type { Env } from './types';
 export const EVENTOS = new Set([
   'ativo', 'abertura', 'meta', 'seq_mantida', 'seq_congelada', 'seq_reparada', 'seq_quebrada',
   'vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais',
+  'quebra_1', 'quebra_3', 'quebra_7', 'quebra_30',
 ]);
 export const FAIXAS_VITORIA = ['vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais'] as const;
 /** Limite de segundos de cada faixa (para a mediana). */
@@ -84,7 +85,14 @@ export interface Resumo {
   vitoria: { faixas: Record<string, number>; medianaAte: string | null };
   /** Últimos DIAS_SERIE dias completos, do mais antigo ao mais novo (gráfico do painel). */
   porDia: { dia: string; ativos: number; instalacoes: number; sessoes: number; d1: number | null }[];
+  /** Sequências nos últimos DIAS_SERIE dias: por dia e quebras pelo tamanho da sequência perdida. */
+  sequencias: {
+    porDia: { dia: string; mantidas: number; congeladas: number; quebradas: number }[];
+    quebrasPorTamanho: Record<(typeof FAIXAS_QUEBRA)[number], number>;
+    totais: { mantidas: number; congeladas: number; quebradas: number };
+  };
 }
+export const FAIXAS_QUEBRA = ['quebra_1', 'quebra_3', 'quebra_7', 'quebra_30'] as const;
 export const DIAS_SERIE = 28;
 
 const segunda = (d: string): string => {
@@ -142,7 +150,27 @@ export function resumir(linhas: readonly Linha[], hoje: string, semanas = 8): Re
     },
     vitoria: { faixas, medianaAte },
     porDia: serieDiaria(linhas, hoje),
+    sequencias: serieSequencias(linhas, hoje),
   };
+}
+
+/** Sequências por dia (o dia é o que foi mantido/congelado/perdido) e quebras por tamanho. Puro. */
+export function serieSequencias(linhas: readonly Linha[], hoje: string, dias = DIAS_SERIE): Resumo['sequencias'] {
+  const de = somaDias(hoje, -dias);
+  const mapa = new Map<string, { mantidas: number; congeladas: number; quebradas: number }>();
+  for (let i = 0; i < dias; i++) mapa.set(somaDias(de, i), { mantidas: 0, congeladas: 0, quebradas: 0 });
+  const quebrasPorTamanho = { quebra_1: 0, quebra_3: 0, quebra_7: 0, quebra_30: 0 };
+  for (const l of linhas) {
+    const d = mapa.get(l.dia);
+    if (!d) continue;
+    if (l.evento === 'seq_mantida') d.mantidas += l.n;
+    else if (l.evento === 'seq_congelada') d.congeladas += l.n;
+    else if (l.evento === 'seq_quebrada') d.quebradas += l.n;
+    else if (l.evento in quebrasPorTamanho) quebrasPorTamanho[l.evento as keyof typeof quebrasPorTamanho] += l.n;
+  }
+  const porDia = [...mapa.entries()].map(([dia, d]) => ({ dia, ...d }));
+  const totais = porDia.reduce((t, d) => ({ mantidas: t.mantidas + d.mantidas, congeladas: t.congeladas + d.congeladas, quebradas: t.quebradas + d.quebradas }), { mantidas: 0, congeladas: 0, quebradas: 0 });
+  return { porDia, quebrasPorTamanho, totais };
 }
 
 /** Série diária: ativos, instalações, sessões e D1 de quem instalou naquele dia (null se o D1 ainda não passou). */
