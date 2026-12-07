@@ -27,16 +27,18 @@ export function SeloTitulo({ id }: { id?: string | null }) {
   return <span class={`tt-selo tt--${t.raridade}`} title={`${t.nome} · ${RARIDADE_NOME[t.raridade]}`}><span aria-hidden="true">{t.icone}</span> {t.nome}</span>;
 }
 
-type Filtro = 'todos' | 'ganhos' | 'faltam';
+type Filtro = 'todos' | 'ganhos' | 'faltam' | 'presentes';
 
-/** Perfil: os 100 títulos, com progresso, raridade e o botão Equipar. */
+/** Perfil: os títulos de mérito (com progresso), os presentes exclusivos do ADM numa aba à parte, raridade e o botão Equipar. */
 export default function Titulos({ snap }: { snap: Snapshot }) {
-  const lista = useMemo(() => statusTitulos(snap), [snap]);
+  const todos = useMemo(() => statusTitulos(snap), [snap]);
+  const presentes = todos.filter((x) => x.t.grupo === 'ADM');
+  const lista = todos.filter((x) => x.t.grupo !== 'ADM');
   const [eq, setEq] = useState(lerEquipado);
   const [filtro, setFiltro] = useState<Filtro>('ganhos');
   const [aberto, setAberto] = useState(false);
   const ganhos = lista.filter((x) => x.ganho).length;
-  const vis = lista.filter((x) => filtro === 'todos' || (filtro === 'ganhos' ? x.ganho : !x.ganho));
+  const vis = filtro === 'presentes' ? presentes : lista.filter((x) => filtro === 'todos' || (filtro === 'ganhos' ? x.ganho : !x.ganho));
   const mostrar = aberto ? vis : vis.slice(0, 8);
   function equipar(id: string | null) { salvarEquipado(id); setEq(id); sincronizarTitulo(id); }
   return (
@@ -48,20 +50,20 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
       </div>
       <p class="tt-dica">O título equipado aparece embaixo do seu nome nas partidas online. Ganhe títulos na Escola, nos puzzles e vencendo os bots e o Stockfish.</p>
       <div class="tt-filtros" role="group" aria-label="Filtrar títulos">
-        {(['ganhos', 'faltam', 'todos'] as Filtro[]).map((f) => (
+        {(['ganhos', 'faltam', 'todos', 'presentes'] as Filtro[]).map((f) => (
           <button key={f} type="button" aria-pressed={filtro === f} class={`tt-f${filtro === f ? ' tt-f--on' : ''}`} onClick={() => setFiltro(f)}>
-            {f === 'ganhos' ? `Ganhos (${ganhos})` : f === 'faltam' ? `A ganhar (${lista.length - ganhos})` : 'Todos'}
+            {f === 'ganhos' ? `Ganhos (${ganhos})` : f === 'faltam' ? `A ganhar (${lista.length - ganhos})` : f === 'todos' ? 'Todos' : `🎁 Presentes (${presentes.length})`}
           </button>
         ))}
       </div>
-      {vis.length === 0 && <p class="tt-dica">{filtro === 'ganhos' ? 'Ainda nenhum. Comece pela Escola: passar na prova do nível Peão já dá o Peão de Ouro!' : 'Você ganhou todos!'}</p>}
+      {vis.length === 0 && <p class="tt-dica">{filtro === 'presentes' ? 'Nenhum presente ainda. Os títulos exclusivos (Primeira Dama e Tirano) só a administração dá.' : filtro === 'ganhos' ? 'Ainda nenhum. Comece pela Escola: passar na prova do nível Peão já dá o Peão de Ouro!' : 'Você ganhou todos!'}</p>}
       <ul class="tt-lista">
         {mostrar.map(({ t, atual, meta, ganho }) => (
           <li key={t.id} class={`tt-item tt--${t.raridade}${ganho ? ' tt-item--on' : ''}`}>
             <span class="tt-item__ico" aria-hidden="true">{t.icone}</span>
             <span class="tt-item__txt">
               <b>{t.nome}</b>
-              <small>{RARIDADE_NOME[t.raridade]} · {t.grupo}</small>
+              <small>{RARIDADE_NOME[t.raridade]} · {t.grupo === 'ADM' ? 'Presente da administração' : t.grupo}</small>
               <small class="tt-item__como">{t.como}</small>
               {!ganho && meta > 1 && <span class="tt-barra" role="progressbar" aria-valuemin={0} aria-valuenow={atual} aria-valuemax={meta} aria-label={`${atual} de ${meta}`}><i style={{ width: `${(atual / meta) * 100}%` }} /></span>}
             </span>

@@ -1,5 +1,8 @@
 # Changelog
 
+## Aba "Presentes" nos Títulos (2026-12-07)
+- Perfil → Títulos ganhou a aba **🎁 Presentes**: só os títulos exclusivos dados pela administração (Primeira Dama, Tirano), com o botão Equipar. Eles não aparecem mais misturados em Ganhos/A ganhar/Todos nem contam no total.
+
 ## Títulos exclusivos do ADM: Primeira Dama e Tirano (2026-12-07)
 - **Primeira Dama** saiu da lista de títulos que se ganham jogando (a prova do nível Dama não dá mais título). Agora são 99 de mérito; o Imperador pede os outros 98.
 - Novo grupo `TITULOS_ADM` (raridade mítica): **Primeira Dama** e **Tirano**. Só a administração dá; aparecem nos Títulos de quem recebeu e podem ser equipados.
