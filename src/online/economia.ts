@@ -126,7 +126,7 @@ export function motivoResgate(e: unknown): MotivoResgate {
 }
 
 /** Limite por chamada que o servidor aceita (espelha PADRAO.limites.porChamada). Mandar mais só seria cortado. */
-export const POR_CHAMADA: Record<TipoMissaoCliente, number> = { licao: 3, exercicio: 10, prova: 1, puzzle: 5, sequencia: 1, bot: 1, botv: 1 };
+export const POR_CHAMADA: Record<TipoMissaoCliente, number> = { licao: 3, exercicio: 10, prova: 1, puzzle: 5, sequencia: 1, bot: 1, botv: 1, perfeita: 1 };
 
 export const temConta = (): boolean => onlineConfigurado() && !!lerConta()?.token;
 

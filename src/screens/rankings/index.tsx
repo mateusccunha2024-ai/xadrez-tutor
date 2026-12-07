@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card, EmptyState, Icone, Skeleton } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
-import { textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
+import { variacaoPosicao, textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 import { SeloTitulo } from '../profile/Titulos';
 import { useLocation } from '../../app/router';
@@ -12,6 +12,8 @@ import { LigaCard } from './LigaCard';
 import './rankings.css';
 
 const ehCat = (v: string | undefined): v is Categoria => CATEGORIAS.some((c) => c.id === v);
+const PREF = 'xt.rank.pref';
+const POS = 'xt.rank.pos';
 
 function Linha({ l, cat, periodo, parabens }: { l: LinhaRank; cat: Categoria; periodo: Periodo; parabens?: (apelido: string) => void }) {
   const medalha = l.pos <= 3 ? ['ouro', 'prata', 'bronze'][l.pos - 1] : '';
@@ -31,9 +33,11 @@ function Linha({ l, cat, periodo, parabens }: { l: LinhaRank; cat: Categoria; pe
 
 export default function Rankings() {
   const { query } = useLocation();
-  const [cat, setCat] = useState<Categoria>(ehCat(query.cat) ? query.cat : 'escola');
-  const [periodo, setPeriodo] = useState<Periodo>('semana');
-  const [escopo, setEscopo] = useState<Escopo>('todos');
+  const pref = (() => { try { return JSON.parse(localStorage.getItem(PREF) ?? '{}') as { cat?: string; periodo?: Periodo; escopo?: Escopo }; } catch { return {}; } })();
+  const [cat, setCat] = useState<Categoria>(ehCat(query.cat) ? query.cat : ehCat(pref.cat) ? pref.cat : 'escola');
+  const [periodo, setPeriodo] = useState<Periodo>(pref.periodo === 'geral' ? 'geral' : 'semana');
+  const [escopo, setEscopo] = useState<Escopo>(pref.escopo === 'amigos' ? 'amigos' : 'todos');
+  const [variacao, setVariacao] = useState<number | null>(null);
   const [v, setV] = useState<VisaoRank | null>(null);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -43,9 +47,17 @@ export default function Rankings() {
   const carregar = async () => {
     if (!conta?.token) return;
     setErro('');
-    try { setV(await ranking.ver(conta.token, cat, periodo, escopo)); } catch (e) { setErro(e instanceof Error ? e.message : 'Erro'); }
+    try {
+      const r = await ranking.ver(conta.token, cat, periodo, escopo);
+      setV(r);
+      // subiu desde a última visita? (progresso visível)
+      const k = `${cat}:${periodo}:${escopo}:${r.semana}`;
+      const mem = (() => { try { return JSON.parse(localStorage.getItem(POS) ?? '{}') as Record<string, number>; } catch { return {}; } })();
+      setVariacao(variacaoPosicao(mem[k], r.eu?.pos));
+      if (r.eu) localStorage.setItem(POS, JSON.stringify({ ...Object.fromEntries(Object.entries(mem).filter(([x]) => x.endsWith(r.semana))), [k]: r.eu.pos }));
+    } catch (e) { setErro(e instanceof Error ? e.message : 'Erro'); }
   };
-  useEffect(() => { setV(null); void carregar(); }, [cat, periodo, escopo]);
+  useEffect(() => { setV(null); void carregar(); try { localStorage.setItem(PREF, JSON.stringify({ cat, periodo, escopo })); } catch { /* ok */ } }, [cat, periodo, escopo]);
 
   if (!conta?.token) {
     return (
@@ -96,6 +108,7 @@ export default function Rankings() {
         {v && v.eu && (
           <Card>
             <p class="rk-eu"><strong>Você está em {v.eu.pos}º</strong> de {v.total} · {rotuloValor(cat, periodo, v.eu.valor)}</p>
+            {variacao !== null && variacao > 0 && <p class="rk-subiu">▲ Subiu {variacao} posiç{variacao === 1 ? 'ão' : 'ões'} desde a sua última visita</p>}
             {quase && <p class="rk-quase">{quase}</p>}
           </Card>
         )}
@@ -103,6 +116,7 @@ export default function Rankings() {
           <p class="rk-nota">Você ainda não pontuou aqui {periodo === 'semana' ? 'nesta semana' : ''}. {cat === 'escola' ? 'Uma lição já vale 10 pontos.' : cat === 'bots' ? 'Vença o computador para entrar.' : cat === 'moedas' ? 'Faça uma missão ou abra o baú.' : 'Jogue uma partida para entrar.'}</p>
         )}
         {v && v.total === 0 && <EmptyState title="Ninguém pontuou ainda" text={escopo === 'amigos' ? 'Chame um amigo para estudar com você.' : 'Seja a primeira pessoa do ranking!'} />}
+        {v && escopo === 'amigos' && v.total <= 1 && <p class="rk-nota">Ranking com amigos é mais divertido. <a href="#/amigos">Adicionar amigos</a></p>}
         {v && v.top.length > 0 && (
           <ol class="rk-lista" aria-label={`Top ${v.top.length}: ${info.nome}`}>
             {v.top.map((l) => <Linha key={`t${l.pos}${l.apelido}`} l={l} cat={cat} periodo={periodo} parabens={darParabens} />)}
@@ -120,7 +134,7 @@ export default function Rankings() {
 
       <Card title="Como ganhar pontos">
         <ul class="rk-como">
-          <li><a href="#/train?aba=escola">Lição da Escola</a>: 10 pontos · prova aprovada: 15 · exercício: 1</li>
+          <li><a href="#/train?aba=escola">Lição da Escola</a>: 10 pontos (+5 se não errar nada) · prova aprovada: 15 · exercício: 1</li>
           <li><a href="#/train?aba=puzzles">Puzzle certo</a>: 2 pontos (até 100 por dia)</li>
           <li><a href="#/play">Vencer o computador</a>: 5 pontos na liga (+1 por partida terminada)</li>
           <li><a href="#/online">Vencer online</a>: 5 pontos na liga e sobe no 1v1</li>

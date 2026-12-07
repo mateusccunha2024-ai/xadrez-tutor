@@ -14,7 +14,7 @@ export const PERIODOS = ['semana', 'geral'] as const;
 export type Periodo = (typeof PERIODOS)[number];
 
 /** Pontos por evento validado. Escola: lição e prova valem mais que um exercício solto. */
-export const PESO_ESCOLA: Record<string, number> = { licao: 10, prova: 15, exercicio: 1, puzzle: 2 };
+export const PESO_ESCOLA: Record<string, number> = { licao: 10, prova: 15, exercicio: 1, puzzle: 2, perfeita: 5 };
 /** Mínimo de partidas valendo rating num ritmo para entrar no ranking "Melhor jogador". */
 export const MIN_PARTIDAS_RATING = 5;
 

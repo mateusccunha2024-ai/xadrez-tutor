@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
+import { variacaoPosicao, temBonusDoDia, textoParabens, ligaTemNovidade, metaDaSemana, progressoSubida, avisoFechamento, categoriaDosTipos, diasParaVirar, DIVISOES, novoRecorde, rivalDaLiga, textoCompartilhar, fraseLiga, fraseQuaseLa, mensagemQuaseLa, rotuloValor, textoResultado, zonaLiga, type Liga } from './ranking';
 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
@@ -109,5 +109,13 @@ describe('parabéns', () => {
     expect(textoParabens(['Ana'])).toBe('Ana te deu parabéns esta semana!');
     expect(textoParabens(['Ana', 'Beto', 'Ana'])).toBe('Ana e Beto te deram parabéns esta semana!');
     expect(textoParabens(['A', 'B', 'C', 'D'])).toBe('A, B e mais 2 te deram parabéns esta semana!');
+  });
+});
+
+describe('variação de posição', () => {
+  it('positivo quando sobe', () => {
+    expect(variacaoPosicao(10, 7)).toBe(3);
+    expect(variacaoPosicao(5, 8)).toBe(-3);
+    expect(variacaoPosicao(undefined, 3)).toBeNull();
   });
 });

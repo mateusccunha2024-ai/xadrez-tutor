@@ -1,5 +1,9 @@
 # Changelog
 
+## Lição perfeita vale mais e ranking com memória (2026-12-07)
+- **Lição sem nenhum erro**: +5 pontos na Escola e na liga (novo evento `perfeita`, até 10 por dia). Recompensa a maestria, não só a quantidade.
+- Ranking mostra **"▲ Subiu X posições desde a sua última visita"**, coroa no pódio (top 3), brilho rápido na sua linha (desligado com "reduzir movimento"), lembra a última categoria/período/escopo e chama para **adicionar amigos** quando o ranking de amigos está vazio.
+
 ## Bônus de presença e liga mais clara (2026-12-07)
 - **Bônus do dia**: o primeiro estudo ou partida de cada dia vale +5 na liga (loop de hábito diário), com o aviso "Bônus do dia: +5 pontos na liga!".
 - Resultado da semana mostra os pontos feitos e a sua melhor liga; o card lembra a melhor liga ("dá para voltar lá"), explica como a liga funciona antes de você entrar, e o card do Início mostra o rival.
