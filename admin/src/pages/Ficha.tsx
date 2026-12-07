@@ -310,6 +310,8 @@ function Liga({ id, versao, onAjustar }: { id: string; versao: unknown; onAjusta
   const c = useCarga(() => req<LigaConta>('GET', `/usuarios/${id}/liga`), [id, versao]);
   const [div, setDiv] = useState<string>('');
   const [esc, setEsc] = useState<string>('');
+  const [motivo, setMotivo] = useState('');
+  const motivoOk = motivo.trim().length >= 3;
   if (c.carregando && !c.dados) return <p class="mudo" role="status">Carregando…</p>;
   if (!c.dados) return <Aviso erro={c.erro} />;
   const l = c.dados;
@@ -324,8 +326,9 @@ function Liga({ id, versao, onAjustar }: { id: string; versao: unknown; onAjusta
         <dt>Nesta semana</dt><dd>{l.grupo ? `grupo ${Number(l.grupo.split(':')[1]) + 1} de ${l.divisoes[Number(l.grupo.split(':')[0])]}` : 'fora de grupo'}</dd>
         {l.ultimo && <><dt>Semana passada</dt><dd>{l.ultimo.pos}º de {l.ultimo.total}, {l.ultimo.pontos} pts, {MOV[l.ultimo.mov] ?? l.ultimo.mov}</dd></>}
       </dl>
-      {l.grupo && <Botao variante="perigo" onClick={() => onAjustar({ tirarDoGrupo: true }, 'Tirada do grupo desta semana.', 'Tirar do grupo da semana')}>Tirar do grupo desta semana…</Botao>}
-      <form class="linha" onSubmit={(e) => { e.preventDefault(); if (mudou) { onAjustar({ ...(novaDiv !== l.div ? { div: novaDiv } : {}), ...(novoEsc !== l.escudos ? { escudos: novoEsc } : {}) }, 'Liga ajustada.'); setDiv(''); setEsc(''); } }}>
+      <Campo rotulo="Motivo (3 a 200 letras, vai para a Auditoria)"><input type="text" maxLength={200} value={motivo} onInput={(e) => setMotivo((e.target as HTMLInputElement).value)} /></Campo>
+      {l.grupo && <Botao variante="perigo" desabilitado={!motivoOk} onClick={() => onAjustar({ tirarDoGrupo: true, motivo: motivo.trim() }, 'Tirada do grupo desta semana.', 'Tirar do grupo da semana')}>Tirar do grupo desta semana…</Botao>}
+      <form class="linha" onSubmit={(e) => { e.preventDefault(); if (mudou && motivoOk) { onAjustar({ ...(novaDiv !== l.div ? { div: novaDiv } : {}), ...(novoEsc !== l.escudos ? { escudos: novoEsc } : {}), motivo: motivo.trim() }, 'Liga ajustada.'); setDiv(''); setEsc(''); } }}>
         <Campo rotulo="Divisão" dica={l.grupo ? 'Para mudar a divisão, tire do grupo da semana antes.' : undefined}>
           <select value={String(novaDiv)} disabled={!!l.grupo} onChange={(e) => setDiv((e.target as HTMLSelectElement).value)}>
             {l.divisoes.map((n, i) => <option key={n} value={String(i)}>{n}</option>)}
@@ -336,7 +339,7 @@ function Liga({ id, versao, onAjustar }: { id: string; versao: unknown; onAjusta
             {Array.from({ length: l.maxEscudos + 1 }, (_, i) => <option key={i} value={String(i)}>{i}</option>)}
           </select>
         </Campo>
-        <Botao tipo="submit" desabilitado={!mudou}>Salvar liga</Botao>
+        <Botao tipo="submit" desabilitado={!mudou || !motivoOk}>Salvar liga</Botao>
       </form>
     </>
   );

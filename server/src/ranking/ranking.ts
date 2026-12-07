@@ -56,7 +56,9 @@ export class Ranking {
     const l = await this.fechar(id, semana);
     if (l.aberta === semana || l.fora === semana) return;
     // voltou depois de 2+ semanas sem pontuar: escudo de boas-vindas (volta sem medo de cair)
-    if (l.fechada && Date.parse(semana) - Date.parse(l.fechada) >= 14 * 86_400_000 && l.escudos < 2) { l.escudos += 1; l.voltou = semana; }
+    // (quem foi tirado do grupo pelo ADM não ganha esse escudo)
+    if (!l.fora && l.fechada && Date.parse(semana) - Date.parse(l.fechada) >= 14 * 86_400_000 && l.escudos < 2) { l.escudos += 1; l.voltou = semana; }
+    delete l.fora;
     const n = (await this.state.storage.get<number>(`gc:${semana}:${l.div}`)) ?? 0;
     let idx = Math.max(0, n - 1);
     let membros = n ? (await this.state.storage.get<string[]>(`gm:${semana}:${l.div}:${idx}`)) ?? [] : [];

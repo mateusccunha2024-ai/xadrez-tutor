@@ -199,10 +199,11 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
         const st = rankingStub(env);
         if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
         if (b.div === undefined && b.escudos === undefined && b.tirarDoGrupo !== true) return invalido(cors);
+        if (!motivoOk(b.motivo)) return invalido(cors, 'motivo_obrigatorio');
         const r = await st.fetch('https://ranking/adm/ajustar', post({ id, div: b.div, escudos: b.escudos, tirarDoGrupo: b.tirarDoGrupo === true }));
         const j = (await r.json()) as { antes?: unknown; depois?: unknown };
         if (r.status !== 200) return resp(j, r.status, cors);
-        await aud(alvo, b.tirarDoGrupo === true ? 'liga:tirar-do-grupo' : 'liga:ajustar', j.antes, j.depois);
+        await aud(alvo, b.tirarDoGrupo === true ? 'liga:tirar-do-grupo' : 'liga:ajustar', j.antes, { ...(j.depois as object), motivo: b.motivo.trim() });
         return resp(j, 200, cors);
       }
       case 'ranking': {
@@ -357,6 +358,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
     const st = rankingStub(env);
     if (!st) return resp({ erro: 'Rankings desligados no servidor.', codigo: 'ranking_desativado' }, 503, cors);
     const d = q.get('div');
+    if (d !== null && d !== '' && !/^\d$/.test(d)) return invalido(cors);
     const r = await st.fetch('https://ranking/adm/ligas', post({ div: d === null || d === '' ? null : Number(d) }));
     return resp(await r.json(), r.status, cors);
   }
