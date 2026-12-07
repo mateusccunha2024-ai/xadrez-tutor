@@ -30,6 +30,16 @@
 - Servidor: leitura de dado pessoal (ficha, carteira, progresso, conteúdo de moderação) entra na auditoria como `ler:*`, uma vez por hora por ADM/alvo; xp e título equipado só auditam quando dão certo; a ficha abre mesmo se e-mail/idade/push falharem.
 - Site: Content-Security-Policy no `_headers`.
 
+## Foto de perfil aparece para o adversário, no grupo e na ligação (2026-12-07)
+- Partida online: o servidor agora manda o avatar das duas cores (`avatares` no estado do jogo); o cartão do adversário mostra a foto dele (buscada em `GET /online/avatar/:id`). Antes só aparecia a sua.
+- Chat em grupo (bolinha ao lado da mensagem) e tela de ligação também mostram a foto do amigo.
+- Ranking continua sem foto, como a tela promete. Teste: `server/test/online-core.test.ts`.
+
+## Liga de Bots: 100 adversários + títulos "Venceu Fulano" (2026-12-07)
+- Nova tela **Liga de Bots** (`#/bots`, atalho no Início e em Jogar → Personagens): 100 bots em 10 faixas, de "Acabei de aprender o movimento do cavalo" (250) até **Bobby Mega Blaster** (3200, força máxima). Visual escuro próprio, inspirado no chess.com: barra de progresso X/100, palco do bot escolhido com fala e botão "Jogar", grade por faixa com cadeado/check.
+- Progressão: vencer um bot libera o próximo. Cada vitória dá o título **"Venceu <Nome>"** (aba "Bots" em Títulos; fora dos 99 de mérito).
+- Código: `src/bots/liga.ts` (curva de força), `src/screens/bots/`, `TITULOS_BOTS` em `src/progress/titulos.ts`, `#/play?bot=liga-NNN`. Testes: `src/bots/liga.test.ts`, `titulos.test.ts`.
+
 ## Cadastro com verificação de e-mail + foto de perfil visível para todos (2026-12-07)
 - Criar conta (ou pôr senha numa conta antiga) agora pede um **código de 6 dígitos** enviado ao e-mail: botão "Verificar e-mail" → digita o código → "Confirmar e criar conta" (com "Reenviar código"). O código vale 15 min, 5 tentativas, uso único; no máx. 5 envios por e-mail e 10 por aparelho/hora.
 - Servidor: `POST /online/email/codigo`; `/online/conta` e `/online/senha` exigem `codigo` quando o e-mail é novo. Envio pelo **Brevo** (segredos `BREVO_API_KEY` e `EMAIL_REMETENTE`, gravados pelo build). Sem eles, o cadastro segue sem exigir (não quebra).
@@ -135,10 +145,8 @@ Referências: dois vídeos enviados pelo Mateus (vitrine de produto 3D em fundo 
 - Quando lições, provas, exercícios ou partidas contra o computador chegam ao servidor, o app confere sua posição na semana (Escola, Bots ou Partidas) e mostra um aviso curto: "Você subiu para 4º", "Você entrou no ranking em 12º" ou "Escola: faltam 6 pontos para passar Ana" (só quando falta pouco).
 - Mecanismo: efeito de quase-acerto e progresso visível. No máximo um aviso a cada 10 min (subir de posição sempre avisa); quem não aparece no ranking não recebe nada.
 
-
 ## Sino no canto superior direito da tela inicial (2026-12-07)
 - O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
-
 
 ## Aba Rankings (2026-12-07)
 - Nova aba **Ranking** na barra inferior: Melhor jogador, Escola, Bots, 1v1, Partidas e Moedas, com filtros Semana/Geral e Todos/Amigos. Abre mostrando a sua posição (5 acima e 5 abaixo), o top 10 e quanto falta para passar o próximo. A semana zera toda segunda (00h de Brasília).

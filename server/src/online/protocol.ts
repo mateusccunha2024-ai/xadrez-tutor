@@ -138,6 +138,8 @@ export interface Estado {
   /** Rating de cada jogador ao começar a partida (para os cartões). Ausente em servidores antigos. */
   /** Títulos equipados (ids da lista do app). */
   titulos?: { b?: string; p?: string };
+  /** Avatares ('p:<preset>' ou 'f:<versão>'). */
+  avatares?: { b?: string; p?: string };
   ratings?: { b: number; p: number };
   /** Tempo restante em ms: b = brancas, p = pretas. */
   relogio: { b: number; p: number };

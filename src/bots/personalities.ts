@@ -1,6 +1,7 @@
 // Personalidades de bot (F7): seis bots originais sobre o Stockfish (MultiPV) com pesos por estilo.
 // Lógica pura: o motor entrega os melhores lances e a personalidade escolhe entre eles.
 import { Chess, type Move } from 'chess.js';
+import { BOTS_LIGA } from './liga';
 
 export type Estilo = 'distraido' | 'defensivo' | 'agressivo' | 'posicional' | 'tatico' | 'classico';
 
@@ -52,6 +53,7 @@ export function registrarExtras(lista: Personalidade[]): void { extras = lista; 
 export const todasPersonalidades = (): Personalidade[] => [...PERSONALIDADES, ...extras];
 
 export function personalidadePorId(id: string): Personalidade | undefined {
+  if (id.startsWith('liga-')) return BOTS_LIGA.find((p) => p.id === id);
   return PERSONALIDADES.find((p) => p.id === id) ?? extras.find((p) => p.id === id);
 }
 

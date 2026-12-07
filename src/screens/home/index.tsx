@@ -254,6 +254,7 @@ function HomeScreen() {
         <h2 id="h-more" class="hub-sec__h">Mais formas de jogar</h2>
         <ul class="hub-grid">
           <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" /></span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>
+          <li><a class="tile" href="#/bots"><span class="tile__ico" aria-hidden="true"><Icone de="trophy" /></span><span class="tile__t">Liga de Bots</span><span class="tile__s">100 bots, do iniciante ao impossível</span></a></li>
           <li><a class="tile" href="#/play"><span class="tile__ico" aria-hidden="true"><Icone de="calendar" /></span><span class="tile__t">Partidas diárias</span><span class="tile__s">Um lance por dia</span></a></li>
           <li><a class="tile" href="#/play?opp=amigo"><span class="tile__ico" aria-hidden="true"><Icone de="people" /></span><span class="tile__t">Amigo no aparelho</span><span class="tile__s">Dois jogadores, um celular</span></a></li>
         </ul>
