@@ -47,11 +47,28 @@ export function voarAte(op: OpcoesVoo): boolean {
     alvo.classList.add('xt-bump');
     window.setTimeout(() => alvo.classList.remove('xt-bump'), 400);
   };
+  // rastro de luz: duas cópias apagadas seguem o mesmo caminho um pouco atrás (só transform/opacity)
+  const rastro = [0.5, 0.25].map((forca, i) => {
+    const r = document.createElement('span');
+    r.className = `xt-voa xt-voa--${op.tom ?? 'xp'} xt-voa--rastro`;
+    r.setAttribute('aria-hidden', 'true');
+    r.textContent = op.texto; // mesmo tamanho da pílula; o texto fica transparente
+    r.style.left = el.style.left;
+    r.style.top = el.style.top;
+    document.body.appendChild(r);
+    if (typeof r.animate === 'function') {
+      r.animate(frames.map((f) => ({ ...f, opacity: f.opacity * forca })), { duration: duracao, delay: 45 * (i + 1), easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' });
+    }
+    return r;
+  });
+  const limparRastro = () => rastro.forEach((r) => r.remove());
+  window.setTimeout(limparRastro, duracao + 200);
   if (typeof el.animate === 'function') {
     const a = el.animate(frames, { duration: duracao, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
     a.onfinish = fim;
     window.setTimeout(fim, duracao + 300); // garantia (ex.: aba em segundo plano)
   } else {
+    limparRastro();
     window.setTimeout(fim, 50);
   }
   return true;

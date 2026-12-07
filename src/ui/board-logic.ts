@@ -117,3 +117,32 @@ export function origemNaCasa(sq: string, orientation: 'white' | 'black', ox = 50
   const lin = Math.round(p.top / 12.5);
   return `${col * 100 + ox}% ${lin * 100 + oy}%`;
 }
+
+type Casa = Parameters<Chess['isAttacked']>[0];
+
+/**
+ * Peças penduradas de `cor`: atacadas pelo adversário e sem nenhum defensor (o rei não conta).
+ * Para o aviso do modo aprendizado (brilho fraco), não substitui a análise do motor.
+ */
+export function pecasPenduradas(fen: string, cor: 'white' | 'black'): string[] {
+  try {
+    const c = new Chess(fen);
+    const eu = cor === 'white' ? 'w' : 'b';
+    const ele = eu === 'w' ? 'b' : 'w';
+    const out: string[] = [];
+    for (const row of c.board()) for (const p of row) {
+      if (!p || p.color !== eu || p.type === 'k') continue;
+      if (c.isAttacked(p.square, ele) && !c.isAttacked(p.square, eu)) out.push(p.square);
+    }
+    return out;
+  } catch { return []; }
+}
+
+/** Casas com peça inimiga que a peça em `de` pode capturar agora (lances legais). */
+export function alvosDeCaptura(fen: string, de: string): string[] {
+  try {
+    const c = new Chess(fen);
+    const ms = c.moves({ square: de as Casa, verbose: true });
+    return [...new Set(ms.filter((m) => m.captured).map((m) => m.to))];
+  } catch { return []; }
+}

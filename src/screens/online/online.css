@@ -58,9 +58,15 @@
 .on__clock { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.45rem; line-height: 1; padding: 8px 12px; min-width: 4.8ch; text-align: center; border-radius: 10px; background: var(--surface-2); color: var(--text-muted); transition: background .2s, color .2s; }
 .on__clock--on { background: var(--accent); color: var(--on-accent, #fff); }
 .on__clock--on.on__clock--baixo { background: #f0a43a; color: #1d1d1d; }
-.on__clock--on.on__clock--critico { color: #fff; background: var(--danger); animation: on-pulso 1s ease-in-out infinite; }
+.on__clock--on.on__clock--critico { position: relative; color: #fff; background: var(--danger); animation: on-pulso 1s ease-in-out infinite; }
+/* últimos 10 s: o relógio bate como um coração (tum-tum) e um anel vermelho respira em volta. Só transform/opacity. */
+@keyframes on-pulso { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.06); } 24% { transform: scale(1); } 36% { transform: scale(1.04); } 48% { transform: scale(1); } }
+@keyframes on-anel { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35, 1.6); } }
+.on__clock--on.on__clock--critico::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--danger), 0 0 12px var(--danger); pointer-events: none; animation: on-anel 1s ease-out infinite; }
 .on__clock--critico:not(.on__clock--on) { color: var(--danger); }
 html.sem-animacao .on__clock--critico, html.sem-animacao .on__clock { animation: none; transition: none; }
+html.sem-animacao .on__clock--critico::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .on__clock--critico, .on__clock--critico::after { animation: none !important; } }
 .on__status { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .on__turn { margin: 0; font-weight: 700; font-size: var(--fs-sm); padding: 4px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); }
 .on__turn--sua { background: var(--accent-soft); color: var(--accent); }

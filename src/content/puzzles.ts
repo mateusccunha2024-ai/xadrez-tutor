@@ -93,6 +93,37 @@ let cache: Puzzle[] | null = null
 let inflight: { url: string; promise: Promise<Puzzle[]> } | null = null
 
 /**
+ * Versão preguiçosa de `normalizePuzzle`: não roda o chess.js ao carregar.
+ * Aplicar o 1º lance de ~3.000 puzzles custava ~0,5 s de CPU ao abrir Treinar (4 s num Android
+ * fraco, medido em npm run perf:anim). A cor sai da FEN crua (quem resolve é quem NÃO faz o
+ * 1º lance) e `fen` só é calculada quando alguém lê (e fica guardada). Os puzzles do arquivo já
+ * são validados no build e na atualização (update.ts usa a versão completa).
+ */
+export function normalizePuzzleLazy(raw: RawPuzzle): Puzzle | null {
+  const all = raw.moves.split(' ').filter(Boolean)
+  if (all.length < 2) return null
+  const turno = raw.fen.split(' ')[1]
+  if (turno !== 'w' && turno !== 'b') return null
+  let fen: string | undefined
+  return {
+    id: raw.id,
+    preFen: raw.fen,
+    get fen() {
+      if (fen === undefined) {
+        const game = new Chess(raw.fen)
+        fen = applyUci(game, all[0]) ? game.fen() : raw.fen
+      }
+      return fen
+    },
+    opponentMove: all[0],
+    moves: all.slice(1),
+    rating: raw.rating,
+    themes: raw.themes.split(' ').filter(Boolean),
+    color: turno === 'w' ? 'black' : 'white',
+  }
+}
+
+/**
  * Carrega e normaliza os puzzles. A promise é cacheada por url (chamadas concorrentes dividem
  * o mesmo fetch; mudar a url invalida; falha não fica em cache). `fetcher` padrão: fetch relativo à base do app.
  */
@@ -106,7 +137,7 @@ export function loadPuzzles(fetcher?: Fetcher, url = PUZZLES_URL): Promise<Puzzl
     const data = (await res.json()) as PuzzleFile
     const out: Puzzle[] = []
     for (const raw of data.puzzles) {
-      const p = normalizePuzzle(raw)
+      const p = normalizePuzzleLazy(raw)
       if (p) out.push(p)
     }
     if (inflight === entry) cache = out
