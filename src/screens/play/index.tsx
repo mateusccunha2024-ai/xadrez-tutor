@@ -473,12 +473,8 @@ export default function Play() {
         </section>
         <section class="stack" aria-labelledby="opp-h">
           <h2 id="opp-h" class="hub-sec__h">Jogar contra o computador</h2>
-          <div class="seg" role="radiogroup" aria-label="Tipo de adversário">
-            <button type="button" role="radio" aria-checked={opp.kind !== 'amigo'} class="seg__btn" onClick={() => { if (opp.kind === 'amigo') setOpp({ kind: 'persona', id: idLiga(Math.min(ligaLib, 100)) }); }}>Bots</button>
-            <button type="button" role="radio" aria-checked={opp.kind === 'amigo'} class="seg__btn" onClick={() => setOpp({ kind: 'amigo' })}>Amigo</button>
-          </div>
           {opp.kind === 'amigo'
-            ? <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida.</p>
+            ? <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida. <button type="button" class="btn btn--secondary btn--full" onClick={() => setOpp({ kind: 'persona', id: idLiga(Math.min(ligaLib, 100)) })}>Jogar contra um bot</button></p>
             : <MenuBots opp={opp} ligaLib={ligaLib} onEscolher={setOpp} />}
         </section>
         {opp.kind !== 'amigo' && <section class="stack" aria-labelledby="color-h">

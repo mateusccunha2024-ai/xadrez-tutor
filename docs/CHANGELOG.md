@@ -1,5 +1,8 @@
 # Changelog
 
+## Jogar contra o computador sem abas (2026-12-07)
+- Saíram as abas (Bots/Amigo): a seção mostra direto todos os bots juntos, num menu só, do rating 100 ao mais forte. "Amigo no aparelho" continua pelo atalho do Início.
+
 ## Livro de aberturas na análise + tempo esgotado é derrota (2026-12-07)
 - A análise e o Professor ao vivo agora conhecem a teoria: 1.d4, 1.c4, 1.Cf3, 1.g3, 1.b3, 1.f4, Siciliana, Francesa, Caro-Kann, Gambito da Dama, Índias, Inglesa etc. Lance de livro (até o 10º lance) nunca vira imprecisão/erro; na revisão aparece "Lance de livro". Código: `src/analysis/livro.ts` (+ teste).
 - Online: tempo esgotado agora é **sempre derrota** de quem deixou o tempo acabar (antes era empate quando o adversário não tinha material para dar mate). Vale também para o prazo das diárias.
