@@ -90,12 +90,25 @@ export function eventosDeOntem(days: HabitDays, hoje: Date, goal: DailyGoal = DE
   const out: Evento[] = [];
   if (metGoal(days[ontem], goal)) {
     out.push('seq_mantida', 'meta');
-  } else if (streak(days, dia(2), goal) > 0) {
-    // havia sequência até anteontem: ou o congelamento cobriu ontem, ou ela quebrou
-    // (hoje entra só se já cumpriu a meta; o congelamento é decidido olhando a corrente que passa por ontem)
-    out.push(streak(days, dia(0), goal) > 0 ? 'seq_congelada' : 'seq_quebrada');
+  } else if (streak(days, dia(1), goal) > 0) { // ontem sem meta: a corrente que termina anteontem (com congelamento) estava viva
+    // havia sequência até anteontem: ou o congelamento cobriu ontem, ou ela quebrou.
+    // Hoje não entra na conta (a meta de hoje não pode "salvar" ontem).
+    const semHoje = { ...days };
+    delete semHoje[dayKey(hoje)];
+    out.push(streak(semHoje, dia(0), goal) > 0 ? 'seq_congelada' : 'seq_quebrada');
   }
   return out;
+}
+
+/** Dias (AAAA-MM-DD) desde o último dia contado até ontem, sem passar de `max` nem de antes da instalação (puro). */
+export function diasParaContar(hoje: Date, ultimo: string | null, instalado: string, max = MAX_DIAS_FILA): string[] {
+  const out: string[] = [];
+  for (let n = 1; n <= max; n++) {
+    const d = dayKey(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - n, 12));
+    if (d < instalado || (ultimo && d < ultimo)) break;
+    out.push(d);
+  }
+  return out.reverse();
 }
 
 /**
@@ -104,17 +117,23 @@ export function eventosDeOntem(days: HabitDays, hoje: Date, goal: DailyGoal = DE
  */
 export function aoAbrir(m: Mem, agora = Date.now(), days?: HabitDays, goal?: DailyGoal): void {
   if (!ligado(m)) return;
-  instalado(m, agora);
+  const inst = instalado(m, agora);
   const hoje = dayKey(new Date(agora));
   const ultimoUso = Number(ler(m, K.ultimoUso) ?? 0);
   if (!ultimoUso || agora - ultimoUso > SESSAO_MS) registrar(m, hoje, 'abertura');
   gravar(m, K.ultimoUso, String(agora));
-  if (ler(m, K.ultimoAtivo) !== hoje) {
+  const ultimoContado = ler(m, K.ultimoAtivo);
+  if (ultimoContado !== hoje) {
     gravar(m, K.ultimoAtivo, hoje);
     registrar(m, hoje, 'ativo');
     if (days) {
-      const ontem = dayKey(new Date(new Date(agora).getFullYear(), new Date(agora).getMonth(), new Date(agora).getDate() - 1, 12));
-      for (const ev of eventosDeOntem(days, new Date(agora), goal)) registrar(m, ontem, ev);
+      // conta cada dia desde a última abertura (quem volta depois de uma pausa também gera o evento da quebra),
+      // nunca antes da instalação (o servidor descarta esses dias)
+      const h = new Date(agora);
+      for (const d of diasParaContar(h, ultimoContado, inst)) {
+        const amanhaDeD = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + 1, 12);
+        for (const ev of eventosDeOntem(days, amanhaDeD, goal)) registrar(m, d, ev);
+      }
     }
   }
 }
@@ -152,6 +171,8 @@ export async function enviar(m: Mem, url: string, f: typeof fetch = fetch): Prom
       body: JSON.stringify({ instalado: inst, dias: fila } satisfies Envio),
       keepalive: true,
     });
+    // 4xx: o servidor nunca vai aceitar esta fila (formato velho ou dia inválido): descarta para não travar as próximas
+    if (r.status >= 400 && r.status < 500 && r.status !== 429) { try { m.removeItem(K.fila); } catch { /* */ } return false; }
     if (!r.ok) return false;
     // o que chegou durante o envio continua na fila
     const agora = lerFila(m);
