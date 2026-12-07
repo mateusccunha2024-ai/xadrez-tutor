@@ -1,5 +1,9 @@
 # Changelog
 
+## Segredos do login GitHub do site de ADM pelo build (2026-12-07)
+- O `build-apk.yml` agora grava no Worker os segredos `GITHUB_OAUTH_CLIENT_ID` e `GITHUB_OAUTH_CLIENT_SECRET` a partir dos GitHub Secrets `GH_OAUTH_ID` e `GH_OAUTH_SECRET` (antes era `wrangler secret put` manual) e mostra no log a URL de callback.
+- Quem entra no ADM continua definido por `ADMIN_GITHUB_LOGINS` + `ADMIN_GITHUB_IDS` no `server/wrangler.toml`.
+
 ## Fase M4 — loja e moedas no app (2026-12-06)
 - Contador de moedas no topo e tela Loja: temas, tabuleiros, peças, acessórios do Clever Hans e títulos de loja (os 100 de mérito continuam só por mérito). Preço fixo, confirmação, Equipar o que já é seu.
 - Itens de loja ficam trancados até comprar; histórico de moedas no Perfil.

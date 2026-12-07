@@ -29,6 +29,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          # site de ADM: OAuth App do GitHub (o GitHub não deixa segredo começar com GITHUB_, por isso GH_)
+          GH_OAUTH_ID: ${{ secrets.GH_OAUTH_ID }}
+          GH_OAUTH_SECRET: ${{ secrets.GH_OAUTH_SECRET }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Sem CLOUDFLARE_API_TOKEN: online fica desligado."; exit 0; fi
           cd server
@@ -44,6 +47,9 @@ jobs:
           npx wrangler secret list 2>/dev/null | grep -q JWT_SECRET || openssl rand -hex 32 | npx wrangler secret put JWT_SECRET
           if [ -n "$ADMIN_SECRET" ]; then printf '%s' "$ADMIN_SECRET" | npx wrangler secret put ADMIN_SECRET; fi
           if [ -n "$FCM_SERVICE_ACCOUNT" ]; then printf '%s' "$FCM_SERVICE_ACCOUNT" | npx wrangler secret put FCM_SERVICE_ACCOUNT; fi
+          if [ -n "$GH_OAUTH_ID" ]; then printf '%s' "$GH_OAUTH_ID" | npx wrangler secret put GITHUB_OAUTH_CLIENT_ID; fi
+          if [ -n "$GH_OAUTH_SECRET" ]; then printf '%s' "$GH_OAUTH_SECRET" | npx wrangler secret put GITHUB_OAUTH_CLIENT_SECRET; fi
+          echo "Callback do OAuth App do GitHub: $URL/admin/oauth/callback"
           echo "Servidor online: $URL"
           echo "ONLINE_URL=$URL" >> "$GITHUB_ENV"
 
