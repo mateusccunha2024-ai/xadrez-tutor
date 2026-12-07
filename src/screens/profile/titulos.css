@@ -9,7 +9,7 @@
 .tt-item { --tt: #9aa4b2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); }
 .tt-item:not(.tt-item--on) .tt-item__ico { opacity: .55; filter: grayscale(.6); }
 .tt-item--on { opacity: 1; border-color: var(--tt); box-shadow: inset 3px 0 0 var(--tt); }
-.tt-item__ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.4rem; border-radius: 50%; background: color-mix(in srgb, var(--tt) 22%, transparent); }
+.tt-item__ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.4rem; color: var(--tt); border-radius: 50%; background: color-mix(in srgb, var(--tt) 22%, transparent); }
 .tt-item__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .tt-item__txt small { color: var(--text-muted); font-size: .75rem; }
 .tt-item__txt small:first-of-type { color: var(--tt); font-weight: 700; }

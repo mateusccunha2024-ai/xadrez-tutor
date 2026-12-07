@@ -13,6 +13,10 @@
 - Divisões Peão → Cavalo → Bispo → Torre → Dama → Rei. Ao pontuar na semana você entra num grupo de até 30 da sua divisão. Pontos de liga: escola + 5 por vitória (bot ou online) + 1 por partida.
 - Domingo fecha: 7 primeiros sobem, 5 últimos descem. Saídas gentis: Peão não cai, quem não pontuou não cai, grupo com menos de 10 não rebaixa, e o **escudo** (ganho pontuando em 3 dias da semana, 1 por mês, até 2) segura uma queda.
 - Top 3 ganha o **baú da liga** (150/100/75 moedas, +25% por divisão). Modal de resultado na segunda (confete quando sobe), card da liga no topo da aba Ranking com zona de subida/queda e "faltam X pontos", e o aviso "Zona de subida!" depois de estudar.
+## Títulos com ícones do app (2026-12-07)
+- Os 104 títulos (mérito, loja e exclusivos do ADM) trocaram o emoji pelo ícone do conjunto do app (traço 2 px): ~60 ícones novos desenhados (livros, castelo, lâmpada, pata, adaga, ábaco, bola de cristal, trem, sol, café, medalhas, bandeira, ímã, cometa, vulcão, telescópio, ingresso, estádio, mapa, estrelas, luas, tempestade, pomba etc.).
+- O ícone ganha a cor da raridade do título; trancado continua acinzentado. Vale no Perfil, no selo do jogador e na aba Presentes do site de ADM.
+- Teste novo: todo título precisa ter ícone do conjunto (nenhum emoji solto).
 
 ## Ronda de design: ícones e cores no padrão do app (2026-12-07)
 - Sino da tela inicial usa o ícone de sino do conjunto do app (traço fino, cor do tema; fica verde quando há novidade) no lugar do emoji.
