@@ -48,3 +48,4 @@
 .rk-linha--eu { animation: rk-brilho 1.6s ease-out 1; }
 @keyframes rk-brilho { 0% { box-shadow: 0 0 0 0 var(--accent); } 60% { box-shadow: 0 0 0 6px transparent; } }
 @media (prefers-reduced-motion: reduce) { .rk-linha--eu { animation: none; } .rk-barra > span { transition: none; } }
+.rk-selo { margin-left: var(--s-2); padding: 2px 8px; border-radius: 999px; background: var(--accent-soft, var(--surface-2)); color: var(--accent-strong); font-size: var(--fs-xs); font-weight: 800; }

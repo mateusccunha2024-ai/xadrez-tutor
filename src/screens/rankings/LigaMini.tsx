@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
-import { fraseLiga, progressoSubida, ranking, rivalDaLiga, type Liga } from '../../online/ranking';
+import { zonaLiga, fraseLiga, progressoSubida, ranking, rivalDaLiga, type Liga } from '../../online/ranking';
 import './rankings.css';
 
 export function LigaMini() {
@@ -18,7 +18,7 @@ export function LigaMini() {
   const pct = Math.round(progressoSubida(l) * 100);
   return (
     <Card href="#/rankings" title={`Liga ${l.nome}${l.grupo?.pos ? ` · ${l.grupo.pos}º de ${l.grupo.total}` : ''}`}>
-      <p class="rk-nota">{fraseLiga(l)}</p>
+      <p class={zonaLiga(l) === 'queda' ? 'rk-quase rk-quase--queda' : 'rk-nota'}>{zonaLiga(l) === 'queda' ? '⚠ ' : ''}{fraseLiga(l)}</p>
       {(() => { const r = rivalDaLiga(l); return r ? <p class="rk-nota">Rival: <strong>{r.apelido}</strong> ({r.diferenca} pts à frente)</p> : null; })()}
       {l.grupo && <div class="rk-barra" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>}
     </Card>

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card, EmptyState, Icone, Skeleton } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
-import { variacaoPosicao, textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
+import { seloTop, variacaoPosicao, textoParabens, CATEGORIAS, diasParaVirar, fraseQuaseLa, ranking, rotuloValor, type Categoria, type Escopo, type LinhaRank, type Periodo, type VisaoRank } from '../../online/ranking';
 import { Avatar } from '../social/ui';
 import { SeloTitulo } from '../profile/Titulos';
 import { useLocation } from '../../app/router';
@@ -107,15 +107,16 @@ export default function Rankings() {
         {aviso && <p class="rk-nota" role="status">{aviso}</p>}
         {v && v.eu && (
           <Card>
-            <p class="rk-eu"><strong>Você está em {v.eu.pos}º</strong> de {v.total} · {rotuloValor(cat, periodo, v.eu.valor)}</p>
+            <p class="rk-eu"><strong>Você está em {v.eu.pos}º</strong> de {v.total} · {rotuloValor(cat, periodo, v.eu.valor)}{seloTop(v.eu.pos, v.total) && <span class="rk-selo">{seloTop(v.eu.pos, v.total)}</span>}</p>
             {variacao !== null && variacao > 0 && <p class="rk-subiu">▲ Subiu {variacao} posiç{variacao === 1 ? 'ão' : 'ões'} desde a sua última visita</p>}
             {quase && <p class="rk-quase">{quase}</p>}
           </Card>
         )}
         {v && !v.eu && v.voce.aparece && (
-          <p class="rk-nota">Você ainda não pontuou aqui {periodo === 'semana' ? 'nesta semana' : ''}. {cat === 'escola' ? 'Uma lição já vale 10 pontos.' : cat === 'bots' ? 'Vença o computador para entrar.' : cat === 'moedas' ? 'Faça uma missão ou abra o baú.' : 'Jogue uma partida para entrar.'}</p>
+          <p class="rk-nota">Você ainda não pontuou aqui {periodo === 'semana' ? 'nesta semana' : ''}. {cat === 'escola' ? 'Uma lição já vale 10 pontos.' : cat === 'bots' ? 'Vença o computador para entrar.' : cat === 'moedas' ? 'Faça uma missão ou abra o baú.' : 'Jogue uma partida para entrar.'} {(cat === 'jogador' || cat === 'online') && <a href="#/online">Jogar online</a>}{cat === 'bots' && <a href="#/play">Jogar contra o computador</a>}{cat === 'escola' && <a href="#/train?aba=escola">Abrir a Escola</a>}</p>
         )}
         {v && v.total === 0 && <EmptyState title="Ninguém pontuou ainda" text={escopo === 'amigos' ? 'Chame um amigo para estudar com você.' : 'Seja a primeira pessoa do ranking!'} />}
+        {v && escopo === 'amigos' && v.total > 1 && <p class="rk-nota">Quer passar alguém? <a href="#/amigos">Desafie um amigo para uma partida</a>.</p>}
         {v && escopo === 'amigos' && v.total <= 1 && <p class="rk-nota">Ranking com amigos é mais divertido. <a href="#/amigos">Adicionar amigos</a></p>}
         {v && v.top.length > 0 && (
           <ol class="rk-lista" aria-label={`Top ${v.top.length}: ${info.nome}`}>
