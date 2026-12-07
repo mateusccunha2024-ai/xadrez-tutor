@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dayKey, registerActivity, streak, metGoal, DEFAULT_GOAL, type HabitDays } from './habit';
+import { dayKey, registerActivity, streak, metGoal, semanaSequencia, DEFAULT_GOAL, type HabitDays } from './habit';
 
 const d = (y: number, m: number, day: number, h = 12) => new Date(y, m - 1, day, h);
 
@@ -59,5 +59,53 @@ describe('habit', () => {
     const h = registerActivity({}, d(2026, 1, 5), 5, 0);
     expect(streak(h, d(2026, 1, 5), { minutes: 5, exercises: 0 })).toBe(1);
     expect(streak(h, d(2026, 1, 5), { minutes: 15, exercises: 0 })).toBe(0);
+  });
+});
+
+describe('semanaSequencia', () => {
+  // Semana de seg 5/1/2026 a dom 11/1/2026.
+  const estados = (h: HabitDays, hoje: Date, goal = DEFAULT_GOAL) => semanaSequencia(h, hoje, goal).map((x) => x.estado);
+
+  it('devolve 7 dias de segunda a domingo com letras', () => {
+    const s = semanaSequencia({}, d(2026, 1, 8));
+    expect(s.map((x) => x.dia)).toEqual(['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09', '2026-01-10', '2026-01-11']);
+    expect(s.map((x) => x.letra).join('')).toBe('STQQSSD');
+  });
+  it('domingo pertence à semana que começou na segunda anterior', () => {
+    expect(semanaSequencia({}, d(2026, 1, 11))[0].dia).toBe('2026-01-05');
+  });
+  it('feito, hoje pendente, futuro e perdido', () => {
+    const h = reg({}, d(2026, 1, 6), d(2026, 1, 7));
+    expect(estados(h, d(2026, 1, 8))).toEqual(['perdido', 'feito', 'feito', 'hoje', 'futuro', 'futuro', 'futuro']);
+  });
+  it('hoje cumprido vira feito', () => {
+    const h = reg({}, d(2026, 1, 8));
+    expect(estados(h, d(2026, 1, 8))[3]).toBe('feito');
+  });
+  it('marca o dia coberto pelo congelamento (mesma regra de streak)', () => {
+    const h = reg({}, d(2026, 1, 5), d(2026, 1, 6), d(2026, 1, 8));
+    expect(estados(h, d(2026, 1, 9))).toEqual(['feito', 'feito', 'congelado', 'feito', 'hoje', 'futuro', 'futuro']);
+    expect(streak(h, d(2026, 1, 9))).toBe(3);
+  });
+  it('só um congelado por semana; o segundo buraco é perdido', () => {
+    const h = reg({}, d(2026, 1, 5), d(2026, 1, 7), d(2026, 1, 9));
+    expect(estados(h, d(2026, 1, 9))).toEqual(['feito', 'perdido', 'feito', 'congelado', 'feito', 'futuro', 'futuro']);
+  });
+  it('sem congelamento quando o dia anterior não foi cumprido', () => {
+    const h = reg({}, d(2026, 1, 8));
+    expect(estados(h, d(2026, 1, 9))).toEqual(['perdido', 'perdido', 'perdido', 'feito', 'hoje', 'futuro', 'futuro']);
+  });
+  it('ontem perdido e anteontem feito: ontem congelado (corrente segue viva)', () => {
+    const h = reg({}, d(2026, 1, 5), d(2026, 1, 6));
+    expect(estados(h, d(2026, 1, 8))).toEqual(['feito', 'feito', 'congelado', 'hoje', 'futuro', 'futuro', 'futuro']);
+  });
+  it('congelamento desligado: nada congelado', () => {
+    const h = reg({}, d(2026, 1, 5), d(2026, 1, 6), d(2026, 1, 8));
+    expect(semanaSequencia(h, d(2026, 1, 9), DEFAULT_GOAL, false).map((x) => x.estado)).not.toContain('congelado');
+  });
+  it('respeita a meta', () => {
+    const h = registerActivity({}, d(2026, 1, 5), 5, 0);
+    expect(estados(h, d(2026, 1, 6), { minutes: 5, exercises: 0 })[0]).toBe('feito');
+    expect(estados(h, d(2026, 1, 6), { minutes: 15, exercises: 0 })[0]).toBe('perdido');
   });
 });

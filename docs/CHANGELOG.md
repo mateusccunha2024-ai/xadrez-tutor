@@ -1,5 +1,11 @@
 # Changelog
 
+## Rodada Design 1: o hábito do dia no topo (2026-12-07)
+- **Início "Hoje"** (padrão Duolingo/Headspace): a Aula de hoje virou o primeiro cartão, com anel da meta de 120px, chama da sequência grande e um botão só. XP, baú, moedas e liga ficam num bloco compacto abaixo; níveis do computador viram carrossel.
+- **Semana da sequência** (padrão Gentler Streak): 7 bolinhas S T Q Q S S D; dia salvo pelo congelamento aparece como gelo, com frase gentil. Função pura `semanaSequencia()` em `progress/habit.ts`, mesma regra de `streak()`.
+- **Tela cheia "Dia fechado!"** (padrão Duolingo/Apple Fitness): anel fecha, sequência e XP sobem contando, mascote comemora, prévia de amanhã e Compartilhar. Se a meta de minutos ainda não foi cumprida, avisa quantos minutos faltam para a sequência contar.
+- **Barra inferior com 5 abas**: Início · Treinar · Jogar · Liga · Perfil. Amigos e Chess.com ganharam atalhos no Perfil (com contagem de mensagens e pedidos) e em Jogar; a bolinha de pendências sociais vai na aba Perfil.
+
 ## Rodada 1: prazer ligado a aprender (2026-12-07)
 - **Aula de hoje com progresso**: cada item ganha ✓ quando feito (revisão, 3 puzzles, lição, partida), o botão vira "Continuar a aula" e, ao fechar tudo, aparece **"Dia fechado!"** com confete (1 vez por dia) e a **prévia de amanhã** ("Amanhã voltam 3 posições que você errou"). Loop de hábito + curiosidade em aberto.
 - **Vingança**: acertar um erro antigo (Meus erros ou Erros viram puzzles) vale **XP em dobro**, com aviso. Recompensa o aprendizado real.

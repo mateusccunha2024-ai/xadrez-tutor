@@ -3,7 +3,7 @@ import { MemoryStore, IndexedDbStore, COLLECTIONS, type KeyValueStore, type Coll
 import { newProfile, updateRating, type Profile, type GameResult } from './profile';
 import { newItem, review, dueItems, type TrainingItem } from './srs';
 import { record, weakestThemes, type ThemeStats } from './weakness';
-import { registerActivity, streak, dayKey as dayKeyOf, DEFAULT_GOAL, type DailyGoal, type DayRecord } from './habit';
+import { registerActivity, streak, dayKey as dayKeyOf, DEFAULT_GOAL, type DailyGoal, type DayRecord, type HabitDays } from './habit';
 
 export { MemoryStore, IndexedDbStore, COLLECTIONS };
 export type { KeyValueStore, Collection, Profile, GameResult, TrainingItem, ThemeStats, DailyGoal, DayRecord };
@@ -180,6 +180,15 @@ export class Progress {
       const goal = (await this.store.get<DailyGoal>('profile', GOAL_KEY)) ?? DEFAULT_GOAL;
       const days = Object.fromEntries(await this.store.entries<DayRecord>('daily'));
       return streak(days, today, goal);
+    });
+  }
+
+  /** Dias registrados (chave YYYY-MM-DD) e a meta diária, para telas de hábito (ex.: semana da sequência). */
+  habitDays(): Promise<{ days: HabitDays; goal: DailyGoal }> {
+    return this.serial(async () => {
+      const goal = (await this.store.get<DailyGoal>('profile', GOAL_KEY)) ?? DEFAULT_GOAL;
+      const days = Object.fromEntries(await this.store.entries<DayRecord>('daily'));
+      return { days, goal };
     });
   }
 

@@ -14,7 +14,7 @@ import Rankings from '../screens/rankings';
 import Onboarding from '../screens/onboarding';
 import { DesignPage } from '../ui/DesignPage';
 
-export type NavKey = 'home' | 'play' | 'train' | 'rankings' | 'chesscom' | 'amigos' | 'profile';
+export type NavKey = 'home' | 'train' | 'play' | 'rankings' | 'profile';
 
 export interface Route {
   path: string;
@@ -33,21 +33,21 @@ export const routes: Route[] = [
   { path: '/online', title: 'Jogar online', component: Online, nav: 'play' },
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
   { path: '/rankings', title: 'Rankings', component: Rankings, nav: 'rankings' },
-  { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'chesscom' },
-  { path: '/amigos', title: 'Amigos', component: Social, nav: 'amigos' },
-  { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'amigos' },
+  { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'play' },
+  { path: '/amigos', title: 'Amigos', component: Social, nav: 'profile' },
+  { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'profile' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
   { path: '/loja', title: 'Loja', component: Loja, nav: 'profile' },
   { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },
   { path: '/design', title: 'Design system', component: DesignPage, nav: null },
 ];
 
+// 5 abas (padrão Duolingo/Strava): cabem com rótulo inteiro num celular de 360–390px.
+// Amigos e Chess.com saíram da barra: atalhos no topo do Perfil (e Chess.com também em Jogar).
 export const navItems: { key: NavKey; label: string; href: string }[] = [
   { key: 'home', label: 'Início', href: '#/' },
-  { key: 'play', label: 'Jogar', href: '#/play' },
   { key: 'train', label: 'Treinar', href: '#/train' },
-  { key: 'rankings', label: 'Ranking', href: '#/rankings' },
-  { key: 'chesscom', label: 'Chess.com', href: '#/chesscom' },
-  { key: 'amigos', label: 'Amigos', href: '#/amigos' },
+  { key: 'play', label: 'Jogar', href: '#/play' },
+  { key: 'rankings', label: 'Liga', href: '#/rankings' },
   { key: 'profile', label: 'Perfil', href: '#/profile' },
 ];

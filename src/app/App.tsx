@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { iniciarAvisos } from '../platform/avisos';
-import { BottomNav, IconChesscom, IconHome, IconPeople, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
+import { BottomNav, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
+import { totalPendentes, usePendentesSociais } from '../social/pendentes';
 import { matchRoute, useLocation } from './router';
 import { navItems, routes, type NavKey } from './routes';
 import { lerConta, onlineConfigurado } from '../online/api';
@@ -21,7 +22,7 @@ import { atualizarCarteira } from '../online/carteiraSync';
 if (typeof window !== 'undefined') applyDeviceClass(); // antes do 1º desenho, sem piscar
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
-  home: <IconHome />, play: <IconPlay />, train: <IconTrain />, rankings: <IconTrophy />, chesscom: <IconChesscom />, amigos: <IconPeople />, profile: <IconProfile />,
+  home: <IconHome />, train: <IconTrain />, play: <IconPlay />, rankings: <IconTrophy />, profile: <IconProfile />,
 };
 
 export function App() {
@@ -31,7 +32,9 @@ export function App() {
 
   useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
   useEffect(() => initDevice(), []);
-  // bolinha na aba Ranking: resultado da liga não visto ou baú por abrir
+  // bolinha na aba Perfil: mensagens não lidas ou pedidos de amizade (Amigos fica no Perfil)
+  const socialPendente = totalPendentes(usePendentesSociais()) > 0;
+  // bolinha na aba Liga: resultado da liga não visto ou baú por abrir
   const [novidadeLiga, setNovidadeLiga] = useState(false);
   useEffect(() => {
     const t = onlineConfigurado() ? lerConta()?.token : undefined;
@@ -61,7 +64,7 @@ export function App() {
       <QuaseLaWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
-      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: n.key === 'rankings' && novidadeLiga }))} activeKey={route.nav} />
+      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} />
     </div>
   );
 }

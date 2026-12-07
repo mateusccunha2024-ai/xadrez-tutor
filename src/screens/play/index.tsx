@@ -1,7 +1,7 @@
 import { marcarAula } from '../../progress/aulaHoje';
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, Icone, Skeleton, Toast } from '../../ui';
+import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, Skeleton, Toast } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine, getMaia, getProgress } from '../../services';
 import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
@@ -528,6 +528,7 @@ export default function Play() {
           <ul class="hub-grid">
             <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" size={22} /></span><span class="tile__t">Tabuleiro de análise</span><span class="tile__s">Estude posições livremente</span></a></li>
             <li><button type="button" class="tile" onClick={() => void start({ kind: 'amigo' })}><span class="tile__ico" aria-hidden="true"><Icone de="people" size={22} /></span><span class="tile__t">Amigo no mesmo aparelho</span><span class="tile__s">Dois jogadores, um celular</span></button></li>
+            <li><a class="tile" href="#/chesscom"><span class="tile__ico" aria-hidden="true"><IconChesscom width={22} height={22} /></span><span class="tile__t">Importar do Chess.com</span><span class="tile__s">Analise suas partidas de lá</span></a></li>
           </ul>
         </section>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}

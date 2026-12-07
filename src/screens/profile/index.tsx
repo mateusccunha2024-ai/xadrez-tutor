@@ -7,7 +7,7 @@ import { resetPuzzles } from '../../services';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
-import { Button, Card, Icone, Modal, Mascot, Skeleton, Toast, IconSettings } from '../../ui';
+import { Button, Card, Icone, Modal, Mascot, Skeleton, Toast, IconChesscom, IconSettings } from '../../ui';
 import { temaLiberado } from '../../online/posse';
 import { usePosse } from '../loja/usePosse';
 import HistoricoMoedas from './HistoricoMoedas';
@@ -38,6 +38,8 @@ import Acessorios from './Acessorios';
 import Collection from './Collection';
 import Stats from './Stats';
 import MapaErros from './MapaErros';
+import { textoPendentes, totalPendentes, usePendentesSociais } from '../../social/pendentes';
+import '../../ui/hub.css';
 import './profile.css';
 
 interface Data { snap: Snapshot; fracos: string[] }
@@ -85,6 +87,8 @@ export default function Profile() {
         <a class="pf-gear" href="#/profile?cfg=menu" aria-label="Configurações"><IconSettings width={26} height={26} /></a>
       </div>
 
+      <Atalhos />
+
       <div class="pf-stats">
         <Stat v={p.partidas} k="partidas" />
         <Stat v={snap.streak} k={snap.streak === 1 ? 'dia seguido' : 'dias seguidos'} />
@@ -124,6 +128,32 @@ export default function Profile() {
 
       {aviso && <Toast message={aviso.msg} tone={aviso.tone} onClose={() => setAviso(null)} autoCloseMs={6000} />}
     </div>
+  );
+}
+
+/** Amigos e Chess.com saíram da barra inferior: atalhos grandes no topo do Perfil. */
+function Atalhos() {
+  const pend = usePendentesSociais();
+  const txt = textoPendentes(pend);
+  return (
+    <nav aria-label="Atalhos">
+      <ul class="hub-grid pf-atalhos">
+        <li>
+          <a class="tile pf-atalho" href="#/amigos" aria-label={txt ? `Amigos: ${txt}` : undefined}>
+            <span class="tile__ico pf-atalho__ico" aria-hidden="true"><Icone de="people" size={22} />{totalPendentes(pend) > 0 && <span class="pf-atalho__dot" />}</span>
+            <span class="tile__t">Amigos</span>
+            <span class={txt ? 'tile__s pf-atalho__novo' : 'tile__s'}>{txt || 'Conversas, desafios e pedidos'}</span>
+          </a>
+        </li>
+        <li>
+          <a class="tile pf-atalho" href="#/chesscom">
+            <span class="tile__ico" aria-hidden="true"><IconChesscom width={22} height={22} /></span>
+            <span class="tile__t">Chess.com</span>
+            <span class="tile__s">Importe e analise suas partidas</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
   );
 }
 
