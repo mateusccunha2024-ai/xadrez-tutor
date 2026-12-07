@@ -15,7 +15,7 @@ import { handleAdminSocial } from '../social/admin';
 import { suspensa } from '../social/routes';
 import type { Deps, Env } from '../types';
 import { admDoPedido } from './auth';
-import { auditar, listarAuditoria } from './auditoria';
+import { auditar, listarAuditoria, auditarLeitura } from './auditoria';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -68,6 +68,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
   const sub = path.slice('/admin/v2'.length) || '/';
   const q = url.searchParams;
   const aud = (alvo: string, acao: string, antes: unknown, depois: unknown) => auditar(env, quem, alvo, acao, antes, depois, now);
+  const audLer = (alvo: string, tipo: string) => auditarLeitura(env, quem, alvo, tipo, now);
 
   if (sub === '/eu' && metodo === 'GET') return resp({ login: quem }, 200, cors);
 
@@ -102,14 +103,22 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
 
     if (!acao && metodo === 'GET') {
       // ficha completa: tudo menos hash de senha e tokens (nem o e-mail sai dos outros endpoints; aqui é o ADM)
-      const email = ((await (await contaStub(env, id).fetch('https://conta/email', post())).json()) as { email: string | null }).email;
-      const idade = ((await (await contaStub(env, id).fetch('https://conta/soc/get', post())).json()) as { maior13: boolean | null }).maior13;
-      const push = ((await (await contaStub(env, id).fetch('https://conta/push/alvo', post({ de: '' }))).json()) as { tokens: string[] }).tokens.length;
+      // cada parte é opcional: se uma falhar, a ficha abre assim mesmo (com o campo vazio)
+      const lerDo = async <T>(rota: string, corpoDo: unknown = {}): Promise<T | null> => {
+        try { const r = await contaStub(env, id).fetch(`https://conta/${rota}`, post(corpoDo)); return r.ok ? ((await r.json()) as T) : null; } catch { return null; }
+      };
+      const [em, soc, alvo] = await Promise.all([
+        lerDo<{ email?: string | null }>('email'), lerDo<{ maior13?: boolean | null }>('soc/get'), lerDo<{ tokens?: unknown[] }>('push/alvo', { de: '' }),
+      ]);
+      const email = em?.email ?? null;
+      const idade = soc?.maior13 ?? null;
+      const push = Array.isArray(alvo?.tokens) ? alvo.tokens.length : 0;
       const eco = await carregarEconomia(env);
+      await audLer(c.apelido ?? id, 'ficha');
       return resp({ ...c, email, maior13: idade, aparelhosPush: push, nivel: nivelPorXp(c.xp ?? 0, eco.nivel), permissoesEfetivas: permissoesEfetivas(c.permissoes, now), suspensa: suspensa(c, now) }, 200, cors);
     }
-    if (acao === 'carteira' && metodo === 'GET') return resp(await montarCarteira(env, id, now, undefined, false), 200, cors);
-    if (acao === 'progresso' && metodo === 'GET') return resp(await (await contaStub(env, id).fetch('https://conta/prog', post())).json(), 200, cors);
+    if (acao === 'carteira' && metodo === 'GET') { await audLer(c.apelido ?? id, 'carteira'); return resp(await montarCarteira(env, id, now, undefined, false), 200, cors); }
+    if (acao === 'progresso' && metodo === 'GET') { await audLer(c.apelido ?? id, 'progresso'); return resp(await (await contaStub(env, id).fetch('https://conta/prog', post())).json(), 200, cors); }
     if (!acao || metodo !== 'POST') return naoEncontrado(cors);
 
     const b = await corpo(request, acao === 'progresso' ? MAX_CORPO_PROGRESSO : MAX_CORPO);
@@ -138,6 +147,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       case 'xp': {
         if (!inteiro(b.delta, 10_000_000) || b.delta === 0 || !motivoOk(b.motivo)) return invalido(cors, 'xp_invalido');
         const r = await pedir('eco/xp', { n: b.delta });
+        if (r.status !== 200) return resp(await r.json().catch(() => ({})), r.status, cors);
         const j = (await r.json()) as { xp: number };
         await aud(alvo, `xp:${b.delta > 0 ? '+' : ''}${b.delta}`, { xp: c.xp ?? 0 }, { xp: j.xp, motivo: b.motivo.trim() });
         return resp(j, 200, cors);
@@ -196,7 +206,7 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       case 'titulo': {
         if (b.id !== null && (typeof b.id !== 'string' || !/^[a-z0-9-]{2,32}$/.test(b.id))) return invalido(cors);
         const r = await pedir('titulo', { id: b.id });
-        await aud(alvo, 'titulo', { titulo: c.titulo ?? null }, { titulo: b.id });
+        if (r.status === 200) await aud(alvo, 'titulo', { titulo: c.titulo ?? null }, { titulo: b.id });
         return resp(await r.json(), r.status, cors);
       }
       case 'progresso': {
@@ -273,6 +283,8 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
     const resumo = escreve ? await resumoCorpoModeracao(request) : null;
     const r = await handleAdminSocial(request, env, cors, now, logico);
     if (!r) return naoEncontrado(cors);
+    // leituras de conteúdo pessoal (conversa denunciada, mídia, consulta de conta) também ficam registradas
+    if (!escreve && r.status < 400 && mm[1] !== 'denuncias') await audLer(String(q.get('apelido') ?? mm[1]).slice(0, 60), `moderacao:${mm[1].split('/')[0]}`);
     if (escreve && r.status < 400) await aud(String(resumo?.apelido ?? mm[1]), `moderacao:${mm[1].replace(/[a-f0-9]{24}/g, ':id').slice(0, 60)}`, null, { ...resumo, status: r.status });
     return r;
   }

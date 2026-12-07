@@ -14,7 +14,16 @@ interface Eco {
 }
 interface RespEco { efetiva: Eco; personalizada: unknown; padrao: Eco; valida: boolean; erros: string[] }
 
-const num = (v: string) => (v === '' ? 0 : Number(v));
+/** Campo vazio vira NaN (o input mostra vazio) e trava o Salvar, em vez de virar 0 em silêncio. */
+const num = (v: string) => (v.trim() === '' ? NaN : Number(v));
+const temVazio = (x: unknown): boolean => JSON.stringify(x, (_k, v: unknown) => (typeof v === 'number' && !Number.isFinite(v) ? '\u0000vazio' : v)).includes('\u0000vazio');
+/** Forma mínima para o editor não quebrar; o servidor valida o resto. */
+function pareceEco(x: unknown): x is Eco {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
+  const e = x as Record<string, unknown>;
+  return ['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais'].every((k) => Array.isArray(e[k]))
+    && typeof e.nivel === 'object' && e.nivel !== null && typeof e.limites === 'object' && e.limites !== null;
+}
 
 export function Economia() {
   const c = useCarga(() => req<RespEco>('GET', '/economia'), []);
@@ -29,7 +38,8 @@ export function Economia() {
   if (c.carregando && !ed) return <p class="mudo" role="status">Carregando…</p>;
   if (!ed || !c.dados) return <Aviso erro={c.erro} />;
   const mudou = JSON.stringify(ed) !== JSON.stringify(c.dados.efetiva);
-  const set = (p: Partial<Eco>) => { setEd({ ...ed, ...p }); setOk(''); };
+  const vazio = temVazio(ed);
+  const set = (p: Partial<Eco>) => { const novo = { ...ed, ...p }; setEd(novo); setJson(JSON.stringify(novo, null, 2)); setOk(''); };
 
   async function salvar() {
     setOk(''); setErro(''); setErrosSrv([]);
@@ -51,10 +61,11 @@ export function Economia() {
       {!c.dados.valida && <Aviso erro={`A economia personalizada guardada no servidor está inválida e foi ignorada (vale o padrão): ${c.dados.erros.join('; ')}`} />}
       {errosSrv.length > 0 && <div class="msg msg--erro" role="alert"><strong>O servidor recusou:</strong><ul>{errosSrv.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       <div class="barra" role="region" aria-label="Salvar">
-        <Botao desabilitado={!mudou} onClick={() => void salvar()}>Salvar tudo</Botao>
-        <Botao variante="sec" desabilitado={!mudou} onClick={() => { setEd(structuredClone(c.dados!.efetiva)); setOk(''); }}>Descartar mudanças</Botao>
+        <Botao desabilitado={!mudou || vazio} onClick={() => void salvar()}>Salvar tudo</Botao>
+        <Botao variante="sec" desabilitado={!mudou} onClick={() => { setEd(structuredClone(c.dados!.efetiva)); setJson(JSON.stringify(c.dados!.efetiva, null, 2)); setOk(''); }}>Descartar mudanças</Botao>
         <Botao variante="perigo" onClick={() => setConf({ titulo: 'Restaurar padrão', texto: 'Apagar a economia personalizada e voltar ao padrão do servidor (preços, itens, pacotes, missões e evento)?', confirmar: 'Restaurar padrão', acao: restaurar })}>Restaurar padrão…</Botao>
         {mudou && <span class="mudo">Há mudanças não salvas.</span>}
+        {vazio && <span class="mudo" role="status">Há campo numérico vazio: preencha para salvar.</span>}
       </div>
 
       <Cartao titulo="Evento global (ex.: moedas em dobro)" id="ev">
@@ -131,8 +142,13 @@ export function Economia() {
         <details>
           <summary>Avançado: JSON completo (inclui limites por tipo de evento)</summary>
           <Campo rotulo="Economia (JSON)"><textarea rows={14} spellcheck={false} value={json} onInput={(e) => setJson((e.target as HTMLTextAreaElement).value)} /></Campo>
-          <Botao variante="sec" onClick={() => { try { setEd(JSON.parse(json) as Eco); setErro(''); setOk('JSON aplicado ao editor. Falta salvar.'); } catch { setErro('JSON ilegível.'); } }}>Aplicar ao editor</Botao>
-          <p class="mudo">Dica: edite os campos acima e o JSON volta a refletir o que está salvo.</p>
+          <Botao variante="sec" onClick={() => {
+            let novo: unknown;
+            try { novo = JSON.parse(json); } catch { setErro('JSON ilegível.'); return; }
+            if (!pareceEco(novo)) { setErro('JSON sem a forma da economia (precisa de itens, pacotes, missoesDiarias, missoesSemanais, nivel e limites).'); return; }
+            setEd(novo); setErro(''); setOk('JSON aplicado ao editor. Falta salvar.');
+          }}>Aplicar ao editor</Botao>
+          <p class="mudo">O JSON acompanha o que está nos campos acima.</p>
         </details>
       </Cartao>
       <Confirmacao pedido={conf} onFechar={() => setConf(null)} />

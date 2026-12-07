@@ -1,5 +1,16 @@
 # Changelog
 
+## Painel ADM: correções da bateria de testes (2026-12-07)
+- Trocar de um jogador para outro na URL não leva mais apelido, título e permissões do anterior (risco de salvar no jogador errado).
+- Moedas/XP: limite de 10 milhões no próprio formulário; o que foi digitado só some quando o servidor confirma.
+- Enter em "Nova flag" adiciona a flag em vez de salvar as permissões.
+- Economia: campo numérico vazio não vira 0 (trava o Salvar); "Aplicar ao editor" recusa JSON sem a forma da economia; o JSON acompanha os campos.
+- Busca de usuários: buscar de novo o mesmo termo recarrega; respostas velhas são ignoradas.
+- Login: endereço só com espaços não habilita o botão; queda de rede não derruba a sessão; sessão vencida é checada na hora e a cada 5 s.
+- Progresso da Escola vai compacto ao substituir (evita 413 por formatação).
+- Servidor: leitura de dado pessoal (ficha, carteira, progresso, conteúdo de moderação) entra na auditoria como `ler:*`, uma vez por hora por ADM/alvo; xp e título equipado só auditam quando dão certo; a ficha abre mesmo se e-mail/idade/push falharem.
+- Site: Content-Security-Policy no `_headers`.
+
 ## Ranking: todo mundo aparece e com foto (2026-12-07)
 - Acabou a opção "Aparecer nos rankings": todas as contas entram no ranking e na liga (só a ADM/suspensão/fair play tiram).
 - O ranking e a liga mostram a **foto de perfil** (antes só avatar de catálogo). Contas marcadas como menores de 13 aparecem com avatar/iniciais, sem foto.
@@ -120,10 +131,8 @@ Referências: dois vídeos enviados pelo Mateus (vitrine de produto 3D em fundo 
 - Quando lições, provas, exercícios ou partidas contra o computador chegam ao servidor, o app confere sua posição na semana (Escola, Bots ou Partidas) e mostra um aviso curto: "Você subiu para 4º", "Você entrou no ranking em 12º" ou "Escola: faltam 6 pontos para passar Ana" (só quando falta pouco).
 - Mecanismo: efeito de quase-acerto e progresso visível. No máximo um aviso a cada 10 min (subir de posição sempre avisa); quem não aparece no ranking não recebe nada.
 
-
 ## Sino no canto superior direito da tela inicial (2026-12-07)
 - O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
-
 
 ## Aba Rankings (2026-12-07)
 - Nova aba **Ranking** na barra inferior: Melhor jogador, Escola, Bots, 1v1, Partidas e Moedas, com filtros Semana/Geral e Todos/Amigos. Abre mostrando a sua posição (5 acima e 5 abaixo), o top 10 e quanto falta para passar o próximo. A semana zera toda segunda (00h de Brasília).

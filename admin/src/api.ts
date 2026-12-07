@@ -22,7 +22,8 @@ export function sair(): void { try { sessionStorage.removeItem(KEY_TOKEN); } cat
 export function capturarToken(): boolean {
   const h = location.hash;
   if (!h.startsWith('#token=')) return false;
-  const t = decodeURIComponent(h.slice('#token='.length).split('&')[0]);
+  let t = '';
+  try { t = decodeURIComponent(h.slice('#token='.length).split('&')[0]); } catch { /* fragmento malformado */ }
   history.replaceState(null, '', location.pathname + location.search);
   if (t.split('.').length !== 3) return false;
   guardarToken(t);
@@ -69,7 +70,8 @@ async function tratar(r: Response, caminho: string): Promise<never | void> {
   if (r.status === 401 || (r.status === 404 && (codigo === 'nao_encontrado' || !codigo))) {
     if (caminho === '/eu' || r.status === 401) { sair(); throw new ErroApi(r.status, 'Sessão expirada. Entre de novo.', codigo); }
     const eu = await enviar('GET', '/eu').catch(() => null);
-    if (!eu || !eu.ok) { sair(); throw new ErroApi(401, 'Sessão expirada. Entre de novo.', codigo); }
+    if (!eu) throw new ErroApi(0, 'Sem conexão com o servidor.');
+    if (!eu.ok) { sair(); throw new ErroApi(401, 'Sessão expirada. Entre de novo.', codigo); }
   }
   const msg = typeof j.erro === 'string' ? j.erro : MSG[r.status] || `Erro ${r.status}`;
   throw new ErroApi(r.status, msg, codigo, j);
