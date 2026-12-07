@@ -42,20 +42,57 @@ export function registerActivity(days: HabitDays, date: Date, minutes: number, e
   return { ...days, [k]: { minutes: cur.minutes + minutes, exercises: cur.exercises + exercises } };
 }
 
-export function streak(days: HabitDays, today: Date, goal: DailyGoal = DEFAULT_GOAL, freeze = true): number {
+/** Percorre a corrente de trás para frente: quantos dias contam e quais dias o congelamento cobriu. */
+function corrente(days: HabitDays, today: Date, goal: DailyGoal, freeze: boolean): { count: number; congelados: Set<string> } {
   const met = (d: Date) => metGoal(days[dayKey(d)], goal);
   let cursor = met(today) ? addDays(today, 0) : addDays(today, -1);
   const usedWeeks = new Set<string>();
+  const congelados = new Set<string>();
   let count = 0;
   for (;;) {
     if (met(cursor)) {
       count++;
     } else {
       const wk = weekKey(cursor);
-      if (freeze && !usedWeeks.has(wk) && met(addDays(cursor, -1))) usedWeeks.add(wk);
-      else break;
+      if (freeze && !usedWeeks.has(wk) && met(addDays(cursor, -1))) {
+        usedWeeks.add(wk);
+        congelados.add(dayKey(cursor));
+      } else break;
     }
     cursor = addDays(cursor, -1);
   }
-  return count;
+  return { count, congelados };
+}
+
+export function streak(days: HabitDays, today: Date, goal: DailyGoal = DEFAULT_GOAL, freeze = true): number {
+  return corrente(days, today, goal, freeze).count;
+}
+
+export type EstadoDia = 'feito' | 'congelado' | 'perdido' | 'hoje' | 'futuro';
+export interface DiaSemana {
+  dia: string;
+  letra: string;
+  estado: EstadoDia;
+}
+const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+
+/**
+ * Os 7 dias da semana atual (segunda a domingo) para a "semana da sequência".
+ * 'congelado' = dia não cumprido que o congelamento de `streak()` cobriu (mesma regra).
+ * 'hoje' = hoje ainda sem meta; se cumpriu, vira 'feito'.
+ */
+export function semanaSequencia(days: HabitDays, today: Date, goal: DailyGoal = DEFAULT_GOAL, freeze = true): DiaSemana[] {
+  const { congelados } = corrente(days, today, goal, freeze);
+  const seg = addDays(today, -((today.getDay() + 6) % 7));
+  const hoje = dayKey(today);
+  return LETRAS.map((letra, i) => {
+    const dia = dayKey(addDays(seg, i));
+    let estado: EstadoDia;
+    if (dia > hoje) estado = 'futuro';
+    else if (metGoal(days[dia], goal)) estado = 'feito';
+    else if (dia === hoje) estado = 'hoje';
+    else if (congelados.has(dia)) estado = 'congelado';
+    else estado = 'perdido';
+    return { dia, letra, estado };
+  });
 }

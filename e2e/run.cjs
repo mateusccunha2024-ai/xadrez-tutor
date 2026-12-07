@@ -287,7 +287,7 @@ scenario('7. Navegação pela barra inferior', async () => {
   const { ctx, page } = await newCtx();
   try {
     await go(page, '/');
-    const itens = [['Jogar', /^#\/play/], ['Treinar', /^#\/train/], ['Chess\\.com', /^#\/chesscom/], ['Perfil', /^#\/profile/], ['Início', /^#\/$/]];
+    const itens = [['Treinar', /^#\/train/], ['Jogar', /^#\/play/], ['Liga', /^#\/rankings/], ['Perfil', /^#\/profile/], ['Início', /^#\/$/]];
     const nav = page.getByRole('navigation', { name: 'Principal' });
     for (const [label, re] of itens) {
       await nav.getByRole('link', { name: new RegExp('^' + label + '$') }).click();

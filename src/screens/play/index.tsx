@@ -1,7 +1,7 @@
 import { marcarAula } from '../../progress/aulaHoje';
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, Icone, Skeleton, Toast } from '../../ui';
+import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, ResultadoPalco, Skeleton, Toast, type TipoResultado } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine, getMaia, getProgress } from '../../services';
 import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
@@ -378,6 +378,17 @@ export default function Play() {
   const dailyLocked = !!dailyRec && statusDiaria(dailyRec, hoje) === 'amanha';
   const outcome = game?.outcome();
   const over = !!outcome?.over;
+  // faixa de resultado: só quando a partida termina com a tela aberta (não ao reabrir uma já encerrada; entre amigos não há "você")
+  const fimVisto = useRef<{ g: PlayGame | null; over: boolean }>({ g: null, over: false });
+  const [faixa, setFaixa] = useState<{ tipo: TipoResultado; motivo: string } | null>(null);
+  useEffect(() => {
+    const f = fimVisto.current;
+    if (game !== f.g) { fimVisto.current = { g: game, over }; setFaixa(null); return; }
+    if (over && !f.over && game && !game.friend && outcome?.over) {
+      setFaixa({ tipo: outcome.result === 1 ? 'vitoria' : outcome.result === 0.5 ? 'empate' : 'derrota', motivo: MOTIVO_FIM[outcome.reason] });
+    }
+    f.over = over;
+  }, [game, over]);
   const arrows = useMemo(() => (hint?.view.arrow ? [{ from: hint.view.arrow.from, to: hint.view.arrow.to, tone: 'green' as const }] : []), [hint?.view.arrow?.from, hint?.view.arrow?.to]);
   const highlights = useMemo(() => (hint?.view.highlight ? [{ square: hint.view.highlight, tone: 'yellow' as const }] : []), [hint?.view.highlight]);
   const dests = game && !thinking && !dailyLocked ? game.dests() : undefined;
@@ -528,6 +539,7 @@ export default function Play() {
           <ul class="hub-grid">
             <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" size={22} /></span><span class="tile__t">Tabuleiro de análise</span><span class="tile__s">Estude posições livremente</span></a></li>
             <li><button type="button" class="tile" onClick={() => void start({ kind: 'amigo' })}><span class="tile__ico" aria-hidden="true"><Icone de="people" size={22} /></span><span class="tile__t">Amigo no mesmo aparelho</span><span class="tile__s">Dois jogadores, um celular</span></button></li>
+            <li><a class="tile" href="#/chesscom"><span class="tile__ico" aria-hidden="true"><IconChesscom width={22} height={22} /></span><span class="tile__t">Importar do Chess.com</span><span class="tile__s">Analise suas partidas de lá</span></a></li>
           </ul>
         </section>
         {session === null && toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
@@ -559,6 +571,7 @@ export default function Play() {
 
   return (
     <div class="stack play">
+      {faixa && <ResultadoPalco tipo={faixa.tipo} motivo={faixa.motivo} onFechar={() => setFaixa(null)} />}
       <div class="row play__head">
         <h1 class="screen-title play__title">Jogar</h1>
         <span class="chip">{opponentName(game.opponent)}</span>
@@ -639,6 +652,10 @@ export default function Play() {
     </div>
   );
 }
+
+const MOTIVO_FIM: Record<'mate' | 'afogamento' | 'repeticao' | 'material' | 'regra' | 'desistencia', string> = {
+  mate: 'Xeque-mate', afogamento: 'Afogamento', repeticao: 'Repetição', material: 'Material insuficiente', regra: 'Regra dos 50 lances', desistencia: 'Desistência',
+};
 
 function lastMoveText(g: PlayGame): string {
   const h = g.chess.history();

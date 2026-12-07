@@ -58,8 +58,13 @@ describe('roteador', () => {
     expect(matchRoute(routes, '/nada').path).toBe('/');
     expect(matchRoute(routes, '/design').path).toBe('/design');
   });
-  it('barra inferior: Início · Jogar · Treinar · Ranking · Chess.com · Amigos · Perfil', () => {
-    expect(navItems.map((n) => n.label)).toEqual(['Início', 'Jogar', 'Treinar', 'Ranking', 'Chess.com', 'Amigos', 'Perfil']);
+  it('barra inferior: Início · Treinar · Jogar · Liga · Perfil', () => {
+    expect(navItems.map((n) => n.label)).toEqual(['Início', 'Treinar', 'Jogar', 'Liga', 'Perfil']);
+    expect(navItems.map((n) => n.href)).toEqual(['#/', '#/train', '#/play', '#/rankings', '#/profile']);
+    // fora da barra, mas continuam com rota e marcam uma aba
+    expect(routes.find((r) => r.path === '/amigos')?.nav).toBe('profile');
+    expect(routes.find((r) => r.path === '/assistir')?.nav).toBe('profile');
+    expect(routes.find((r) => r.path === '/chesscom')?.nav).toBe('play');
     for (const n of navItems) expect(routes.some((r) => r.nav === n.key && '#' + r.path === n.href)).toBe(true);
   });
 });
