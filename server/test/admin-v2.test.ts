@@ -496,3 +496,30 @@ describe('ADM v2: ligas semanais', () => {
     expect((await s.v2('GET', '/ligas')).status).toBe(503);
   });
 });
+
+describe('ADM v2: moedas em massa', () => {
+  it('simula, credita com motivo, não repete o mesmo lote e audita cada conta', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const sim = (await s.v2('POST', '/massa/moedas', { apelidos: ['ana_a', 'Beto_B', 'Fantasma', 'ANA_A'], simular: true })).j;
+    expect(sim.resultados).toEqual([
+      { apelido: 'Ana_A', id: a.id, estado: 'encontrado' },
+      { apelido: 'Beto_B', id: b.id, estado: 'encontrado' },
+      { apelido: 'Fantasma', estado: 'nao_encontrado' },
+    ]);
+    expect(await s.auditoria()).toHaveLength(0); // simular não mexe em nada
+    const corpo = { apelidos: ['Ana_A', 'Beto_B'], delta: 50, motivo: 'falha do app no domingo', lote: 'lote-teste-1' };
+    expect((await s.v2('POST', '/massa/moedas', corpo)).j.resultados.map((x: any) => [x.apelido, x.estado, x.saldo])).toEqual([['Ana_A', 'ok', 50], ['Beto_B', 'ok', 50]]);
+    expect((await s.v2('POST', '/massa/moedas', corpo)).j.resultados.map((x: any) => x.estado)).toEqual(['ja_feito', 'ja_feito']);
+    expect((await s.req('GET', '/online/carteira', undefined, a.token)).j.moedas).toBe(50);
+    const log = await s.auditoria();
+    expect(log).toHaveLength(2);
+    expect(log[0]).toMatchObject({ acao: 'moedas:+50', depois: { moedas: 50, lote: 'lote-teste-1' } });
+    // validações
+    for (const ruim of [
+      { ...corpo, delta: -5 }, { ...corpo, delta: 100_001 }, { ...corpo, motivo: 'x' }, { ...corpo, lote: 'x' }, { ...corpo, apelidos: [] },
+      { ...corpo, apelidos: Array.from({ length: 11 }, (_, i) => `ap${i}`) },
+    ]) expect((await s.v2('POST', '/massa/moedas', ruim)).status).toBe(400);
+  });
+});

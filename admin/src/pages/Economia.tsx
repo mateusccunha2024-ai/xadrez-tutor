@@ -53,6 +53,7 @@ export function Economia() {
   }
   const agora = Date.now();
   const doisx = (ms: number) => set({ evento: { nome: 'Moedas em dobro', multiplicador: 2, de: agora, ate: agora + ms } });
+  const fimDeSemana = () => { const [de, ate] = proximoFimDeSemana(agora); set({ evento: { nome: 'Fim de semana em dobro', multiplicador: 2, de, ate } }); };
 
   return (
     <div>
@@ -75,7 +76,7 @@ export function Economia() {
             <Campo rotulo="Multiplicador (1 a 10)"><input type="number" min={1} max={10} step="0.5" value={ed.evento.multiplicador} onInput={(e) => set({ evento: { ...ed.evento!, multiplicador: num((e.target as HTMLInputElement).value) } })} /></Campo>
             <Campo rotulo="Começa em"><input type="datetime-local" value={ed.evento.de ? paraInputData(ed.evento.de) : ''} onInput={(e) => { const v = deInputData((e.target as HTMLInputElement).value); set({ evento: { ...ed.evento!, de: v ?? undefined } }); }} /></Campo>
             <Campo rotulo="Termina em"><input type="datetime-local" value={paraInputData(ed.evento.ate)} onInput={(e) => { const v = deInputData((e.target as HTMLInputElement).value); if (v) set({ evento: { ...ed.evento!, ate: v } }); }} /></Campo>
-            <p class="mudo">{ed.evento.ate > agora ? `Vale até ${dataHora(ed.evento.ate)}.` : 'Já terminou.'} Só moedas ganhas (missões) são multiplicadas; compras não.</p>
+            <p class="mudo">{ed.evento.ate <= agora ? 'Já terminou.' : ed.evento.de && ed.evento.de > agora ? `Agendado: começa ${dataHora(ed.evento.de)} e vai até ${dataHora(ed.evento.ate)}.` : `Valendo agora, até ${dataHora(ed.evento.ate)}.`} Só moedas ganhas (missões) são multiplicadas; compras não.</p>
             <Botao variante="sec" onClick={() => set({ evento: null })}>Encerrar evento</Botao>
           </>
         ) : (
@@ -85,6 +86,7 @@ export function Economia() {
               <Botao onClick={() => doisx(24 * 3600_000)}>Dobro por 24 h</Botao>
               <Botao variante="sec" onClick={() => doisx(3 * 24 * 3600_000)}>Dobro por 3 dias</Botao>
               <Botao variante="sec" onClick={() => doisx(7 * 24 * 3600_000)}>Dobro por 7 dias</Botao>
+              <Botao variante="sec" onClick={fimDeSemana}>Agendar o próximo fim de semana</Botao>
             </div>
           </>
         )}
@@ -181,4 +183,15 @@ function Missoes({ titulo, campo, lista, qtd, onQtd, onLista, prefixo }: { titul
       <Botao variante="sec" onClick={() => onLista([...lista, { id: `${prefixo}-nova-${lista.length + 1}`, texto: 'Nova missão', meta: 1, evento: 'licao', moedas: 10, xp: 10 }])}>Adicionar missão</Botao>
     </Cartao>
   );
+}
+
+/** Próximo sábado 00:00 até segunda 00:00, no horário de Brasília (UTC-3, sem horário de verão). Se já é fim de semana, vale este. */
+export function proximoFimDeSemana(agora: number): [number, number] {
+  const BR = 3 * 3600_000;
+  const local = new Date(agora - BR);
+  const dow = local.getUTCDay(); // 0 domingo … 6 sábado
+  const meiaNoite = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + BR;
+  const ate6 = dow === 6 ? 0 : dow === 0 ? -1 : 6 - dow;
+  const de = meiaNoite + ate6 * 86_400_000;
+  return [Math.max(de, agora), de + 2 * 86_400_000];
 }
