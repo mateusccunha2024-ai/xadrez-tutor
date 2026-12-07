@@ -1,5 +1,11 @@
 # Changelog
 
+## Bateria de desempenho das animações (2026-12-07)
+- **`npm run perf:anim`** (`e2e/perf-animacoes.cjs`): Pixel 5 simulado com CPU 4x (Android médio) e 6x (Android antigo). Mede cada cena do cinema do tabuleiro e cada celebração (quadros por segundo, quadro p95, % travados, tarefas longas, layouts e estilos extras), as telas principais paradas (layouts/estilos por segundo) e vazamentos (overlays que sobram, animações rodando à toa, classe de câmera esquecida). Orçamento por perfil; sai com erro se algo passar. Relatório em `docs/perf/animacoes.md`.
+- **Mascote otimizado**: na tela Início parada o app recalculava estilo e layout 60 vezes por segundo (bateria gasta sem ninguém ver). Causa: efeitos animados como filhos de um SVG grande (não vão para a GPU) e duas animações de transform no mesmo elemento. Agora cada efeito é um `<svg>` próprio e o pulo de comemoração fica na pose. Resultado: 0 layouts/s e 0 estilos/s parado em todas as telas.
+- `#/design` ganhou a seção **Celebrações** (nível, baú, VS, resultado, liga, conquista, confete), usada pela bateria.
+- **35 ideias de animação** em `docs/ANIMACOES-IDEIAS.md`.
+
 ## Pré-lances em fila (2026-12-07)
 - **Vários pré-lances na vez do adversário**, inclusive com a mesma peça (ex.: Cf3 e depois Cg5). O tabuleiro mostra a posição já com a fila aplicada e as casas de cada lance em vermelho.
 - Saem em ordem, um por vez, quando chega a sua vez. Se o próximo não for legal, a fila inteira é descartada. Peão que chega ao fim vira dama; roque leva a torre e perde o direito se o rei ou a torre já se mexeram na fila.

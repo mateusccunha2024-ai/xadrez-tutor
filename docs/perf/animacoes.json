@@ -1,0 +1,467 @@
+{
+  "em": "2026-12-07T22:45:01.021Z",
+  "orcamento": {
+    "4": {
+      "fpsMin": 50,
+      "p95Max": 34,
+      "travadosMax": 10,
+      "layoutsMax": 25,
+      "longasMax": 1
+    },
+    "6": {
+      "fpsMin": 40,
+      "p95Max": 50,
+      "travadosMax": 25,
+      "layoutsMax": 25,
+      "longasMax": 2
+    }
+  },
+  "perfis": [
+    {
+      "cpu": 4,
+      "linhas": [
+        {
+          "cena": "Lance",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 57,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 14,
+          "layoutMs": 4,
+          "scriptMs": 29
+        },
+        {
+          "cena": "Captura",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 59,
+          "p95": 17,
+          "travados": 0,
+          "n": 72,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 14,
+          "layoutMs": 9,
+          "scriptMs": 35
+        },
+        {
+          "cena": "Xeque",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 91,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 14,
+          "layoutMs": 10,
+          "scriptMs": 40
+        },
+        {
+          "cena": "Promoção",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 115,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 14,
+          "layoutMs": 13,
+          "scriptMs": 43
+        },
+        {
+          "cena": "Xeque-mate",
+          "grupo": "tabuleiro",
+          "cpu": 4,
+          "fps": 58,
+          "p95": 17,
+          "travados": 1,
+          "n": 185,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 10,
+          "layoutMs": 36,
+          "scriptMs": 62
+        },
+        {
+          "cena": "Subiu de nível",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 164,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 16,
+          "layoutMs": 7,
+          "scriptMs": 49
+        },
+        {
+          "cena": "Baú",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 186,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 14,
+          "layoutMs": 6,
+          "scriptMs": 25
+        },
+        {
+          "cena": "VS",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 152,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 18,
+          "layoutMs": 7,
+          "scriptMs": 31
+        },
+        {
+          "cena": "Resultado",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 148,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 12,
+          "layoutMs": 5,
+          "scriptMs": 22
+        },
+        {
+          "cena": "Promoção de liga",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 162,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 14,
+          "layoutMs": 7,
+          "scriptMs": 15
+        },
+        {
+          "cena": "Conquista",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 220,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 11,
+          "layoutMs": 4,
+          "scriptMs": 22
+        },
+        {
+          "cena": "Confete",
+          "grupo": "celebração",
+          "cpu": 4,
+          "fps": 59,
+          "p95": 17,
+          "travados": 0,
+          "n": 82,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 11,
+          "layoutMs": 3,
+          "scriptMs": 12
+        }
+      ],
+      "vaz": {
+        "overlays": 0,
+        "animacoesRodando": 0,
+        "infinitas": 22,
+        "nomes": [
+          "m2-respira",
+          "m2-pensa",
+          "m2-ponto",
+          "m2-treme",
+          "m2-escorre",
+          "dot",
+          "xt-xeque",
+          "xt-skel"
+        ],
+        "willChangeCamera": 0,
+        "nos": 565
+      },
+      "erros": [],
+      "repouso": [
+        {
+          "tela": "Início",
+          "cargaMs": 1009,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        },
+        {
+          "tela": "Jogar",
+          "cargaMs": 1013,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        },
+        {
+          "tela": "Treinar",
+          "cargaMs": 4015,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        },
+        {
+          "tela": "Ranking",
+          "cargaMs": 1007,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        },
+        {
+          "tela": "Perfil",
+          "cargaMs": 1007,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        }
+      ]
+    },
+    {
+      "cpu": 6,
+      "linhas": [
+        {
+          "cena": "Lance",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 59,
+          "p95": 17,
+          "travados": 0,
+          "n": 57,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 13,
+          "layoutMs": 7,
+          "scriptMs": 56
+        },
+        {
+          "cena": "Captura",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 54,
+          "p95": 17,
+          "travados": 1,
+          "n": 68,
+          "longas": 1,
+          "layouts": 0,
+          "estilos": 7,
+          "layoutMs": 19,
+          "scriptMs": 77
+        },
+        {
+          "cena": "Xeque",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 57,
+          "p95": 17,
+          "travados": 0,
+          "n": 89,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 10,
+          "layoutMs": 14,
+          "scriptMs": 67
+        },
+        {
+          "cena": "Promoção",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 58,
+          "p95": 17,
+          "travados": 0,
+          "n": 113,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 11,
+          "layoutMs": 15,
+          "scriptMs": 57
+        },
+        {
+          "cena": "Xeque-mate",
+          "grupo": "tabuleiro",
+          "cpu": 6,
+          "fps": 57,
+          "p95": 17,
+          "travados": 1,
+          "n": 186,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 6,
+          "layoutMs": 38,
+          "scriptMs": 79
+        },
+        {
+          "cena": "Subiu de nível",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 59,
+          "p95": 17,
+          "travados": 0,
+          "n": 168,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 15,
+          "layoutMs": 13,
+          "scriptMs": 67
+        },
+        {
+          "cena": "Baú",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 187,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 12,
+          "layoutMs": 5,
+          "scriptMs": 35
+        },
+        {
+          "cena": "VS",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 149,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 12,
+          "layoutMs": 10,
+          "scriptMs": 33
+        },
+        {
+          "cena": "Resultado",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 59,
+          "p95": 17,
+          "travados": 0,
+          "n": 151,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 12,
+          "layoutMs": 11,
+          "scriptMs": 33
+        },
+        {
+          "cena": "Promoção de liga",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 161,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 10,
+          "layoutMs": 8,
+          "scriptMs": 31
+        },
+        {
+          "cena": "Conquista",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 60,
+          "p95": 17,
+          "travados": 0,
+          "n": 226,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 13,
+          "layoutMs": 7,
+          "scriptMs": 35
+        },
+        {
+          "cena": "Confete",
+          "grupo": "celebração",
+          "cpu": 6,
+          "fps": 59,
+          "p95": 17,
+          "travados": 0,
+          "n": 82,
+          "longas": 0,
+          "layouts": 0,
+          "estilos": 10,
+          "layoutMs": 0,
+          "scriptMs": 20
+        }
+      ],
+      "vaz": {
+        "overlays": 0,
+        "animacoesRodando": 0,
+        "infinitas": 22,
+        "nomes": [
+          "m2-respira",
+          "m2-pensa",
+          "m2-ponto",
+          "m2-treme",
+          "m2-escorre",
+          "dot",
+          "xt-xeque",
+          "xt-skel"
+        ],
+        "willChangeCamera": 0,
+        "nos": 565
+      },
+      "erros": [],
+      "repouso": [
+        {
+          "tela": "Início",
+          "cargaMs": 1009,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 1
+        },
+        {
+          "tela": "Jogar",
+          "cargaMs": 1006,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 1
+        },
+        {
+          "tela": "Treinar",
+          "cargaMs": 5026,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        },
+        {
+          "tela": "Ranking",
+          "cargaMs": 1013,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        },
+        {
+          "tela": "Perfil",
+          "cargaMs": 1010,
+          "layoutsPorSeg": 0,
+          "estilosPorSeg": 0
+        }
+      ]
+    }
+  ]
+}

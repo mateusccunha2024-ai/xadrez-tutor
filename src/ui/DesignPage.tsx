@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
+import { BauPalco, ConquistaToast, NivelPalco, PromocaoPalco, ResultadoPalco, VsPalco } from './fx';
+import { dispararConfete } from './Confete';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, EXPRESSIONS, Mascot, Modal, MOVE_CLASS_ORDER, MoveBadge, ProgressRing, Skeleton, Toast, TopBar } from './index';
 
 const FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
@@ -13,6 +15,32 @@ const CENAS_DEMO: { nome: string; antes: string; san: string }[] = [
   { nome: 'Promoção', antes: '3r4/4P3/8/8/8/8/k7/4K3 w - - 0 1', san: 'exd8=Q' },
   { nome: 'Xeque-mate', antes: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', san: 'Qxf7#' },
 ];
+
+type Celebracao = 'nivel' | 'bau' | 'vs' | 'resultado' | 'liga' | 'conquista';
+const CELEBRACOES: { id: Celebracao; nome: string }[] = [
+  { id: 'nivel', nome: 'Subiu de nível' }, { id: 'bau', nome: 'Baú' }, { id: 'vs', nome: 'VS' },
+  { id: 'resultado', nome: 'Resultado' }, { id: 'liga', nome: 'Promoção de liga' }, { id: 'conquista', nome: 'Conquista' },
+];
+
+/** Celebrações em tela cheia (usadas também pela bateria de desempenho: npm run perf:anim). */
+function CelebracoesDemo() {
+  const [c, setC] = useState<Celebracao | null>(null);
+  const fechar = () => setC(null);
+  return (
+    <>
+      <div class="row">
+        {CELEBRACOES.map((x) => <Button key={x.id} variant="secondary" onClick={() => setC(x.id)}>{x.nome}</Button>)}
+        <Button variant="secondary" onClick={(e) => dispararConfete({ origem: e.currentTarget as Element })}>Confete</Button>
+      </div>
+      {c === 'nivel' && <NivelPalco nivel={7} subiu={1} onFechar={fechar} />}
+      {c === 'bau' && <BauPalco raridade="lendaria" moedas={120} xp={50} onFechar={fechar} />}
+      {c === 'vs' && <VsPalco voce={{ nome: 'Você', rating: 1200 }} adversario={{ nome: 'Rival', rating: 1250 }} ritmo="5+0" onFechar={fechar} />}
+      {c === 'resultado' && <ResultadoPalco tipo="vitoria" motivo="Xeque-mate" rating={{ de: 1200, para: 1212 }} onFechar={fechar} />}
+      {c === 'liga' && <PromocaoPalco div={3} nome="Liga Prata" onFechar={fechar} />}
+      {c === 'conquista' && <ConquistaToast rotulo="Conquista" nome="Primeiro mate" xp={20} onFechar={fechar} />}
+    </>
+  );
+}
 
 function CinemaDemo() {
   const [pos, setPos] = useState<{ fen: string; last?: [string, string]; check?: boolean }>({ fen: CENAS_DEMO[0].antes });
@@ -67,6 +95,9 @@ export function DesignPage() {
 
         <h2 class="ds-sec">Cinema do tabuleiro</h2>
         <CinemaDemo />
+
+        <h2 class="ds-sec">Celebrações</h2>
+        <CelebracoesDemo />
 
         <h2 class="ds-sec">Promoção (jogue e8=D)</h2>
         <Board fen={PROMO_FEN} movable="white" dests={new Map([['e7', ['e8']]])} onMove={(f, t, p) => setPromo(`${f}${t}${p}`)} label="Tabuleiro de promoção" />
