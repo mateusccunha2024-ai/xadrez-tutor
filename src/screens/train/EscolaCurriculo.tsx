@@ -14,7 +14,7 @@ import { kv } from './logic';
 import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodoDados';
 import { TrilhaNiveis } from './EscolaInicio';
 import Exercicios from './EscolaExercicios';
-import { registrarAcao } from '../../progress/jornadaServico';
+import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
 import PartidaBot from './EscolaPartida';
 import { useAtividadeEscola } from './useAtividadeEscola';
 
@@ -39,7 +39,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
     const nivel = NIVEIS.find((x) => x.n === v.n)!;
     const licao = nivel.licoes.find((l) => l.id === v.id)!;
     return <Licao key={licao.id} nivel={nivel} licao={licao} estado={estado} registrar={registrar}
-      salvar={(acertos) => { registrarAcao(estado.licoes[licao.id] === undefined && acertos / Math.max(1, licao.exercicios.length) >= 0.6 ? 'licao' : 'revisao', true); atualiza((e) => ({ ...e, licoes: { ...e.licoes, [licao.id]: Math.max(e.licoes[licao.id] ?? 0, acertos) } })); }}
+      salvar={(acertos) => { if (licao.exercicios.length > 0 && acertos >= licao.exercicios.length) registrarPerfeita(); registrarAcao(estado.licoes[licao.id] === undefined && acertos / Math.max(1, licao.exercicios.length) >= 0.6 ? 'licao' : 'revisao', true); atualiza((e) => ({ ...e, licoes: { ...e.licoes, [licao.id]: Math.max(e.licoes[licao.id] ?? 0, acertos) } })); }}
       onExit={() => setV({ t: 'nivel', n: nivel.n })} />;
   }
   if (v.t === 'prova') {

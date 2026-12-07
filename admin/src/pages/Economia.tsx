@@ -3,7 +3,7 @@ import { ErroApi, req, msgErro } from '../api';
 import { Aviso, Botao, Campo, Cartao, Confirmacao, dataHora, deInputData, paraInputData, useCarga, type PedidoConfirmacao } from '../ui';
 
 const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'];
-const TIPOS_EVENTO = ['licao', 'exercicio', 'prova', 'puzzle', 'partida', 'vitoria', 'sequencia', 'bot', 'botv'];
+const TIPOS_EVENTO = ['licao', 'exercicio', 'prova', 'puzzle', 'partida', 'vitoria', 'sequencia', 'bot', 'botv', 'perfeita'];
 interface Item { id: string; tipo: string; nome: string; preco: number; ativo: boolean }
 interface Pacote { productId: string; nome: string; moedas: number; ativo: boolean }
 interface Missao { id: string; texto: string; meta: number; evento: string; moedas: number; xp: number }

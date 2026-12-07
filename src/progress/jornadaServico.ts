@@ -66,6 +66,15 @@ export function registrarAcao(acao: AcaoJornada, ok = true, agora: Date = new Da
 }
 
 /** Partida contra o computador terminada (Rankings: "Top partidas" e, se venceu, "Top bots"). Sem XP extra; o servidor limita. */
+/** Lição sem nenhum erro (aprendizado com maestria): +5 na Escola e na liga. O servidor limita a 10 por dia. */
+export function registrarPerfeita(): void {
+  const conta = idConta();
+  if (!conta) return;
+  const j = lerJornada();
+  gravar({ ...j, fila: enfileirar(j.fila, 'perfeita', 1, conta) });
+  agendarSincronia();
+}
+
 export function registrarPartidaBot(venceu: boolean): void {
   const conta = idConta();
   if (!conta) return; // sem conta não há ranking

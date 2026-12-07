@@ -43,3 +43,8 @@
 .rk-linha:has(.rk-parabens) { grid-template-columns: 2.2rem 36px 1fr auto auto; }
 .rk-parabens { min-width: var(--tap, 44px); min-height: var(--tap, 44px); border: 0; background: transparent; color: var(--accent); cursor: pointer; border-radius: 50%; }
 .rk-como-liga summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 700; min-height: var(--tap, 44px); display: flex; align-items: center; }
+.rk-subiu { margin: var(--s-1) 0 0; color: #2e9e5b; font-weight: 800; font-size: var(--fs-sm); }
+.rk-lista > .rk-linha:nth-child(-n+3) .rk-pos::before { content: '♛'; display: block; font-size: 12px; line-height: 1; }
+.rk-linha--eu { animation: rk-brilho 1.6s ease-out 1; }
+@keyframes rk-brilho { 0% { box-shadow: 0 0 0 0 var(--accent); } 60% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .rk-linha--eu { animation: none; } .rk-barra > span { transition: none; } }

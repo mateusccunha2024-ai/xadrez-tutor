@@ -19,7 +19,7 @@ export interface VisaoRank {
 
 export const CATEGORIAS: { id: Categoria; nome: string; icone: string; dica: string }[] = [
   { id: 'jogador', nome: 'Melhor jogador', icone: 'crown', dica: 'Rating online. Na semana: quem mais subiu.' },
-  { id: 'escola', nome: 'Escola', icone: 'graduation', dica: 'Lições (10), provas (15), puzzles certos (2) e exercícios (1) aceitos pelo servidor.' },
+  { id: 'escola', nome: 'Escola', icone: 'graduation', dica: 'Lições (10), lição sem erro (+5), provas (15), puzzles certos (2) e exercícios (1) aceitos pelo servidor.' },
   { id: 'bots', nome: 'Bots', icone: 'bot', dica: 'Vitórias contra o computador.' },
   { id: 'online', nome: '1v1', icone: 'swords', dica: 'Vitórias em partidas online.' },
   { id: 'partidas', nome: 'Partidas', icone: 'play', dica: 'Partidas terminadas (online e contra o computador).' },
@@ -57,7 +57,7 @@ export const temBonusDoDia = (tipos: readonly string[]): boolean => tipos.includ
 
 export function categoriaDosTipos(tipos: readonly string[]): Categoria | null {
   if (tipos.includes('botv')) return 'bots';
-  if (tipos.some((t) => t === 'licao' || t === 'prova' || t === 'exercicio' || t === 'puzzle')) return 'escola';
+  if (tipos.some((t) => t === 'licao' || t === 'prova' || t === 'exercicio' || t === 'puzzle' || t === 'perfeita')) return 'escola';
   if (tipos.includes('bot')) return 'partidas';
   return null;
 }
@@ -179,6 +179,12 @@ export function textoParabens(de: readonly string[]): string | null {
   if (!u.length) return null;
   const nomes = u.length <= 2 ? u.join(' e ') : `${u.slice(0, 2).join(', ')} e mais ${u.length - 2}`;
   return `${nomes} ${u.length === 1 ? 'te deu' : 'te deram'} parabéns esta semana!`;
+}
+
+/** Quantas posições subiu desde a última visita (positivo = subiu). null = sem comparação. */
+export function variacaoPosicao(antes: number | undefined, agora: number | undefined): number | null {
+  if (!antes || !agora) return null;
+  return antes - agora;
 }
 
 export const ranking = {
