@@ -53,10 +53,10 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__mod-msg { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface-2); overflow-wrap: anywhere; }
 
 /* ===== K2: visual de mensagens (inspirado em DMs, original) ===== */
-.so { --so-grad: linear-gradient(135deg, #7c3aed 0%, #db2777 55%, #f97316 100%); }
+.so { --so-grad: linear-gradient(135deg, #2f9a46 0%, #1f7a35 100%); }
 .so__av { position: relative; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; letter-spacing: .02em; user-select: none; }
 .so__av-dot { position: absolute; right: -1px; bottom: -1px; width: 28%; height: 28%; min-width: 9px; min-height: 9px; border-radius: 50%; background: var(--border); border: 2px solid var(--bg); box-sizing: content-box; }
-.so__av-dot--on { background: #22c55e; }
+.so__av-dot--on { background: var(--accent); }
 .so__av--pulso { box-shadow: 0 0 0 0 rgba(255,255,255,.35); animation: so-pulso 2s infinite; }
 @keyframes so-pulso { 70% { box-shadow: 0 0 0 26px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
 .so__conv { padding: var(--s-2) var(--s-2); background: transparent; }
@@ -99,7 +99,7 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__sys { margin: var(--s-2) 0; }
 
 .so__aud { display: flex; align-items: center; gap: 10px; min-width: 190px; }
-.so__aud-btn { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: rgba(255,255,255,.92); color: #7c3aed; }
+.so__aud-btn { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: rgba(255,255,255,.92); color: var(--accent-strong); }
 .so__bub:not(.so__bub--me) .so__aud-btn { background: var(--accent); color: var(--text-on-accent); }
 .so__aud-t { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 32px; text-align: right; }
 .so__wave { flex: 1; height: 26px; display: flex; align-items: center; gap: 2px; }
@@ -114,15 +114,15 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__send, .so__mic { width: 44px; height: 44px; min-width: 44px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 .so__send { background: var(--so-grad); color: #fff; }
 .so__mic { background: var(--surface-2); color: var(--text); }
-.so__mic--on { background: #ef4444; color: #fff; transform: scale(1.18); transition: transform .12s; }
+.so__mic--on { background: var(--danger); color: #fff; transform: scale(1.18); transition: transform .12s; }
 .so__pill--rec { padding-left: 14px; }
-.so__rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; animation: so-blink 1s ease-in-out infinite; flex: none; }
+.so__rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: so-blink 1s ease-in-out infinite; flex: none; }
 @keyframes so-blink { 50% { opacity: .25; transform: scale(.7); } }
 .so__rec-t { font-variant-numeric: tabular-nums; font-size: var(--fs-sm); min-width: 34px; }
 .so__live { flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; gap: 2px; }
 .so__live i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--so-grad); background-attachment: fixed; transition: height .08s; }
 .so__rec-hint { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
-.so__rec-hint--x { color: #ef4444; font-weight: 700; }
+.so__rec-hint--x { color: var(--danger); font-weight: 700; }
 
 /* ligação em tela cheia */
 .so__tela { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: var(--s-4); padding-bottom: calc(var(--s-6) + var(--safe-bottom)); color: #fff; overflow: hidden; }
@@ -140,8 +140,8 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__rbwrap small { font-size: 12px; opacity: .85; }
 .so__rb { width: 62px; height: 62px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.2); backdrop-filter: blur(6px); cursor: pointer; }
 .so__rb--on { background: #fff; color: #14101f; }
-.so__rb--red { background: #ef4444; }
-.so__rb--green { background: #22c55e; }
+.so__rb--red { background: var(--danger); }
+.so__rb--green { background: var(--accent); color: var(--text-on-accent); }
 .so__rb--red svg { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) { .so__av--pulso, .so__rec-dot { animation: none; } }
 

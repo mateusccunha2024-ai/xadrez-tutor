@@ -474,7 +474,7 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
       <span class="so__imgwrap">
         <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
         <span class="so__imgacoes">
-          <button type="button" class="so__baixar" onClick={() => void baixar()} disabled={salva === '…'}><span aria-hidden="true">⬇ </span>Baixar foto</button>
+          <button type="button" class="so__baixar" onClick={() => void baixar()} disabled={salva === '…'}><Icone de="download" size={16} class="ico-inline" />Baixar foto</button>
           <span class="so__sub" role="status">{salva && salva !== '…' ? salva : ''}</span>
         </span>
       </span>

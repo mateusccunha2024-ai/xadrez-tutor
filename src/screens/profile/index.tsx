@@ -71,7 +71,7 @@ export default function Profile() {
       <div class="pf-head">
         <button type="button" class="pf-avbtn" aria-label="Editar perfil: nome e foto" onClick={() => setEditar(true)}>
           {avatarLocal ? <Avatar nome={p.nome} tam={72} avatar={avatarLocal} /> : <Mascot expression="feliz" size={72} decorative />}
-          <span class="pf-avbtn__lapis" aria-hidden="true">✎</span>
+          <span class="pf-avbtn__lapis" aria-hidden="true"><Icone de="edit" size={14} /></span>
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div class="pf-name">{p.nome}</div>

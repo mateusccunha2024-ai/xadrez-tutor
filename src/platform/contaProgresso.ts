@@ -57,7 +57,7 @@ export async function sincronizarConta(): Promise<void> {
     const antes = lerDadosAdm();
     const mudou = localStorage.getItem(DADOS_KEY) !== novo;
     for (const x of me.dados ?? []) if (!antes.includes(x) && localStorage.getItem(DADOS_KEY) !== null) {
-      anotar({ id: `adm:${x}:${Date.now()}`, titulo: '🎁 Presente da administração', corpo: x.startsWith('t:') ? `Você ganhou um título: ${tituloPorId(x.slice(2))?.nome ?? x.slice(2)}` : 'Você ganhou uma conquista!', rota: '#/profile' });
+      anotar({ id: `adm:${x}:${Date.now()}`, titulo: 'Presente da administração', corpo: x.startsWith('t:') ? `Você ganhou um título: ${tituloPorId(x.slice(2))?.nome ?? x.slice(2)}` : 'Você ganhou uma conquista!', rota: '#/profile' });
     }
     localStorage.setItem(DADOS_KEY, novo);
     if (mudou && typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_DADOS));

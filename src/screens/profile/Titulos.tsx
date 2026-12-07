@@ -1,6 +1,6 @@
 import { lerDadosAdm, sincronizarConta, useDadosAdm } from '../../platform/contaProgresso';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, Toast } from '../../ui';
+import { Button, Card, Icone, Toast } from '../../ui';
 import { avaliarTitulos, TITULOS_ADM, lerEquipado, novosTitulos, RARIDADE_NOME, salvarEquipado, tituloPorId, type StatusTitulo } from '../../progress/titulos';
 import { statsTitulos } from '../../progress/titulosStats';
 import { kv } from '../train/logic';
@@ -54,7 +54,7 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
       <div class="tt-filtros" role="group" aria-label="Filtrar títulos">
         {(['ganhos', 'faltam', 'todos', 'presentes'] as Filtro[]).map((f) => (
           <button key={f} type="button" aria-pressed={filtro === f} class={`tt-f${filtro === f ? ' tt-f--on' : ''}`} onClick={() => setFiltro(f)}>
-            {f === 'ganhos' ? `Ganhos (${ganhos})` : f === 'faltam' ? `A ganhar (${lista.length - ganhos})` : f === 'todos' ? 'Todos' : `🎁 Presentes (${presentes.length})`}
+            {f === 'ganhos' ? `Ganhos (${ganhos})` : f === 'faltam' ? `A ganhar (${lista.length - ganhos})` : f === 'todos' ? 'Todos' : <><Icone de="gift" size={16} class="ico-inline" />Presentes ({presentes.length})</>}
           </button>
         ))}
       </div>
@@ -70,7 +70,7 @@ export default function Titulos({ snap }: { snap: Snapshot }) {
               {!ganho && meta > 1 && <span class="tt-barra" role="progressbar" aria-valuemin={0} aria-valuenow={atual} aria-valuemax={meta} aria-label={`${atual} de ${meta}`}><i style={{ width: `${(atual / meta) * 100}%` }} /></span>}
             </span>
             {ganho ? (eq === t.id ? <span class="tt-usando">Equipado</span> : <Button size="sm" aria-label={`Equipar ${t.nome}`} onClick={() => equipar(t.id)}>Equipar</Button>)
-              : <span class="tt-prog">{meta > 1 ? `${atual}/${meta}` : '🔒'}</span>}
+              : <span class="tt-prog">{meta > 1 ? `${atual}/${meta}` : <Icone de="lock" size={16} />}</span>}
           </li>
         ))}
       </ul>
@@ -84,5 +84,5 @@ export function NovoTituloToast({ snap }: { snap: Snapshot }) {
   const [nomes] = useState(() => { try { return novosTitulos(statusTitulos(snap)).map((t) => t.nome); } catch { return []; } });
   const [fechado, setFechado] = useState(false);
   if (!nomes.length || fechado) return null;
-  return <Toast message={`🏅 Novo título: ${nomes.slice(0, 3).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}. Equipe no Perfil!`} onClose={() => setFechado(true)} autoCloseMs={7000} />;
+  return <Toast message={`Novo título: ${nomes.slice(0, 3).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}. Equipe no Perfil!`} onClose={() => setFechado(true)} autoCloseMs={7000} />;
 }

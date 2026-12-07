@@ -3,6 +3,8 @@
 export interface TemaChat { id: string; nome: string; grad: string; fundo: string }
 
 export const TEMAS_CHAT: TemaChat[] = [
+  // padrão: as cores do app (verde Metchess), com texto branco legível nos balões
+  { id: 'metchess', nome: 'Metchess', grad: 'linear-gradient(135deg, #2f9a46 0%, #1f7a35 100%)', fundo: 'transparent' },
   { id: 'por-do-sol', nome: 'Pôr do sol', grad: 'linear-gradient(135deg, #7c3aed 0%, #db2777 55%, #f97316 100%)', fundo: 'transparent' },
   { id: 'oceano', nome: 'Oceano', grad: 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 60%, #4f46e5 100%)', fundo: 'linear-gradient(180deg, rgba(14,165,233,.10), rgba(37,99,235,.04))' },
   { id: 'floresta', nome: 'Floresta', grad: 'linear-gradient(135deg, #16a34a 0%, #15803d 60%, #065f46 100%)', fundo: 'linear-gradient(180deg, rgba(22,163,74,.10), rgba(6,95,70,.05))' },

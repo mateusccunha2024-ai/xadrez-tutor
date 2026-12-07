@@ -183,7 +183,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
         <div class="on__perfil">
           <button type="button" class="pf-avbtn" aria-label="Editar perfil online: apelido e foto" onClick={() => setEditar(true)}>
             <Avatar nome={conta.apelido} tam={52} avatar={avatar} />
-            <span class="pf-avbtn__lapis" aria-hidden="true">✎</span>
+            <span class="pf-avbtn__lapis" aria-hidden="true"><Icone de="edit" size={14} /></span>
           </button>
           <p class="on__who"><strong>{conta.apelido}</strong> <span class="chip" aria-label={`Rating online ${rating}`}>Rating {rating}</span></p>
           <p class="on__who">{lerEquipado() ? <SeloTitulo id={lerEquipado()} /> : <span class="on__note">Sem título</span>} <a href="#/profile" class="on__note">Títulos</a></p>

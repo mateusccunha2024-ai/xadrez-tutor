@@ -1,5 +1,12 @@
 # Changelog
 
+## Ronda de design: ícones e cores no padrão do app (2026-12-07)
+- Sino da tela inicial usa o ícone de sino do conjunto do app (traço fino, cor do tema; fica verde quando há novidade) no lugar do emoji.
+- Emojis usados como ícone de interface viraram ícones do conjunto: 🎁 Presentes (novo ícone presente), 🔒 nos títulos trancados, 🎤 Falar lance, ⬇ Baixar foto, ✎ editar avatar (novos ícones editar e baixar). Também novo ícone de medalha. Toast de título novo e notificação de presente sem emoji.
+- Chat: novo tema padrão **Metchess** (verde do app, texto branco legível); o roxo/rosa "Pôr do sol" continua como opção. Vermelhos e verdes soltos do chat passaram a usar as cores do tema (perigo/destaque).
+- Marcadores de fim de partida no tabuleiro e o ponto "ao vivo" da tela inicial usam as cores do tema.
+- Mantidos de propósito: peças de xadrez (♞♛…) decorativas, cenários da Escola, cores de raridade dos títulos e ouro/prata/bronze dos rankings. Os 104 ícones de títulos seguem como selos coloridos (emoji): trocar exige desenhar ~64 ícones novos.
+
 ## Sino no canto superior direito da tela inicial (2026-12-07)
 - O 🔔 agora fica na linha do Clever Hans, no canto superior direito (antes ficava escondido); o mascote e o balão se ajustam para a esquerda. Visual com as cores do tema, contador na cor de destaque, balanço suave quando há novidade e painel com animação curta.
 

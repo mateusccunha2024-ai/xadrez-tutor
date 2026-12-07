@@ -64,6 +64,10 @@ export const IconMic = mk(<><rect x="9" y="2.5" width="6" height="11.5" rx="3" /
 export const IconSend = mk(<><path d="M21 3L10 14" /><path d="M21 3l-6.5 18-4.5-7-7-4.5z" /></>);
 export const IconPhone = mk(<path d="M5 3.5h3.5l1.8 4.5-2.3 1.5a11 11 0 0 0 6.5 6.5l1.5-2.3 4.5 1.8V19a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z" />);
 export const IconVideo = mk(<><rect x="2.5" y="6" width="13" height="12" rx="3" /><path d="M15.5 10.5l6-3.5v10l-6-3.5" /></>);
+export const IconGift = mk(<><rect x="3.5" y="8.5" width="17" height="4" rx="1" /><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5c-1.2-2.8-4.8-4-5.6-2.2-.6 1.4 1.3 2.2 5.6 2.2zM12 8.5c1.2-2.8 4.8-4 5.6-2.2.6 1.4-1.3 2.2-5.6 2.2z" /></>);
+export const IconMedal = mk(<><path d="M8 3l2.5 5.5M16 3l-2.5 5.5" /><circle cx="12" cy="14.5" r="6" /><path d="M12 12l.9 1.8 2 .3-1.45 1.4.35 2L12 16.6l-1.8.9.35-2-1.45-1.4 2-.3z" /></>);
+export const IconEdit = mk(<><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>);
+export const IconDownload = mk(<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />);
 export const IconTrash = mk(<path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6" />);
 
 // Peças em contorno (listas e botões; o tabuleiro usa os conjuntos próprios)
@@ -79,7 +83,7 @@ export type NomeIcone =
   | 'home' | 'play' | 'train' | 'star' | 'star-fill' | 'profile' | 'people' | 'globe' | 'bot' | 'search' | 'calendar' | 'graduation'
   | 'flame' | 'check' | 'lock' | 'bricks' | 'swords' | 'compass' | 'trap' | 'books' | 'book' | 'repeat' | 'eye' | 'trophy' | 'trend'
   | 'bolt' | 'mountain' | 'puzzle' | 'target' | 'crown' | 'handshake' | 'diamond' | 'heart' | 'party' | 'shield' | 'chick' | 'dino'
-  | 'brain' | 'bell' | 'settings' | 'clock' | 'image' | 'camera' | 'mic' | 'send' | 'phone' | 'video' | 'trash' | 'close' | 'back'
+  | 'brain' | 'bell' | 'settings' | 'clock' | 'image' | 'camera' | 'mic' | 'send' | 'phone' | 'video' | 'trash' | 'close' | 'back' | 'gift' | 'medal' | 'edit' | 'download'
   | 'signal' | 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
 
 const MAPA: Record<NomeIcone, (p: P) => JSX.Element> = {
@@ -88,7 +92,7 @@ const MAPA: Record<NomeIcone, (p: P) => JSX.Element> = {
   lock: IconLock, bricks: IconBricks, swords: IconSwords, compass: IconCompass, trap: IconTrap, books: IconBooks, book: IconBook,
   repeat: IconRepeat, eye: IconEye, trophy: IconTrophy, trend: IconTrend, bolt: IconBolt, mountain: IconMountain, puzzle: IconPuzzle,
   target: IconTarget, crown: IconCrown, handshake: IconHandshake, diamond: IconDiamond, heart: IconHeart, party: IconParty, shield: IconShield,
-  chick: IconChick, dino: IconDino, brain: IconBrain, bell: IconBell, settings: IconSettings, clock: IconClock, image: IconImage,
+  chick: IconChick, dino: IconDino, brain: IconBrain, bell: IconBell, gift: IconGift, medal: IconMedal, edit: IconEdit, download: IconDownload, settings: IconSettings, clock: IconClock, image: IconImage,
   camera: IconCamera, mic: IconMic, send: IconSend, phone: IconPhone, video: IconVideo, trash: IconTrash, close: IconClose, back: IconBack,
   signal: IconSignal, pawn: IconPawn, knight: IconKnight, bishop: IconBishop, rook: IconRook, queen: IconQueen, king: IconKing,
 };
@@ -99,7 +103,7 @@ const DE_EMOJI: Record<string, NomeIcone> = {
   '🔥': 'flame', '✓': 'check', '🔒': 'lock', '🧱': 'bricks', '⚔': 'swords', '🧭': 'compass', '🪤': 'trap', '📚': 'books',
   '📘': 'book', '🔁': 'repeat', '👁': 'eye', '🏆': 'trophy', '📈': 'trend', '⚡': 'bolt', '🏔': 'mountain',
   '🧩': 'puzzle', '🎯': 'target', '👑': 'crown', '🤝': 'handshake', '💎': 'diamond', '♥': 'heart', '🎉': 'party', '🛡': 'shield',
-  '🐣': 'chick', '🦖': 'dino', '🧠': 'brain', '🖼': 'image', '🎤': 'mic',
+  '🐣': 'chick', '🦖': 'dino', '🧠': 'brain', '🖼': 'image', '🎤': 'mic', '🎁': 'gift', '🏅': 'medal', '🔔': 'bell', '✎': 'edit', '⬇': 'download',
   '♙': 'pawn', '♟': 'pawn', '♘': 'knight', '♞': 'knight', '♗': 'bishop', '♝': 'bishop', '♖': 'rook', '♜': 'rook', '♕': 'queen', '♛': 'queen', '♔': 'king', '♚': 'king',
 };
 

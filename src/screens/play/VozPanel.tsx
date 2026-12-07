@@ -1,7 +1,7 @@
 // Voz na partida contra o bot (nunca em partida online): falar o lance e "pensar alto".
 // O reconhecimento de fala é do aparelho; o app não guarda nem envia áudio.
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card } from '../../ui';
+import { Button, Card, Icone } from '../../ui';
 import type { PromoPiece } from '../../ui/board-logic';
 import { getEngine } from '../../services';
 import { HINT_DEPTH } from '../../chess/levels';
@@ -43,7 +43,7 @@ export function BotaoFalarLance({ fen, onLance, onMsg, desligado }: {
       if (m) onMsg(m);
     } finally { setOuvindo(false); }
   }
-  return <Button variant="secondary" onClick={() => void falar()} disabled={desligado && !ouvindo} aria-label={ouvindo ? 'Parar de ouvir' : 'Falar o lance'}>{ouvindo ? 'Ouvindo… (toque p/ parar)' : '🎤 Falar lance'}</Button>;
+  return <Button variant="secondary" onClick={() => void falar()} disabled={desligado && !ouvindo} aria-label={ouvindo ? 'Parar de ouvir' : 'Falar o lance'}>{ouvindo ? 'Ouvindo… (toque p/ parar)' : <><Icone de="mic" size={18} class="ico-inline" />Falar lance</>}</Button>;
 }
 
 export function PensarAlto({ fen, comFala, onComentario, onFechar }: {
@@ -78,7 +78,7 @@ export function PensarAlto({ fen, comFala, onComentario, onFechar }: {
         <textarea rows={3} value={texto} aria-label="Sua explicação" placeholder="Ex.: quero controlar o centro e atacar o cavalo" onInput={(e) => setTexto((e.target as HTMLTextAreaElement).value)} style={{ width: '100%' }} />
         {msg && <p class="muted" role="status">{msg}</p>}
         <div class="row">
-          {comFala && <Button variant="secondary" onClick={() => void falar()}>{ouvindo ? 'Ouvindo…' : '🎤 Falar'}</Button>}
+          {comFala && <Button variant="secondary" onClick={() => void falar()}>{ouvindo ? 'Ouvindo…' : <><Icone de="mic" size={18} class="ico-inline" />Falar</>}</Button>}
           <Button onClick={() => void enviar()} disabled={calc || ouvindo || !texto.trim()}>{calc ? 'Pensando…' : 'Enviar ao professor'}</Button>
           <Button variant="ghost" onClick={onFechar}>Fechar</Button>
         </div>
