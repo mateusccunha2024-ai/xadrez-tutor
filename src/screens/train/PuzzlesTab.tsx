@@ -2,7 +2,7 @@ import { compartilharCartao, fraseDoCartao } from '../../platform/cartao';
 import { primeiraVitoria } from '../../platform/metricas';
 import { registrarErro } from '../../ui/mapaCalor';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, TextMoves, Button, CoachBubble, Skeleton, EmptyState, Toast, ComboMedidor, OndaCasa, Perfeito, passoCombo, tocarFx } from '../../ui';
+import { Board, TextMoves, Button, CoachBubble, Skeleton, EmptyState, Toast, ComboMedidor, OndaCasa, Perfeito, passoCombo, tocarFx, ResolvidoFx } from '../../ui';
 import { challengeShareText, shareText, type StepMark } from '../../platform/share';
 import type { Expression } from '../../ui';
 import { checkMove, pickPuzzle, themeName, type Puzzle } from '../../content/puzzles';
@@ -250,6 +250,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
             sobre={<>
               {combo.onda && <OndaCasa key={combo.onda.k} casa={combo.onda.sq} orientacao={puzzle.color} />}
               {combo.perfeito > 0 && <Perfeito key={combo.perfeito} />}
+              {phase === 'done' && !run.current.failed && <ResolvidoFx key={puzzle.id} />}
             </>}
           />
           <TextMoves fen={fen} enabled={phase === 'play'} onMove={onMove} />

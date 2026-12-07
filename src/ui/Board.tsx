@@ -5,12 +5,12 @@ import type { ComponentChildren } from 'preact';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Key } from 'chessground/types';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { getSettings } from '../platform/settings';
 import { animacoesAtivas, efeitosPermitidos } from './motion';
-import { CinemaFx, CinemaMoldura } from './CinemaFx';
+import { CinemaFx, CinemaMoldura, Rastro } from './CinemaFx';
 import { lanceUnico, lerCena, type Cena } from './cinema';
 import { ligarParalaxe } from './paralaxe';
 import { garfosDeCavalo, reiEmXeque } from './reacoes';
@@ -18,7 +18,7 @@ import { intensidade } from './mapaCalor';
 import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
 import { casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
-import { PROMO_CHOICES, endMarks, origemNaCasa, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
+import { PROMO_CHOICES, alvosDeCaptura, endMarks, origemNaCasa, pecasPenduradas, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
   fen: string;
@@ -46,6 +46,8 @@ export interface BoardProps {
   heat?: Record<string, number>;
   /** Overlays extras por cima do tabuleiro (irmãos do chessground; ex.: efeitos de combo). Devem ter pointer-events: none. */
   sobre?: ComponentChildren;
+  /** Modo aprendizado: suas peças penduradas (atacadas e sem defesa) brilham fraco em vermelho. */
+  avisos?: boolean;
 }
 
 /** Wrapper do chessground (Preact). Setas/destaques/orientação vêm de props. */
@@ -54,7 +56,7 @@ function turnOf(fen: string): 'white' | 'black' {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white';
 }
 
-export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false, heat, sobre }: BoardProps) {
+export function Board({ fen, orientation = 'white', lastMove, check, arrows, highlights, movable, dests, onMove, label = 'Tabuleiro de xadrez', premove = false, heat, sobre, avisos = false }: BoardProps) {
   const raiz = useRef<HTMLDivElement>(null);
   const [fx3d, setFx3d] = useState(() => getSettings().get().paralaxe);
   const host = useRef<HTMLDivElement>(null);
@@ -79,6 +81,8 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const movableRef = useRef(movable);
   movableRef.current = movable;
   const [cena, setCena] = useState<{ c: Cena; n: number } | null>(null);
+  // ameaça visível: peça tocada → linhas até o que ela pode capturar
+  const [mira, setMira] = useState<{ de: string; alvos: string[] } | null>(null);
 
   useEffect(() => {
     cg.current = Chessground(host.current!, {
@@ -91,6 +95,16 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       draggable: { enabled: true },
       // o pré-lance do próprio chessground só guarda UM lance; a fila é nossa (ver premoveQueue.ts)
       premovable: { enabled: false },
+      events: {
+        select: (k: Key) => {
+          // o chessground não avisa quando desmarca: confere depois do clique
+          setTimeout(() => {
+            const sel = cg.current?.state.selected;
+            const meu = movableRef.current && sel === k && cg.current?.state.pieces.get(k)?.color === (movableRef.current === 'both' ? cg.current?.state.turnColor : movableRef.current);
+            setMira(meu ? { de: k, alvos: alvosDeCaptura(fenRef.current, k) } : null);
+          }, 0);
+        },
+      },
       movable: {
         free: false,
         showDests: true,
@@ -172,6 +186,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
 
   useEffect(() => {
     // posição mudou: o rei tombado do mate anterior volta de pé (o chessground reaproveita a peça)
+    if (fen !== prevFen.current) setMira(null);
     if (fen !== prevFen.current) host.current?.querySelectorAll('piece.cine-tomba, piece.cine-coroa').forEach((p) => { p.classList.remove('cine-tomba', 'cine-coroa'); (p as HTMLElement).style.transformOrigin = ''; });
     // som do lance: só quando o último lance muda junto com a posição
     const lm = lastMove ? lastMove.join('') : undefined;
@@ -183,7 +198,12 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       setFx({ sq: to, kind: k === 'capture' ? 'captura' : k === 'check' ? 'xeque' : 'pousou', n: ++fxN.current });
       // cinema: luz, partículas e câmera conforme o peso do lance (só com animações liberadas
       // e só quando a posição veio da anterior por esse lance; navegar pela análise não dispara)
-      if (prevFen.current && efeitosPermitidos() && lanceUnico(prevFen.current, fen, lastMove![0], lastMove![1])) setCena({ c: lerCena(prevFen.current, fen, lastMove![0], lastMove![1]), n: fxN.current });
+      if (prevFen.current && efeitosPermitidos() && lanceUnico(prevFen.current, fen, lastMove![0], lastMove![1])) {
+        // monta a cena no quadro seguinte: o lance (chessground + som) não espera o efeito (menos tarefas longas)
+        const c = lerCena(prevFen.current, fen, lastMove![0], lastMove![1]);
+        const n = fxN.current;
+        requestAnimationFrame(() => { if (fxN.current === n) setCena({ c, n }); });
+      }
       else setCena(null);
       if (prevFen.current) {
         const el = [...(host.current?.querySelectorAll('piece') ?? [])].find((p) => (p as unknown as { cgKey?: string }).cgKey === to) as HTMLElement | undefined;
@@ -238,6 +258,12 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     if (fila.current.length !== qtdFila) setQtdFila(fila.current.length);
   }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, movable, dests, arrows, highlights, premove, filaVer]);
 
+  // calculado só quando a posição muda (chess.js), e só com avisos ligados e sua cor definida
+  const corAvisos = avisos && movable && movable !== 'both' ? movable : null;
+  // fim de partida: chess.js só quando a posição muda (antes rodava a cada render, inclusive nas cenas)
+  const fimMarcas = useMemo(() => endMarks(fen), [fen]);
+  const penduradas = useMemo(() => (corAvisos ? pecasPenduradas(fen, corAvisos) : []), [fen, corAvisos]);
+
   const cancel = () => { setPending(null); cg.current?.set({ fen: fenRef.current }); };
   const pick = (p: PromoPiece) => { const m = pending!; setPending(null); onMoveRef.current?.(m.from, m.to, p); };
 
@@ -247,7 +273,14 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
         <div class="board__host" ref={host} />
         {fx && (() => { const p = squarePos(fx.sq, orientation); return <span key={`fx${fx.n}`} class={`bfx bfx--${fx.kind}`} style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" onAnimationEnd={() => setFx(null)} />; })()}
         {heat && (() => { const mx = Math.max(0, ...Object.values(heat)); return Object.entries(heat).map(([sq, n]) => { const p = squarePos(sq, orientation); const a = intensidade(n, mx); return a > 0 ? <span key={sq} class="bheat" style={{ left: `${p.left}%`, top: `${p.top}%`, opacity: 0.25 + a * 0.6 }} aria-hidden="true" /> : null; }); })()}
-        {endMarks(fen).map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
+        {fimMarcas.map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}
+        {mira && mira.alvos.length > 0 && (
+          <div class="cine-mira-box" aria-hidden="true">
+            {mira.alvos.map((a) => <Rastro key={a} de={mira.de} para={a} o={orientation} tom="mira" />)}
+            {mira.alvos.map((a) => { const p = squarePos(a, orientation); return <i key={`a${a}`} class="cine-alvo" style={{ left: `${p.left}%`, top: `${p.top}%` }} />; })}
+          </div>
+        )}
+        {penduradas.map((sq) => { const p = squarePos(sq, orientation); return <i key={`p${sq}`} class="cine-pendurada" style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" />; })}
         {cena && <CinemaFx key={`cena${cena.n}`} cena={cena.c} orientation={orientation} palco={raiz.current} onFim={() => setCena(null)} onMedidas={() => cg.current?.state.dom.bounds.clear()} />}
         {sobre}
       </div>

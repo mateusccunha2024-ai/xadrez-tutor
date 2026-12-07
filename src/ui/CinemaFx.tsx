@@ -2,7 +2,7 @@
 // Só transform/opacity; nada recebe toque (pointer-events: none); some sozinho ao fim da cena.
 // CinemaFx fica dentro da câmera (.board__cam); CinemaMoldura fica fora, parada.
 // Sem animação (setting ou "reduzir movimento"), o Board nem monta este componente.
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, rotuloCena, vibracao, type Cena } from './cinema';
 import { origemNaCasa, squarePos } from './board-logic';
 import { limiteParticulas } from './motion';
@@ -26,7 +26,7 @@ function pecaEm(palco: HTMLElement, sq: string): HTMLElement | undefined {
 }
 
 /** Rastro de luz entre duas casas (linhas de velocidade). */
-function Rastro({ de, para, o, tom }: { de: string; para: string; o: 'white' | 'black'; tom: 'luz' | 'xeque' }) {
+export function Rastro({ de, para, o, tom }: { de: string; para: string; o: 'white' | 'black'; tom: 'luz' | 'xeque' | 'mira' }) {
   const a = centro(de, o);
   const b = centro(para, o);
   const dx = b.x - a.x;
@@ -44,7 +44,10 @@ export function CinemaFx({ cena, orientation: o, palco, onFim, onMedidas }: Cine
   const estilhacos = useMemo(() => (cena.captura && !cena.promocao ? gerarEstilhacos(limiteParticulas(cena.tipo === 'captura' ? 16 : 10)) : []), [cena]);
   const fios = useMemo(() => (cena.promocao ? gerarEstilhacos(limiteParticulas(16)) : []), [cena]);
   const faiscas = useMemo(() => (cena.promocao ? gerarFaiscas(limiteParticulas(14)) : []), [cena]);
-  const poeira = useMemo(() => (cena.tipo === 'mate' ? gerarPoeira(limiteParticulas(18)) : []), [cena]);
+  // a poeira só começa depois de 300 ms: monta depois, para não pesar no quadro do lance
+  const [comPoeira, setComPoeira] = useState(false);
+  useEffect(() => { if (cena.tipo !== 'mate') return; const t = setTimeout(() => setComPoeira(true), 250); return () => clearTimeout(t); }, [cena]);
+  const poeira = useMemo(() => (comPoeira ? gerarPoeira(limiteParticulas(14)) : []), [comPoeira]);
   const rotulo = rotuloCena(cena);
 
   useEffect(() => {
@@ -58,7 +61,8 @@ export function CinemaFx({ cena, orientation: o, palco, onFim, onMedidas }: Cine
     palco.style.setProperty('--cine-tx', `${q.tx}%`);
     palco.style.setProperty('--cine-ty', `${q.ty}%`);
     const cam = cena.tipo === 'mate' ? 'cine--mate' : cena.captura ? 'cine--impacto' : cena.tipo === 'xeque' ? 'cine--xeque' : '';
-    if (cam) { palco.classList.remove(cam); void palco.offsetWidth; palco.classList.add(cam); }
+    // só força o reinício (layout síncrono) se a mesma câmera ainda estiver ligada; senão basta pôr a classe
+    if (cam) { if (palco.classList.contains(cam)) { palco.classList.remove(cam); void palco.offsetWidth; } palco.classList.add(cam); }
 
     // peças atuando: rei mateado tomba, rei vencedor brilha, peça promovida acende
     const marcadas: [HTMLElement, string][] = [];
@@ -122,7 +126,7 @@ export function CinemaFx({ cena, orientation: o, palco, onFim, onMedidas }: Cine
           {[0, 1, 2].map((i) => <i key={i} class="cine-onda" style={{ animationDelay: `${250 + i * 280}ms` }} />)}
         </span>
       )}
-      {poeira.map((p, i) => <i key={i} class="cine-poeira" style={{ left: `${p.x}%`, top: `${p.y}%`, '--dx': `${p.dx}%`, '--dy': `${p.dy}%`, animationDelay: `${p.atraso}ms` } as Record<string, string>} />)}
+      {poeira.map((p, i) => <i key={i} class="cine-poeira" style={{ left: `${p.x}%`, top: `${p.y}%`, '--dx': `${p.dx}%`, '--dy': `${p.dy}%`, animationDelay: `${Math.max(0, p.atraso - 250)}ms` } as Record<string, string>} />)}
       {(cena.tipo !== 'lance' || cena.roque) && cena.tipo !== 'mate' && (
         <span class="cine-ponto" style={pos(alvo)}><i class="cine-orbita" /></span>
       )}
@@ -148,6 +152,24 @@ export function CinemaMoldura({ cena }: { cena: Cena }) {
           <b class="cine-titulo">Xeque-mate<small>fim de partida</small></b>
         </>
       )}
+    </div>
+  );
+}
+
+/** Puzzle resolvido: fios chegam de fora, se juntam no centro e viram um ✓ (por cima do tabuleiro). */
+export function ResolvidoFx() {
+  const fios = useMemo(() => gerarEstilhacos(limiteParticulas(18)), []);
+  // some do DOM ao terminar (a tela pode ficar parada no "resolvido" por muito tempo)
+  const [vivo, setVivo] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setVivo(false), 2300); return () => clearTimeout(t); }, []);
+  if (!vivo) return null;
+  return (
+    <div class="cine cine-resolvido" aria-hidden="true">
+      <span class="cine-ponto" style={{ left: '50%', top: '50%' }}>
+        {fios.map((e, i) => <i key={i} class="cine-caco cine-caco--junta" style={{ '--ang': `${e.ang}deg`, '--dist': `${e.dist * 2.4}%`, '--tam': `${e.tam * 4}%`, animationDelay: `${e.atraso}ms` } as Record<string, string>} />)}
+        <i class="cine-nucleo" />
+        <i class="cine-ok"><b class="cine-ok__a" /><b class="cine-ok__b" /></i>
+      </span>
     </div>
   );
 }

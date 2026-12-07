@@ -151,3 +151,19 @@ describe('legenda e poeira', () => {
     for (const p of gerarPoeira(6, () => 0.5)) expect(p.dy).toBeLessThan(0);
   });
 });
+
+describe('avisos do tabuleiro', () => {
+  it('peça pendurada: atacada e sem defensor', async () => {
+    const { pecasPenduradas } = await import('./board-logic');
+    // cavalo branco em e5 atacado pelo cavalo de c6 e sem defensor
+    expect(pecasPenduradas('r1bqkbnr/pppp1ppp/2n5/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3', 'white')).toEqual(['e5']);
+    // defendido pelo peão d4: não está pendurado
+    expect(pecasPenduradas('r1bqkbnr/pppp1ppp/2n5/4N3/3PP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 3', 'white')).toEqual([]);
+    expect(pecasPenduradas('lixo', 'white')).toEqual([]);
+  });
+  it('alvos de captura da peça selecionada', async () => {
+    const { alvosDeCaptura } = await import('./board-logic');
+    expect(alvosDeCaptura('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'e4')).toEqual(['d5']);
+    expect(alvosDeCaptura(INICIO, 'e2')).toEqual([]);
+  });
+});

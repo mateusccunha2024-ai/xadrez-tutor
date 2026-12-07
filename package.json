@@ -12,6 +12,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "e2e": "node e2e/run.cjs",
+    "perf:anim": "node e2e/perf-animacoes.cjs",
     "admin:dev": "vite --config admin/vite.config.ts",
     "admin:build": "tsc --noEmit -p admin && vite build --config admin/vite.config.ts"
   },
