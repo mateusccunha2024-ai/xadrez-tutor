@@ -11,14 +11,16 @@ import EscolaTab from './EscolaTab';
 import RushTab from './RushTab';
 import ParecidasTab from './ParecidasTab';
 import TiltAviso from './TiltAviso';
+import DominioTab from './DominioTab';
 import { BarraXp, JornadaFx } from '../jornada';
 
-type Tab = 'escola' | 'puzzles' | 'corrida' | 'erros' | 'licoes' | 'visao' | 'finais' | 'aberturas' | 'seuserros' | 'parecidas';
+type Tab = 'escola' | 'puzzles' | 'corrida' | 'erros' | 'licoes' | 'visao' | 'finais' | 'aberturas' | 'seuserros' | 'parecidas' | 'dominio';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'escola', label: 'Escola' },
   { id: 'puzzles', label: 'Puzzles' },
   { id: 'corrida', label: 'Corrida' },
   { id: 'erros', label: 'Meus erros' },
+  { id: 'dominio', label: 'Domínio' },
   { id: 'licoes', label: 'Lições' },
   { id: 'visao', label: 'Visão' },
   { id: 'finais', label: 'Finais' },
@@ -54,6 +56,7 @@ export default function Screen() {
         {tab === 'parecidas' && <ParecidasTab />}
         {tab === 'corrida' && <RushTab />}
         {tab === 'erros' && <MistakesTab />}
+        {tab === 'dominio' && <DominioTab />}
         {tab === 'visao' && <VisionTab />}
         {tab === 'finais' && <FinaisTab />}
         {tab === 'aberturas' && <AberturasTab />}

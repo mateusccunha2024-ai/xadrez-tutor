@@ -10,6 +10,9 @@ import { getProgress, getPuzzles } from '../../services';
 import { gravarEvento } from '../../progress/tilt';
 import { registrarAcao } from '../../progress/jornadaServico';
 import { puzzlesDeErros, PREFIXO_ERRO } from '../../progress/erroPuzzles';
+import { ajustarFluxo, creditoPuzzle, MSG_FLUXO, msgQuaseAcerto, type Tentativa } from '../../progress/fluxo';
+import { gravarDominio } from '../../progress/dominio';
+import { marcarAula } from '../../progress/aulaHoje';
 import {
   applyPuzzleResult, applyUciFen, kv, legalDests, loadPuzzleState, mainTheme, minutesSince, savePuzzleState,
   sanLine, themeChoices, toUci, type PuzzleState,
@@ -32,13 +35,15 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
   const [phase, setPhase] = useState<Phase>('intro');
   const [last, setLast] = useState<[string, string] | undefined>();
   const [msg, setMsg] = useState<Msg>({ text: '', mood: 'neutro' });
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState(0);
   const [arrow, setArrow] = useState<[string, string] | null>(null);
   const [tick, setTick] = useState(0);
   const [delta, setDelta] = useState<number | null>(null);
   const [exhausted, setExhausted] = useState(false);
   const [toast, setToast] = useState('');
-  const run = useRef({ failed: false, hinted: false, settled: false, start: 0, theme: '', marks: [] as StepMark[], stepFailed: false, stepHinted: false });
+  const run = useRef({ failed: false, hinted: false, settled: false, start: 0, theme: '', marks: [] as StepMark[], stepFailed: false, stepHinted: false, camadas: 0 });
+  // Fluxo: deslocamento de dificuldade da sessão (3 erros → mais fácil; 5 acertos rápidos → mais difícil).
+  const fluxo = useRef({ hist: [] as Tentativa[], desloc: 0 });
   const timers = useRef<number[]>([]);
   const seed = useRef(0);
 
@@ -65,12 +70,12 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
 
   function next(p: Puzzle[], s: PuzzleState, th: string | undefined, forced?: Puzzle) {
     timers.current.forEach(clearTimeout); timers.current = [];
-    const pz = forced ?? pickPuzzle({ rating: s.rating, theme: th, excludeIds: s.done }, p);
+    const pz = forced ?? pickPuzzle({ rating: s.rating + fluxo.current.desloc, theme: th, excludeIds: s.done }, p);
     if (!pz) { setPuzzle(null); setExhausted(true); return; }
     setExhausted(false);
     seed.current += 1;
-    run.current = { failed: false, hinted: false, settled: !!forced && s.done.includes(forced.id), start: Date.now(), theme: mainTheme(pz, th), marks: [], stepFailed: false, stepHinted: false };
-    setPuzzle(pz); setStep(0); setHint(false); setArrow(null); setDelta(null); setLast(undefined);
+    run.current = { failed: false, hinted: false, settled: !!forced && s.done.includes(forced.id), start: Date.now(), theme: mainTheme(pz, th), marks: [], stepFailed: false, stepHinted: false, camadas: 0 };
+    setPuzzle(pz); setStep(0); setHint(0); setArrow(null); setDelta(null); setLast(undefined);
     setFen(pz.preFen); setPhase('intro');
     setMsg({ text: 'Veja o lance do adversário…', mood: 'pensando' });
     later(() => {
@@ -94,6 +99,16 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     savePuzzleState(kv(), ns);
     setDelta(ns.rating - state.rating);
     setState(ns);
+    gravarDominio(kv(), run.current.theme, score >= 0.5);
+    marcarAula('puzzles');
+    if (score >= 0.5 && pz.id.startsWith(PREFIXO_ERRO)) {
+      registrarAcao('puzzle', true); // vingança: acertar um erro antigo vale XP dobrado
+      setToast('Vingança! Você acertou um lance que já tinha errado. XP em dobro.');
+    }
+    const f = fluxo.current;
+    f.hist = [...f.hist, { ok: score >= 0.75, ms: Date.now() - run.current.start }].slice(-5);
+    const aj = ajustarFluxo(f.hist, f.desloc);
+    if (aj.motivo) { f.desloc = aj.desloc; f.hist = []; setToast(MSG_FLUXO[aj.motivo]); }
     const progress = getProgress();
     void progress.registerActivity(new Date(), minutesSince(run.current.start), 1).catch(() => {});
     if (score === 0 && !pz.id.startsWith(PREFIXO_ERRO)) {
@@ -108,18 +123,19 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     if (!res.correct) {
       registrarErro(to);
       run.current.stepFailed = true;
-      if (!run.current.failed) { run.current.failed = true; settle(puzzle, 0); }
-      setMsg({ text: `${frase('quase', seed.current)} Tente outro lance.`, mood: 'alerta' });
+      if (!run.current.failed) { run.current.failed = true; settle(puzzle, creditoPuzzle({ errou: true, camadas: run.current.camadas, passosCertos: step / 2 })); }
+      const quase = msgQuaseAcerto(step / 2, Math.ceil(puzzle.moves.length / 2));
+      setMsg({ text: quase ?? `${frase('quase', seed.current)} Tente outro lance.`, mood: 'alerta' });
       setTick((t) => t + 1); // volta a peça para o lugar
       return;
     }
     const after = applyUciFen(fen, uci);
     if (after) { setFen(after); setLast([from, to]); }
-    setHint(false);
+    setHint(0);
     run.current.marks.push(run.current.stepFailed ? 'fail' : run.current.stepHinted ? 'hint' : 'ok');
     run.current.stepFailed = false; run.current.stepHinted = false;
     if (res.finished) {
-      const score = run.current.failed ? 0 : run.current.hinted ? 0.5 : 1;
+      const score = creditoPuzzle({ errou: run.current.failed, camadas: run.current.camadas, passosCertos: step / 2 });
       settle(puzzle, score);
       setPhase('done');
       setMsg({ text: run.current.failed ? 'Resolvido! Na próxima, pense antes de mexer.' : frase('acerto', seed.current), mood: 'feliz' });
@@ -140,10 +156,15 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
 
   function showHint() {
     if (!puzzle) return;
+    // Dica em 3 camadas: tema → peça → casa. Cada camada reduz o crédito, nunca zera.
+    const camada = Math.min(3, hint + 1);
+    if (camada === hint) return;
     run.current.hinted = true;
     run.current.stepHinted = true;
-    setHint(true);
-    setMsg({ text: 'Dica: mexa a peça destacada.', mood: 'neutro' });
+    run.current.camadas = Math.max(run.current.camadas, camada);
+    setHint(camada);
+    const textos = ['', `Dica 1 de 3: pense em ${themeName(run.current.theme || puzzle.themes[0] || '').toLowerCase()}.`, 'Dica 2 de 3: mexa a peça destacada.', 'Dica 3 de 3: a seta mostra o destino.'];
+    setMsg({ text: textos[camada], mood: 'neutro' });
   }
 
   function showSolution() {
@@ -159,8 +180,10 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
   }
 
   const dests = useMemo(() => (phase === 'play' ? legalDests(fen) : new Map<string, string[]>()), [fen, phase, tick]);
-  const highlights = hint && puzzle ? [{ square: puzzle.moves[step].slice(0, 2), tone: 'yellow' as const }] : undefined;
-  const arrows = arrow ? [{ from: arrow[0], to: arrow[1], tone: 'green' as const }] : undefined;
+  const highlights = hint >= 2 && puzzle && puzzle.moves[step] ? [{ square: puzzle.moves[step].slice(0, 2), tone: 'yellow' as const }] : undefined;
+  const dicaSeta = hint >= 3 && puzzle && puzzle.moves[step] && phase === 'play' ? [puzzle.moves[step].slice(0, 2), puzzle.moves[step].slice(2, 4)] as [string, string] : null;
+  const seta = arrow ?? dicaSeta;
+  const arrows = seta ? [{ from: seta[0], to: seta[1], tone: arrow ? 'green' as const : 'yellow' as const }] : undefined;
   const choices = useMemo(() => (pool ? themeChoices(pool, weak) : []), [pool, weak]);
 
   if (error) return <EmptyState title="Não deu para carregar" text={error} mood="alerta" action={<Button onClick={() => location.reload()}>Tentar de novo</Button>} />;
@@ -217,7 +240,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
             </div>
           ) : (
             <div class="actions">
-              <Button variant="secondary" onClick={showHint} disabled={phase !== 'play'}>Dica</Button>
+              <Button variant="secondary" onClick={showHint} disabled={phase !== 'play' || hint >= 3}>{hint === 0 ? 'Dica' : `Dica ${Math.min(3, hint + 1)}/3`}</Button>
               <Button variant="ghost" onClick={showSolution} disabled={phase !== 'play'}>Ver solução</Button>
             </div>
           )}

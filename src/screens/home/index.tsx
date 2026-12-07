@@ -18,10 +18,12 @@ import { ContadorMoedas } from '../loja/ContadorMoedas';
 import { LigaMini } from '../rankings/LigaMini';
 import { NewMedalToast } from '../profile/Achievements';
 import { NovoTituloToast } from '../profile/Titulos';
+import { dispararConfete } from '../../ui/Confete';
+import { diaFechado, feitosDe, lerAula, marcarComemorou, previaAmanha, type AulaEstado, type TipoAula } from '../../progress/aulaHoje';
 import '../../ui/hub.css';
 import './home.css';
 
-interface Data { prox: { nivel: number; id: string; titulo: string } | null; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number }
+interface Data { prox: { nivel: number; id: string; titulo: string } | null; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number; vencimentos: number[] }
 
 async function load(): Promise<Data> {
   const progress = getProgress();
@@ -48,7 +50,9 @@ async function load(): Promise<Data> {
   }
   let prox: Data['prox'] = null;
   try { prox = proximaLicao(loadMetodo(kv())); } catch { prox = null; }
-  return { snap, plan, desafio, meta, prox };
+  let vencimentos: number[] = [];
+  try { vencimentos = (await progress.allTraining()).map((t) => t.due); } catch { vencimentos = []; }
+  return { snap, plan, desafio, meta, prox, vencimentos };
 }
 
 export default function Home() {
@@ -73,6 +77,21 @@ const FUNDO: [string, number, number, number][] = [
 function HomeScreen() {
   const [data, setData] = useState<Data | null>(null);
   const [erro, setErro] = useState(false);
+  const [aula, setAula] = useState<AulaEstado>(() => lerAula(kv(), new Date()));
+
+  useEffect(() => {
+    const ler = () => setAula(lerAula(kv(), new Date()));
+    window.addEventListener('xt:aula', ler);
+    window.addEventListener('focus', ler);
+    return () => { window.removeEventListener('xt:aula', ler); window.removeEventListener('focus', ler); };
+  }, []);
+
+  // Fechou o dia: comemora uma vez (confete respeita "reduzir movimento").
+  const pedidos: TipoAula[] = data?.plan ? data.plan.itens.map((i) => i.tipo) : [];
+  const fechado = diaFechado(aula, pedidos);
+  useEffect(() => {
+    if (fechado && !aula.comemorou) { dispararConfete(); marcarComemorou(kv(), new Date()); setAula((a) => ({ ...a, comemorou: true })); }
+  }, [fechado, aula.comemorou]);
 
   useEffect(() => {
     let vivo = true;
@@ -91,7 +110,9 @@ function HomeScreen() {
     );
   }
 
-  const { snap, plan, desafio, meta, prox } = data;
+  const { snap, plan, desafio, meta, prox, vencimentos } = data;
+  const feitos = feitosDe(aula, pedidos);
+  const proximo = plan?.itens.find((i) => !aula.feitos.includes(i.tipo)) ?? plan?.itens[0];
   const g = greeting(new Date().getHours(), snap.streak, snap.profile.nome);
   const pct = Math.min(100, (snap.hojeMin / meta) * 100);
   const cumpriu = snap.hojeMin >= meta;
@@ -191,19 +212,28 @@ function HomeScreen() {
           </div>
           {plan ? (
             <>
-              <p class="lesson__sub">{plan.fala}</p>
+              {fechado ? (
+                <div class="aula-fechada" role="status">
+                  <strong>Dia fechado!</strong> Você fez a aula inteira.
+                  <span class="aula-fechada__previa">{previaAmanha(vencimentos, new Date())}</span>
+                </div>
+              ) : (
+                <p class="lesson__sub">{feitos > 0 ? `${feitos} de ${pedidos.length} feitos. Falta pouco para fechar o dia.` : plan.fala}</p>
+              )}
               <ol class="lesson__list" aria-label="Itens da aula de hoje">
                 {plan.itens.map((it, i) => (
                   <li key={i}>
-                    <a class="lesson__item" href={planHref(it)}>
-                      <span class="lesson__num" aria-hidden="true">{i + 1}</span>
-                      <span class="lesson__name">{it.titulo}</span>
-                      <span class="lesson__min">{it.minutos} min</span>
+                    <a class={`lesson__item${aula.feitos.includes(it.tipo) ? ' lesson__item--feito' : ''}`} href={planHref(it)}>
+                      <span class="lesson__num" aria-hidden="true">{aula.feitos.includes(it.tipo) ? '✓' : i + 1}</span>
+                      <span class="lesson__name">{it.titulo}{aula.feitos.includes(it.tipo) && <span class="sr-only"> (feito)</span>}</span>
+                      <span class="lesson__min">{it.tipo === 'puzzles' && !aula.feitos.includes('puzzles') && aula.puzzles > 0 ? `${aula.puzzles}/3` : `${it.minutos} min`}</span>
                     </a>
                   </li>
                 ))}
               </ol>
-              <Button href={planHref(plan.itens[0])} size="lg" full>Começar a aula</Button>
+              {fechado
+                ? <Button href="#/train" size="lg" full variant="secondary">Treinar mais</Button>
+                : <Button href={planHref(proximo ?? plan.itens[0])} size="lg" full>{feitos > 0 ? 'Continuar a aula' : 'Começar a aula'}</Button>}
             </>
           ) : (
             <Button href="#/train" size="lg" full>Ir treinar</Button>

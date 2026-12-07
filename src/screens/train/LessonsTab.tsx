@@ -1,3 +1,4 @@
+import { marcarAula } from '../../progress/aulaHoje';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing, Icone } from '../../ui';
 import type { Expression } from '../../ui';
@@ -16,7 +17,7 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
         key={open.id}
         lesson={open}
         onExit={() => setOpen(null)}
-        onFinish={(id) => setDone(markLessonDone(kv(), id))}
+        onFinish={(id) => { marcarAula('licao'); setDone(markLessonDone(kv(), id)); }}
         onNext={(l) => setOpen(l)}
       />
     );

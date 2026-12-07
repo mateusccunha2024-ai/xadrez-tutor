@@ -1,5 +1,13 @@
 # Changelog
 
+## Rodada 1: prazer ligado a aprender (2026-12-07)
+- **Aula de hoje com progresso**: cada item ganha ✓ quando feito (revisão, 3 puzzles, lição, partida), o botão vira "Continuar a aula" e, ao fechar tudo, aparece **"Dia fechado!"** com confete (1 vez por dia) e a **prévia de amanhã** ("Amanhã voltam 3 posições que você errou"). Loop de hábito + curiosidade em aberto.
+- **Vingança**: acertar um erro antigo (Meus erros ou Erros viram puzzles) vale **XP em dobro**, com aviso. Recompensa o aprendizado real.
+- **Dica em 3 camadas** nos puzzles: tema → peça → seta do destino. Cada camada reduz o crédito (100/75/50/25%), nunca zera.
+- **Quase-acerto real**: em puzzles de vários lances, errar a continuação mostra "Você acertou 1 de 3 lances, falta só a continuação" e vale 25% de crédito em vez de zero.
+- **Fluxo**: 3 erros seguidos deixam os próximos puzzles mais fáceis; 5 acertos rápidos seguidos, mais difíceis (até ±300 de rating na sessão).
+- **Mapa de domínio** (nova aba Treinar → Domínio): barra de acerto por tema; "Dominado" só com 80%+, 8+ puzzles e acertos em 3 dias diferentes. Mostra o que falta.
+
 ## Marcos, primeira liga e urgência gentil (2026-12-07)
 - Ranking geral mostra o **próximo marco** ("Próximo marco: 1.000 pontos, faltam 120").
 - Liga: mensagem de **primeira liga** para quem começa, **compartilhar resultado** da semana e escudos visíveis no card do Início.
