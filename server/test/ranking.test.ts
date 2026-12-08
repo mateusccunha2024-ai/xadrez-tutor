@@ -111,7 +111,7 @@ describe('rankings: servidor', () => {
     expect((await s.ver(a.token, 'cat=moedas&periodo=geral')).j.eu).toMatchObject({ valor: 30 });
   });
 
-  it('todo mundo aparece (sem opção de sair); foto só de quem tem 13+; ADM tira', async () => {
+  it('todo mundo aparece (sem opção de sair); foto de todos; ADM tira', async () => {
     const s = await setup();
     const a = await s.conta('Ana_A');
     const kid = await s.conta('Kid_K', false);

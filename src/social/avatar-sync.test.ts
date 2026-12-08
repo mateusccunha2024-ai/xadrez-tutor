@@ -16,8 +16,8 @@ describe('precisaSincronizarAvatar', () => {
   it('foto nova no aparelho sobe mesmo com outra foto no servidor', () => {
     expect(precisaSincronizarAvatar(FOTO, 'f:abc', marcaAvatar(FOTO + 'x'), true)).toBe(true);
   });
-  it('menor de 13 confirmado: foto não sobe', () => {
-    expect(precisaSincronizarAvatar(FOTO, undefined, null, false)).toBe(false);
+  it('sem trava de idade: menor de 13 também sobe a foto', () => {
+    expect(precisaSincronizarAvatar(FOTO, undefined, null, false)).toBe(true);
   });
   it('avatar pronto sobe só quando difere', () => {
     expect(precisaSincronizarAvatar('p:rei-azul', 'p:rei-azul', null, null)).toBe(false);

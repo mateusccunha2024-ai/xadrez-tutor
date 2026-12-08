@@ -187,7 +187,7 @@ export class Conta {
     if (!c || !st) return;
     const now = agora(this.env);
     const soc = await this.state.storage.get<SocRec>('soc');
-    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now), soc?.maior13 !== false)) });
+    if (apareceNoRanking(c, soc?.maior13 ?? null, now)) await st.fetch('https://ranking/upsert', { method: 'POST', body: JSON.stringify(entradaDe(c, semanaBR(now), true)) });
     else await st.fetch('https://ranking/remover', { method: 'POST', body: JSON.stringify({ id: c.id }) });
   }
 

@@ -1,5 +1,5 @@
 // Foto de perfil e avatares prontos. Avatar = 'p:<peça>-<cor>' (pronto) ou 'f:...' (foto).
-// No aparelho: 'f:data:image/jpeg;base64,...'. No servidor: 'f:<versão>' (a foto só vai para amigos).
+// No aparelho: 'f:data:image/jpeg;base64,...'. No servidor: 'f:<versão>' (todos os jogadores logados veem).
 import type { NomeIcone } from '../ui/icons';
 
 export const PECAS_AVATAR = ['rei', 'dama', 'torre', 'bispo', 'cavalo', 'peao'] as const;
@@ -74,12 +74,12 @@ export function salvarMarcaSync(v: string | null, contaId: string, s: A = localS
  * O avatar do aparelho precisa subir para a conta?
  * - foto local e o servidor sem foto ('f:'), ou com outra versão (marca diferente) → sim
  * - avatar pronto diferente do que está no servidor → sim
- * - menor de 13 confirmado: foto nunca sobe
  */
 export function precisaSincronizarAvatar(local: string | null, servidor: string | null | undefined, marca: string | null, maior13: boolean | null, contaId = ''): boolean {
   // foto apagada no aparelho (talvez sem rede) mas ainda no servidor: remove lá também
   if (!local) return !!marca && !!servidor;
   if (local.startsWith('p:')) return servidor !== local;
-  if (!local.startsWith('f:data:image/') || maior13 === false) return false;
+  void maior13; // sem trava de idade (decisão do dono do app)
+  if (!local.startsWith('f:data:image/')) return false;
   return !servidor?.startsWith('f:') || marca !== marcaAvatar(local, contaId);
 }
