@@ -4,6 +4,7 @@ import { ratingDoPool, type ContaInfo } from './conta';
 import type { GameInit, JogadorInfo } from './game-core';
 import { ehDiaria, poolDoRitmo, type Ritmo } from './protocol';
 import { chaveApelido, idDaConta } from './nick';
+import { devolverValendo, reservarValendo } from './par';
 
 export function novoId(): string {
   return [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -52,10 +53,26 @@ export async function podeTextoLivre(env: Env, a: string, b: string): Promise<{ 
   }
 }
 
-export async function criarJogo(env: Env, a: JogadorInfo, b: JogadorInfo, ritmo: Ritmo, valendo: boolean, brancasPrimeiro?: boolean): Promise<string> {
+/** Partida combinada (desafio/revanche): aplica o limite de partidas valendo por par/dia (par.ts). */
+export async function criarJogoDesafio(env: Env, a: JogadorInfo, b: JogadorInfo, ritmo: Ritmo, valendo: boolean, brancasPrimeiro?: boolean): Promise<{ jogoId: string; valendo: boolean; limiteRating?: boolean }> {
+  let vale = valendo;
+  let limiteRating = false;
+  const criadoEm = agora(env); // o mesmo instante na reserva e na partida: a devolução acha o mesmo dia
+  if (valendo && !(await reservarValendo(env, a.id, b.id, criadoEm))) { vale = false; limiteRating = true; }
+  let jogoId: string;
+  try {
+    jogoId = await criarJogo(env, a, b, ritmo, vale, brancasPrimeiro, { desafio: true, criadoEm, ...(limiteRating ? { limiteRating } : {}) });
+  } catch (e) {
+    if (vale) await devolverValendo(env, a.id, b.id, criadoEm).catch(() => undefined);
+    throw e;
+  }
+  return limiteRating ? { jogoId, valendo: vale, limiteRating } : { jogoId, valendo: vale };
+}
+
+export async function criarJogo(env: Env, a: JogadorInfo, b: JogadorInfo, ritmo: Ritmo, valendo: boolean, brancasPrimeiro?: boolean, extra?: Partial<Pick<GameInit, 'desafio' | 'limiteRating' | 'criadoEm'>>): Promise<string> {
   const id = novoId();
   const aBrancas = brancasPrimeiro ?? (crypto.getRandomValues(new Uint8Array(1))[0] & 1) === 0;
-  const init: GameInit = { id, ritmo, valendo, brancas: aBrancas ? a : b, pretas: aBrancas ? b : a, criadoEm: agora(env) };
+  const init: GameInit = { id, ritmo, valendo, brancas: aBrancas ? a : b, pretas: aBrancas ? b : a, criadoEm: agora(env), ...extra };
   const chat = await podeTextoLivre(env, a.id, b.id);
   if (chat.textoLivre) init.textoLivre = true;
   if (chat.amigos) init.amigos = true;

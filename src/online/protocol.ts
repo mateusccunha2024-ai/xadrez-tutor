@@ -98,11 +98,14 @@ export interface DiariaRef {
 }
 export interface FilaReq { ritmo: Ritmo; valendo: boolean }
 export type FilaResp = { jogoId: string } | { esperando: true };
+/** Igual a server/src/online/par.ts: partidas valendo por par de amigos por dia. */
+export const MAX_VALENDO_PAR_DIA = 3;
 export interface DesafioReq { ritmo: Ritmo; valendo?: boolean }
 export interface DesafioResp { codigo: string }
-export interface DesafioAceitoResp { jogoId: string }
+/** `limiteRating`: o desafio pedia rating, mas os dois já jogaram o limite de partidas valendo do dia entre si. */
+export interface DesafioAceitoResp { jogoId: string; valendo?: boolean; limiteRating?: boolean }
 /** GET /online/desafio/:codigo (só quem criou): pronto quando alguém aceitou. */
-export interface DesafioStatusResp { pronto: boolean; jogoId?: string }
+export interface DesafioStatusResp { pronto: boolean; jogoId?: string; valendo?: boolean; limiteRating?: boolean }
 /** POST /online/bloquear|desbloquear {apelido}|{jogoId}; POST /online/denuncia {jogoId, motivo} (alias /online/denunciar). */
 export interface BloquearReq { apelido?: string; jogoId?: string }
 export type MotivoDenuncia = 'trapaca' | 'ofensivo' | 'apelido' | 'abandono' | 'outro';
@@ -130,6 +133,8 @@ export type MsgCliente =
 export interface Fim {
   resultado: '1-0' | '0-1' | '1/2-1/2'; motivo: string;
   rating?: { b: { rating: number; delta: number }; p: { rating: number; delta: number } };
+  /** Partida combinada que pedia rating, mas acabou antes do 10º lance de cada um: não valeu. */
+  semRating?: 'curta';
 }
 export interface Estado {
   t: 'estado';
@@ -164,6 +169,10 @@ export interface Estado {
   textoLivre?: boolean;
   /** Os dois são amigos aceitos (libera figurinhas se textoLivre). */
   amigos?: boolean;
+  /** A partida vale rating (ausente em servidores antigos). */
+  valendo?: boolean;
+  /** Pediram valendo, mas os dois já jogaram o limite de partidas valendo do dia entre si: é amistosa. */
+  limiteRating?: boolean;
 }
 /** Lance compacto (v2): uci + relógios + ply. Só vai a quem conectou com `v=2`; os outros recebem o Estado completo. */
 export interface LanceMsg {

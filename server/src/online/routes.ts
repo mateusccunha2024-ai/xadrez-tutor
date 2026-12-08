@@ -5,7 +5,7 @@ import type { Deps, Env } from '../types';
 import { intVar } from '../util';
 import { emailValido, MAX_DIARIAS, ratingDoPool, senhaValida, type ContaInfo } from './conta';
 import { ehDiaria, POOLS } from './protocol';
-import { contaPorApelido, contaStub, criarJogo, JOGO_ID_RE, jogadorDe } from './jogos';
+import { contaPorApelido, contaStub, criarJogoDesafio, JOGO_ID_RE, jogadorDe } from './jogos';
 import { DESAFIO_INTERVALO_MS, isRitmo } from './config';
 import { idDaConta, validarApelido } from './nick';
 import { handleEconomia } from '../economia/rotas';
@@ -362,11 +362,11 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     const codigo = decodeURIComponent(des[1]).toUpperCase();
     if (!CODIGO_RE.test(codigo)) return falha('desafio_inexistente', 404, cors);
     const raw = await env.KV.get(`des:${codigo}`);
-    const d = raw ? (JSON.parse(raw) as { conta: string; ritmo: any; valendo: boolean; jogoId?: string }) : null;
+    const d = raw ? (JSON.parse(raw) as { conta: string; ritmo: any; valendo: boolean; jogoId?: string; limiteRating?: boolean }) : null;
     if (!d) return falha('desafio_inexistente', 404, cors);
     if (metodo === 'GET') {
       if (d.conta !== eu.id) return falha('desafio_inexistente', 404, cors);
-      return resp({ pronto: !!d.jogoId, jogoId: d.jogoId }, 200, cors);
+      return resp(d.jogoId ? { pronto: true, jogoId: d.jogoId, valendo: d.valendo, ...(d.limiteRating ? { limiteRating: true } : {}) } : { pronto: false }, 200, cors);
     }
     if (metodo === 'POST') {
       if (d.conta === eu.id) return falha('proprio_desafio', 400, cors);
@@ -380,9 +380,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       if (eu.ativo && eu.ativo.ate > now) return falha('voce_em_partida', 409, cors);
       // só um aceita: contador atômico
       if (!(await counterOp(env, `desafio:uso:${codigo}`, { op: 'incr', limit: 1, ttl: 7200 })).ok) return falha('desafio_usado', 409, cors);
-      const jogoId = await criarJogo(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);
-      await env.KV.put(`des:${codigo}`, JSON.stringify({ ...d, jogoId }), { expirationTtl: 3600 });
-      return resp({ jogoId }, 200, cors);
+      const r = await criarJogoDesafio(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);
+      await env.KV.put(`des:${codigo}`, JSON.stringify({ ...d, jogoId: r.jogoId, valendo: r.valendo, ...(r.limiteRating ? { limiteRating: true } : {}) }), { expirationTtl: 3600 });
+      return resp(r, 200, cors);
     }
   }
 

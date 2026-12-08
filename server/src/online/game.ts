@@ -3,7 +3,8 @@ import { agora, CONECTAR_MS, LIMPEZA_MS, REENVIO_MAX, REENVIO_MS, TEMPO } from '
 import { jsonRes, lerJson, type DOState2, type WsLike } from './do';
 import { analisarCor } from './fair';
 import { GameCore, novoEstado, type Cor, type GameInit, type GameState, type Hooks } from './game-core';
-import { contaStub, criarJogo, podeTextoLivre } from './jogos';
+import { contaStub, criarJogoDesafio, podeTextoLivre } from './jogos';
+import { curtaSemRating, devolverValendo, valeRating } from './par';
 import { notificarConta } from '../push';
 import type { DiariaRef, Fim } from './protocol';
 import { rotuloRitmo } from './protocol';
@@ -51,7 +52,8 @@ export class Game {
       },
       aoTerminar: (s) => this.aoTerminar(s),
       aoLanceDiaria: (s) => this.aoLanceDiaria(s),
-      criarRevanche: (s) => criarJogo(env, s.pretas, s.brancas, s.ritmo, s.valendo, true),
+      // revanche é partida combinada: entra no limite por par/dia (quem virou amistosa pelo limite pede valendo de novo)
+      criarRevanche: async (s) => (await criarJogoDesafio(env, s.pretas, s.brancas, s.ritmo, s.valendo || !!s.limiteRating, true)).jogoId,
       bloqueou: async (receptor, emissor) => {
         const s = await this.state.storage.get<GameState>('s');
         if (!s || !env.CONTAS) return false;
@@ -97,6 +99,12 @@ export class Game {
     const abortada = fim.motivo === 'abortada';
     const out: Partial<Record<Cor, { rating: number; delta: number }>> = {};
     const pend: Cor[] = [];
+    const curta = curtaSemRating(s);
+    if (curta && s.valendo) fim.semRating = 'curta';
+    // vaga do limite por par/dia volta se a partida não valeu
+    if (s.desafio && s.valendo && (abortada || curta)) {
+      try { await devolverValendo(env, s.brancas.id, s.pretas.id, s.criadoEm); } catch { /* melhor esforço */ }
+    }
     for (const cor of ['b', 'p'] as Cor[]) {
       try { out[cor] = await this.enviarResultado(s, cor); } catch { pend.push(cor); }
     }
@@ -112,7 +120,7 @@ export class Game {
         await env.KV.put(`fp:${agora(env)}:${s.id}:${cor}`, JSON.stringify({ jogoId: s.id, apelido: eu.apelido, cor, ...a, precisao: null }), { expirationTtl: 180 * 86400 });
       }
     }
-    return s.valendo && !abortada && out.b && out.p ? { b: out.b, p: out.p } : undefined;
+    return valeRating(s) && !abortada && out.b && out.p ? { b: out.b, p: out.p } : undefined;
   }
 
   /** Manda o resultado à conta de uma cor (a conta ignora repetição do mesmo jogo). Lança se falhar. */
@@ -125,7 +133,7 @@ export class Game {
     const r = await contaStub(this.env, eu.id).fetch('https://conta/resultado', {
       method: 'POST',
       body: JSON.stringify({
-        jogoId: s.id, abortada, valendo: s.valendo, score, cor, oponente: op.apelido,
+        jogoId: s.id, abortada, valendo: valeRating(s), score, cor, oponente: op.apelido,
         opRating: op.rating, opRd: op.rd, resultado: fim.resultado, motivo: fim.motivo, ritmo: s.ritmo,
       }),
     });

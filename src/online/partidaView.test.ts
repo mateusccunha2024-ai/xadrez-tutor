@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lancesSan, materialDoFen, nivelTempo, paresDeLances } from './partidaView';
+import { lancesSan, materialDoFen, nivelTempo, paresDeLances, textoDelta } from './partidaView';
 
 describe('material', () => {
   it('posição inicial: nada capturado, saldo 0', () => {
@@ -36,5 +36,13 @@ describe('alerta de tempo', () => {
     expect(nivelTempo(25_000)).toBe('baixo');
     expect(nivelTempo(5_000)).toBe('critico');
     expect(nivelTempo(50_000, 900_000)).toBe('baixo');
+  });
+});
+
+describe('textoDelta (fim de partida valendo rating)', () => {
+  it('mostra ganho, perda e empate de rating contra o adversário', () => {
+    expect(textoDelta(12, 'Beto')).toBe('+12 de rating contra Beto.');
+    expect(textoDelta(-9, 'Beto')).toBe('−9 de rating contra Beto.');
+    expect(textoDelta(0, 'Beto')).toBe('Rating igual contra Beto.');
   });
 });
