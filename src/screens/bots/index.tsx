@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icone } from '../../ui';
 import { getProgress } from '../../services';
-import { loadSnapshot } from '../../platform';
 import { BOTS_LIGA, FAIXAS, TOTAL_LIGA, liberadoAte, vencidosLiga } from '../../bots/liga';
 import './bots.css';
 
@@ -13,13 +12,17 @@ export default function Bots() {
 
   useEffect(() => {
     let vivo = true;
-    loadSnapshot(getProgress()).then((s) => {
-      if (!vivo) return;
-      const v = vencidosLiga(s.games.filter((g) => g.result === 1 && g.opponentKey).map((g) => g.opponentKey!));
-      setVenc(v);
-      setSel(liberadoAte(v));
-    }).catch(() => setSel(1));
-    return () => { vivo = false; };
+    const ler = () => {
+      getProgress().listGames().then((gs) => {
+        if (!vivo) return;
+        const v = vencidosLiga(gs.filter((g) => g.result === 1 && g.opponentKey).map((g) => g.opponentKey!));
+        setVenc(v);
+        setSel(liberadoAte(v));
+      }).catch(() => setSel((s) => s ?? 1));
+    };
+    ler();
+    window.addEventListener('xt:game-saved', ler);
+    return () => { vivo = false; window.removeEventListener('xt:game-saved', ler); };
   }, []);
 
   const lib = useMemo(() => liberadoAte(venc), [venc]);

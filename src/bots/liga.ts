@@ -80,3 +80,14 @@ export function liberadoAte(vencidos: Set<number>): number {
   while (n < TOTAL_LIGA && vencidos.has(n)) n++;
   return Math.max(n, ...[...vencidos].map((v) => Math.min(TOTAL_LIGA, v + 1)), 1);
 }
+
+/** Primeiro bot liberado a partir do histórico de partidas (vitórias antigas contam: desbloqueio retroativo). */
+export function ligaLiberada(games: readonly { result: number; opponentKey?: string }[]): number {
+  return liberadoAte(vencidosLiga(games.filter((g) => g.result === 1 && g.opponentKey).map((g) => g.opponentKey!)));
+}
+
+/** Se a chave é de um bot da Liga que não é o último, o número do bot seguinte; senão null. */
+export function proximoDaLiga(chave: string | undefined): number | null {
+  const n = chave?.startsWith('bot-') ? numeroLiga(chave.slice(4)) : null;
+  return n && n < TOTAL_LIGA ? n + 1 : null;
+}
