@@ -81,7 +81,18 @@
 .home-vivo .tile:hover .tile__ico, .home-vivo .tile:focus-visible .tile__ico { animation: pulinho .5s var(--ease-spring, cubic-bezier(.3,1.4,.5,1)); }
 @keyframes pulinho { 40% { transform: translateY(-5px) rotate(-8deg); } }
 .home-vivo .streak-chip .ico { animation: chama 1.4s ease-in-out infinite alternate; transform-origin: 50% 90%; }
-@keyframes chama { to { transform: scale(1.15) rotate(4deg); filter: drop-shadow(0 0 4px #f0a43a); } }
+@keyframes chama { to { transform: scale(1.15) rotate(4deg); } }
+/* brilho fixo (filter animado não vai para a GPU e repintava a cada quadro) */
+.hoje__chama:not(.hoje__chama--zero) .hoje__chama-ico .ico { filter: drop-shadow(0 0 4px rgba(240, 164, 58, .7)); }
+/* brasas: fios curtos com ponta acesa subindo da chama (mesma família do cinema do tabuleiro) */
+.hoje__chama-ico { position: relative; }
+.hoje__brasa { position: absolute; left: 50%; bottom: 30%; width: 3px; height: 9px; margin-left: -1.5px; border-radius: 99px; background: linear-gradient(180deg, #fff2c4, #ff8a24 60%, rgba(255, 138, 36, 0)); box-shadow: 0 0 6px rgba(255, 138, 36, .9); opacity: 0; pointer-events: none; animation: brasa 2.4s ease-out infinite; will-change: transform, opacity; }
+.hoje__brasa:nth-child(2) { --x: -14px; animation-delay: .6s; }
+.hoje__brasa:nth-child(3) { --x: 12px; animation-delay: 1.2s; }
+.hoje__brasa:nth-child(4) { --x: -4px; animation-delay: 1.8s; }
+@keyframes brasa { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--x, 6px), -46px, 0) scale(1); } }
+html.sem-animacao .hoje__brasa { display: none; }
+@media (prefers-reduced-motion: reduce) { .hoje__brasa { display: none; } }
 
 html.sem-animacao .home-fundo, html.sem-animacao .hero-brilho::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .home-fundo, .hero-brilho::after { display: none; } }

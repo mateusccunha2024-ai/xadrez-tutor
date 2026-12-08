@@ -24,7 +24,10 @@ import '../profile/profile.css';
 import ChatPartida from './ChatPartida';
 import { addChat, lerChat, textoErroJogo, type MsgChat } from '../../online/chatJogo';
 import { chatDesconhecidos, modoChat } from '../../online/prefsChat';
-import { lerIdade, salvarIdade } from '../../social/state';
+import { IDADE_EVENT, lerIdade, salvarIdade } from '../../social/state';
+
+/** Depois que o servidor soube a idade: a foto de perfil pode subir agora. */
+const avisarIdade = () => { try { window.dispatchEvent(new Event(IDADE_EVENT)); } catch { /* sem window */ } };
 import { social } from '../../social/api';
 import { dataUrl, validarFigurinha, type Figurinha } from '../../figurinhas/logica';
 import { lancesSan, materialDoFen, textoDelta, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
@@ -441,7 +444,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
     salvarIdade(v); setIdade(v); idadeRef.current = v; chatConferido.current = true;
-    try { await social.idade(v); } catch { /* tenta de novo na próxima partida */ }
+    try { await social.idade(v); avisarIdade(); } catch { /* tenta de novo na próxima partida */ }
     if (v) enviar({ t: 'chat' });
   }
   const mover = (from: string, to: string, promo?: string) => {

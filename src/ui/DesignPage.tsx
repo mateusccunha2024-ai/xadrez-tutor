@@ -1,5 +1,9 @@
 import { useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
+import { BauPalco, ConquistaToast, NivelPalco, PromocaoPalco, ResultadoPalco, VsPalco } from './fx';
+import { dispararConfete } from './Confete';
+import { voarAte } from './VoaAte';
+import { ResolvidoFx } from './CinemaFx';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, EXPRESSIONS, Mascot, Modal, MOVE_CLASS_ORDER, MoveBadge, ProgressRing, Skeleton, Toast, TopBar } from './index';
 
 const FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
@@ -14,8 +18,45 @@ const CENAS_DEMO: { nome: string; antes: string; san: string }[] = [
   { nome: 'Xeque-mate', antes: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', san: 'Qxf7#' },
 ];
 
+type Celebracao = 'nivel' | 'bau' | 'vs' | 'resultado' | 'liga' | 'conquista';
+const CELEBRACOES: { id: Celebracao; nome: string }[] = [
+  { id: 'nivel', nome: 'Subiu de nível' }, { id: 'bau', nome: 'Baú' }, { id: 'vs', nome: 'VS' },
+  { id: 'resultado', nome: 'Resultado' }, { id: 'liga', nome: 'Promoção de liga' }, { id: 'conquista', nome: 'Conquista' },
+];
+
+/** Celebrações em tela cheia (usadas também pela bateria de desempenho: npm run perf:anim). */
+function CelebracoesDemo() {
+  const [c, setC] = useState<Celebracao | null>(null);
+  const fechar = () => setC(null);
+  return (
+    <>
+      <div class="row">
+        {CELEBRACOES.map((x) => <Button key={x.id} variant="secondary" onClick={() => setC(x.id)}>{x.nome}</Button>)}
+        <Button variant="secondary" onClick={(e) => dispararConfete({ origem: e.currentTarget as Element })}>Confete</Button>
+      </div>
+      {c === 'nivel' && <NivelPalco nivel={7} subiu={1} onFechar={fechar} />}
+      {c === 'bau' && <BauPalco raridade="lendaria" moedas={120} xp={50} onFechar={fechar} />}
+      {c === 'vs' && <VsPalco voce={{ nome: 'Você', rating: 1200 }} adversario={{ nome: 'Rival', rating: 1250 }} ritmo="5+0" onFechar={fechar} />}
+      {c === 'resultado' && <ResultadoPalco tipo="vitoria" motivo="Xeque-mate" rating={{ de: 1200, para: 1212 }} onFechar={fechar} />}
+      {c === 'liga' && <PromocaoPalco div={3} nome="Liga Prata" onFechar={fechar} />}
+      {c === 'conquista' && <ConquistaToast rotulo="Conquista" nome="Primeiro mate" xp={20} onFechar={fechar} />}
+    </>
+  );
+}
+
+/** Posição de treino: cavalo branco em e5 pendurado (atacado pelo c6, sem defesa) e o bispo c4 pode capturar f7. */
+const AVISOS_FEN = 'r1bqkbnr/pppp1ppp/2n5/4N3/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 4';
+
+function destinos(fen: string): Map<string, string[]> {
+  const g = new Chess(fen);
+  const m = new Map<string, string[]>();
+  for (const x of g.moves({ verbose: true })) m.set(x.from, [...(m.get(x.from) ?? []), x.to]);
+  return m;
+}
+
 function CinemaDemo() {
-  const [pos, setPos] = useState<{ fen: string; last?: [string, string]; check?: boolean }>({ fen: CENAS_DEMO[0].antes });
+  const [pos, setPos] = useState<{ fen: string; last?: [string, string]; check?: boolean; livre?: boolean }>({ fen: CENAS_DEMO[0].antes });
+  const [ok, setOk] = useState(0);
   const tocar = (c: (typeof CENAS_DEMO)[number]) => {
     setPos({ fen: c.antes });
     // primeiro mostra a posição, depois joga o lance (o Board compara com a posição anterior)
@@ -25,10 +66,26 @@ function CinemaDemo() {
       setPos({ fen: g.fen(), last: [m.from, m.to], check: g.inCheck() });
     }, 450);
   };
+  const jogar = (from: string, to: string, promotion?: string) => {
+    const g = new Chess(pos.fen);
+    try { g.move({ from, to, promotion: promotion ?? 'q' }); } catch { return; }
+    setPos({ fen: g.fen(), last: [from, to], check: g.inCheck(), livre: true });
+  };
+  const brancas = pos.livre && pos.fen.split(' ')[1] === 'w';
   return (
     <>
-      <div class="row">{CENAS_DEMO.map((c) => <Button key={c.nome} variant="secondary" onClick={() => tocar(c)}>{c.nome}</Button>)}</div>
-      <Board fen={pos.fen} lastMove={pos.last} check={pos.check} label="Tabuleiro de demonstração do cinema" />
+      <div class="row">
+        {CENAS_DEMO.map((c) => <Button key={c.nome} variant="secondary" onClick={() => tocar(c)}>{c.nome}</Button>)}
+        <Button variant="secondary" onClick={() => setOk((n) => n + 1)}>Puzzle resolvido</Button>
+        <Button variant="secondary" onClick={(e) => voarAte({ texto: '+25', de: e.currentTarget as Element, para: '#ds-moedas', tom: 'moeda' })}>Moedas voando</Button>
+        <Button variant="secondary" onClick={() => setPos({ fen: AVISOS_FEN, livre: true })}>Avisos (toque numa peça)</Button>
+      </div>
+      <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 'var(--fs-sm)' }}>Moedas: <strong id="ds-moedas">120</strong></p>
+      <Board
+        fen={pos.fen} lastMove={pos.last} check={pos.check} label="Tabuleiro de demonstração do cinema"
+        movable={brancas ? 'white' : undefined} dests={brancas ? destinos(pos.fen) : undefined} onMove={jogar} avisos={brancas}
+        sobre={ok > 0 ? <ResolvidoFx key={ok} /> : undefined}
+      />
     </>
   );
 }
@@ -67,6 +124,9 @@ export function DesignPage() {
 
         <h2 class="ds-sec">Cinema do tabuleiro</h2>
         <CinemaDemo />
+
+        <h2 class="ds-sec">Celebrações</h2>
+        <CelebracoesDemo />
 
         <h2 class="ds-sec">Promoção (jogue e8=D)</h2>
         <Board fen={PROMO_FEN} movable="white" dests={new Map([['e7', ['e8']]])} onMove={(f, t, p) => setPromo(`${f}${t}${p}`)} label="Tabuleiro de promoção" />

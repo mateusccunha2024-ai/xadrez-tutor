@@ -5,6 +5,41 @@
 - Fim da partida valendo: "+12 de rating contra Fulano" e o rating novo; na derrota, sugestão de analisar e pedir revanche.
 - Anti-farm no servidor (`server/src/online/par.ts`): no máximo **3 partidas valendo por par por dia** (desafio e revanche; a 4ª vira amistosa e avisa os dois) e partida combinada que acaba antes do 10º lance de cada um **não vale rating** (`fim.semRating = 'curta'`), devolvendo a vaga do dia. A fila não muda.
 
+## Fotos de perfil aparecem para os outros (2026-12-08)
+- **Bug**: a foto só subia para o servidor no instante em que era escolhida, e só se a idade 13+ já estivesse salva no aparelho. Quem escolheu a foto antes de responder a idade (ou sem rede) ficava com ela só no celular: ninguém via, e por isso ninguém via a de ninguém.
+- **Correção**: `AvatarWatcher` confere `/online/me` ao abrir o app, ao voltar para ele e quando a idade é confirmada; se o servidor não tem a foto do aparelho (marca por conta em `xt.perfil.avatar.sync`), reenvia. O servidor continua decidindo a idade (menor de 13 nunca sobe foto). Remoção feita sem rede também é refeita.
+- Testes: `src/social/avatar-sync.test.ts` e `e2e/avatar-sync.cjs` (sobe, não reenvia, menor não sobe, ranking mostra a foto de outra conta).
+
+## Fim do trabalho das animações + aba Treinar rápida (2026-12-07)
+- **Aba Treinar** abria devagar: os 2.996 puzzles eram todos convertidos ao carregar (~560 ms de CPU). Agora a posição de cada um é calculada só quando é usada (`normalizePuzzleLazy`): ~40 ms. Teste compara as duas versões em todos os puzzles.
+- **6 animações prioritárias** de `docs/ANIMACOES-IDEIAS.md`:
+  - **Ameaça visível**: ao tocar numa peça, linhas finas de luz até as peças que ela pode capturar, com mira no alvo.
+  - **Peça pendurada**: peça sua sem defesa e atacada ganha um brilho vermelho fraco que pulsa devagar (Jogar).
+  - **Relógio no fim do tempo**: batimento e anel vermelho que respira no relógio online crítico.
+  - **Puzzle resolvido**: fios convergem no centro do tabuleiro e viram um ✓.
+  - **Chama com brasas**: brasas sobem da chama da sequência de dias (brilho estático, sem animar `filter`).
+  - **Moedas com rastro**: o "+N" que voa até o contador deixa dois fantasmas de rastro.
+- **Xeque-mate mais leve**: a cena monta no quadro seguinte ao lance, a poeira entra 250 ms depois e a câmera não força mais layout síncrono. Tarefas longas no Android antigo (6x) caíram de 4 para 2.
+- **Mascote**: às vezes, ao trocar de tela, a animação de respirar saía da GPU e recalculava estilo ~20 vezes/s parado. Agora ela só começa com a imagem carregada.
+- `npm run perf:anim` cobre as cenas novas e a tela Treinar, e cada cena roda 3 vezes (vale a mediana, para o resultado não oscilar). Tudo dentro do orçamento em 4x e 6x. `PERF_DET=1` mostra quando e quanto durou cada tarefa longa.
+
+## Bateria de desempenho das animações (2026-12-07)
+- **`npm run perf:anim`** (`e2e/perf-animacoes.cjs`): Pixel 5 simulado com CPU 4x (Android médio) e 6x (Android antigo). Mede cada cena do cinema do tabuleiro e cada celebração (quadros por segundo, quadro p95, % travados, tarefas longas, layouts e estilos extras), as telas principais paradas (layouts/estilos por segundo) e vazamentos (overlays que sobram, animações rodando à toa, classe de câmera esquecida). Orçamento por perfil; sai com erro se algo passar. Relatório em `docs/perf/animacoes.md`.
+- **Mascote otimizado**: na tela Início parada o app recalculava estilo e layout 60 vezes por segundo (bateria gasta sem ninguém ver). Causa: efeitos animados como filhos de um SVG grande (não vão para a GPU) e duas animações de transform no mesmo elemento. Agora cada efeito é um `<svg>` próprio e o pulo de comemoração fica na pose. Resultado: 0 layouts/s e 0 estilos/s parado em todas as telas.
+- `#/design` ganhou a seção **Celebrações** (nível, baú, VS, resultado, liga, conquista, confete), usada pela bateria.
+- **35 ideias de animação** em `docs/ANIMACOES-IDEIAS.md`.
+## Jogar contra o computador sem abas (2026-12-07)
+- Saíram as abas (Bots/Amigo): a seção mostra direto todos os bots juntos, num menu só, do rating 100 ao mais forte. "Amigo no aparelho" continua pelo atalho do Início.
+
+## Livro de aberturas na análise + tempo esgotado é derrota (2026-12-07)
+- A análise e o Professor ao vivo agora conhecem a teoria: 1.d4, 1.c4, 1.Cf3, 1.g3, 1.b3, 1.f4, Siciliana, Francesa, Caro-Kann, Gambito da Dama, Índias, Inglesa etc. Lance de livro (até o 10º lance) nunca vira imprecisão/erro; na revisão aparece "Lance de livro". Código: `src/analysis/livro.ts` (+ teste).
+- Online: tempo esgotado agora é **sempre derrota** de quem deixou o tempo acabar (antes era empate quando o adversário não tinha material para dar mate). Vale também para o prazo das diárias.
+
+## Menu único de bots em "Jogar contra o computador" (2026-12-07)
+- As abas Computador / Bot humano / Personagens viraram uma só: **Bots** (e Amigo). O menu junta personagens, os 100 da Liga, Stockfish 1–8 e Maia, em ordem de rating e agrupados em 10 faixas, com o visual escuro da Liga (palco do bot escolhido + grade com cadeados).
+- A Liga agora começa no **rating 100** e vai até o Bobby Mega Blaster (3200, força máxima).
+- Código: `src/screens/play/MenuBots.tsx` (+ teste). 
+
 ## Bots todos numa seção só (2026-12-07)
 - Jogar → Personagens agora lista os personagens e os **100 bots da Liga** juntos, numerados (1. Tito … 100. Bobby Mega Blaster). Os ainda não liberados aparecem com cadeado; vencer um libera o próximo. O botão "Progresso da Liga de Bots" abre a tela da Liga.
 

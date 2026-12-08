@@ -2,7 +2,7 @@ import type { Square } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { analyzeGame, type GameReview, type MoveReview } from '../../analysis';
 import { CoachDialog, sanPt, type CoachMessage } from '../../coach';
-import { Board, Button, Card, CoachBubble, EmptyState, MOVE_CLASS_ORDER, MoveBadge, Skeleton } from '../../ui';
+import { Board, Button, Card, CoachBubble, EmptyState, Icone, MOVE_CLASS_ORDER, MoveBadge, Skeleton } from '../../ui';
 import { MOVE_CLASS } from '../../ui/moves';
 import { getEngine, getProgress } from '../../services';
 import {
@@ -242,7 +242,8 @@ function MoveDetail({ m, student }: { m: MoveReview; student: 'w' | 'b' }) {
         <strong>{who} {pairLabel(m.ply)} {sanPt(m.san)}</strong>
         <MoveBadge kind={m.classificacao} />
       </div>
-      {best ? (
+      {m.livro && <p class="muted"><Icone de="book" size={16} class="ico-inline" /> Lance de livro: teoria de abertura conhecida. Não existe só 1.e4: d4, c4, Cf3 e outras também são ótimas.</p>}
+      {m.livro ? null : best ? (
         <p class="muted">O melhor era <strong>{best}</strong> (seta verde). A seta {m.classificacao === 'imprecisao' ? 'amarela' : m.classificacao === 'bom' || m.classificacao === 'otimo' ? 'azul' : 'vermelha'} é o lance jogado.</p>
       ) : (
         <p class="muted">Foi o lance preferido do motor.</p>

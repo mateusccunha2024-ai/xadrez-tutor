@@ -100,20 +100,6 @@ export function novoEstado(init: GameInit): GameState {
   };
 }
 
-/** Quem tem material para dar mate (aproximação da regra FIDE de "tempo esgotado contra material insuficiente"). */
-function podeDarMate(chess: Chess, cor: Cor): boolean {
-  const letra = cor === 'b' ? 'w' : 'b';
-  let menores = 0;
-  for (const linha of chess.board()) {
-    for (const p of linha) {
-      if (!p || p.color !== letra) continue;
-      if (p.type === 'p' || p.type === 'r' || p.type === 'q') return true;
-      if (p.type === 'n' || p.type === 'b') menores++;
-    }
-  }
-  return menores >= 2;
-}
-
 export class GameCore {
   private chess: Chess;
   private recentes: Record<Cor, number[]> = { b: [], p: [] };
@@ -233,8 +219,7 @@ export class GameCore {
       // diária: só o prazo do lance conta (o prazo guardado vale mesmo se o app estiver fechado)
       if (s.prazo != null && now >= s.prazo) {
         const ganhador = outra(this.vez);
-        const res = podeDarMate(this.chess, ganhador) ? (ganhador === 'b' ? '1-0' : '0-1') : '1/2-1/2';
-        await this.terminar(res, 'tempo', now);
+        await this.terminar(ganhador === 'b' ? '1-0' : '0-1', 'tempo', now);
         return true;
       }
       return false;
@@ -249,8 +234,8 @@ export class GameCore {
     if (s.relogioTs !== null && this.restante(this.vez, now) <= 0) {
       const perdedor = this.vez;
       const ganhador = outra(perdedor);
-      const res = podeDarMate(this.chess, ganhador) ? (ganhador === 'b' ? '1-0' : '0-1') : '1/2-1/2';
-      await this.terminar(res, 'tempo', now);
+      // tempo esgotado = derrota de quem deixou acabar (sempre; sem exceção de material)
+      await this.terminar(ganhador === 'b' ? '1-0' : '0-1', 'tempo', now);
       return true;
     }
     const sumidos = (['b', 'p'] as Cor[]).filter((c) => s.desde[c] !== null && now - (s.desde[c] as number) >= ABANDONO_MS);

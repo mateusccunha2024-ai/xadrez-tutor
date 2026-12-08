@@ -132,3 +132,20 @@ describe('loadPuzzles / pickPuzzle / checkMove', () => {
     expect(themeName('algoNovo')).toBe('algoNovo')
   })
 })
+
+describe('normalizePuzzleLazy', () => {
+  it('dá o mesmo resultado que a versão completa em todos os puzzles do arquivo', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { normalizePuzzle, normalizePuzzleLazy } = await import('./puzzles');
+    const data = JSON.parse(readFileSync('public/data/puzzles.json', 'utf8')) as { puzzles: Parameters<typeof normalizePuzzle>[0][] };
+    for (const raw of data.puzzles) {
+      const a = normalizePuzzle(raw);
+      const b = normalizePuzzleLazy(raw);
+      expect(b && { ...b }).toEqual(a);
+    }
+  });
+  it('recusa registro sem lances suficientes', async () => {
+    const { normalizePuzzleLazy } = await import('./puzzles');
+    expect(normalizePuzzleLazy({ id: 'x', fen: '8/8/8/8/8/8/8/K6k w - - 0 1', moves: 'a1a2', rating: 1000, themes: '' })).toBeNull();
+  });
+});
