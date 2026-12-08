@@ -12,9 +12,8 @@ import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
 import { descreverCandidatos, escolherLance, personalidadePorId, todasPersonalidades } from '../../bots/personalities';
-import { idLiga, liberadoAte, vencidosLiga } from '../../bots/liga';
+import { BOTS_LIGA, idLiga, ligaLiberada, proximoDaLiga } from '../../bots/liga';
 import MenuBots from './MenuBots';
-import { loadSnapshot } from '../../platform';
 import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
 import { ID_ESPELHO, lanceDoLivro } from '../../bots/estilo';
 
@@ -64,9 +63,12 @@ export default function Play() {
   });
   const [ligaLib, setLigaLib] = useState(1);
   useEffect(() => {
+    // Relê a cada partida salva: a tela Jogar continua montada depois de vencer, e o próximo bot tem de abrir na hora.
     let vivo = true;
-    loadSnapshot(getProgress()).then((sn) => { if (vivo) setLigaLib(liberadoAte(vencidosLiga(sn.games.filter((g) => g.result === 1 && g.opponentKey).map((g) => g.opponentKey!)))); }).catch(() => {});
-    return () => { vivo = false; };
+    const ler = () => { getProgress().listGames().then((gs) => { if (vivo) setLigaLib(ligaLiberada(gs)); }).catch(() => {}); };
+    ler();
+    window.addEventListener('xt:game-saved', ler);
+    return () => { vivo = false; window.removeEventListener('xt:game-saved', ler); };
   }, []);
   const [colorPref, setColorPref] = useState<Side | 'r'>(() => (localStorage.getItem(COLOR_KEY) as Side | 'r') || 'w');
   const [phase, setPhase] = useState<Phase>(session ? 'playing' : 'setup');
@@ -548,6 +550,8 @@ export default function Play() {
           : game.isPlayerTurn
           ? game.chess.inCheck() ? 'Você está em xeque! Proteja o rei.' : game.plies === 0 ? 'Sua vez. Boa sorte!' : 'Sua vez.'
           : '';
+  // venceu um bot da Liga: o seguinte já está liberado (atalho direto para ele)
+  const proxLiga = over && !friend && (outcome as { result: number }).result === 1 ? proximoDaLiga(opponentKey(game.opponent)) : null;
   const mood = over ? ((outcome as { result: number }).result === 1 ? 'feliz' : 'neutro') : hint ? 'pensando' : teacher ? 'alerta' : 'neutro';
 
   return (
@@ -586,7 +590,9 @@ export default function Play() {
           <div class="stack">
             <p>{Math.ceil(game.plies / 2)} lances jogados{friend ? ' entre amigos. Esta partida não mexe no seu rating.' : ` contra ${opponentName(game.opponent)}.`}</p>
             {!rated && !friend && <p class="muted">{game.live ? 'Você jogou com o professor ao vivo, então a partida não mexe no seu rating.' : 'Você usou dica, então a partida não mexe no seu rating.'}</p>}
-            <Button size="lg" full onClick={() => void analyze()} disabled={busy}>Analisar com o professor</Button>
+            {proxLiga && <p class="play__desbloqueio"><Icone de="trophy" size={16} /> Desbloqueou {BOTS_LIGA[proxLiga - 1].nome}, o bot #{proxLiga} da Liga!</p>}
+            {proxLiga && <Button size="lg" full onClick={() => void start({ kind: 'persona', id: idLiga(proxLiga) })}>Desafiar {BOTS_LIGA[proxLiga - 1].nome}</Button>}
+            <Button size="lg" full variant={proxLiga ? 'secondary' : undefined} onClick={() => void analyze()} disabled={busy}>Analisar com o professor</Button>
             <Button variant="secondary" full onClick={leaveGame}>Nova partida</Button>
           </div>
         </Card>

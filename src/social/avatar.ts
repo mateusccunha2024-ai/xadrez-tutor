@@ -50,3 +50,36 @@ export async function fotoQuadrada(arq: Blob, lado = 256): Promise<string> {
 
 /** Base64 puro de um data URL (para o servidor). */
 export const base64DeDataUrl = (u: string): string => u.slice(u.indexOf(',') + 1);
+
+// ---- sincronização com a conta online ----
+// Antes a foto só ia ao servidor no instante em que era escolhida, e só se a idade (13+) já estivesse
+// salva no aparelho. Quem escolheu a foto antes (ou com a rede fora) ficava com ela só no celular,
+// e ninguém via. Agora o app guarda qual versão já subiu e reenvia quando o servidor não tem.
+const CHAVE_SYNC = 'xt.perfil.avatar.sync';
+
+/** Resumo curto de um avatar, por conta (para saber se esta versão já subiu para ESTA conta). */
+export function marcaAvatar(v: string, contaId = ''): string {
+  let h = 5381;
+  for (let i = 0; i < v.length; i++) h = ((h * 33) ^ v.charCodeAt(i)) >>> 0;
+  return `${contaId}|${v.length}:${h.toString(36)}`;
+}
+export function lerMarcaSync(s: Pick<Storage, 'getItem'> = localStorage): string | null {
+  try { return s.getItem(CHAVE_SYNC); } catch { return null; }
+}
+export function salvarMarcaSync(v: string | null, contaId: string, s: A = localStorage): void {
+  try { if (v) s.setItem(CHAVE_SYNC, marcaAvatar(v, contaId)); else s.removeItem(CHAVE_SYNC); } catch { /* sem armazenamento */ }
+}
+
+/**
+ * O avatar do aparelho precisa subir para a conta?
+ * - foto local e o servidor sem foto ('f:'), ou com outra versão (marca diferente) → sim
+ * - avatar pronto diferente do que está no servidor → sim
+ * - menor de 13 confirmado: foto nunca sobe
+ */
+export function precisaSincronizarAvatar(local: string | null, servidor: string | null | undefined, marca: string | null, maior13: boolean | null, contaId = ''): boolean {
+  // foto apagada no aparelho (talvez sem rede) mas ainda no servidor: remove lá também
+  if (!local) return !!marca && !!servidor;
+  if (local.startsWith('p:')) return servidor !== local;
+  if (!local.startsWith('f:data:image/') || maior13 === false) return false;
+  return !servidor?.startsWith('f:') || marca !== marcaAvatar(local, contaId);
+}
