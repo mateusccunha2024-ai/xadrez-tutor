@@ -14,7 +14,7 @@ import { lerAviso } from '../economia/aviso';
 import { renomearConta } from './renomear';
 import { conferirCodigo, enviarCodigo, verificacaoLigada } from './emailcod';
 import { avisosDuelos } from '../social/duelo';
-import { handleSocial, limparRelacao, soc, suspensa } from '../social/routes';
+import { handleSocial, limparRelacao, suspensa } from '../social/routes';
 import { detectarMime } from '../social/midia';
 
 const MAX_AVATAR_BYTES = 150_000;
