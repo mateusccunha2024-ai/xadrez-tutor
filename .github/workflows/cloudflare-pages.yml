@@ -2,7 +2,7 @@ name: Publicar Metchess na Cloudflare Pages
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, cloudflare-web]
     paths-ignore:
       - 'android/**'
       - 'docs/**'
