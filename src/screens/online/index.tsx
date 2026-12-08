@@ -9,7 +9,7 @@ import { efeitosPermitidos } from '../../ui/motion';
 import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
 import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
-import { diasDoRitmo, FRASES, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
+import { diasDoRitmo, FRASES, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
   apelidoValido, bloquear, destinos, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
   qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro,
@@ -30,7 +30,7 @@ import { IDADE_EVENT, lerIdade, salvarIdade } from '../../social/state';
 const avisarIdade = () => { try { window.dispatchEvent(new Event(IDADE_EVENT)); } catch { /* sem window */ } };
 import { social } from '../../social/api';
 import { dataUrl, validarFigurinha, type Figurinha } from '../../figurinhas/logica';
-import { lancesSan, materialDoFen, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
+import { lancesSan, materialDoFen, textoDelta, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
@@ -170,14 +170,14 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
   }
   async function desafiar() {
     setErro('');
-    try { setMeuCodigo((await api.criarDesafio(conta.token, ritmo)).codigo); } catch (x) { setErro(msgErro(x)); }
+    try { setMeuCodigo((await api.criarDesafio(conta.token, ritmo, valendo)).codigo); } catch (x) { setErro(msgErro(x)); }
   }
   async function aceitar(e: Event) {
     e.preventDefault();
     setErro('');
     const c = codigo.trim().toUpperCase();
     if (!c) return;
-    try { onJogo({ id: (await api.aceitarDesafio(conta.token, c)).jogoId, valendo: false, ritmo }); } catch (x) { setErro(msgErro(x)); }
+    try { const r = await api.aceitarDesafio(conta.token, c); onJogo({ id: r.jogoId, valendo: r.valendo ?? false, ritmo }); } catch (x) { setErro(msgErro(x)); }
   }
 
   const ocupado = fila || meuCodigo !== '';
@@ -254,7 +254,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
             <Button variant="secondary" full onClick={() => void cancelar()}>Cancelar desafio</Button>
           </>
         ) : (
-          <Button variant="secondary" full disabled={ocupado} onClick={() => void desafiar()}>Criar desafio (ritmo {ritmo})</Button>
+          <Button variant="secondary" full disabled={ocupado} onClick={() => void desafiar()}>Criar desafio (ritmo {ritmo}, {valendo ? 'valendo rating' : 'amistosa'})</Button>
         )}
         <form class="on__form" onSubmit={aceitar}>
           <label class="on__label" for="on-codigo">Tem um código?</label>
@@ -262,6 +262,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
             onInput={(e) => setCodigo((e.target as HTMLInputElement).value)} />
           <Button type="submit" variant="secondary" disabled={ocupado}>Entrar no desafio</Button>
         </form>
+        <p class="on__note">Quem cria o desafio escolhe se vale rating (até {MAX_VALENDO_PAR_DIA} por dia com a mesma pessoa). Isso aparece antes do primeiro lance.</p>
       </section>
       {erro && <p class="on__error" role="alert">{erro}</p>}
       <section class="on__sec" aria-label="Histórico">
@@ -365,7 +366,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     if (!cor) return;
     const r: Registro = {
       id: jogo.id, em: Date.now(), ritmo: jogo.ritmo, adversario: cor === 'b' ? est.pretas : est.brancas, cor,
-      resultado: resultadoPara(est.fim.resultado, cor), motivo: est.fim.motivo, valendo: jogo.valendo, pgn: est.pgn,
+      resultado: resultadoPara(est.fim.resultado, cor), motivo: est.fim.motivo, valendo: !!est.fim.rating, pgn: est.pgn,
     };
     salvarRegistro(r);
     setRegistro(r);
@@ -433,6 +434,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const mat = materialDoFen(est.fen);
   const san = lancesSan(est.pgn);
   const modo = modoChat(est, chatDesconhecidos());
+  const valendoAgora = est.valendo ?? jogo.valendo;
+  const meuRating = est.fim?.rating?.[cor];
   const cartao = (c: Cor, nome: string, voce: boolean) => (
     <Cartao nome={nome} voce={voce} cor={c} rating={est.ratings?.[c]} ms={c === 'b' ? rel.b : rel.p} naVez={!est.fim && est.vez === c}
       nivel={diaria ? 'ok' : nivelTempo(c === 'b' ? rel.b : rel.p, baseMs)} mat={mat} diaria={diaria}
@@ -457,7 +460,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     <div class="on on--jogo">
       {cena === 'vs' && (
         <VsPalco voce={{ nome: conta.apelido, rating: est.ratings?.[cor] }} adversario={{ nome: op, rating: est.ratings?.[outra] }}
-          ritmo={`${rotuloRitmo(jogo.ritmo)}${diaria ? ' por lance' : ''} · ${jogo.valendo ? 'valendo rating' : 'amistosa'}`} onFechar={() => setCena(null)} />
+          ritmo={`${rotuloRitmo(jogo.ritmo)}${diaria ? ' por lance' : ''} · ${valendoAgora ? 'valendo rating' : 'amistosa'}`} onFechar={() => setCena(null)} />
       )}
       {cena && cena !== 'vs' && <ResultadoPalco tipo={cena.tipo} motivo={cena.motivo} rating={cena.rating} onFechar={() => setCena(null)} />}
       <div class="on__tab">
@@ -484,12 +487,16 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       </div>
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
+      {est.limiteRating && !est.fim && <p class="on__note" role="status">Amistosa: vocês já jogaram {MAX_VALENDO_PAR_DIA} partidas valendo rating hoje. Amanhã volta a valer.</p>}
       <ListaLances san={san} />
 
       {est.fim ? (
         <Card>
           <h2 class="on__h2">Fim da partida</h2>
           <p>{est.fim.resultado === '1/2-1/2' ? 'Empate' : registro ? (registro.resultado === 1 ? 'Você venceu' : 'Você perdeu') : est.fim.resultado} por {motivoTexto(est.fim.motivo)}.</p>
+          {meuRating && <p role="status">{textoDelta(meuRating.delta, op)} Rating agora: <strong>{meuRating.rating}</strong>.</p>}
+          {meuRating && meuRating.delta < 0 && <p class="on__note">Analise a partida para descobrir o lance que decidiu e peça a revanche.</p>}
+          {est.fim.semRating === 'curta' && <p class="on__note">Partida curta demais para valer rating: acabou antes do 10º lance de cada um.</p>}
           <div class="on__acoes">
             <Button onClick={() => { if (registro) abrirAnalise(registro); }}><Icone de="brain" size={18} /> Analisar com o professor</Button>
             <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}><Icone de="repeat" size={18} /> {est.revanche?.includes(cor) ? 'Revanche pedida' : est.revanche?.length ? 'Aceitar revanche' : 'Revanche'}</Button>

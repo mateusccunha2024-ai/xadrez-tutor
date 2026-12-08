@@ -49,3 +49,9 @@ export function nivelTempo(ms: number, baseMs = 0): NivelTempo {
   if (ms < 30_000 || (baseMs >= 600_000 && ms < baseMs * 0.1)) return 'baixo';
   return 'ok';
 }
+
+/** "+12 de rating contra Fulano." / "−9 de rating contra Fulano." */
+export function textoDelta(delta: number, adversario: string): string {
+  if (delta === 0) return `Rating igual contra ${adversario}.`;
+  return `${delta > 0 ? '+' : '−'}${Math.abs(delta)} de rating contra ${adversario}.`;
+}

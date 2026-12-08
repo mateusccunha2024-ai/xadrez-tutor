@@ -208,7 +208,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     try { await social.apagar(convId, id); setMsgs((a) => a.map((x) => (x.id === id ? { ...x, apagada: true, texto: undefined, midia: undefined } : x))); } catch (x) { setErro(msgErro(x)); }
   }
   async function aceitarDesafio(codigo: string) {
-    try { const d = msgs.find((m) => m.desafio?.codigo === codigo)?.desafio; abrirPartidaOnline((await social.aceitarDesafio(codigo)).jogoId, d?.ritmo ?? '10+0', d?.valendo ?? false); } catch (x) { setErro(msgErro(x)); }
+    try { const d = msgs.find((m) => m.desafio?.codigo === codigo)?.desafio; const r = await social.aceitarDesafio(codigo); abrirPartidaOnline(r.jogoId, d?.ritmo ?? '10+0', r.valendo ?? d?.valendo ?? false); } catch (x) { setErro(msgErro(x)); }
   }
   async function mudarTemp(o: Temporarias) {
     try { await social.temporarias(convId, o); setResumo((r) => (r ? { ...r, temporarias: o } : r)); setAviso(`Mensagens temporárias: ${TEMP_TXT[o]}.`); } catch (x) { setErro(msgErro(x)); }

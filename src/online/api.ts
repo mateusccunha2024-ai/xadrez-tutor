@@ -64,7 +64,7 @@ export const api = {
   me: (token: string) => chamar<MeResp>('GET', '/online/me', undefined, token),
   entrarFila: (token: string, ritmo: Ritmo, valendo: boolean) => chamar<FilaResp>('POST', '/online/fila', { ritmo, valendo }, token),
   sairFila: (token: string) => chamar<unknown>('DELETE', '/online/fila', undefined, token),
-  criarDesafio: (token: string, ritmo: Ritmo) => chamar<DesafioResp>('POST', '/online/desafio', { ritmo }, token),
+  criarDesafio: (token: string, ritmo: Ritmo, valendo = false) => chamar<DesafioResp>('POST', '/online/desafio', { ritmo, valendo }, token),
   aceitarDesafio: (token: string, codigo: string) => chamar<DesafioAceitoResp>('POST', `/online/desafio/${encodeURIComponent(codigo)}`, undefined, token),
   statusDesafio: (token: string, codigo: string) => chamar<DesafioStatusResp>('GET', `/online/desafio/${encodeURIComponent(codigo)}`, undefined, token),
   registrarPush: (token: string, pushToken: string) => chamar<unknown>('POST', '/online/push', { token: pushToken, plataforma: 'android' }, token),

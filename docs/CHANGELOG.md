@@ -1,5 +1,10 @@
 # Changelog
 
+## Rating em partidas com amigos (2026-12-07)
+- Desafiar um amigo (perfil do amigo ou código) agora tem **Valendo rating**, já marcado. Quem recebe vê "valendo rating" ou "amistosa" antes de aceitar.
+- Fim da partida valendo: "+12 de rating contra Fulano" e o rating novo; na derrota, sugestão de analisar e pedir revanche.
+- Anti-farm no servidor (`server/src/online/par.ts`): no máximo **3 partidas valendo por par por dia** (desafio e revanche; a 4ª vira amistosa e avisa os dois) e partida combinada que acaba antes do 10º lance de cada um **não vale rating** (`fim.semRating = 'curta'`), devolvendo a vaga do dia. A fila não muda.
+
 ## Fotos de perfil aparecem para os outros (2026-12-08)
 - **Bug**: a foto só subia para o servidor no instante em que era escolhida, e só se a idade 13+ já estivesse salva no aparelho. Quem escolheu a foto antes de responder a idade (ou sem rede) ficava com ela só no celular: ninguém via, e por isso ninguém via a de ninguém.
 - **Correção**: `AvatarWatcher` confere `/online/me` ao abrir o app, ao voltar para ele e quando a idade é confirmada; se o servidor não tem a foto do aparelho (marca por conta em `xt.perfil.avatar.sync`), reenvia. O servidor continua decidindo a idade (menor de 13 nunca sobe foto). Remoção feita sem rede também é refeita.

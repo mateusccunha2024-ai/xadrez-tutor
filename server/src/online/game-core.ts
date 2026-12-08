@@ -35,6 +35,10 @@ export interface GameInit {
   textoLivre?: boolean;
   /** Amigos aceitos (com textoLivre, libera figurinhas). */
   amigos?: boolean;
+  /** Partida combinada (desafio por código, desafio a amigo ou revanche): limite por par/dia e regra da partida curta (par.ts). */
+  desafio?: boolean;
+  /** Pediram valendo rating, mas o par já jogou o limite do dia: virou amistosa. */
+  limiteRating?: boolean;
 }
 export interface LanceReg {
   uci: string;
@@ -143,6 +147,8 @@ export class GameCore {
     if (this.s.brancas.titulo || this.s.pretas.titulo) e.titulos = { b: this.s.brancas.titulo, p: this.s.pretas.titulo };
     if (this.s.brancas.avatar || this.s.pretas.avatar) e.avatares = { b: this.s.brancas.avatar, p: this.s.pretas.avatar };
     if (this.s.amigos && this.s.textoLivre) e.amigos = true;
+    e.valendo = this.s.valendo;
+    if (this.s.limiteRating) e.limiteRating = true;
     if (this.s.ofertaEmpate && !this.s.fim) e.empate = this.s.ofertaEmpate;
     if (this.s.fim) {
       const r = (['b', 'p'] as Cor[]).filter((c) => this.s.revanche[c]);

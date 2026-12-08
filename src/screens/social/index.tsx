@@ -5,7 +5,7 @@ import { useLocation } from '../../app/router';
 import { social, SocialError } from '../../social/api';
 import type { AmigoInfo, EstadoSocial, ResumoConversa } from '../../social/protocol';
 import { MAX_GRUPO, MAX_NOME_GRUPO } from '../../social/protocol';
-import { RITMOS } from '../../online/protocol';
+import { MAX_VALENDO_PAR_DIA, RITMOS } from '../../online/protocol';
 import {
   addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
 } from '../../social/state';
@@ -211,6 +211,7 @@ function OpcoesAmigo({ amigo, onClose, onMudou, onAviso, onErro, onConversar }: 
   amigo: AmigoInfo; maior13: boolean; onClose(): void; onMudou(): Promise<void>; onAviso(t: string): void; onErro(t: string): void; onConversar(): void;
 }) {
   const [ritmo, setRitmo] = useState<string>('5+0');
+  const [valendo, setValendo] = useState(true);
   const [conf, setConf] = useState<'remover' | 'bloquear' | null>(null);
   async function rodar(f: () => Promise<unknown>, ok: string) {
     try { await f(); onAviso(ok); onClose(); await onMudou(); } catch (x) { onErro(msgErro(x)); onClose(); }
@@ -240,7 +241,9 @@ function OpcoesAmigo({ amigo, onClose, onMudou, onAviso, onErro, onConversar }: 
             <select id="so-rit" class="so__input" value={ritmo} onChange={(e) => setRitmo((e.target as HTMLSelectElement).value)}>
               {RITMOS.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
-            <Button full variant="secondary" onClick={() => void rodar(async () => { const r = await social.desafiar(amigo.id, ritmo); if (r?.codigo) addPendente({ codigo: r.codigo, ritmo, valendo: false, em: Date.now() }); }, 'Desafio enviado! Quando seu amigo aceitar, a partida abre sozinha.')}>Desafiar para partida</Button>
+            <label class="so__check"><input type="checkbox" checked={valendo} onChange={(e) => setValendo((e.target as HTMLInputElement).checked)} /> Valendo rating</label>
+            <p class="so__sub">{valendo ? `Ganhou, sobe. Até ${MAX_VALENDO_PAR_DIA} partidas valendo com o mesmo amigo por dia.` : 'Amistosa: o rating não muda.'}</p>
+            <Button full variant="secondary" onClick={() => void rodar(async () => { const r = await social.desafiar(amigo.id, ritmo, valendo); if (r?.codigo) addPendente({ codigo: r.codigo, ritmo, valendo, em: Date.now() }); }, 'Desafio enviado! Quando seu amigo aceitar, a partida abre sozinha.')}>{valendo ? 'Desafiar valendo rating' : 'Desafiar para amistosa'}</Button>
           </>
         )}
         <Button full variant="ghost" onClick={() => setConf('remover')}>Desfazer amizade</Button>

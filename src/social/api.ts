@@ -68,7 +68,7 @@ export const social = {
   atividade: (nivel: number, licao: string) => req<unknown>('POST', `${S}/atividade`, tk, { nivel, licao }),
   atividadeOpcao: (mostrar: boolean) => req<{ mostrar: boolean }>('POST', `${S}/atividade/opcao`, tk, { mostrar }),
   assistir: (jogoId: string) => req<EstadoAssistir>('GET', `${S}/assistir/${encodeURIComponent(jogoId)}`, tk),
-  aceitarDesafio: (codigo: string) => req<{ jogoId: string }>('POST', `/online/desafio/${encodeURIComponent(codigo)}`, tk),
+  aceitarDesafio: (codigo: string) => req<{ jogoId: string; valendo?: boolean; limiteRating?: boolean }>('POST', `/online/desafio/${encodeURIComponent(codigo)}`, tk),
   /** Mídia protegida por token: baixa e devolve um blob (o <img>/<audio> não manda cabeçalho). */
   async midia(conv: string, midiaId: string): Promise<Blob> {
     const r = await fetch(`${baseUrl()}${c(conv)}/midia/${encodeURIComponent(midiaId)}`, { headers: { authorization: `Bearer ${tk()}` } });

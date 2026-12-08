@@ -32,7 +32,7 @@ export function DesafioWatcher() {
         try {
           const s = await api.statusDesafio(conta.token, d.codigo);
           if (!vivo) return;
-          if (s.pronto && s.jogoId) { removerPendente(d.codigo); abrirPartidaOnline(s.jogoId, d.ritmo, d.valendo); return; }
+          if (s.pronto && s.jogoId) { removerPendente(d.codigo); abrirPartidaOnline(s.jogoId, d.ritmo, s.valendo ?? d.valendo); return; }
         } catch (x) { if ((x as { status?: number }).status === 404) removerPendente(d.codigo); }
       }
     };
@@ -68,15 +68,15 @@ export function DesafioWatcher() {
   async function aceitar() {
     const c = convite!;
     try {
-      const { jogoId } = await social.aceitarDesafio(c.codigo);
+      const r = await social.aceitarDesafio(c.codigo);
       fechar();
-      abrirPartidaOnline(jogoId, c.ritmo, c.valendo);
+      abrirPartidaOnline(r.jogoId, c.ritmo, r.valendo ?? c.valendo);
     } catch { setErro('Esse desafio não está mais valendo.'); }
   }
   return (
     <Modal title="Desafio recebido!" onClose={fechar}
       actions={<><Button variant="secondary" onClick={fechar}>Recusar</Button><Button onClick={() => void aceitar()}>Aceitar</Button></>}>
-      <p><b>{convite.apelido}</b> te desafiou para uma partida de <b>{convite.ritmo}</b>{convite.valendo ? ' valendo rating' : ''}.</p>
+      <p><b>{convite.apelido}</b> te desafiou para uma partida de <b>{convite.ritmo}</b>{convite.valendo ? ' valendo rating' : ' amistosa'}.</p>
       {erro && <p role="alert" style={{ color: 'var(--danger)' }}>{erro}</p>}
     </Modal>
   );
