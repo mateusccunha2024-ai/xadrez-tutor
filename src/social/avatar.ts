@@ -1,5 +1,5 @@
 // Foto de perfil e avatares prontos. Avatar = 'p:<peça>-<cor>' (pronto) ou 'f:...' (foto).
-// No aparelho: 'f:data:image/jpeg;base64,...'. No servidor: 'f:<versão>' (a foto só vai para amigos).
+// No aparelho: 'f:data:image/jpeg;base64,...'. No servidor: 'f:<versão>' (todos os jogadores logados veem).
 import type { NomeIcone } from '../ui/icons';
 
 export const PECAS_AVATAR = ['rei', 'dama', 'torre', 'bispo', 'cavalo', 'peao'] as const;

@@ -18,7 +18,7 @@ export async function sincronizarAvatarOnline(av: string | null): Promise<string
     salvarMarcaSync(av, conta.id);
     return '';
   } catch (e) {
-    if (e instanceof ApiError && e.codigo === 'foto_menor') return 'A foto fica só neste aparelho até você confirmar que tem 13 anos ou mais (aba Amigos).';
+    if (e instanceof ApiError && e.codigo === 'foto_menor') return 'Para menores de 13 anos, a foto fica só neste aparelho.';
     return e instanceof ApiError ? e.message : 'Não deu para atualizar a foto no online. Vou tentar de novo depois.';
   }
 }

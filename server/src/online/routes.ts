@@ -266,7 +266,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ preset: b.preset }) })).json(), 200, cors);
     }
     if (typeof b.foto !== 'string' || b.foto.length > Math.ceil(MAX_AVATAR_BYTES / 3) * 4 + 8) return falha('foto_invalida', 400, cors);
-    if (!env.CHATS || (await soc(env, eu.id)).maior13 !== true) return falha('foto_menor', 403, cors);
+    // quem pôs foto quer mostrar: só fica de fora quem DISSE ter menos de 13 (idade não informada pode)
+    if (env.CHATS && (await soc(env, eu.id)).maior13 === false) return falha('foto_menor', 403, cors);
     let bytes: Uint8Array;
     try { bytes = Uint8Array.from(atob(b.foto), (ch) => ch.charCodeAt(0)); } catch { return falha('foto_invalida', 400, cors); }
     const mime = detectarMime(bytes, 'imagem');
@@ -276,7 +277,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
   const av = /^\/online\/avatar\/([a-f0-9]{16})$/.exec(path);
   if (av && metodo === 'GET') {
-    // foto visível para qualquer jogador logado (só maiores de 13 podem pôr foto; o ranking continua sem foto)
+    // foto visível para qualquer jogador logado (amigos, partidas e ranking); só quem disse ter menos de 13 não pode pôr foto
     const alvo = av[1];
     const r = await contaStub(env, alvo).fetch('https://conta/avatar/foto', { method: 'POST', body: '{}' });
     if (r.status !== 200) return falha('nao_encontrado', 404, cors);

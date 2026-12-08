@@ -592,7 +592,7 @@ describe('apelido novo e foto de perfil', () => {
     expect((await s.req('POST', '/online/apelido', { apelido: 'x' }, a.token)).j.codigo).toBe('apelido_invalido');
   });
 
-  it('avatar pronto para todos; foto só com 13+ e só amigos veem', async () => {
+  it('avatar pronto para todos; foto para quem não disse ter menos de 13, e todos veem', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');
     const b = await s.conta('Beto_B');
@@ -600,8 +600,7 @@ describe('apelido novo e foto de perfil', () => {
     expect((await s.req('POST', '/online/avatar', { preset: '../x' }, a.token)).status).toBe(400);
     // PNG mínimo
     const png = btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(40).fill(0)));
-    expect((await s.req('POST', '/online/avatar', { foto: png }, a.token)).j.codigo).toBe('foto_menor');
-    await s.req('POST', '/online/social/idade', { maior13: true }, a.token);
+    // idade não informada: a foto sobe
     const f = await s.req('POST', '/online/avatar', { foto: png }, a.token);
     expect(f.j.avatar).toMatch(/^f:/);
     expect((await s.req('POST', '/online/avatar', { foto: btoa('nao e imagem') }, a.token)).j.codigo).toBe('foto_invalida');
@@ -609,6 +608,9 @@ describe('apelido novo e foto de perfil', () => {
     // outros jogadores (não amigos) também veem a foto
     expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).j.foto).toBe(png);
     expect((await s.req('GET', `/online/avatar/${a.id}`)).status).toBe(401);
+    // quem disse ter menos de 13 continua só com avatar pronto
+    await s.req('POST', '/online/social/idade', { maior13: false }, b.token);
+    expect((await s.req('POST', '/online/avatar', { foto: png }, b.token)).j.codigo).toBe('foto_menor');
   });
 });
 
