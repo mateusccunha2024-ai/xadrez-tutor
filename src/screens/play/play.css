@@ -32,3 +32,4 @@
 .opts > .opt[role='switch'] { grid-column: 1 / -1; }
 .persona { min-height: 112px; justify-content: center; border-radius: var(--r-lg); }
 .persona:disabled { opacity: .5; cursor: not-allowed; }
+.play__desbloqueio { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-weight: 700; }
