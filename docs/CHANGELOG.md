@@ -1,5 +1,10 @@
 # Changelog
 
+## Fotos de perfil aparecem para os outros (2026-12-08)
+- **Bug**: a foto só subia para o servidor no instante em que era escolhida, e só se a idade 13+ já estivesse salva no aparelho. Quem escolheu a foto antes de responder a idade (ou sem rede) ficava com ela só no celular: ninguém via, e por isso ninguém via a de ninguém.
+- **Correção**: `AvatarWatcher` confere `/online/me` ao abrir o app, ao voltar para ele e quando a idade é confirmada; se o servidor não tem a foto do aparelho (marca por conta em `xt.perfil.avatar.sync`), reenvia. O servidor continua decidindo a idade (menor de 13 nunca sobe foto). Remoção feita sem rede também é refeita.
+- Testes: `src/social/avatar-sync.test.ts` e `e2e/avatar-sync.cjs` (sobe, não reenvia, menor não sobe, ranking mostra a foto de outra conta).
+
 ## Fim do trabalho das animações + aba Treinar rápida (2026-12-07)
 - **Aba Treinar** abria devagar: os 2.996 puzzles eram todos convertidos ao carregar (~560 ms de CPU). Agora a posição de cada um é calculada só quando é usada (`normalizePuzzleLazy`): ~40 ms. Teste compara as duas versões em todos os puzzles.
 - **6 animações prioritárias** de `docs/ANIMACOES-IDEIAS.md`:

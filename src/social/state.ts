@@ -12,8 +12,14 @@ export function lerIdade(s: R = localStorage): boolean | null {
   try { const v = s.getItem(IDADE_KEY); return v === '1' ? true : v === '0' ? false : null; } catch { return null; }
 }
 export function salvarIdade(v: boolean, s: W = localStorage): void {
+  const antes = 'getItem' in s ? lerIdade(s as unknown as R) : null;
   try { s.setItem(IDADE_KEY, v ? '1' : '0'); } catch { /* sem storage */ }
+  if (antes === v) return;
+  // a foto de perfil pode ter ficado presa no aparelho esperando a idade: avisa o AvatarWatcher
+  try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(IDADE_EVENT)); } catch { /* sem window */ }
 }
+/** Disparado quando a idade é salva no aparelho. */
+export const IDADE_EVENT = 'xt:idade';
 /** Mudar de "não" para "sim" exige confirmação; "sim" nunca volta a "não". */
 export function podeMudarIdade(atual: boolean | null, novo: boolean): 'ok' | 'confirmar' | 'negado' {
   if (atual === true && !novo) return 'negado';
