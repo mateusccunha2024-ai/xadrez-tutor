@@ -1,0 +1,66 @@
+name: Publicar Metchess na Cloudflare Pages
+
+on:
+  push:
+    branches: [main, dev]
+    paths-ignore:
+      - 'android/**'
+      - 'docs/**'
+      - 'server/**'
+      - 'admin/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test
+
+      - name: Build web
+        env:
+          VITE_COACH_URL: ${{ vars.VITE_COACH_URL }}
+          VITE_ONLINE_URL: ${{ vars.VITE_ONLINE_URL }}
+        run: npm run build
+
+      - name: Verificar credenciais Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "::error::Configure o secret CLOUDFLARE_API_TOKEN." && exit 1)
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "::error::Configure o secret CLOUDFLARE_ACCOUNT_ID." && exit 1)
+
+      - name: Criar projeto Pages se necessário
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create metchess --production-branch=main
+        continue-on-error: true
+
+      - name: Publicar site
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=metchess --branch=${{ github.ref_name }} --commit-dirty=true
