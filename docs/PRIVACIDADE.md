@@ -38,6 +38,8 @@ e não vende dados.
 - **Idade:** na primeira vez, o app pergunta "Você tem 13 anos ou mais?". Guardamos só sim/não, no aparelho e na conta. Quem tem
   menos de 13 anos usa só amigos, frases prontas e desafios: sem texto livre, áudio, imagem, ligação nem grupos com maiores.
   Só dá para mudar de "não" para "sim", com confirmação.
+- **Foto de perfil:** é opcional. Quem escolhe uma foto (de qualquer idade) a mostra para todos os jogadores logados: amigos,
+  adversários e rankings. Dá para trocar por um avatar pronto ou remover a foto a qualquer momento no Perfil.
 - **O que o servidor guarda:** lista de amigos, pedidos, bloqueios, conversas e mensagens (texto até 2000 caracteres), imagens
   (JPEG, até 1 MB) e áudios (até 60 s, 1 MB). Mídia fica protegida por token e é apagada junto com a mensagem.
 - **Mensagens temporárias:** por conversa, você escolhe desligado, 24 horas, 7 dias ou 90 dias. O servidor apaga ao expirar.

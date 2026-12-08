@@ -2,23 +2,19 @@ import { useState } from 'preact/hooks';
 import { Button, Modal } from '../../ui';
 import { Avatar } from '../social/ui';
 import { api, ApiError, lerConta } from '../../online/api';
-import { lerIdade } from '../../social/state';
 import { base64DeDataUrl, CORES_AVATAR, fotoQuadrada, lerAvatarLocal, PRESETS_AVATAR, salvarAvatarLocal, salvarMarcaSync } from '../../social/avatar';
 
-/** Manda o avatar do aparelho para a conta online. A foto exige 13+: quem decide é o servidor
- *  (o aparelho só bloqueia quando já sabe que é menor). Guarda a versão enviada para reenviar se faltar. */
+/** Manda o avatar do aparelho para a conta online (sem trava de idade). Guarda a versão enviada para reenviar se faltar. */
 export async function sincronizarAvatarOnline(av: string | null): Promise<string> {
   const conta = lerConta();
   if (!conta) return '';
   try {
     if (!av) { await api.removerAvatar(conta.token); salvarMarcaSync(null, conta.id); return ''; }
     if (av.startsWith('p:')) { await api.avatarPreset(conta.token, av.slice(2)); salvarMarcaSync(av, conta.id); return ''; }
-    if (lerIdade() === false) return 'Para menores de 13 anos, a foto fica só neste aparelho.';
     await api.avatarFoto(conta.token, base64DeDataUrl(av.slice(2)));
     salvarMarcaSync(av, conta.id);
     return '';
   } catch (e) {
-    if (e instanceof ApiError && e.codigo === 'foto_menor') return 'Para menores de 13 anos, a foto fica só neste aparelho.';
     return e instanceof ApiError ? e.message : 'Não deu para atualizar a foto no online. Vou tentar de novo depois.';
   }
 }
@@ -40,7 +36,6 @@ export default function EditarPerfil({ titulo, rotuloNome, nome, maxNome, dicaNo
   const [av, setAv] = useState<string | null>(lerAvatarLocal);
   const [msg, setMsg] = useState<{ t: string; erro?: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const menor = lerIdade() === false;
 
   async function trocarAvatar(v: string | null) {
     setAv(v);
@@ -69,12 +64,10 @@ export default function EditarPerfil({ titulo, rotuloNome, nome, maxNome, dicaNo
         <div class="ep__topo">
           <Avatar nome={n || nome} tam={88} avatar={av} />
           <div class="ep__fotobtns">
-            {!menor && (
-              <label class="btn btn--secondary btn--sm">
-                Escolher foto
-                <input type="file" accept="image/*" hidden onChange={(e) => void escolherFoto(e)} />
-              </label>
-            )}
+            <label class="btn btn--secondary btn--sm">
+              Escolher foto
+              <input type="file" accept="image/*" hidden onChange={(e) => void escolherFoto(e)} />
+            </label>
             {av && <Button size="sm" variant="ghost" onClick={() => void trocarAvatar(null)}>Remover</Button>}
           </div>
         </div>
@@ -95,7 +88,7 @@ export default function EditarPerfil({ titulo, rotuloNome, nome, maxNome, dicaNo
             </button>
           ))}
         </div>
-        <small class="ep__dica">{menor ? 'Para menores de 13 anos, só os avatares prontos.' : `${Object.keys(CORES_AVATAR).length * 6} avatares prontos ou uma foto sua. No online, os outros jogadores veem a foto (amigos, partidas e ranking).`}</small>
+        <small class="ep__dica">{`${Object.keys(CORES_AVATAR).length * 6} avatares prontos ou uma foto sua. No online, os outros jogadores veem a foto (amigos, partidas e ranking).`}</small>
         {msg && <p class={`ep__msg${msg.erro ? ' ep__msg--erro' : ''}`} role="status">{msg.t}</p>}
       </div>
     </Modal>

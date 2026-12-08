@@ -592,7 +592,7 @@ describe('apelido novo e foto de perfil', () => {
     expect((await s.req('POST', '/online/apelido', { apelido: 'x' }, a.token)).j.codigo).toBe('apelido_invalido');
   });
 
-  it('avatar pronto para todos; foto para quem não disse ter menos de 13, e todos veem', async () => {
+  it('avatar pronto e foto para todos (sem trava de idade), e todos veem', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');
     const b = await s.conta('Beto_B');
@@ -608,9 +608,9 @@ describe('apelido novo e foto de perfil', () => {
     // outros jogadores (não amigos) também veem a foto
     expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).j.foto).toBe(png);
     expect((await s.req('GET', `/online/avatar/${a.id}`)).status).toBe(401);
-    // quem disse ter menos de 13 continua só com avatar pronto
+    // sem trava de idade: quem disse ter menos de 13 também põe foto
     await s.req('POST', '/online/social/idade', { maior13: false }, b.token);
-    expect((await s.req('POST', '/online/avatar', { foto: png }, b.token)).j.codigo).toBe('foto_menor');
+    expect((await s.req('POST', '/online/avatar', { foto: png }, b.token)).j.avatar).toMatch(/^f:/);
   });
 });
 

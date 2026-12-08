@@ -1,7 +1,7 @@
 # Changelog
 
 ## Foto de perfil sem trava de idade (2026-12-08)
-- Pedido do Mateus: quem pôs foto quer mostrar. A foto agora sobe mesmo sem a idade informada; só fica de fora quem disse ter menos de 13 (no aparelho e no servidor). Todos os jogadores logados veem (amigos, partidas, ranking).
+- Pedido do Mateus: quem pôs foto quer mostrar. Sem trava de idade: qualquer conta pode pôr foto (decisão de Mateus, ciente do risco LGPD/ECA/Play com menores de 13). Todos os jogadores logados veem (amigos, partidas, ranking). Política de privacidade atualizada.
 - Testado no Worker real local (`wrangler dev`): foto sem idade sobe, outro jogador baixa igual, sem login dá 401, menor de 13 recusado, ranking leva a foto e o id.
 
 ## Rating em partidas com amigos (2026-12-07)
