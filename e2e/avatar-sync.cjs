@@ -95,7 +95,7 @@ scenario('1+2. Foto local sobe quando o servidor não tem; recarregar com f:x n�
   } finally { await ctx.close(); }
 });
 
-scenario('3. Menor de 13 (idade "0"): foto nunca sobe', async () => {
+scenario('3. Menor de 13 (idade "0"): foto sobe também (sem trava de idade)', async () => {
   const { ctx, page, reqs } = await newCtx({ 'xt.perfil.avatar': 'f:' + JPEG, 'xt.social.maior13': '0' }, (u) => {
     if (u.pathname === '/online/me') return { id: 'a1b2c3d4e5f60718', apelido: 'Tester', rating: 1500, avatar: null };
   });
@@ -103,10 +103,8 @@ scenario('3. Menor de 13 (idade "0"): foto nunca sobe', async () => {
     await page.goto(BASE + '#/');
     for (let i = 0; i < 40 && !reqs.some((r) => r.p === '/online/me'); i++) await sleep(200);
     assert(reqs.some((r) => r.p === '/online/me'), 'AvatarWatcher não chamou /online/me');
-    await sleep(3000);
-    assert(postsFoto(reqs).length === 0, 'POST /online/avatar enviado para menor de 13');
-    const sync = await page.evaluate(() => localStorage.getItem('xt.perfil.avatar.sync'));
-    assert(sync === null, 'marca de sync gravada para menor de 13');
+    for (let i = 0; i < 25 && postsFoto(reqs).length === 0; i++) await sleep(200);
+    assert(postsFoto(reqs).length === 1, 'POST /online/avatar não enviado para menor de 13');
   } finally { await ctx.close(); }
 });
 
