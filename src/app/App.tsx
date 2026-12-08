@@ -11,6 +11,7 @@ import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
 import { DesafioWatcher } from './DesafioWatcher';
 import { QuaseLaWatcher } from './QuaseLaWatcher';
+import { AvatarWatcher } from './AvatarWatcher';
 import { PushPrompt } from './PushPrompt';
 import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
@@ -62,6 +63,7 @@ export function App() {
       <SocialWatcher />
       <DesafioWatcher />
       <QuaseLaWatcher />
+      <AvatarWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
       <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} />
