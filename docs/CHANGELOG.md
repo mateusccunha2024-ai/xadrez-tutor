@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 9: Escola e Jornada (2026-12-11)
+- Nos estilos novos, os cartões da Escola, a trilha e as missões, a barra de XP e o baú da Jornada seguem o estilo: Clube dourado, Recreio com contorno grosso e sombra chapada, Estúdio liso e arredondado.
+- Só CSS; o Clássico não muda. Ideia: "Gamified Learning App" (Capi Product, Comunidade Figma).
+
 ## MDB 8: Amigos e conversas (2026-12-11)
 - Nos estilos novos, a lista de amigos, as abas e os balões do chat seguem o estilo: Clube dourado, Recreio com contorno grosso, Estúdio claro com avatar na cor de destaque.
 - Só CSS; o Clássico não muda. Ideia: "Gamification Learning App" (Capi Product, Comunidade Figma).

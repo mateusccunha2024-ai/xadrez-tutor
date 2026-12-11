@@ -247,3 +247,38 @@ html[data-estilo='estudio'] .so__tab[aria-selected='true'], html[data-estilo='es
 html[data-estilo='estudio'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
 html[data-estilo='estudio'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
 html[data-estilo='estudio'] .so__pill { border-color: transparent; background: var(--surface-2); }
+
+/* ---------- MDB ciclo 9: Escola e Jornada nos estilos
+   (ideia de layout: "Gamified Learning App", Capi Product, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .escola__card,
+html[data-estilo='clube'] .jx-barra,
+html[data-estilo='clube'] .jx-bau,
+html[data-estilo='clube'] .jx-missao { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .trail__node--done .trail__disc { background: var(--accent); }
+html[data-estilo='clube'] .jx-barra__trilho i { background: linear-gradient(90deg, var(--accent-strong), var(--accent)); }
+html[data-estilo='clube'] .escola__card-title,
+html[data-estilo='clube'] .jx-missoes__h { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .escola__card,
+html[data-estilo='recreio'] .jx-barra,
+html[data-estilo='recreio'] .jx-bau,
+html[data-estilo='recreio'] .jx-missao,
+html[data-estilo='recreio'] .trail__node { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .jx-barra__trilho { border: 2px solid var(--text); height: 14px; background: var(--surface); }
+html[data-estilo='recreio'] .jx-missao__btn { border: 2px solid var(--text); box-shadow: 0 3px 0 var(--text); border-radius: var(--r-pill); }
+html[data-estilo='recreio'] .jx-missao--feita { background: var(--accent-soft); }
+
+html[data-estilo='estudio'] .escola__card,
+html[data-estilo='estudio'] .jx-barra,
+html[data-estilo='estudio'] .jx-bau,
+html[data-estilo='estudio'] .jx-missao,
+html[data-estilo='estudio'] .trail__node { border: 0; background: var(--surface-2); border-radius: var(--r-xl); box-shadow: none; }
+html[data-estilo='estudio'] .jx-barra__trilho { height: 8px; background: var(--surface-3); }
+html[data-estilo='estudio'] .jx-missao__btn { border-radius: var(--r-pill); border-color: transparent; }
+html[data-estilo='estudio'] .jx-missao--feita { background: var(--accent-soft); }
+
+/* barra de XP preenche suave; sem movimento quando reduzido */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .jx-missao__btn { min-height: var(--tap); }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .jx-barra__trilho i { transition: none; }
+}
