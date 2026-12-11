@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 10: boas-vindas e onboarding (2026-12-11)
+- Nos estilos novos, a barra de passos, as opções e o campo de nome do onboarding seguem o estilo: Clube fino e dourado, Recreio com contorno grosso e sombra chapada, Estúdio com campo em pílula.
+- Só CSS; o Clássico não muda. Ideia: "Registration UI templates" (Lina, Comunidade Figma).
+
 ## MDB 9: Escola e Jornada (2026-12-11)
 - Nos estilos novos, os cartões da Escola, a trilha e as missões, a barra de XP e o baú da Jornada seguem o estilo: Clube dourado, Recreio com contorno grosso e sombra chapada, Estúdio liso e arredondado.
 - Só CSS; o Clássico não muda. Ideia: "Gamified Learning App" (Capi Product, Comunidade Figma).
