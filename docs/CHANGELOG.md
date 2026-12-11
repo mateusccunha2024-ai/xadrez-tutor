@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 11: chips, campos e interruptores (2026-12-11)
+- Nos estilos novos, chips, campos de texto, selects e interruptores seguem o estilo: Clube com borda dourada fina, Recreio com contorno grosso e chips em pílula, Estúdio sem borda e com campos em pílula.
+- Campos com fonte de pelo menos 16 px, alvo de 44 px e foco visível de 3 px. Só CSS; o Clássico não muda. Ideia: "Forms / Desktop & Mobile" (Lena) e "Toggle Buttons" (The Visual Team).
+
 ## MDB 10: boas-vindas e onboarding (2026-12-11)
 - Nos estilos novos, a barra de passos, as opções e o campo de nome do onboarding seguem o estilo: Clube fino e dourado, Recreio com contorno grosso e sombra chapada, Estúdio com campo em pílula.
 - Só CSS; o Clássico não muda. Ideia: "Registration UI templates" (Lina, Comunidade Figma).

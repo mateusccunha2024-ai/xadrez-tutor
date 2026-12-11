@@ -300,3 +300,47 @@ html[data-estilo='estudio'] .ob__dot { height: 4px; }
 html[data-estilo='estudio'] .ob .chip { border: 0; background: var(--surface-2); border-radius: var(--r-xl); }
 html[data-estilo='estudio'] .ob .chip[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 html[data-estilo='estudio'] .ob__input { border-color: transparent; background: var(--surface-2); border-radius: var(--r-pill); padding-inline: var(--s-5); }
+
+/* ---------- MDB ciclo 11: chips, abas, campos e interruptores nos estilos
+   (ideia de layout: "Forms / Desktop & Mobile", Lena; "Toggle Buttons", The Visual Team, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea) {
+  font-size: max(16px, 1rem); min-height: var(--tap); max-width: 100%;
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-switch:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+html[data-estilo='clube'] .chipbtn,
+html[data-estilo='clube'] .chip { border-width: 1px; border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-estilo='clube'] .chipbtn[aria-pressed='true'],
+html[data-estilo='clube'] .chip[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+html[data-estilo='clube'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); background: var(--surface); color: var(--text); border-radius: var(--r-md); }
+html[data-estilo='clube'] .pf-switch { border-width: 1px; border-color: var(--accent); background: var(--surface); }
+html[data-estilo='clube'] .pf-switch[aria-checked='true'] { background: var(--accent-soft); }
+
+html[data-estilo='recreio'] .chipbtn,
+html[data-estilo='recreio'] .chip { border: 2px solid var(--text); border-radius: var(--r-pill); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .chipbtn[aria-pressed='true'],
+html[data-estilo='recreio'] .chip[aria-pressed='true'] { background: var(--accent); color: var(--text-on-accent); border-color: var(--text); }
+html[data-estilo='recreio'] .chip[aria-pressed='true'] small { color: inherit; }
+html[data-estilo='recreio'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { border: 2px solid var(--text); border-radius: var(--r-lg); background: var(--surface); color: var(--text); }
+html[data-estilo='recreio'] .pf-switch { border: 2px solid var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .pf-switch::after { background: var(--text); }
+html[data-estilo='recreio'] .pf-switch[aria-checked='true'] { background: var(--accent); border-color: var(--text); }
+html[data-estilo='recreio'] .pf-switch[aria-checked='true']::after { background: var(--text-on-accent); }
+
+html[data-estilo='estudio'] .chipbtn,
+html[data-estilo='estudio'] .chip { border: 0; border-radius: var(--r-pill); background: var(--surface-2); }
+html[data-estilo='estudio'] .chipbtn[aria-pressed='true'],
+html[data-estilo='estudio'] .chip[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .chip[aria-pressed='true'] small { color: inherit; }
+html[data-estilo='estudio'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { border: 0; background: var(--surface-2); color: var(--text); border-radius: var(--r-pill); padding-inline: var(--s-4); }
+html[data-estilo='estudio'] textarea { border-radius: var(--r-lg); }
+html[data-estilo='estudio'] .pf-switch { border: 0; background: var(--surface-3); }
+html[data-estilo='estudio'] .pf-switch[aria-checked='true'] { background: var(--accent); }
+html[data-estilo='estudio'] .pf-switch[aria-checked='true']::after { background: var(--text-on-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-switch::after { transition: none; }
+}
