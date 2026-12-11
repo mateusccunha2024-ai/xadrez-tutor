@@ -1,5 +1,10 @@
 # Changelog
 
+## MDB 1: barra flutuante e lições em cartão (2026-12-11)
+- Nos estilos Clube, Recreio e Estúdio, a barra de baixo vira uma pílula flutuante com sombra e a aba atual fica com a cor de destaque. O Estúdio ganha barra escura.
+- Os itens da aula de hoje viram cartões com sombra do estilo, e o número fica num selo de canto arredondado.
+- Ideia de layout: "Gamification Learning App" (Capi Product, Comunidade Figma); nenhuma arte copiada. O estilo Clássico não muda.
+
 ## Chat de amigos: figurinha com áudio, foto em tela cheia e visual novo (2026-12-11)
 
 - Figurinha com áudio: no painel de figurinhas, "Figurinha com áudio" → escolhe a imagem → grava até 5 s. O som vai anexado no fim do arquivo (marca `MCAU`), sem mudar o servidor; apps antigos mostram só a imagem. Tocar na figurinha toca o som.
