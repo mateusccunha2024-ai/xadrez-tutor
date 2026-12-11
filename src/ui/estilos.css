@@ -369,3 +369,30 @@ html[data-estilo='estudio'] .mascot2, html[data-estilo='estudio'] .mascot { filt
 @media (prefers-reduced-motion: reduce) {
   html[data-estilo='recreio'] .coach__opt:active { transform: none; }
 }
+
+/* ---------- MDB ciclo 13: análise e revisão nos estilos (cores --mv-* intactas)
+   (ideia de layout: "Chess Mobile Game", Nickelfox Design, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .evalbar { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+html[data-estilo='clube'] .textmoves,
+html[data-estilo='clube'] .mlist__mv { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+html[data-estilo='clube'] .textmoves { box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .progbar { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+html[data-estilo='clube'] .rv__title { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .evalbar { border: 2px solid var(--text); height: 32px; box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .textmoves { border: 2px solid var(--text); border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .mlist__mv { border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-top-color: var(--text); border-right-color: var(--text); border-bottom-color: var(--text); border-radius: var(--r-lg); }
+html[data-estilo='recreio'] .progbar { border: 2px solid var(--text); height: 16px; }
+html[data-estilo='recreio'] .mbadge { box-shadow: 0 2px 0 var(--text); }
+
+html[data-estilo='estudio'] .evalbar { border: 0; height: 24px; }
+html[data-estilo='estudio'] .textmoves { border: 0; background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .mlist__mv { border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; background: var(--surface-2); border-radius: var(--r-pill); }
+html[data-estilo='estudio'] .progbar { border: 0; height: 8px; background: var(--surface-3); }
+html[data-estilo='estudio'] .ab__pc { border-color: transparent; border-radius: var(--r-pill); }
+html[data-estilo='recreio'] .ab__pc { border: 2px solid var(--text); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='clube'] .ab__pc { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .evalbar__fill,
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .progbar__fill { transition: none; }
+}

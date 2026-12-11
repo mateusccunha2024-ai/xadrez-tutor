@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 13: análise e revisão (2026-12-11)
+- Nos estilos novos, a barra de avaliação, a lista de lances, o texto dos lances e a barra de progresso da revisão seguem o estilo (Clube dourado, Recreio com contorno grosso, Estúdio liso).
+- As cores de classificação de lance (--mv-*) não mudaram. Só CSS; o Clássico não muda. Ideia: "Chess Mobile Game" (Nickelfox Design, Comunidade Figma).
+
 ## MDB 12: balão do Clever Hans e mascote (2026-12-11)
 - Nos estilos novos, o balão de fala e os botões de resposta do Clever Hans seguem o estilo: Clube com borda dourada e nome em serifa, Recreio com contorno grosso e botões que afundam ao toque, Estúdio sem borda e botões escuros.
 - O mascote ganha sombra própria de cada estilo. Só CSS; o Clássico não muda. Ideia: "UI Mobile Games" (Wordiano, TAF.MIX, Comunidade Figma).
