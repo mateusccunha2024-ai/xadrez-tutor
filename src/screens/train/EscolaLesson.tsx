@@ -136,6 +136,7 @@ function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'w
       const antesDesafio = loadDesafiosAntes.current;
       const depois = saveEscolaStars(kv(), licao.id, n);
       somarEstrelasSemana(kv(), new Date(), (depois[licao.id] ?? 0) - tinha);
+      registrarData(kv(), licao.id, Date.now());
       // Feedback imediato: XP (lição nova vale mais que repetição), +5 na 1ª vez com 3 estrelas e a próxima meta da trilha.
       registrarAcao(tinha === 0 ? 'licao' : 'revisao', true);
       if (n === 3 && tinha < 3) registrarPerfeita();

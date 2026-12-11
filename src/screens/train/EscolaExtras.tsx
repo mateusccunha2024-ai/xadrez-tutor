@@ -190,3 +190,10 @@ export function ResumoSemana() {
   if (!r) return null;
   return <p class="extras__linha">Semana passada: <strong>{r.estrelas}</strong> estrela(s) e <strong>{r.ideias}</strong> ideia(s) no caderno. Bom trabalho!</p>;
 }
+
+/** Ciclo 11c: lição feita há mais de 14 dias, boa hora de revisar. */
+export function HoraRevisar() {
+  const l = C.paraRevisar(LICOES, loadEscola(kv()), C.lerJSON<Record<string, number>>(kv(), C.DATAS_KEY, {}), Date.now());
+  if (!l.length) return null;
+  return <a class="escola__link" href={`#/train?aba=escola&sub=biblioteca&id=${encodeURIComponent(l[0].id)}`}>Hora de revisar: {l[0].titulo}{l.length > 1 ? ` (+${l.length - 1})` : ''} →</a>;
+}
