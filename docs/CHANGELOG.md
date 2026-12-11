@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 17: microanimações por estilo (2026-12-11)
+- Nos estilos novos: Clube com cartões que entram suave e brilho dourado no toque do botão, Recreio com botão que afunda na sombra e cartões com pulinho, Estúdio com botão que encolhe de leve.
+- Tudo desligado com movimento reduzido do sistema e com a chave Animações desligada (html.sem-animacao). Só CSS; o Clássico não muda. Ideia: "Gamification Learning App" (Capi Product).
+
 ## MDB 16: estados vazios, carregando e ícones (2026-12-11)
 - Nos estilos novos, as telas vazias ganham cartão tracejado do estilo, o esqueleto de carregamento tem cantos e contorno do estilo, e os ícones mudam de traço (fino no Clube, grosso no Recreio).
 - Só CSS; o Clássico não muda. Ideia: "Sudoku Hatchling" (Jeric Eduarte, Comunidade Figma).

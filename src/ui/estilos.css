@@ -464,3 +464,26 @@ html[data-estilo='estudio'] .empty { border-radius: var(--r-xl); background: var
 html[data-estilo='estudio'] .skel { border-radius: var(--r-lg); }
 html[data-estilo='estudio'] .ico { stroke-width: 1.75; }
 html[data-estilo='estudio'] .tile__ico { background: var(--accent-soft); border-radius: 50%; width: 44px; height: 44px; }
+
+/* ---------- MDB ciclo 17: microanimações por estilo
+   (ideia de layout: "Gamification Learning App", Capi Product, Comunidade Figma).
+   Só roda com movimento permitido (sistema) e sem a marca html.sem-animacao (setting Animações). ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mdb-cartao-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes mdb-pop-leve { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  /* Clube: cartões entram suave; botão ganha brilho dourado ao toque */
+  html[data-estilo='clube']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-cartao-entra .32s ease-out both; }
+  html[data-estilo='clube']:not(.sem-animacao) .btn { transition: box-shadow .2s ease, filter .2s ease; }
+  html[data-estilo='clube']:not(.sem-animacao) .btn:active { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+  /* Recreio: botão afunda na sombra chapada; cartão dá um pulinho ao entrar */
+  html[data-estilo='recreio']:not(.sem-animacao) .btn { transition: transform .08s ease, box-shadow .08s ease; }
+  html[data-estilo='recreio']:not(.sem-animacao) .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--text); }
+  html[data-estilo='recreio']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-pop-leve .35s ease-out both; }
+
+  /* Estúdio: botão encolhe de leve; cartões entram suave e rápido */
+  html[data-estilo='estudio']:not(.sem-animacao) .btn { transition: transform .15s ease, background-color .15s ease; }
+  html[data-estilo='estudio']:not(.sem-animacao) .btn:active { transform: scale(.97); }
+  html[data-estilo='estudio']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-cartao-entra .22s ease-out both; }
+}
