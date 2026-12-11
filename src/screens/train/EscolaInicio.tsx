@@ -7,6 +7,7 @@ import { loadFinaisEsc, progressoFinais } from './escolaFinaisDados';
 import { kv } from './logic';
 import { CALCULO } from '../../content/escola';
 import { BauDiario, PainelMissoes } from '../jornada';
+import { lerCurados } from '../../progress/erroPuzzles';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -117,7 +118,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
       <section class="hub-sec" aria-labelledby="es-plano">
         <h2 id="es-plano" class="hub-sec__h">Plano de hoje</h2>
         <div class="card">
-          <p class="escola__revisao"><strong>Revisão de hoje: {nRev} {nRev === 1 ? 'posição' : 'posições'}</strong>{contarDominadas(estado) > 0 ? ` · ${contarDominadas(estado)} dominada(s)` : ''}</p>
+          <p class="escola__revisao"><strong>Revisão de hoje: {nRev} {nRev === 1 ? 'posição' : 'posições'}</strong>{contarDominadas(estado) > 0 ? ` · ${contarDominadas(estado)} dominada(s)` : ''}{lerCurados(kv()).length > 0 ? ` · ${lerCurados(kv()).length} erro(s) curado(s)` : ''}</p>
           <ol class="curr__plano">
             {plano.map((p, i) => <li key={i}><span>{p.titulo}</span><span class="muted">{p.minutos} min</span></li>)}
           </ol>

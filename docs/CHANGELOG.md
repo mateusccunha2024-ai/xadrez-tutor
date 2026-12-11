@@ -1,5 +1,12 @@
 # Changelog
 
+## Fase P4: erros curados (2026-12-11)
+- Acertar nos puzzles uma posição que você tinha errado agora "cura" o erro: o aviso mostra o total de erros curados, e a Escola mostra o número ao lado da revisão de hoje.
+- Cada erro conta uma vez só (`curarErro` em `src/progress/erroPuzzles.ts`). Os erros continuam voltando pela revisão espaçada (1, 3, 7 e 21 dias).
+
+## Fase P3: aula de hoje com fim claro (já existia) (2026-12-11)
+- Conferido: a aula de hoje do Início já tem itens curtos, "dia fechado" com comemoração e prévia de amanhã (`src/progress/aulaHoje.ts`). Nada novo de código; marcado no plano.
+
 ## Fase P2: pausa saudável (2026-12-11)
 - Depois de ~40 min de uso contínuo, um aviso sugere uma pausa ("Vou dar uma pausa" ou "Continuar mais um pouco", que adia 20 min). 5 min sem mexer no app já conta como pausa.
 - Não bloqueia a tela, não aparece em partida online e não tira nada de quem continua. Lógica em `src/progress/pausa.ts`, aviso em `src/app/PausaWatcher.tsx`.

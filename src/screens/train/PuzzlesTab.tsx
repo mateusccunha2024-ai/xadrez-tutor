@@ -10,7 +10,7 @@ import { frase, sanPt } from '../../coach';
 import { getProgress, getPuzzles } from '../../services';
 import { gravarEvento } from '../../progress/tilt';
 import { registrarAcao } from '../../progress/jornadaServico';
-import { puzzlesDeErros, PREFIXO_ERRO } from '../../progress/erroPuzzles';
+import { curarErro, puzzlesDeErros, PREFIXO_ERRO } from '../../progress/erroPuzzles';
 import { ajustarFluxo, creditoPuzzle, MSG_FLUXO, msgQuaseAcerto, type Tentativa } from '../../progress/fluxo';
 import { gravarDominio } from '../../progress/dominio';
 import { marcarAula } from '../../progress/aulaHoje';
@@ -120,7 +120,8 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
     marcarAula('puzzles');
     if (score >= 0.5 && pz.id.startsWith(PREFIXO_ERRO)) {
       registrarAcao('puzzle', true); // vingança: acertar um erro antigo vale XP dobrado
-      setToast('Vingança! Você acertou um lance que já tinha errado. XP em dobro.');
+      const c = curarErro(kv(), pz.id);
+      setToast(c.novo ? `Erro curado! Você acertou um lance que já tinha errado (XP em dobro). Erros curados: ${c.total}.` : 'Vingança! Você acertou um lance que já tinha errado. XP em dobro.');
     }
     const f = fluxo.current;
     f.hist = [...f.hist, { ok: score >= 0.75, ms: Date.now() - run.current.start }].slice(-5);

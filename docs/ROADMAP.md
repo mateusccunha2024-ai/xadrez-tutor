@@ -157,8 +157,8 @@ Interface e mecanismos
 ## Fase P (2026-12-11) — progressão constante e motivação saudável — docs/PROGRESSAO.md
 - [x] P1. 10 lições novas na Biblioteca + selos de maestria por trilha (Bronze/Prata/Ouro) com meta curta e XP ao concluir.
 - [x] P2. Pausa saudável (aviso dispensável depois de ~40 min seguidos).
-- [ ] P3. Aula de hoje com fim claro.
-- [ ] P4. Revisão espaçada dos seus erros ("erros curados").
+- [x] P3. Aula de hoje com fim claro.
+- [x] P4. Revisão espaçada dos seus erros ("erros curados").
 - [ ] P5. Baú de estudo (só moedas do jogo/cosméticos, chances à mostra, sem compra).
 - [ ] P6. Coleção de aberturas (álbum de cartas).
 - [ ] P7. Marcos com amigos (opt-in).

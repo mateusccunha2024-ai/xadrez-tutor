@@ -19,8 +19,8 @@ Cada etapa é pequena, entregável e testável: lógica pura em `src/progress/` 
 |---|---|---|---|
 | P1 | **Mais lições + selos de maestria por trilha** ✅ | Progresso visível e meta curta ("falta 1 lição para Prata"); efeito de quase-lá; XP imediato ao concluir | 10 lições novas, selos Bronze/Prata/Ouro na Biblioteca e no Início, XP na Biblioteca |
 | P2 | **Pausa saudável** ✅ | Autocontrole: depois de ~40 min seguidos, o Clever Hans sugere uma pausa (dispensável, sem bloquear) | `pausa.ts` puro + aviso; nunca durante partida online |
-| P3 | Aula de hoje com fim claro | Meta diária curta (3 itens, ~10 min) e tela "aula concluída" com resumo do que aprendeu | Tela de encerramento; sem "mais um" infinito |
-| P4 | Revisão espaçada dos seus erros | Os erros das lições e partidas voltam em 1, 3 e 7 dias; acertar "cura" o erro | Fila de erros com teste; contador "erros curados" |
+| P3 | **Aula de hoje com fim claro** ✅ | Meta diária curta (3 itens, ~10 min) e tela "aula concluída" com resumo do que aprendeu | Tela de encerramento; sem "mais um" infinito |
+| P4 | **Revisão espaçada dos seus erros** ✅ | Os erros das lições e partidas voltam em 1, 3 e 7 dias; acertar "cura" o erro | Fila de erros com teste; contador "erros curados" |
 | P5 | Surpresa leve (baú de estudo) | Recompensa variável leve: ao fechar a aula de hoje, um baú com moedas do jogo ou item cosmético. Sem compra, sem chance paga | Tabela de prêmios fixa e testada; chances à mostra |
 | P6 | Coleção de aberturas | Completar um álbum: cada lição de abertura concluída vira uma carta; trilha completa revela a carta rara | Álbum no Perfil com 3 raridades |
 | P7 | Marcos com amigos | Conexão social positiva: "Ana ganhou o selo Ouro em Gambitos" e reação com figurinha; sem ranking de culpa | Feed de marcos opt-in, só amigos |
