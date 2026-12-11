@@ -34,6 +34,16 @@ export const TRAIL: LessonModule[] = [
   modulePlanos,
 ]
 
+export type Nivel = 'Iniciante' | 'Intermediário' | 'Avançado'
+const NIVEIS: Record<string, Nivel> = {
+  'mates-classicos': 'Intermediário', 'taticas-avancadas': 'Intermediário', 'mais-aberturas': 'Intermediário', 'finais-torre': 'Intermediário',
+  'rei-peao-2': 'Avançado', estruturas: 'Avançado', calculo: 'Avançado', planos: 'Avançado',
+}
+/** Nível do módulo no caminho do iniciante ao avançado (padrão: Iniciante). */
+export function nivelDoModulo(id: string): Nivel {
+  return NIVEIS[id] ?? 'Iniciante'
+}
+
 /** Todas as lições, na ordem da trilha. */
 export const LESSONS: Lesson[] = TRAIL.flatMap((m) => m.lessons)
 

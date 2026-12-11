@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { LESSONS, TRAIL, checkExercise, getLesson, nextLesson } from './lessons'
+import { LESSONS, TRAIL, nivelDoModulo, checkExercise, getLesson, nextLesson } from './lessons'
 
 function legalUci(game: Chess): string[] {
   return game.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
@@ -42,6 +42,13 @@ describe('trilha de lições', () => {
       }
     })
   }
+
+  it('níveis em ordem: Iniciante, depois Intermediário, depois Avançado', () => {
+    const ordem = ['Iniciante', 'Intermediário', 'Avançado']
+    const n = TRAIL.map((m) => ordem.indexOf(nivelDoModulo(m.id)))
+    expect(n).toEqual([...n].sort((a, b) => a - b))
+    expect(new Set(n).size).toBe(3)
+  })
 
   it('helpers', () => {
     expect(getLesson('torre-bispo')?.id).toBe('torre-bispo')
