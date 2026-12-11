@@ -11,6 +11,7 @@ import { moduleMaisAberturas } from './m10-mais-aberturas'
 import { moduleReiPeao } from './m11-rei-peao'
 import { moduleEstruturas } from './m12-estruturas'
 import { moduleCalculo } from './m13-calculo'
+import { modulePlanos } from './m14-planos'
 import type { Exercise, Lesson, LessonModule } from './types'
 
 export type { Exercise, Lesson, LessonModule } from './types'
@@ -30,6 +31,7 @@ export const TRAIL: LessonModule[] = [
   moduleReiPeao,
   moduleEstruturas,
   moduleCalculo,
+  modulePlanos,
 ]
 
 /** Todas as lições, na ordem da trilha. */
