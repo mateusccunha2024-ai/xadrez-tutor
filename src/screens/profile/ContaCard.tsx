@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card } from '../../ui';
 import { api, lerConta, salvarConta, type ContaLocal } from '../../online/api';
-import { baixarProgresso, enviarProgresso, sincronizarConta } from '../../platform/contaProgresso';
+import { baixarProgresso, enviarProgresso, pausarEnvio, sairDaConta, sincronizarConta } from '../../platform/contaProgresso';
 
 const msgErro = (x: unknown) => (x as Error)?.message || 'Algo deu errado.';
 
@@ -71,14 +71,15 @@ export default function ContaCard() {
             const c = await api.criarConta(usuario.trim(), senha, email.trim(), aguardando ? codigo : undefined);
             setEnviadoPara('');
             salvarConta({ ...c, temSenha: true });
-            if (passar) await enviarProgresso(c);
+            if (passar) await enviarProgresso(c, { forcar: true }); else pausarEnvio(c.id);
             return passar ? 'Conta criada e progresso guardado nela.' : 'Conta criada.';
           }
           const c = await api.login(usuario.trim(), senha);
           salvarConta({ ...c, temSenha: true });
           if (await baixarProgresso(c)) { setTimeout(() => location.reload(), 900); return 'Entrou! Trazendo seu progresso…'; }
-          await enviarProgresso(c);
-          return 'Entrou! O progresso deste aparelho foi guardado na conta.';
+          // conta sem progresso: o deste aparelho pode ser de outra conta; só sobe se a pessoa pedir
+          pausarEnvio(c.id);
+          return 'Entrou! A conta ainda não tem progresso guardado. Para passar o deste aparelho, toque em "Guardar progresso agora".';
         })}>{modo === 'criar' ? (aguardando ? 'Confirmar e criar conta' : 'Verificar e-mail') : 'Entrar'}</Button>
         {aviso && <p class="pf-note" role="status">{aviso}</p>}
       </Card>
@@ -99,14 +100,19 @@ export default function ContaCard() {
             await api.senha(conta.token, senha, email.trim(), undefined, aguardando ? codigo : undefined);
             setEnviadoPara('');
             salvarConta({ ...conta, temSenha: true });
-            if (passar) await enviarProgresso(conta);
+            if (passar) await enviarProgresso(conta, { forcar: true });
             return 'Pronto: conta protegida com senha' + (passar ? ' e progresso guardado.' : '.');
           })}>{aguardando ? 'Confirmar e salvar senha' : 'Verificar e-mail e salvar'}</Button>
         </>
       ) : (
         <>
           <p class="pf-note">Protegida com senha. Em outro aparelho, use "Já tenho conta". O progresso vai para a conta sozinho a cada 6 h.</p>
-          <Button full variant="secondary" disabled={ocupado} onClick={() => void fazer(async () => { await enviarProgresso(conta); return 'Progresso guardado na conta.'; })}>Guardar progresso agora</Button>
+          <Button full variant="secondary" disabled={ocupado} onClick={() => void fazer(async () => {
+            if ((await enviarProgresso(conta, { aoConflito: 'avisar' })) === 'enviado') return 'Progresso guardado na conta.';
+            if (!confirm('A conta tem progresso mais novo, guardado em outro aparelho. Substituir pelo deste aparelho?')) return 'Nada mudou. Use "Trazer progresso da conta" para ficar com o mais novo.';
+            await enviarProgresso(conta, { forcar: true });
+            return 'Progresso guardado na conta.';
+          })}>Guardar progresso agora</Button>
           <Button full variant="ghost" disabled={ocupado} onClick={() => void fazer(async () => {
             if (!confirm('Trazer o progresso da conta? Ele substitui o deste aparelho.')) return '';
             if (!(await baixarProgresso(conta))) return 'A conta ainda não tem progresso guardado.';
@@ -115,7 +121,8 @@ export default function ContaCard() {
           })}>Trazer progresso da conta</Button>
           <Button full variant="ghost" disabled={ocupado} onClick={() => {
             if (!confirm('Sair desta conta neste aparelho? Para voltar, entre com usuário e senha.')) return;
-            localStorage.removeItem('xt.online.conta'); location.reload();
+            setOcupado(true);
+            void sairDaConta().finally(() => location.reload());
           }}>Sair da conta</Button>
         </>
       )}

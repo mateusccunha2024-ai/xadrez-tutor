@@ -200,15 +200,22 @@ export class Conta {
       const c0 = await this.ler();
       if (!c0) return jsonRes({ codigo: 'conta_inexistente' }, 404);
       if (t.length > PROG_MAX) return jsonRes({ codigo: 'progresso_grande' }, 413);
+      // ?base=<em>: o aparelho só substitui o progresso que ele conhece; se outro aparelho guardou um mais novo, recusa
+      const base = new URL(request.url).searchParams.get('base');
+      if (base !== null && c0.progEm !== undefined && c0.progEm > Number(base)) return jsonRes({ codigo: 'progresso_desatualizado', em: c0.progEm }, 409);
       const n = Math.ceil(t.length / PROG_PEDACO);
+      const antes = Number((await this.state.storage.get<string>('prog:n')) ?? 0);
       for (let i = 0; i < n; i++) await this.state.storage.put(`prog:${i}`, t.slice(i * PROG_PEDACO, (i + 1) * PROG_PEDACO));
       await this.state.storage.put('prog:n', String(n));
+      // progresso novo menor: apaga os pedaços que sobraram do antigo
+      for (let i = n; i < antes; i++) await this.state.storage.delete(`prog:${i}`);
       const c1 = (await this.ler()) ?? c0;
       c1.progEm = agora(this.env);
       await this.gravar(c1);
       return jsonRes({ ok: true, em: c1.progEm });
     }
-    const b = request.method === 'POST' ? await lerJson(request) : {};
+    // /avatar recebe a foto em base64 (a rota já limitou a 150 KB de imagem); o resto fica no limite pequeno
+    const b = request.method === 'POST' ? await lerJson(request, path === '/avatar' ? 256_000 : 8192) : {};
     if (b === null) return jsonRes({ codigo: 'corpo_invalido' }, 400);
     const c = await this.ler();
 
@@ -387,8 +394,14 @@ export class Conta {
         if (!senhaValida(b.senha) || (b.email !== undefined && !emailValido(b.email))) return jsonRes({ codigo: 'senha_invalida' }, 400);
         if (c.senha && b.forcar !== true && !(await confereSenha(b.atual, c.senha))) return jsonRes({ codigo: 'senha_atual' }, 403);
         const novaSenha = await hashSenha(b.senha);
+        // `segredo` = sessão de quem trocou: ela fica; as dos outros aparelhos (tokenHash e tokens2) deixam de valer
+        const manter = typeof b.segredo === 'string' ? await sha256Hex(b.segredo) : null;
         const f = (await this.ler()) ?? c; // reler depois dos awaits de hash
         f.senha = novaSenha;
+        if (manter) {
+          f.tokenHash = manter;
+          delete f.tokens2;
+        }
         if (typeof b.email === 'string') f.email = b.email.trim().toLowerCase();
         await this.gravar(f);
         return jsonRes({ ok: true });

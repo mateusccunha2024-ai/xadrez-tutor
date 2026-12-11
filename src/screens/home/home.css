@@ -174,3 +174,5 @@ html.sem-animacao .dia-fechado .ring__bar { transition: none; }
   .semana__dia--hoje .semana__bola, .hoje__chama-ico .ico, .dia-fechado__corpo, .dia-fechado .ico { animation: none; }
   .dia-fechado .ring__bar { transition: none; }
 }
+/* telas muito estreitas: o tabuleirinho decorativo cobriria o texto do herói */
+@media (max-width: 339px) { .hero-tab { display: none; } }

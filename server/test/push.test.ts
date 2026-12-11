@@ -140,6 +140,24 @@ describe('push de ponta a ponta', () => {
     expect((await s.req('POST', '/online/push', { token: 'x'.repeat(30) })).status).toBe(401);
   });
 
+  it('o mesmo token de aparelho sai da conta anterior quando outra conta o registra', async () => {
+    const s = await setup(true);
+    const a = await s.conta('Alfa1');
+    const b = await s.conta('Beta2');
+    const alvo = async (id: string) => ((await (await s.contas.obj(id).fetch(new Request('https://conta/push/alvo', { method: 'POST', body: '{}' }))).json()) as any).tokens as string[];
+    const tok = 'z'.repeat(30);
+    expect((await s.req('POST', '/online/push', { token: tok }, a.token)).status).toBe(200);
+    expect(await alvo(a.id)).toEqual([tok]);
+    expect((await s.req('POST', '/online/push', { token: tok }, b.token)).status).toBe(200);
+    expect(await alvo(a.id)).toEqual([]);
+    expect(await alvo(b.id)).toEqual([tok]);
+    // a conta B remove: o índice some e A pode registrar de novo
+    expect((await s.req('DELETE', '/online/push', { token: tok }, b.token)).status).toBe(200);
+    expect(await alvo(b.id)).toEqual([]);
+    expect((await s.req('POST', '/online/push', { token: tok }, a.token)).status).toBe(200);
+    expect(await alvo(a.id)).toEqual([tok]);
+  });
+
   it('mensagem para quem está fora da conversa; quem está com ela aberta não recebe', async () => {
     const s = await setup(true);
     const a = await s.conta('Alfa1');

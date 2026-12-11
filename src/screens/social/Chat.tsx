@@ -55,6 +55,8 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const grav = useRef<Gravacao | null>(null);
   const fim_ = useRef<HTMLDivElement>(null);
   const ultimoDigitando = useRef(0);
+  /** Timer que apaga o "digitando…": um só por vez (um novo aviso reinicia a contagem). */
+  const timerDigitando = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const remotoRef = useRef<HTMLVideoElement>(null);
   const localRef = useRef<HTMLVideoElement>(null);
   const resumoRef = useRef<ResumoConversa | null>(null);
@@ -93,13 +95,14 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
           case 'resumo': setResumo(m.resumo); break;
           case 'msg':
             setMsgs((a) => mesclar(a, [m.m]));
-            if (m.m.de !== conta.id) { c.enviar({ t: 'lido', ate: m.m.id }); setDigitando(''); if (document.hidden) void avisar(m.m.apelido || 'Amigo', resumoMsg(m.m), { tipo: 'msg', conversa: convId }); else somRecebido(); }
+            if (m.m.de !== conta.id) { c.enviar({ t: 'lido', ate: m.m.id }); clearTimeout(timerDigitando.current); setDigitando(''); if (document.hidden) void avisar(m.m.apelido || 'Amigo', resumoMsg(m.m), { tipo: 'msg', conversa: convId }); else somRecebido(); }
             break;
           case 'apagada': setMsgs((a) => a.map((x) => (x.id === m.id ? { ...x, apagada: true, texto: undefined, midia: undefined } : x))); break;
           case 'expirou': setMsgs((a) => a.filter((x) => !m.ids.includes(x.id))); break;
           case 'digitando': {
             const nome = resumoRef.current?.membros.find((x) => x.id === m.de)?.apelido ?? 'Alguém';
-            setDigitando(nome); setTimeout(() => setDigitando(''), DIGITANDO_MS); break;
+            clearTimeout(timerDigitando.current);
+            setDigitando(nome); timerDigitando.current = setTimeout(() => setDigitando(''), DIGITANDO_MS); break;
           }
           case 'lido': setResumo((r) => (r ? { ...r, lidos: { ...r.lidos, [m.de]: m.ate } } : r)); break;
           case 'chamada': l.receber(m.video); break;
@@ -110,7 +113,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
       },
     });
     canal.current = c;
-    return () => { vivo = false; c.fechar(); l.encerrarLocal(); grav.current?.cancelar(); };
+    return () => { vivo = false; clearTimeout(timerDigitando.current); c.fechar(); l.encerrarLocal(); grav.current?.cancelar(); };
   }, [convId]);
 
   useEffect(() => { fim_.current?.scrollIntoView?.({ block: 'end' }); }, [msgs.length]);

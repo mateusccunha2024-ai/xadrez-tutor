@@ -1,5 +1,4 @@
 // Partidas diárias por correspondência (F11): 1 lance do aluno por dia contra um bot, até 3 ao mesmo tempo.
-import { Chess } from 'chess.js';
 import { parseOpponent, PlayGame, type Opponent, type Side } from './state';
 
 export const DIARIAS_KEY = 'xt.diarias';
@@ -90,12 +89,3 @@ export function removerDiaria(list: readonly Diaria[], id: string): Diaria[] {
   return list.filter((d) => d.id !== id);
 }
 
-/** O aluno já usou o lance de hoje nesta partida? */
-export function travadaHoje(d: Diaria, hoje: string): boolean {
-  return statusDiaria(d, hoje) === 'amanha';
-}
-
-export function posicaoValida(d: Diaria): boolean {
-  const c = new Chess();
-  try { for (const u of d.moves) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); return true; } catch { return false; }
-}

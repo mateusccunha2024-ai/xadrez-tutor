@@ -152,10 +152,6 @@ export function aoAbrir(m: Mem, agora = Date.now(), days?: HabitDays, goal?: Dai
 }
 
 /** Marca uso (sem contar abertura): mantém a sessão viva enquanto o aluno joga. */
-export function marcarUso(m: Mem, agora = Date.now()): void {
-  if (ligado(m)) gravar(m, K.ultimoUso, String(agora));
-}
-
 /** Primeira vitória (puzzle certo ou partida vencida). Só conta uma vez por aparelho. */
 export function primeiraVitoria(m: Mem, agora = Date.now()): void {
   if (!ligado(m) || ler(m, K.vitoria)) return;

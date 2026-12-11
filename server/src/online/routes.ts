@@ -2,7 +2,7 @@ import { handleBackup } from './backup';
 import { lerConfig, notificarConta } from '../push';
 import { counterOp, ipRateLimit } from '../limits';
 import type { Deps, Env } from '../types';
-import { intVar } from '../util';
+import { intVar, sha256Hex } from '../util';
 import { emailValido, MAX_DIARIAS, ratingDoPool, senhaValida, type ContaInfo } from './conta';
 import { ehDiaria, POOLS } from './protocol';
 import { contaPorApelido, contaStub, criarJogoDesafio, JOGO_ID_RE, jogadorDe } from './jogos';
@@ -62,6 +62,8 @@ const MSGS: Record<string, string> = {
   codigo_invalido: 'Código inválido ou vencido. Confira o e-mail ou peça um novo.',
   email_falhou: 'Não consegui enviar o e-mail agora. Confira o endereço e tente de novo.',
   email_invalido: 'E-mail inválido.',
+  desafio_falhou: 'Não consegui começar a partida agora. Tente aceitar de novo.',
+  progresso_desatualizado: 'A conta tem progresso mais novo, guardado em outro aparelho.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -75,10 +77,10 @@ function codigoAleatorio(): string {
   return s;
 }
 
-async function corpo(request: Request): Promise<Record<string, any> | null> {
+async function corpo(request: Request, max = 4096): Promise<Record<string, any> | null> {
   try {
     const t = await request.text();
-    if (t.length > 4096) return null;
+    if (t.length > max) return null;
     const v = t ? JSON.parse(t) : {};
     return v && typeof v === 'object' ? v : null;
   } catch {
@@ -172,6 +174,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if (!(await counterOp(env, `login:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 20, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
     const info = b.apelido.length >= 3 && b.apelido.length <= 40 ? await contaPorApelido(env, b.apelido) : null;
     if (!info) return falha('login_invalido', 401, cors);
+    // limite por conta (além do por IP): 10 tentativas/hora, contra quem tenta senhas de vários IPs
+    if (!(await counterOp(env, `login:conta:${info.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
     const r = await contaStub(env, info.id).fetch('https://conta/login', { method: 'POST', body: JSON.stringify({ senha: b.senha }) });
     if (r.status !== 200) return falha('login_invalido', 401, cors);
     return resp(await r.json(), 200, cors);
@@ -199,14 +203,21 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       const atual = ((await (await contaStub(env, eu.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json()) as { email: string | null }).email;
       if (atual !== b.email.trim().toLowerCase() && !(await conferirCodigo(env, b.email, b.codigo))) return falha('codigo_invalido', 400, cors);
     }
-    const r = await contaStub(env, eu.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b.senha, email: b.email, atual: b.atual }) });
+    // a sessão de quem troca continua valendo; as dos outros aparelhos caem (a conta só guarda o hash do segredo)
+    const tok = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
+    const segredo = tok.startsWith(`${eu.id}.`) ? tok.slice(eu.id.length + 1) : undefined;
+    const r = await contaStub(env, eu.id).fetch('https://conta/senha', { method: 'POST', body: JSON.stringify({ senha: b.senha, email: b.email, atual: b.atual, segredo }) });
     return r.status === 200 ? resp({ ok: true }, 200, cors) : falha(r.status === 403 ? 'senha_atual' : 'senha_invalida', r.status, cors);
   }
   if (path === '/online/progresso') {
     if (metodo === 'GET') return resp(await (await contaStub(env, eu.id).fetch('https://conta/prog', { method: 'POST', body: '{}' })).json(), 200, cors);
     if (metodo === 'POST') {
-      const r = await contaStub(env, eu.id).fetch('https://conta/prog/set', { method: 'POST', body: await request.text() });
-      return resp(await r.json(), r.status, cors);
+      // ?base=<em> = versão do progresso que o aparelho conhece; a conta recusa (409) se a dela for mais nova
+      const base = url.searchParams.get('base');
+      const alvo = base !== null && /^\d{1,15}$/.test(base) ? `https://conta/prog/set?base=${base}` : 'https://conta/prog/set';
+      const r = await contaStub(env, eu.id).fetch(alvo, { method: 'POST', body: await request.text() });
+      const j = (await r.json()) as Record<string, unknown>;
+      return r.status === 409 ? resp({ erro: MSGS.progresso_desatualizado, ...j }, 409, cors) : resp(j, r.status, cors);
     }
   }
 
@@ -221,7 +232,17 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (path === '/online/push' && (metodo === 'POST' || metodo === 'DELETE')) {
     const b = await corpo(request);
     if (!b || typeof b.token !== 'string' || b.token.length < 20 || b.token.length > 4096) return falha('corpo_invalido', 400, cors);
+    // índice token → conta (KV): o mesmo aparelho não fica recebendo avisos de duas contas
+    const chave = `pushtok:${await sha256Hex(b.token)}`;
+    const dono = await env.KV.get(chave);
+    if (metodo === 'POST' && dono && dono !== eu.id) {
+      await contaStub(env, dono).fetch('https://conta/push/del', { method: 'POST', body: JSON.stringify({ token: b.token }) }).catch(() => undefined);
+    }
     const r = await contaStub(env, eu.id).fetch(metodo === 'POST' ? 'https://conta/push/add' : 'https://conta/push/del', { method: 'POST', body: JSON.stringify({ token: b.token }) });
+    if (r.status === 200) {
+      if (metodo === 'POST') await env.KV.put(chave, eu.id);
+      else if (dono === eu.id) await env.KV.delete(chave);
+    }
     return resp(await r.json(), r.status, cors);
   }
 
@@ -259,7 +280,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   }
   if (path === '/online/avatar' && (metodo === 'POST' || metodo === 'DELETE')) {
     if (metodo === 'DELETE') return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ remover: true }) })).json(), 200, cors);
-    const b = await corpo(request);
+    // a foto vem em base64 (até ~200 mil caracteres): o limite padrão de 4 KB recusava toda foto real
+    const b = await corpo(request, Math.ceil(MAX_AVATAR_BYTES / 3) * 4 + 1024);
     if (!b) return falha('corpo_invalido', 400, cors);
     if (typeof b.preset === 'string') {
       if (!AVATAR_PRESET_RE.test(b.preset)) return falha('corpo_invalido', 400, cors);
@@ -272,7 +294,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     const mime = detectarMime(bytes, 'imagem');
     if (!mime || bytes.byteLength > MAX_AVATAR_BYTES) return falha('foto_invalida', 400, cors);
     if (!(await counterOp(env, `avatar:${eu.id}:${Math.floor(now / 86_400_000)}`, { op: 'incr', limit: 10, ttl: 172_800 })).ok) return falha('muitas_requisicoes', 429, cors);
-    return resp(await (await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ foto: b.foto, mime }) })).json(), 200, cors);
+    // repassa o status da conta: antes um erro lá dentro voltava como 200 e o app achava que a foto tinha subido
+    const rc = await contaStub(env, eu.id).fetch('https://conta/avatar', { method: 'POST', body: JSON.stringify({ foto: b.foto, mime }) });
+    return resp(await rc.json(), rc.status, cors);
   }
   const av = /^\/online\/avatar\/([a-f0-9]{16})$/.exec(path);
   if (av && metodo === 'GET') {
@@ -380,7 +404,14 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       if (eu.ativo && eu.ativo.ate > now) return falha('voce_em_partida', 409, cors);
       // só um aceita: contador atômico
       if (!(await counterOp(env, `desafio:uso:${codigo}`, { op: 'incr', limit: 1, ttl: 7200 })).ok) return falha('desafio_usado', 409, cors);
-      const r = await criarJogoDesafio(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);
+      let r: Awaited<ReturnType<typeof criarJogoDesafio>>;
+      try {
+        r = await criarJogoDesafio(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);
+      } catch {
+        // a partida não foi criada: libera o desafio para outra tentativa (senão ficaria "já aceito" sem jogo)
+        await counterOp(env, `desafio:uso:${codigo}`, { op: 'decr' }).catch(() => undefined);
+        return falha('desafio_falhou', 503, cors);
+      }
       await env.KV.put(`des:${codigo}`, JSON.stringify({ ...d, jogoId: r.jogoId, valendo: r.valendo, ...(r.limiteRating ? { limiteRating: true } : {}) }), { expirationTtl: 3600 });
       return resp(r, 200, cors);
     }

@@ -450,7 +450,7 @@ export class Chat {
       case '/temporarias': {
         if (m.fechada) return resp(falha('conversa_fechada', 403));
         if (m.tipo === 'grupo' && !this.membro(m, eu)!.admin) return resp(falha('so_admin', 403));
-        if (typeof b.opcao !== 'string' || !(b.opcao in TEMPORARIAS_MS)) return resp(falha('temporarias_invalido'));
+        if (typeof b.opcao !== 'string' || !Object.hasOwn(TEMPORARIAS_MS, b.opcao)) return resp(falha('temporarias_invalido'));
         m.temp = b.opcao as Temporarias;
         await this.adicionar(m, { de: '', apelido: '', tipo: 'sistema', texto: m.temp === 'off' ? `${this.membro(m, eu)!.apelido} desligou as mensagens temporárias.` : `${this.membro(m, eu)!.apelido} ligou as mensagens temporárias (${m.temp}).` });
         await this.difundirResumo(m);

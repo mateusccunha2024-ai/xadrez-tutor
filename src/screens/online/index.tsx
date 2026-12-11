@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, EmptyState, Icone, Modal, ResultadoPalco, Toast, VsPalco, type TipoResultado } from '../../ui';
 import { efeitosPermitidos } from '../../ui/motion';
 import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
-import { api, abrirJogo, ApiError, lerConta, onlineConfigurado, salvarConta, type Canal, type ContaLocal } from '../../online/api';
+import { api, abrirJogo, ApiError, lerConta, MSG_SUBSTITUIDO, onlineConfigurado, salvarConta, type Canal, type ContaLocal, type EstadoConexao } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
@@ -294,7 +294,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const [est, setEst] = useState<Estado | null>(null);
   const [recebido, setRecebido] = useState(0);
   const [agora, setAgora] = useState(Date.now());
-  const [conexao, setConexao] = useState<'conectado' | 'reconectando' | 'caiu'>('reconectando');
+  const [conexao, setConexao] = useState<EstadoConexao>('reconectando');
   const [idade, setIdade] = useState<boolean | null>(() => lerIdade());
   const idadeRef = useRef(idade);
   const [perguntaFechada, setPerguntaFechada] = useState(false);
@@ -419,8 +419,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     return (
       <div class="on">
         <h1 class="on__h1">Partida online</h1>
-        <p role="status" class="on__wait">{conexao === 'caiu' ? 'Sem conexão com a partida.' : 'Conectando à partida…'}</p>
-        {conexao === 'caiu' && <Button variant="secondary" full onClick={onSair}>Voltar</Button>}
+        <p role="status" class="on__wait">{conexao === 'substituido' ? MSG_SUBSTITUIDO : conexao === 'caiu' ? 'Sem conexão com a partida.' : 'Conectando à partida…'}</p>
+        {(conexao === 'caiu' || conexao === 'substituido') && <Button variant="secondary" full onClick={onSair}>Voltar</Button>}
       </div>
     );
   }
@@ -443,8 +443,9 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
-    salvarIdade(v); setIdade(v); idadeRef.current = v; chatConferido.current = true;
-    try { await social.idade(v); avisarIdade(); } catch { /* tenta de novo na próxima partida */ }
+    setIdade(v); idadeRef.current = v; chatConferido.current = true;
+    // só grava no aparelho depois que o servidor confirmou: idade só local faria a compra de moedas ser recusada
+    try { await social.idade(v); salvarIdade(v); avisarIdade(); } catch { /* sem confirmação: a pergunta volta na próxima partida */ }
     if (v) enviar({ t: 'chat' });
   }
   const mover = (from: string, to: string, promo?: string) => {
@@ -485,7 +486,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
         </div>
       </div>
-      {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
+      {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'substituido' ? MSG_SUBSTITUIDO : conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
       {est.limiteRating && !est.fim && <p class="on__note" role="status">Amistosa: vocês já jogaram {MAX_VALENDO_PAR_DIA} partidas valendo rating hoje. Amanhã volta a valer.</p>}
       <ListaLances san={san} />
