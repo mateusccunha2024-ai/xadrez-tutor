@@ -63,7 +63,7 @@ describe('applyTheme', () => {
   });
   it('pelo menos 6 temas novos; grátis sem preço, loja com preço positivo', () => {
     expect(THEMES.length).toBeGreaterThanOrEqual(11);
-    expect(temasPorAcesso('gratis').map((t) => t.id)).toEqual(['escuro', 'claro', 'madeira', 'azul', 'contraste']);
+    expect(temasPorAcesso('gratis').map((t) => t.id)).toEqual(['escuro', 'claro', 'madeira', 'azul', 'contraste', 'clube', 'recreio', 'estudio']);
     expect(temasPorAcesso('loja').length).toBeGreaterThanOrEqual(6);
     for (const t of THEMES) {
       if (t.acesso === 'loja') expect(t.preco ?? 0).toBeGreaterThan(0);

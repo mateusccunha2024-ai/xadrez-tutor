@@ -1,0 +1,48 @@
+/* Estilos visuais (html[data-estilo]). Cores vêm do tema; aqui mudam fonte, cantos, sombras, botões e cartões.
+   Fontes empacotadas no app (OFL, @fontsource), sem rede. "classico" não muda nada. */
+@import '@fontsource/fraunces/latin-700.css';
+@import '@fontsource/baloo-2/latin-500.css';
+@import '@fontsource/baloo-2/latin-800.css';
+@import '@fontsource/inter-tight/latin-400.css';
+@import '@fontsource/inter-tight/latin-800.css';
+
+:root { --font-display: var(--font); --shadow-card: none; }
+.screen-title, .topbar__title, .card__title, .modal__title, .empty__title { font-family: var(--font-display); }
+
+/* ---------- Clube: escuro elegante, títulos com serifa, bordas finas douradas ---------- */
+[data-estilo='clube'] {
+  --font-display: 'Fraunces', Georgia, serif;
+  --r-md: 12px; --r-lg: 16px;
+  --shadow-card: 0 10px 24px -14px rgba(0, 0, 0, .7);
+}
+[data-estilo='clube'] body { background: radial-gradient(120% 50% at 50% 0, var(--accent-soft), var(--bg) 70%) fixed, var(--bg); }
+[data-estilo='clube'] .card { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); box-shadow: var(--shadow-card); }
+[data-estilo='clube'] .screen-title, [data-estilo='clube'] .topbar__title { font-weight: 700; letter-spacing: .01em; }
+[data-estilo='clube'] .btn--primary { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25); }
+[data-estilo='clube'] .topbar { border-bottom-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+/* ---------- Recreio: colorido, cantos redondos, contorno grosso e sombra chapada ---------- */
+[data-estilo='recreio'] {
+  --font: 'Baloo 2', system-ui, sans-serif;
+  --font-display: 'Baloo 2', system-ui, sans-serif;
+  --r-sm: 12px; --r-md: 16px; --r-lg: 22px; --r-xl: 28px;
+  --shadow-card: 0 4px 0 var(--text);
+}
+[data-estilo='recreio'] .screen-title, [data-estilo='recreio'] .topbar__title, [data-estilo='recreio'] .card__title { font-weight: 800; }
+[data-estilo='recreio'] .card { border: 2px solid var(--text); box-shadow: var(--shadow-card); }
+[data-estilo='recreio'] .btn { border-radius: var(--r-md); transition: transform .08s, box-shadow .08s, filter .12s; }
+[data-estilo='recreio'] .btn--primary { box-shadow: 0 4px 0 var(--accent-strong); }
+[data-estilo='recreio'] .btn--secondary { border-color: var(--text); box-shadow: 0 4px 0 var(--text); }
+[data-estilo='recreio'] .btn--primary:active, [data-estilo='recreio'] .btn--secondary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--text); }
+[data-estilo='recreio'] .topbar { border-bottom: 2px solid var(--text); }
+
+/* ---------- Estúdio: claro e limpo, sem bordas nem sombras, botões em pílula ---------- */
+[data-estilo='estudio'] {
+  --font: 'Inter Tight', system-ui, sans-serif;
+  --font-display: 'Inter Tight', system-ui, sans-serif;
+  --r-md: 14px; --r-lg: 18px;
+}
+[data-estilo='estudio'] .card { border-color: transparent; }
+[data-estilo='estudio'] .btn { border-radius: var(--r-pill); }
+[data-estilo='estudio'] .screen-title, [data-estilo='estudio'] .topbar__title { font-weight: 800; letter-spacing: -.02em; }
+[data-estilo='estudio'] .topbar { border-bottom-color: transparent; }

@@ -3,7 +3,8 @@
 
 export type ThemeId =
   | 'escuro' | 'claro' | 'madeira' | 'azul' | 'contraste'
-  | 'aurora' | 'floresta' | 'poente' | 'neon' | 'menta' | 'areia' | 'sakura';
+  | 'aurora' | 'floresta' | 'poente' | 'neon' | 'menta' | 'areia' | 'sakura'
+  | 'clube' | 'recreio' | 'estudio';
 
 export interface Palette {
   bg: string; surface: string; 'surface-2': string; 'surface-3': string; border: string;
@@ -148,6 +149,37 @@ export const THEMES: Theme[] = [
       accent: '#b01e5c', 'accent-strong': '#8f154a', 'accent-soft': '#f9d9e6',
       danger: '#b3261e', focus: '#1559b3', ...MV_LIGHT,
       'board-light': '#fbe8ef', 'board-dark': '#d58aa8',
+    },
+  },
+  // Temas que acompanham os estilos visuais (estilos.ts).
+  {
+    id: 'clube', acesso: 'gratis', nome: 'Clube', scheme: 'dark',
+    palette: {
+      bg: '#0b1712', surface: '#13241c', 'surface-2': '#1a3026', 'surface-3': '#233b30', border: '#35503f',
+      text: '#f1ecdf', 'text-muted': '#b4bda9', 'text-on-accent': '#1a1408',
+      accent: '#d9b96a', 'accent-strong': '#c4a24f', 'accent-soft': '#2c2a17',
+      danger: '#f2645a', focus: '#8ec5ff', ...MV_DARK,
+      'board-light': '#e9dcc0', 'board-dark': '#7e9a7a',
+    },
+  },
+  {
+    id: 'recreio', acesso: 'gratis', nome: 'Recreio', scheme: 'light',
+    palette: {
+      bg: '#fff8e8', surface: '#ffffff', 'surface-2': '#fdf0c8', 'surface-3': '#f6e2a6', border: '#24304a',
+      text: '#24304a', 'text-muted': '#4f5b73', 'text-on-accent': '#ffffff',
+      accent: '#2a62cc', 'accent-strong': '#1f4fa8', 'accent-soft': '#dde8fb',
+      danger: '#c42b24', focus: '#b8420a', ...MV_LIGHT,
+      'board-light': '#fdf0c8', 'board-dark': '#58b36a',
+    },
+  },
+  {
+    id: 'estudio', acesso: 'gratis', nome: 'Estúdio', scheme: 'light',
+    palette: {
+      bg: '#ffffff', surface: '#f5f6f8', 'surface-2': '#eceef2', 'surface-3': '#dfe2e8', border: '#d4d7de',
+      text: '#0e0f12', 'text-muted': '#555a64', 'text-on-accent': '#ffffff',
+      accent: '#1f4dff', 'accent-strong': '#1238cc', 'accent-soft': '#e8edff',
+      danger: '#c42b24', focus: '#1238cc', ...MV_LIGHT,
+      'board-light': '#eceff4', 'board-dark': '#8a94a8',
     },
   },
 ];

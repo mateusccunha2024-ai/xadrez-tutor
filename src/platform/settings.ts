@@ -1,6 +1,7 @@
 // Configurações do aparelho (localStorage). Nada sai do aparelho.
 import type { CompraPlay } from '../coachclient';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/themes';
+import { DEFAULT_ESTILO, isEstiloId, type EstiloId } from '../ui/estilos';
 import { DEFAULT_BOARD, isBoardId } from '../ui/boards';
 import { DEFAULT_PIECES, isPieceSetId, somLanceDe, REWARDS, type SomLance } from '../ui/collection';
 
@@ -15,6 +16,8 @@ export interface Settings {
   voz: boolean;
   /** Tema de cores escolhido no Perfil. */
   tema: ThemeId;
+  /** Estilo visual (fonte, cantos, sombras), escolhido no Perfil. */
+  estilo: EstiloId;
   /** Tabuleiro e conjunto de peças escolhidos (precisam estar desbloqueados). */
   tabuleiro: string;
   pecas: string;
@@ -79,7 +82,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, fonte: 100, layout: 100 };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, fonte: 100, layout: 100 };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -101,6 +104,7 @@ export function parseSettings(raw: string | null): Settings {
       som: j.som !== false,
       voz: j.voz === true,
       tema: isThemeId(j.tema) ? j.tema : d.tema,
+      estilo: isEstiloId(j.estilo) ? j.estilo : d.estilo,
       tabuleiro: isBoardId(j.tabuleiro) ? j.tabuleiro : d.tabuleiro,
       pecas: isPieceSetId(j.pecas) ? j.pecas : d.pecas,
       somLance: j.somLance === undefined ? d.somLance : somLanceDe(j.somLance),
