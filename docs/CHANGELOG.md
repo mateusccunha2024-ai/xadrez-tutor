@@ -1,5 +1,11 @@
 # Changelog
 
+## Lições: caminho do iniciante ao avançado (2026-12-11)
+- Pesquisa e fontes em `docs/PESQUISA-EVOLUCAO.md` (Método dos Passos, currículos de federação, Dvoretsky, Silman, Kotov, Flores Rios).
+- Módulos novos: Finais de rei e peão II, Estruturas de peões, Cálculo, Planos de meio-jogo e Erros comuns na abertura. Philidor em Finais de torre; mate árabe e de Anastácia em Mates clássicos; Escocesa, Eslava, Índia do Rei e Inglesa em Mais aberturas.
+- Trilha com títulos de nível (Iniciante, Intermediário, Avançado) e "Seu nível: … faltam N lições".
+- Todas as posições conferidas pelo chess.js e pelo Stockfish. O motor pegou 3 armadilhas no rascunho: Th1 perde na defesa de Philidor, Da4+ perde a dama para a torre e Td7 levava mate do corredor.
+
 ## MDB 18: polimento leve do Clássico e contraste (2026-12-11)
 - Clássico: sombra suave nos cartões e nos números do Perfil e transição curta no toque do botão. Sem mudar cores nem tamanhos.
 - Contraste dos temas revisado: `themes.test.ts` (21 testes) passa nos 4 estilos, sem correções necessárias.

@@ -1,8 +1,9 @@
 import { marcarAula } from '../../progress/aulaHoje';
+import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing, Icone } from '../../ui';
 import type { Expression } from '../../ui';
-import { TRAIL, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
+import { TRAIL, nivelDoModulo, posicaoNoCaminho, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
 import { getProgress } from '../../services';
 import { speak, stopSpeaking } from '../../platform/voice';
 import { applyUciFen, kv, legalDests, loadLessonsDone, markLessonDone, minutesSince, moduleProgress, toUci, turnColor } from './logic';
@@ -28,10 +29,15 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
   return (
     <>
       <div class="stats"><span>Concluídas: <strong>{done.length}</strong> de {total} lições</span></div>
+      <CaminhoAtual done={done} />
       {TRAIL.map((m, i) => {
         const pct = moduleProgress(m.lessons.map((l) => l.id), done);
+        const nivel = nivelDoModulo(m.id);
+        const novoNivel = i === 0 || nivelDoModulo(TRAIL[i - 1].id) !== nivel;
         return (
-          <Card key={m.id}>
+          <Fragment key={m.id}>
+          {novoNivel && <h2 class={`nivel-titulo nivel-titulo--${i === 0 ? 1 : nivel === 'Avançado' ? 3 : 2}`}>{nivel}</h2>}
+          <Card>
             <div class="module">
               <ProgressRing value={pct} size={64} stroke={7} label={`Progresso do módulo ${i + 1}`} />
               <div class="module__info">
@@ -55,9 +61,22 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
               })}
             </ul>
           </Card>
+          </Fragment>
         );
       })}
     </>
+  );
+}
+
+/** Nível atual no caminho e quanto falta para o próximo. */
+function CaminhoAtual({ done }: { done: string[] }) {
+  const p = posicaoNoCaminho(done);
+  if (!p) return <p class="caminho-atual">Você concluiu o caminho inteiro, do Iniciante ao Avançado. Parabéns!</p>;
+  return (
+    <p class="caminho-atual">
+      Seu nível: <strong>{p.nivel}</strong>.{' '}
+      {p.proximo ? <>Faltam {p.faltam} {p.faltam === 1 ? 'lição' : 'lições'} para o nível {p.proximo}.</> : <>Faltam {p.faltam} {p.faltam === 1 ? 'lição' : 'lições'} para concluir o caminho.</>}
+    </p>
   );
 }
 

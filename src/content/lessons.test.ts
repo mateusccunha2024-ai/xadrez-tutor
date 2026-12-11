@@ -1,14 +1,14 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { LESSONS, TRAIL, checkExercise, getLesson, nextLesson } from './lessons'
+import { LESSONS, TRAIL, nivelDoModulo, posicaoNoCaminho, checkExercise, getLesson, nextLesson } from './lessons'
 
 function legalUci(game: Chess): string[] {
   return game.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
 }
 
 describe('trilha de lições', () => {
-  it('tem 10 módulos e ao menos 26 lições', () => {
-    expect(TRAIL).toHaveLength(10)
+  it('tem 15 módulos e ao menos 26 lições', () => {
+    expect(TRAIL).toHaveLength(15)
     expect(LESSONS.length).toBeGreaterThanOrEqual(26)
   })
 
@@ -42,6 +42,21 @@ describe('trilha de lições', () => {
       }
     })
   }
+
+  it('níveis em ordem: Iniciante, depois Intermediário, depois Avançado', () => {
+    const ordem = ['Iniciante', 'Intermediário', 'Avançado']
+    const n = TRAIL.map((m) => ordem.indexOf(nivelDoModulo(m.id)))
+    expect(n).toEqual([...n].sort((a, b) => a - b))
+    expect(new Set(n).size).toBe(3)
+  })
+
+  it('posição no caminho', () => {
+    expect(posicaoNoCaminho([])).toMatchObject({ nivel: 'Iniciante', proximo: 'Intermediário' })
+    const ini = TRAIL.filter((m) => nivelDoModulo(m.id) === 'Iniciante').flatMap((m) => m.lessons.map((l) => l.id))
+    expect(posicaoNoCaminho(ini)).toMatchObject({ nivel: 'Intermediário', proximo: 'Avançado' })
+    expect(posicaoNoCaminho(LESSONS.map((l) => l.id))).toBeNull()
+    expect(posicaoNoCaminho(ini.slice(1))?.faltam).toBe(1)
+  })
 
   it('helpers', () => {
     expect(getLesson('torre-bispo')?.id).toBe('torre-bispo')
