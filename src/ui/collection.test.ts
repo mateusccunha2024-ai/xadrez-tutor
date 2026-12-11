@@ -22,8 +22,8 @@ describe('tabuleiros', () => {
 });
 
 describe('desbloqueios', () => {
-  it('começa com 6 tabuleiros e 6 conjuntos (os originais já vêm liberados)', () => {
-    expect(unlockedBoards([])).toEqual(['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira']);
+  it('começa com 9 tabuleiros e 6 conjuntos (os originais já vêm liberados)', () => {
+    expect(unlockedBoards([])).toEqual(['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda']);
     expect(unlockedPieces([])).toEqual(['cburnett', 'lume', 'cristal', 'merida', 'shapes']);
   });
   it('vitória libera por chave; derrota, empate, amigo e sem rating não contam', () => {

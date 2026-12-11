@@ -1,5 +1,9 @@
 # Changelog
 
+## 10 tabuleiros novos (2026-12-11)
+- Originais, em SVG desenhado em código (`src/ui/boards.ts`): nogueira, bordo, mármore verde, granito, vidro fosco azul, metal escovado, couro, linho, pedra-sabão e noite profunda (a "noite" já existia, então a nova é a Noite profunda, mais escura).
+- Liberação: grátis = bordo, linho e noite profunda; vitórias = granito (10), couro (20), pedra-sabão (40); Loja = nogueira 450, mármore verde 500, vidro azul 500, metal 450 (também em `server/src/economia/catalogo.ts`). Nada aleatório pago.
+
 ## Nova tela Aparência, `#/aparencia` (2026-12-11)
 - Prévia grande e fixa no topo; abaixo: Fundo do app, Estilo, Tabuleiro, Peças e Opções do tabuleiro (som dos lances, animações, peças em 3D). Tocar aplica na hora; bloqueados mostram cadeado e como liberar (Loja ou vitórias).
 - Atalho "Aparência" no topo do Perfil e em Configurações > Geral, no lugar dos seletores de cores e estilo (que saíram de lá).

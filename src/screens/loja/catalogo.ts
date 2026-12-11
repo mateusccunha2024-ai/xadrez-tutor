@@ -28,7 +28,7 @@ export interface ItemApp {
   precoLocal: number;
 }
 
-const PRECO_TAB: Record<string, number> = { marmore: 500, oceano: 400, areia: 400, neon: 600 };
+const PRECO_TAB: Record<string, number> = { marmore: 500, oceano: 400, areia: 400, neon: 600, nogueira: 450, 'marmore-verde': 500, 'vidro-azul': 500, metal: 450 };
 const PRECO_PECAS: Record<string, number> = { chessnut: 400, rhosgfx: 400, fantasy: 500, spatial: 400, celtic: 400, firi: 500, totoy: 500 };
 
 export function catalogoLocal(): ItemApp[] {

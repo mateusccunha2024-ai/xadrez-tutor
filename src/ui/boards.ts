@@ -159,6 +159,93 @@ export const BOARDS: BoardDef[] = [
       over: `<g fill="url(#h)">${darkRects()}</g>`,
     }),
   },
+  {
+    id: 'nogueira', nome: 'Nogueira', light: '#cdb08a', dark: '#6b4630',
+    svg: () => build({
+      light: '#cdb08a', dark: '#6b4630',
+      defs: noise('g', '0.07 1.9', 3, '0 0 0 0 0.16  0 0 0 0 0.08  0 0 0 0 0.03  0 0 0 1.5 -0.5', 'fractalNoise', 21),
+      over: layer('g', 0.5),
+    }),
+  },
+  {
+    id: 'bordo', nome: 'Bordo', light: '#f1dfbf', dark: '#d3b07d',
+    svg: () => build({
+      light: '#f1dfbf', dark: '#d3b07d',
+      defs: noise('g', '0.5 0.04', 2, '0 0 0 0 0.45  0 0 0 0 0.3  0 0 0 0 0.12  0 0 0 1.1 -0.4', 'fractalNoise', 4),
+      over: layer('g', 0.3),
+    }),
+  },
+  {
+    id: 'marmore-verde', nome: 'Mármore verde', light: '#e4e9df', dark: '#6f8a78',
+    svg: () => build({
+      light: '#e4e9df', dark: '#6f8a78',
+      defs: noise('v', '0.09 0.06', 4, '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3 0 0 0 -1.2', 'turbulence', 17)
+        + noise('s', '0.2', 2, '0 0 0 0 0.08  0 0 0 0 0.16  0 0 0 0 0.1  0 0 0 0.9 -0.35', 'fractalNoise', 6),
+      over: layer('v', 0.6) + layer('s', 0.25),
+    }),
+  },
+  {
+    id: 'granito', nome: 'Granito', light: '#b9bbbd', dark: '#5d6063',
+    svg: () => build({
+      light: '#b9bbbd', dark: '#5d6063',
+      defs: noise('p', '2.2', 2, '0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.09  0 0 0 2.2 -0.95', 'fractalNoise', 8)
+        + noise('q', '1.7', 2, '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2 -1.05', 'fractalNoise', 12),
+      over: layer('p', 0.55) + layer('q', 0.35),
+    }),
+  },
+  {
+    id: 'vidro-azul', nome: 'Vidro fosco azul', light: '#dfeaf3', dark: '#7f9db8',
+    svg: () => build({
+      light: '#dfeaf3', dark: '#7f9db8',
+      defs: `<linearGradient id="vb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#2c4c6a" stop-opacity="0.12"/></linearGradient>`
+        + noise('f', '0.8', 2, '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.35', 'fractalNoise', 5),
+      over: `<rect width="8" height="8" fill="url(#vb)"/>` + layer('f', 0.22),
+    }),
+  },
+  {
+    id: 'metal', nome: 'Metal escovado', light: '#cfd2d6', dark: '#6c7279',
+    svg: () => build({
+      light: '#cfd2d6', dark: '#6c7279',
+      defs: noise('m', '0.012 0.9', 2, '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.6', 'fractalNoise', 3)
+        + noise('n', '0.01 0.7', 2, '0 0 0 0 0.05  0 0 0 0 0.06  0 0 0 0 0.08  0 0 0 1.4 -0.5', 'fractalNoise', 9),
+      over: layer('m', 0.35) + layer('n', 0.3),
+    }),
+  },
+  {
+    id: 'couro', nome: 'Couro', light: '#d8bfa0', dark: '#7a553d',
+    svg: () => build({
+      light: '#d8bfa0', dark: '#7a553d',
+      defs: noise('c', '0.65', 3, '0 0 0 0 0.18  0 0 0 0 0.1  0 0 0 0 0.05  0 0 0 1.8 -0.7', 'turbulence', 14),
+      over: layer('c', 0.4) + `<rect x="0.12" y="0.12" width="7.76" height="7.76" fill="none" stroke="#f3e3c6" stroke-width="0.05" stroke-dasharray="0.18 0.12" opacity="0.55"/>`,
+    }),
+  },
+  {
+    id: 'linho', nome: 'Linho', light: '#eae3d3', dark: '#a89f8a',
+    svg: () => build({
+      light: '#eae3d3', dark: '#a89f8a',
+      defs: `<pattern id="li" width="0.09" height="0.09" patternUnits="userSpaceOnUse"><path d="M0 0.045H0.09M0.045 0V0.09" stroke="#5f5644" stroke-width="0.014"/></pattern>`
+        + noise('n', '0.9', 2, '0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0 0.15  0 0 0 0.8 -0.3', 'fractalNoise', 2),
+      over: `<rect width="8" height="8" fill="url(#li)" opacity="0.4"/>` + layer('n', 0.2),
+    }),
+  },
+  {
+    id: 'pedra-sabao', nome: 'Pedra-sabão', light: '#aab5ad', dark: '#566259',
+    svg: () => build({
+      light: '#aab5ad', dark: '#566259',
+      defs: noise('s', '0.05', 3, '0 0 0 0 0.9  0 0 0 0 0.95  0 0 0 0 0.9  0 0 0 1.4 -0.5', 'fractalNoise', 31)
+        + noise('t', '0.25 0.04', 2, '0 0 0 0 0.1  0 0 0 0 0.15  0 0 0 0 0.12  0 0 0 1.2 -0.5', 'fractalNoise', 19),
+      over: layer('s', 0.3) + layer('t', 0.2),
+    }),
+  },
+  {
+    id: 'noite-profunda', nome: 'Noite profunda', light: '#8d9ab5', dark: '#2a3350',
+    svg: () => build({
+      light: '#8d9ab5', dark: '#2a3350',
+      defs: `<radialGradient id="nv" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#0b1020" stop-opacity="0"/><stop offset="1" stop-color="#0b1020" stop-opacity="0.28"/></radialGradient>`
+        + noise('e', '1.1', 2, '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.45', 'fractalNoise', 27),
+      over: `<rect width="8" height="8" fill="url(#nv)"/>` + layer('e', 0.5),
+    }),
+  },
 ];
 
 export const DEFAULT_BOARD = 'tema';
