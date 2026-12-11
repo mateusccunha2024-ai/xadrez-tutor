@@ -164,7 +164,7 @@ Interface e mecanismos
 - [x] P7. Marcos com amigos (opt-in).
 - [x] P8. Desafios de domínio (selo Diamante).
 - [x] P9. Painel "Minha evolução".
-- [ ] P10. Medir retenção por mecanismo no ADM.
+- [x] P10. Medir retenção por mecanismo no ADM.
 
 ## Versão para computador (desktop) — lista separada em docs/DESKTOP.md
 - [ ] D1–D10. Metchess para Windows (depois Linux/macOS), instalador publicado no GitHub Releases. Começa depois da Fase M.

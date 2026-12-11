@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase P10: métricas dos mecanismos no ADM (2026-12-11)
+- Novos eventos anônimos (só contagem por dia): selo, desafio, baú, pausa aceita e pausa adiada. App (`contarEvento`), servidor (`server/src/metricas.ts`) e tela Retenção do ADM (linha "Progressão").
+- O site de ADM precisa ser publicado de novo para mostrar a linha nova.
+
 ## Fase P9: Minha evolução (2026-12-11)
 - Início da Escola ganha "Minha evolução": barras de estrelas dos últimos 6 meses, lições feitas, selos e uma frase do professor comparando com o mês passado (`src/progress/evolucao.ts`).
 

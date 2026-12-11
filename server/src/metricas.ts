@@ -10,6 +10,7 @@ export const EVENTOS = new Set([
   'ativo', 'abertura', 'meta', 'seq_mantida', 'seq_congelada', 'seq_reparada', 'seq_quebrada',
   'vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais',
   'quebra_1', 'quebra_3', 'quebra_7', 'quebra_30',
+  'selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao',
 ]);
 export const FAIXAS_VITORIA = ['vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais'] as const;
 /** Limite de segundos de cada faixa (para a mediana). */
@@ -82,7 +83,7 @@ export interface Coorte {
 export interface Resumo {
   coortes: Coorte[];
   /** Últimos 7 dias completos. */
-  ultimos7: { ativosDia: number; sessoesPorAtivo: number | null; metaPorAtivo: number | null; mantidas: number; congeladas: number; reparadas: number; quebradas: number };
+  ultimos7: { ativosDia: number; sessoesPorAtivo: number | null; metaPorAtivo: number | null; mantidas: number; congeladas: number; reparadas: number; quebradas: number; progressao: Record<string, number> };
   vitoria: { faixas: Record<string, number>; medianaAte: string | null };
   /** Últimos DIAS_SERIE dias completos, do mais antigo ao mais novo (gráfico do painel). */
   porDia: { dia: string; ativos: number; instalacoes: number; sessoes: number; d1: number | null }[];
@@ -148,6 +149,7 @@ export function resumir(linhas: readonly Linha[], hoje: string, semanas = 8): Re
       congeladas: soma('seq_congelada'),
       reparadas: soma('seq_reparada'),
       quebradas: soma('seq_quebrada'),
+      progressao: Object.fromEntries(['selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao'].map((e) => [e, soma(e)])),
     },
     vitoria: { faixas, medianaAte },
     porDia: serieDiaria(linhas, hoje),

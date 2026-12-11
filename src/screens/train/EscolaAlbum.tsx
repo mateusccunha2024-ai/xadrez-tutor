@@ -8,6 +8,7 @@ import { Button, Icone } from '../../ui';
 import { loadEscola } from './escola';
 import { kv } from './logic';
 import './album.css';
+import { contarEvento } from '../../platform/metricas';
 
 const ABERTURAS = cartasDeAbertura(LICOES);
 
@@ -19,7 +20,7 @@ export default function EscolaAlbum() {
   const dia = diaDe(hoje);
   const fechada = lerAula(kv(), hoje).comemorou;
   const pode = bauDisponivel(album, dia, fechada);
-  const abrir = () => { const r = abrirBau(kv(), CARTAS_MESTRE, dia, fechada); if (r) { setAlbum(r.estado); setNova(r.carta); } };
+  const abrir = () => { const r = abrirBau(kv(), CARTAS_MESTRE, dia, fechada); if (r) { setAlbum(r.estado); setNova(r.carta); contarEvento('bau'); } };
   const abertas = ABERTURAS.filter((c) => (prog[c.licaoId] ?? 0) > 0).length;
 
   return (

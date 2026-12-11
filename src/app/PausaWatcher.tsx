@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button } from '../ui';
 import { PAUSA_KEY, adiar, deveSugerir, minutosDeUso, novoEstado, parsePausa, tocar, type EstadoPausa } from '../progress/pausa';
 import './pausa.css';
+import { contarEvento } from '../platform/metricas';
 
 const ler = (): EstadoPausa | null => { try { return parsePausa(localStorage.getItem(PAUSA_KEY)); } catch { return null; } };
 const gravar = (e: EstadoPausa): void => { try { localStorage.setItem(PAUSA_KEY, JSON.stringify(e)); } catch { /* sem armazenamento */ } };
@@ -31,8 +32,8 @@ export function PausaWatcher() {
     return () => { window.removeEventListener('pointerdown', toque); window.removeEventListener('keydown', toque); clearInterval(i); };
   }, []);
   if (!min) return null;
-  const continuar = () => { const agora = Date.now(); gravar(adiar(ler() ?? novoEstado(agora), agora)); setMin(0); };
-  const pausar = () => { gravar(novoEstado(Date.now())); setMin(0); };
+  const continuar = () => { const agora = Date.now(); gravar(adiar(ler() ?? novoEstado(agora), agora)); contarEvento('pausa_nao'); setMin(0); };
+  const pausar = () => { gravar(novoEstado(Date.now())); contarEvento('pausa_sim'); setMin(0); };
   return (
     <div class="pausa" role="status" aria-live="polite">
       <strong>Que tal uma pausa?</strong>

@@ -6,6 +6,7 @@ import { Button, Card, CoachBubble, ConquistaToast, Icone } from '../../ui';
 import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
 import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maestria';
 import { shareText } from '../../platform/share';
+import { contarEvento } from '../../platform/metricas';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -134,6 +135,8 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       const mDepois = maestriaTrilha(depois, licao.trilha, undefined, depoisDesafio);
       const ganho = seloGanho(mAntes, mDepois);
       setSelo(ganho ? SELO_NOME[ganho] : '');
+      if (ganho) contarEvento('selo');
+      if (modo.current && s.erros === 0 && !antesDesafio.includes(licao.id)) contarEvento('desafio');
       setMarco(ganho ? textoMarco(SELO_NOME[ganho], TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? '') : '');
       setMeta(textoMeta(mDepois));
       setFim(n);
