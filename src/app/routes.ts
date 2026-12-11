@@ -11,6 +11,7 @@ import Social from '../screens/social';
 import Assistir from '../screens/social/Assistir';
 import Profile from '../screens/profile';
 import Loja from '../screens/loja';
+import Aparencia from '../screens/aparencia';
 import Rankings from '../screens/rankings';
 import Onboarding from '../screens/onboarding';
 import { DesignPage } from '../ui/DesignPage';
@@ -39,6 +40,7 @@ export const routes: Route[] = [
   { path: '/amigos', title: 'Amigos', component: Social, nav: 'profile' },
   { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'profile' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
+  { path: '/aparencia', title: 'Aparência', component: Aparencia, nav: 'profile' },
   { path: '/loja', title: 'Loja', component: Loja, nav: 'profile' },
   { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },
   { path: '/design', title: 'Design system', component: DesignPage, nav: null },

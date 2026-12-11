@@ -1,5 +1,10 @@
 # Changelog
 
+## Nova tela Aparência, `#/aparencia` (2026-12-11)
+- Prévia grande e fixa no topo; abaixo: Fundo do app, Estilo, Tabuleiro, Peças e Opções do tabuleiro (som dos lances, animações, peças em 3D). Tocar aplica na hora; bloqueados mostram cadeado e como liberar (Loja ou vitórias).
+- Atalho "Aparência" no topo do Perfil e em Configurações > Geral, no lugar dos seletores de cores e estilo (que saíram de lá).
+- Faltam como configuração (não existem em `settings.ts`): coordenadas, destaque do último lance e pontos de lances possíveis.
+
 ## Temas Clube, Recreio e Estúdio mais suaves (2026-12-11)
 - Cores menos fortes nos três temas de `src/ui/themes.ts` (pedido do Mateus). `estilos.css` não tinha mais as cores fixas fortes (#ffcf33, #d9b96a, #1f4dff, #2a62cc, #58b36a, #b08a12); nada a trocar. Contraste do `themes.test.ts` continua passando.
 

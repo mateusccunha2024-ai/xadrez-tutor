@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { THEMES } from '../../ui/themes';
-import { ESTILOS, type Estilo } from '../../ui/estilos';
 import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
 import { UpdateDialog } from '../../app/UpdateNotice';
 import { openExternal } from '../../platform/inappbrowser';
@@ -9,8 +7,6 @@ import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
 import { getProgress } from '../../services';
 import { Button, Card, Icone, Modal, Mascot, Skeleton, Toast, IconChesscom, IconSettings } from '../../ui';
-import { temaLiberado } from '../../online/posse';
-import { usePosse } from '../loja/usePosse';
 import HistoricoMoedas from './HistoricoMoedas';
 import { useLocation } from '../../app/router';
 import { ConfigPanel } from './Config';
@@ -152,6 +148,13 @@ function Atalhos() {
             <span class="tile__ico" aria-hidden="true"><IconChesscom width={22} height={22} /></span>
             <span class="tile__t">Chess.com</span>
             <span class="tile__s">Importe e analise suas partidas</span>
+          </a>
+        </li>
+        <li>
+          <a class="tile pf-atalho" href="#/aparencia">
+            <span class="tile__ico" aria-hidden="true"><Icone de="knight" size={22} /></span>
+            <span class="tile__t">Aparência</span>
+            <span class="tile__s">Cores, estilo, tabuleiro e peças</span>
           </a>
         </li>
       </ul>
@@ -388,16 +391,10 @@ function Notificacoes() {
 
 function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 'som' | 'notif' }) {
   const store = getSettings();
-  const posse = usePosse();
   const [s, setS] = useState(store.get());
   const [chatDesc, setChatDesc] = useState(() => chatDesconhecidos());
   const [figuras, setFiguras] = useState(false);
   useEffect(() => store.subscribe(() => setS(store.get())), []);
-
-  /** Troca o estilo e, se ele tem um tema par, aplica as cores dele junto (o jogador pode trocar as cores depois). */
-  function escolherEstilo(e: Estilo) {
-    store.update(e.temaPar ? { estilo: e.id, tema: e.temaPar } : { estilo: e.id });
-  }
 
   async function setMeta(m: MetaMin) {
     const antes = store.get().metaMin;
@@ -438,37 +435,11 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
             ))}
           </div>
         </div>
-        <div class="stack" style={{ gap: 'var(--s-2)' }}>
-          <span id="estilo-l">Estilo do app</span>
-          <div class="pf-estilos" role="radiogroup" aria-labelledby="estilo-l">
-            {ESTILOS.map((e) => (
-              <button key={e.id} type="button" role="radio" aria-checked={s.estilo === e.id} class="pf-estilo" data-previa={e.id}
-                onClick={() => escolherEstilo(e)}>
-                <b>{e.nome}</b>
-                <span>{e.descricao}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div class="stack" style={{ gap: 'var(--s-2)' }}>
-          <span id="tema-l">Cores do app</span>
-          <div class="pf-themes" role="radiogroup" aria-labelledby="tema-l">
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={s.tema === t.id} class="pf-theme" disabled={!temaLiberado(t.id, posse.inventario)}
-                aria-label={temaLiberado(t.id, posse.inventario) ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} moedas`} onClick={() => store.update({ tema: t.id })}>
-                <span class="pf-theme__sw" aria-hidden="true" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
-                  <span style={{ background: t.palette.accent }} />
-                  <span style={{ background: `linear-gradient(135deg, ${t.palette['board-light']} 50%, ${t.palette['board-dark']} 50%)` }} />
-                </span>
-                <span class="pf-theme__n">{t.nome}</span>
-                {t.acesso === 'loja' && (temaLiberado(t.id, posse.inventario)
-                  ? <span class="pf-theme__loja">Seu (Loja)</span>
-                  : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> Bloqueado · {t.preco} moedas</span>)}
-              </button>
-            ))}
-          </div>
-          <a class="pf-lojalink" href="#/loja">Ver na Loja</a>
-        </div>
+        <a class="tile pf-atalho" href="#/aparencia">
+          <span class="tile__ico" aria-hidden="true"><Icone de="knight" size={22} /></span>
+          <span class="tile__t">Aparência</span>
+          <span class="tile__s">Cores, estilo, tabuleiro e peças</span>
+        </a>
         <Escala titulo="Tamanho da letra" valor={s.fonte} faixa={FONTE} onChange={(v) => store.update({ fonte: v })} />
         <Escala titulo="Tamanho do layout" dica="Botões, espaços e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
         <div class="pf-escala__previa" aria-hidden="true">

@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Card, Icone, Skeleton } from '../../ui';
+import { BOARDS, boardCss } from '../../ui/boards';
+import { THEMES, boardImage, getTheme } from '../../ui/themes';
+import { ESTILOS, type Estilo } from '../../ui/estilos';
+import { LOJA_PECAS, LOJA_TABULEIROS, PIECE_SETS, REWARDS, earnedPrizes, unlockedBoards, unlockedPieces } from '../../ui/collection';
+import { temaLiberado } from '../../online/posse';
+import { usePosse } from '../loja/usePosse';
+import { getProgress } from '../../services';
+import { getSettings, loadSnapshot } from '../../platform';
+import { squarePos } from '../../ui/board-logic';
+import '../profile/profile.css';
+import './aparencia.css';
+
+const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
+
+/** Posição de exemplo da prévia (casa → arquivo da peça). */
+export const PREVIA: Record<string, string> = { e1: 'wK', d1: 'wQ', c3: 'wN', f2: 'wP', a1: 'wR', g4: 'wB', e8: 'bK', d8: 'bQ', f6: 'bN', e7: 'bP', h8: 'bR', c5: 'bB' };
+
+export function comoLiberar(kind: 'board' | 'pieces', id: string, naLoja: boolean): string {
+  const r = REWARDS.find((x) => x.prize.kind === kind && x.prize.id === id)?.como;
+  return r ?? (naLoja ? 'Compre na Loja' : '');
+}
+
+/** Escolher um estilo aplica junto o tema que combina com ele (dá para trocar as cores depois). */
+export const mudancaDeEstilo = (e: Estilo) => (e.temaPar ? { estilo: e.id, tema: e.temaPar } : { estilo: e.id });
+
+function Switch({ label, dica, checked, onChange }: { label: string; dica?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div class="ap-sw">
+      <span aria-hidden="true">{label}{dica && <small>{dica}</small>}</span>
+      <button type="button" role="switch" class="pf-switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} />
+    </div>
+  );
+}
+
+export default function Aparencia() {
+  const store = getSettings();
+  const [s, setS] = useState(store.get());
+  const [games, setGames] = useState<Parameters<typeof earnedPrizes>[0]>([]);
+  const [pronto, setPronto] = useState(false);
+  const { inventario } = usePosse();
+  useEffect(() => store.subscribe(() => setS(store.get())), []);
+  useEffect(() => { loadSnapshot(getProgress()).then((sn) => setGames(sn.games)).catch(() => {}).finally(() => setPronto(true)); }, []);
+
+  const earned = earnedPrizes(games);
+  const boards = unlockedBoards(earned, inventario);
+  const pieces = unlockedPieces(earned, inventario);
+  const th = getTheme(s.tema).palette;
+  const fundo = (id: string) => boardCss(id) ?? boardImage(th['board-light'], th['board-dark']);
+
+  return (
+    <div class="stack ap">
+      <h1 class="screen-title">Aparência</h1>
+      <div class="ap-previa" aria-label="Prévia do tabuleiro e das peças">
+        <div class="ap-previa__tab" aria-hidden="true" style={{ backgroundImage: fundo(s.tabuleiro) }}>
+          {Object.entries(PREVIA).map(([sq, f]) => {
+            const p = squarePos(sq, 'white');
+            return <img key={sq} src={`${base}pieces/${s.pecas}/${f}.svg`} alt="" style={{ left: `${p.left}%`, top: `${p.top}%` }} />;
+          })}
+        </div>
+        <div class="ap-previa__app" aria-hidden="true">
+          <b>{getTheme(s.tema).nome} · {ESTILOS.find((e) => e.id === s.estilo)?.nome}</b>
+          <span>Boa! Esse lance controla o centro.</span>
+          <span class="chip">Botão</span>
+        </div>
+      </div>
+      {!pronto && <Skeleton height="24px" label="Carregando seus desbloqueios" />}
+
+      <Card title="Fundo do app">
+        <div class="pf-themes" role="radiogroup" aria-label="Fundo e cores do app">
+          {THEMES.map((t) => {
+            const ok = temaLiberado(t.id, inventario);
+            return (
+              <button key={t.id} type="button" role="radio" aria-checked={s.tema === t.id} class="pf-theme" disabled={!ok}
+                aria-label={ok ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} moedas`} onClick={() => store.update({ tema: t.id })}>
+                <span class="pf-theme__sw" aria-hidden="true" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
+                  <span style={{ background: t.palette.accent }} />
+                  <span style={{ background: `linear-gradient(135deg, ${t.palette['board-light']} 50%, ${t.palette['board-dark']} 50%)` }} />
+                </span>
+                <span class="pf-theme__n">{t.nome}</span>
+                {t.acesso === 'loja' && (ok ? <span class="pf-theme__loja">Seu (Loja)</span> : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> {t.preco} moedas</span>)}
+              </button>
+            );
+          })}
+        </div>
+        <a class="pf-lojalink" href="#/loja">Ver na Loja</a>
+      </Card>
+
+      <Card title="Estilo">
+        <div class="pf-estilos" role="radiogroup" aria-label="Estilo visual do app">
+          {ESTILOS.map((e) => (
+            <button key={e.id} type="button" role="radio" aria-checked={s.estilo === e.id} class="pf-estilo" data-previa={e.id} onClick={() => store.update(mudancaDeEstilo(e))}>
+              <b>{e.nome}</b>
+              <span>{e.descricao}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card title={`Tabuleiro · ${boards.length}/${BOARDS.length}`}>
+        <div class="pf-themes" role="radiogroup" aria-label="Tabuleiro">
+          {BOARDS.map((b) => {
+            const ok = boards.includes(b.id);
+            return (
+              <button key={b.id} type="button" role="radio" aria-checked={s.tabuleiro === b.id} disabled={!ok} class="pf-opt" onClick={() => store.update({ tabuleiro: b.id })}>
+                <span class="pf-prev" aria-hidden="true" style={{ backgroundImage: fundo(b.id), opacity: ok ? 1 : 0.4 }} />
+                <span class="pf-opt__n">{b.nome}</span>
+                {!ok && <span class="pf-lock"><Icone de="lock" size={14} class="ico-inline" /> {comoLiberar('board', b.id, LOJA_TABULEIROS.includes(b.id))}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card title={`Peças · ${pieces.length}/${PIECE_SETS.length}`}>
+        <div class="pf-themes" role="radiogroup" aria-label="Peças">
+          {PIECE_SETS.map((p) => {
+            const ok = pieces.includes(p.id);
+            return (
+              <button key={p.id} type="button" role="radio" aria-checked={s.pecas === p.id} disabled={!ok} class="pf-opt" onClick={() => store.update({ pecas: p.id })}>
+                <span class="pf-pieces" aria-hidden="true" style={{ opacity: ok ? 1 : 0.4 }}>
+                  {['wK', 'wQ', 'bN', 'bP'].map((f) => <img key={f} src={`${base}pieces/${p.id}/${f}.svg`} alt="" width="26" height="26" loading="lazy" />)}
+                </span>
+                <span class="pf-opt__n">{p.nome}</span>
+                {!ok && <span class="pf-lock"><Icone de="lock" size={14} class="ico-inline" /> {comoLiberar('pieces', p.id, LOJA_PECAS.includes(p.id))}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <a class="pf-lojalink" href="#/loja">Ver tabuleiros e peças na Loja</a>
+      </Card>
+
+      <Card title="Opções do tabuleiro">
+        <div class="stack" style={{ gap: 'var(--s-2)' }}>
+          <Switch label="Som dos lances" dica="Som de madeira ao mover as peças" checked={s.somLance !== 'off'} onChange={(v) => store.update({ somLance: v ? 'madeira' : 'off' })} />
+          <Switch label="Animações" dica="Movimentos suaves nas telas e no tabuleiro" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
+          <Switch label="Peças em 3D" dica="Sombra nas peças e leve movimento ao inclinar o celular" checked={s.paralaxe} onChange={(v) => store.update({ paralaxe: v })} />
+          {!s.som && s.somLance !== 'off' && <small class="ap-nota">O som geral está desligado em Perfil &gt; Configurações &gt; Som e voz.</small>}
+        </div>
+      </Card>
+    </div>
+  );
+}
