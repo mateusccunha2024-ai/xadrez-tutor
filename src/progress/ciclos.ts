@@ -90,3 +90,11 @@ export function gradeDias(days: Record<string, { minutes: number }>, hoje: Date,
   }
   return out;
 }
+
+// ---- Ciclo 7a: lição rapidinha (começar pequeno; Tiny Habits, Fogg, 2019) ----
+/** A lição ainda sem estrela com menos lances (desempate pela ordem da Biblioteca). */
+export function licaoRapida<T extends LicaoMin>(licoes: readonly T[], prog: Prog): T | null {
+  let melhor: T | null = null;
+  for (const l of licoes) if (!(prog[l.id] > 0) && (!melhor || l.lance.length < melhor.lance.length)) melhor = l;
+  return melhor;
+}

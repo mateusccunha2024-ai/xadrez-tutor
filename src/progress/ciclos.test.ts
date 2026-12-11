@@ -68,3 +68,12 @@ describe('ciclo 6: calendário', () => {
     expect(g.find((d) => d.dia === '2026-12-09')?.nivel).toBe(1);
   });
 });
+
+describe('ciclo 7a: rapidinha', () => {
+  it('menor lição ainda não feita', () => {
+    const ls = [L('a', 't', 'e4 e5 Nf3 Nc6'), L('b', 't', 'd4 d5'), L('c', 't', 'c4 e5')];
+    expect(C.licaoRapida(ls, {})?.id).toBe('b');
+    expect(C.licaoRapida(ls, { b: 1 })?.id).toBe('c');
+    expect(C.licaoRapida(ls, { a: 1, b: 1, c: 2 })).toBeNull();
+  });
+});

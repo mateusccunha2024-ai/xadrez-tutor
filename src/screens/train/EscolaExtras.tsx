@@ -80,3 +80,10 @@ export function Calendario() {
     </section>
   );
 }
+
+/** Ciclo 7a: atalho para a lição mais curta ainda não feita. */
+export function Rapidinha() {
+  const l = C.licaoRapida(LICOES, loadEscola(kv()));
+  if (!l) return null;
+  return <a class="escola__link" href={`#/train?aba=escola&sub=biblioteca&id=${encodeURIComponent(l.id)}`}>Sem muito tempo? Rapidinha: {l.titulo} ({l.lance.length} lances) →</a>;
+}
