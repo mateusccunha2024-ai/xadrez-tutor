@@ -1,5 +1,6 @@
 // Escola (H3): escolhe o lance do bot de treino do nível. Só fala com o motor; a lógica de estilo fica em src/bots.
-import { descreverCandidatos, escolherLance, personalidadePorId } from '../../bots/personalities';
+import { personalidadePorId } from '../../bots/personalities';
+import { lanceComForca } from '../../bots/forca';
 import type { BotTreino } from '../../bots/treino';
 import { getEngine, getMaia } from '../../services';
 import type { Avaliacao } from './escolaMetodoDados';
@@ -16,12 +17,8 @@ export async function lanceDoBotTreino(bot: BotTreino, historico: string[]): Pro
   }
   const engine = await getEngine();
   const pers = bot.motor === 'persona' && bot.persona ? personalidadePorId(bot.persona) : undefined;
-  if (pers) {
-    const r = await engine.analyze(fen, { depth: pers.depth, movetimeMs: pers.movetimeMs, skill: pers.skill, multiPv: pers.multiPv });
-    const linhas = r.lines ?? (r.bestMove ? [{ uci: r.bestMove, scoreCp: r.scoreCp, mate: r.mate }] : []);
-    return escolherLance(descreverCandidatos(fen, linhas), pers) ?? r.bestMove;
-  }
-  return (await engine.analyze(fen, { depth: bot.depth, movetimeMs: bot.movetimeMs, skill: bot.skill })).bestMove;
+  if (pers) return lanceComForca(engine, fen, pers.rating, pers.pesos);
+  return lanceComForca(engine, fen, bot.rating);
 }
 
 /** Avaliação rápida para a análise depois da partida (do ponto de vista de quem joga na posição). */

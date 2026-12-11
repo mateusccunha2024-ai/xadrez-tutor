@@ -1,5 +1,11 @@
 # Changelog
 
+## Bots com força proporcional e motor para celular antigo (2026-12-10)
+
+- Novo `src/bots/forca.ts`: a força de todo bot (Liga, personagens, Stockfish 1–8, Escola) vem só do rating. Até 1800 o bot olha todos os lances e erra como gente (às vezes um lance qualquer, sorteio com peso pela avaliação); acima disso o Stockfish sobe até a força total. Antes os bots fracos só escolhiam entre os 4 melhores lances e quase nunca erravam.
+- Stockfish 1–8 com ratings proporcionais: 300, 600, 900, 1200, 1500, 1800, 2300, máximo.
+- Celulares sem WebAssembly SIMD (ex.: Galaxy J6) usam o Stockfish em JavaScript (`stockfish-19-asm.js`); se o WASM não iniciar, cai para ele também. Maia que falha no jogo livre joga pelo Stockfish com a mesma força.
+
 ## Varredura, fotos de perfil, celular e site para PC (2026-12-10)
 - Fotos de perfil: nunca chegavam ao servidor (o servidor recusava qualquer pedido acima de 4 KB e a conta acima de 8 KB, e a foto tem de 20 a 190 KB). Agora sobem e todos veem; quem já escolheu foto tem ela reenviada sozinha. O erro não volta mais como "ok".
 - Site para PC: workflow do Cloudflare Pages (metchess.pages.dev) baixa os modelos do bot humano antes dos testes (era o que falhava) e usa o servidor publicado; servidor aceita a origem do site.

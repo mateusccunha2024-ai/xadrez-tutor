@@ -102,6 +102,9 @@ export class Engine {
     });
   }
 
+  /** false depois de um erro do worker ou destroy (aí é preciso criar outro). */
+  get vivo(): boolean { return !this.destroyed; }
+
   destroy(): void {
     this.fail(new Error('Engine destruído'));
   }

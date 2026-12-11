@@ -11,7 +11,8 @@ import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
 import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval';
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
-import { descreverCandidatos, escolherLance, personalidadePorId, todasPersonalidades } from '../../bots/personalities';
+import { personalidadePorId, todasPersonalidades } from '../../bots/personalities';
+import { lanceComForca } from '../../bots/forca';
 import { BOTS_LIGA, idLiga, ligaLiberada, proximoDaLiga } from '../../bots/liga';
 import MenuBots from './MenuBots';
 import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
@@ -164,23 +165,19 @@ export default function Play() {
     try {
       let uci: string | null = null;
       if (g.opponent.kind === 'maia') {
-        const bot = await getMaia(g.opponent.rating);
-        uci = (await bot.pickMove(g.fenHistory())).uci;
+        // Maia não carrega em alguns celulares (memória/WebView antigo): joga com a mesma força pelo Stockfish
+        try { uci = (await (await getMaia(g.opponent.rating)).pickMove(g.fenHistory())).uci; }
+        catch { uci = await lanceComForca(await getEngine(), fen, g.opponent.rating); }
       } else if (g.opponent.kind === 'persona') {
         const pers = personalidadePorId(g.opponent.id) ?? todasPersonalidades()[0];
         const perfil = pers.id === ID_ESPELHO ? perfilSalvo() : null;
         const livro = perfil ? lanceDoLivro(perfil, fen, g.plies, new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))) : null;
         if (livro) uci = livro;
         else {
-        const engine = await getEngine();
-        const r = await engine.analyze(fen, { depth: pers.depth, movetimeMs: pers.movetimeMs, skill: pers.skill, multiPv: pers.multiPv });
-        const lines = r.lines ?? (r.bestMove ? [{ uci: r.bestMove, scoreCp: r.scoreCp, mate: r.mate }] : []);
-        uci = escolherLance(descreverCandidatos(fen, lines), pers) ?? r.bestMove;
+        uci = await lanceComForca(await getEngine(), fen, pers.rating, pers.pesos);
         }
       } else {
-        const lv = LEVELS.find((l) => l.id === (g.opponent as { level: number }).level) ?? LEVELS[0];
-        const engine = await getEngine();
-        uci = (await engine.analyze(fen, { depth: lv.depth, movetimeMs: lv.movetimeMs, skill: lv.skill })).bestMove;
+        uci = await lanceComForca(await getEngine(), fen, opponentRating(g.opponent));
       }
       if (!alive.current || myGen !== g.gen || fen !== g.fen) return;
       if (uci) moved = !!g.botMove(uci);

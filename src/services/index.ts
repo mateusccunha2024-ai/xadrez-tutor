@@ -11,15 +11,40 @@ let engine: Engine | null = null;
 let engineReady: Promise<Engine> | null = null;
 
 /** Stockfish único do app (Web Worker). */
+/** O WebAssembly do aparelho tem SIMD? (o Stockfish WASM precisa; WebView antigo, ex. Galaxy J6, não tem). */
+export function temWasmSimd(): boolean {
+  try {
+    return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+  } catch { return false; }
+}
+const MOTOR_WASM = 'engine/stockfish-19-lite-single.js';
+/** Stockfish em JavaScript puro: mais lento, mas roda em qualquer aparelho. */
+const MOTOR_ASM = 'engine/stockfish-19-asm.js';
+let usarAsm = false;
+
+async function iniciarMotor(arquivo: string): Promise<Engine> {
+  const e = new Engine(new URL(arquivo, document.baseURI).href);
+  engine = e;
+  await e.init();
+  return e;
+}
+
 export function getEngine(): Promise<Engine> {
   if (partidaOnlineAtiva()) return Promise.reject(new FairPlayError()); // fair play: sem motor em partida online
+  if (engineReady && engine && !engine.vivo) engineReady = null; // o worker caiu: cria outro
   if (!engineReady) {
-    engine = new Engine(new URL('engine/stockfish-19-lite-single.js', document.baseURI).href);
-    const e = engine;
-    engineReady = e.init().then(() => e).catch((err) => {
-      engineReady = null; // permite tentar de novo
-      throw err;
-    });
+    if (!usarAsm && !temWasmSimd()) usarAsm = true;
+    engineReady = iniciarMotor(usarAsm ? MOTOR_ASM : MOTOR_WASM)
+      .catch(async (err) => {
+        if (usarAsm) throw err;
+        engine?.destroy();
+        usarAsm = true; // WASM não iniciou neste aparelho: tenta o motor em JavaScript
+        return iniciarMotor(MOTOR_ASM);
+      })
+      .catch((err) => {
+        engineReady = null; // permite tentar de novo
+        throw err;
+      });
   }
   return engineReady;
 }

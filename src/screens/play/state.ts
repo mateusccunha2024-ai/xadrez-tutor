@@ -20,7 +20,8 @@ export type Opponent =
   | { kind: 'amigo' };
 
 /** Rating aproximado de cada nível do Stockfish (para o cálculo do rating do aluno). */
-export const STOCKFISH_RATING: Record<number, number> = { 1: 500, 2: 800, 3: 1100, 4: 1300, 5: 1500, 6: 1800, 7: 2200, 8: 2800 };
+/** Força proporcional por nível (o motor joga com src/bots/forca.ts a partir deste rating). */
+export const STOCKFISH_RATING: Record<number, number> = { 1: 300, 2: 600, 3: 900, 4: 1200, 5: 1500, 6: 1800, 7: 2300, 8: 3200 };
 
 /** Rating do adversário; 0 para partida entre amigos (marcador: não entra no Elo). */
 export function opponentRating(o: Opponent): number {
