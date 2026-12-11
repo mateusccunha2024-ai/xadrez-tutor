@@ -147,3 +147,30 @@ html[data-estilo='estudio'] .bend { box-shadow: 0 2px 8px rgba(14, 15, 18, .25);
   html[data-estilo='recreio'] .fx-res__t, html[data-estilo='clube'] .fx-res__t, html[data-estilo='estudio'] .fx-res__t { font-size: 40px; }
   html[data-estilo='estudio'] .fx-vs__vs { font-size: 38px; }
 }
+
+/* ---------- MDB ciclo 5: modais e toasts nos estilos
+   (ideia de layout: "20 Modals, Popups, Alerts", Siddhartha Neupane, Comunidade Figma) ---------- */
+[data-estilo='clube'] .modal-back { background: rgba(6, 5, 3, .78); backdrop-filter: blur(3px); }
+[data-estilo='clube'] .modal { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .85), inset 0 1px 0 color-mix(in srgb, var(--accent) 30%, transparent); }
+[data-estilo='clube'] .modal__title { font-family: var(--font-display); color: var(--accent); }
+[data-estilo='clube'] .toast { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-left: 4px solid var(--accent); box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .8); }
+
+[data-estilo='recreio'] .modal-back { background: color-mix(in srgb, var(--text) 55%, transparent); }
+[data-estilo='recreio'] .modal { border: 2px solid var(--text); box-shadow: 0 6px 0 var(--text); border-radius: var(--r-xl); }
+[data-estilo='recreio'] .modal__title { font-weight: 900; }
+[data-estilo='recreio'] .modal__actions { flex-wrap: wrap; }
+[data-estilo='recreio'] .toast { border: 2px solid var(--text); border-left-width: 2px; box-shadow: 0 4px 0 var(--text); border-radius: var(--r-lg); background: var(--surface); }
+[data-estilo='recreio'] .toast--error { background: color-mix(in srgb, var(--danger) 22%, var(--surface)); }
+
+[data-estilo='estudio'] .modal-back { background: color-mix(in srgb, var(--text) 38%, transparent); backdrop-filter: blur(6px); }
+[data-estilo='estudio'] .modal { border: 0; border-radius: var(--r-xl); box-shadow: 0 30px 70px -28px rgba(14, 15, 18, .5); }
+[data-estilo='estudio'] .modal__actions > .btn { border-radius: var(--r-pill); }
+[data-estilo='estudio'] .toast { border: 0; border-radius: var(--r-pill); padding-inline: var(--s-5); box-shadow: 0 12px 30px -14px rgba(14, 15, 18, .5); }
+[data-estilo='estudio'] .toast--error { box-shadow: inset 4px 0 0 var(--danger), 0 12px 30px -14px rgba(14, 15, 18, .5); }
+
+/* modal sobe de baixo no celular; entrada suave */
+@keyframes mdb-modal-sobe { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .modal { animation: mdb-modal-sobe .22s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .modal { animation: none; }
+}
