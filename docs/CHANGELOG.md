@@ -1,5 +1,10 @@
 # Changelog
 
+## MDB 2: pódio no ranking e cabeçalho em faixa (2026-12-11)
+- Nos estilos Clube, Recreio e Estúdio, os 3 primeiros de cada ranking/liga aparecem num pódio (2º, 1º, 3º, com alturas diferentes). Do 4º em diante, a lista continua igual.
+- O cabeçalho do Início (Clever Hans) vira uma faixa colorida de ponta a ponta, com cantos de baixo arredondados.
+- Só CSS (`src/ui/estilos.css`); o Clássico não muda. Ideia de layout: "Free Leaderboard UI Kit" (Dihardja Software, Comunidade Figma).
+
 ## MDB 1: barra flutuante e lições em cartão (2026-12-11)
 - Nos estilos Clube, Recreio e Estúdio, a barra de baixo vira uma pílula flutuante com sombra e a aba atual fica com a cor de destaque. O Estúdio ganha barra escura.
 - Os itens da aula de hoje viram cartões com sombra do estilo, e o número fica num selo de canto arredondado.
