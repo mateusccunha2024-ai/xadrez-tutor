@@ -1,5 +1,10 @@
 # Changelog
 
+## Correção: "Não consegui carregar o motor de xadrez" na aba Jogar (2026-12-11)
+- Causa: os arquivos do Stockfish em `public/engine` (WASM e asm.js) usam sintaxe ES2021/ES2022 (`??=`, `||=`, `&&=`, campos de classe). O app é compilado para es2020, então abre num WebView antigo, mas o worker do motor dá erro de sintaxe e os dois motores falham.
+- Correção: `scripts/motor-es2020.mjs` copia o motor do pacote `stockfish` e rebaixa a sintaxe para ES2020 (esbuild, sem renomear nada; licença GPL mantida no topo). O `.wasm` não muda.
+- Teste `src/chess/motorSintaxe.test.ts`: falha se qualquer `.js` de `public/engine` usar sintaxe além de ES2020.
+
 ## MDB 18: polimento leve do Clássico e contraste (2026-12-11)
 - Clássico: sombra suave nos cartões e nos números do Perfil e transição curta no toque do botão. Sem mudar cores nem tamanhos.
 - Contraste dos temas revisado: `themes.test.ts` (21 testes) passa nos 4 estilos, sem correções necessárias.
