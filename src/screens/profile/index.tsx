@@ -4,6 +4,7 @@ import { ESTILOS, type Estilo } from '../../ui/estilos';
 import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
 import { UpdateDialog } from '../../app/UpdateNotice';
 import { openExternal } from '../../platform/inappbrowser';
+import { voiceSupported } from '../../platform/voice';
 import { resetPuzzles } from '../../services';
 import { COACH_NAME } from '../../coach';
 import { themeName } from '../../content/puzzles';
@@ -414,7 +415,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
     <Card title="Som e voz">
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <Switch label="Som das peças e mensagens" checked={s.som} onChange={(v) => store.update({ som: v })} />
-        <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />
+        {voiceSupported() && <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />}
       </div>
     </Card>
   );

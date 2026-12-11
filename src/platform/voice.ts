@@ -14,20 +14,9 @@ export function pickVoice<T extends VoiceLike>(voices: T[], lang = 'pt-BR'): T |
   return pool.find((v) => v.localService) ?? pool[0] ?? null;
 }
 
+/** Só no app (Android): a voz do navegador no site para PC soava robótica e foi desligada. */
 export function voiceSupported(): boolean {
-  if ((globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) return true;
-  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-}
-
-function loadVoices(): Promise<SpeechSynthesisVoice[]> {
-  const s = window.speechSynthesis;
-  const now = s.getVoices();
-  if (now.length) return Promise.resolve(now);
-  return new Promise((res) => {
-    const done = () => { s.removeEventListener('voiceschanged', done); res(s.getVoices()); };
-    s.addEventListener('voiceschanged', done);
-    setTimeout(done, 800);
-  });
+  return !!(globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 }
 
 let nativo: typeof import('@capacitor-community/text-to-speech').TextToSpeech | null | undefined;
@@ -94,29 +83,14 @@ export async function speak(text: string, opts: { force?: boolean; onEnd?: () =>
         .then(() => opts.onEnd?.(), () => opts.onEnd?.());
       return true;
     }
-  } catch { /* cai para a voz do navegador */ }
-  try {
-    if (!voiceSupported()) return false;
-    const s = window.speechSynthesis;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(fala);
-    u.lang = 'pt-BR';
-    u.rate = 0.9;
-    u.pitch = 0.82;
-    const v = pickVoice(await loadVoices(), 'pt-BR');
-    if (v) u.voice = v as SpeechSynthesisVoice;
-    if (opts.onEnd) { u.onend = opts.onEnd; u.onerror = opts.onEnd; }
-    s.speak(u);
-    return true;
-  } catch {
-    return false;
-  }
+  } catch { /* sem voz */ }
+  // site para PC: sem voz do navegador (robótica); só toca as falas gravadas acima
+  return false;
 }
 
 export function stopSpeaking(): void {
   try { tocando?.pause(); tocando = null; } catch { /* ignora */ }
   void tts().then((n) => n?.stop()).catch(() => undefined);
-  try { if (voiceSupported()) window.speechSynthesis.cancel(); } catch { /* ignora */ }
 }
 
 /** Liga a voz do professor uma vez para quem já tinha o app (a voz passou a funcionar no Android). */

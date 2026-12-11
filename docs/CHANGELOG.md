@@ -1,5 +1,8 @@
 # Changelog
 
+## Voz robótica desligada no site para PC (2026-12-11)
+- No site, o Clever Hans não usa mais a voz do navegador: só toca falas gravadas (quando houver). O botão de ouvir e o interruptor "Voz do professor" aparecem só no app Android, que continua igual.
+
 ## Correção: "Não consegui carregar o motor de xadrez" na aba Jogar (2026-12-11)
 - Causa: os arquivos do Stockfish em `public/engine` (WASM e asm.js) usam sintaxe ES2021/ES2022 (`??=`, `||=`, `&&=`, campos de classe). O app é compilado para es2020, então abre num WebView antigo, mas o worker do motor dá erro de sintaxe e os dois motores falham.
 - Correção: `scripts/motor-es2020.mjs` copia o motor do pacote `stockfish` e rebaixa a sintaxe para ES2020 (esbuild, sem renomear nada; licença GPL mantida no topo). O `.wasm` não muda.
