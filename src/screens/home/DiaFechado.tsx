@@ -88,6 +88,7 @@ export function DiaFechado({ sequencia, xpHoje, previa, faltaMin = 0, onClose }:
         {aviso && <p class="dia-fechado__aviso" aria-hidden="true">{aviso}</p>}
         <div class="dia-fechado__acoes">
           <button ref={continuar} type="button" class="btn btn--primary btn--lg btn--full" onClick={onClose}>Continuar</button>
+          <Button variant="secondary" size="lg" full href="#/train?aba=escola&sub=album" onClick={onClose}>Abrir o baú de estudo</Button>
           <Button variant="secondary" size="lg" full onClick={() => void compartilhar()}>Compartilhar</Button>
         </div>
       </div>

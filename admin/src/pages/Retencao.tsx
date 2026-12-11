@@ -5,7 +5,7 @@ interface Coorte { semana: string; instalados: number; d1: number | null; d7: nu
 interface Resumo {
   banco: boolean;
   coortes: Coorte[];
-  ultimos7: { ativosDia: number; sessoesPorAtivo: number | null; metaPorAtivo: number | null; mantidas: number; congeladas: number; reparadas: number; quebradas: number };
+  ultimos7: { ativosDia: number; sessoesPorAtivo: number | null; metaPorAtivo: number | null; mantidas: number; congeladas: number; reparadas: number; quebradas: number; progressao?: Record<string, number> };
   vitoria: { faixas: Record<string, number>; medianaAte: string | null };
   porDia?: Dia[];
 }
@@ -89,6 +89,7 @@ export function Retencao() {
                 <li>Sessões por ativo por dia: <strong>{num(u.sessoesPorAtivo)}</strong></li>
                 <li>Dias com meta cumprida: <strong>{pct(u.metaPorAtivo)}</strong> dos dias ativos</li>
                 <li>Sequências: {u.mantidas} mantidas, {u.congeladas} salvas pelo congelamento{u.reparadas ? `, ${u.reparadas} reparadas` : ''}, {u.quebradas} quebradas</li>
+                {u.progressao && <li>Progressão: {u.progressao.selo ?? 0} selos, {u.progressao.desafio ?? 0} desafios vencidos, {u.progressao.bau ?? 0} baús abertos; pausa sugerida: {u.progressao.pausa_sim ?? 0} aceitas, {u.progressao.pausa_nao ?? 0} adiadas</li>}
               </ul>
             </Cartao>
           )}

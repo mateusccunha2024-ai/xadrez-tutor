@@ -32,3 +32,21 @@ describe('erroPuzzles', () => {
     expect(r[0].rating).toBeGreaterThan(1000);
   });
 });
+
+describe('erros curados (P4)', () => {
+  const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
+  it('conta cada erro uma vez', async () => {
+    const { curarErro, lerCurados } = await import('./erroPuzzles');
+    const s = mem();
+    expect(curarErro(s, 'erro-a')).toEqual({ novo: true, total: 1 });
+    expect(curarErro(s, 'erro-a')).toEqual({ novo: false, total: 1 });
+    expect(curarErro(s, 'erro-b').total).toBe(2);
+    expect(lerCurados(s)).toEqual(['erro-a', 'erro-b']);
+  });
+  it('armazenamento corrompido vira lista vazia', async () => {
+    const { lerCurados, CURADOS_KEY } = await import('./erroPuzzles');
+    const s = mem();
+    s.setItem(CURADOS_KEY, '{lixo');
+    expect(lerCurados(s)).toEqual([]);
+  });
+});

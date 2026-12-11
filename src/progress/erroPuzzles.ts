@@ -60,3 +60,24 @@ export function puzzlesDeRevisao(partidaId: string, lances: readonly ErroDeRevis
   });
   return out;
 }
+
+// ---- Fase P4: "erros curados" (revisão espaçada com fim visível) ----
+export const CURADOS_KEY = 'xt.errosCurados';
+const MAX_CURADOS = 500;
+interface KVc { getItem(k: string): string | null; setItem(k: string, v: string): void }
+
+export function lerCurados(s: KVc): string[] {
+  try {
+    const o = JSON.parse(s.getItem(CURADOS_KEY) ?? '[]') as unknown;
+    return Array.isArray(o) ? o.filter((x): x is string => typeof x === 'string') : [];
+  } catch { return []; }
+}
+
+/** Marca um erro como curado (acertou a posição que tinha errado). Cada erro conta uma vez só. */
+export function curarErro(s: KVc, id: string): { novo: boolean; total: number } {
+  const lista = lerCurados(s);
+  if (lista.includes(id)) return { novo: false, total: lista.length };
+  const nova = [...lista, id].slice(-MAX_CURADOS);
+  try { s.setItem(CURADOS_KEY, JSON.stringify(nova)); } catch { /* sem armazenamento */ }
+  return { novo: true, total: nova.length };
+}

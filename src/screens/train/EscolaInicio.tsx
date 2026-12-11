@@ -7,6 +7,11 @@ import { loadFinaisEsc, progressoFinais } from './escolaFinaisDados';
 import { kv } from './logic';
 import { CALCULO } from '../../content/escola';
 import { BauDiario, PainelMissoes } from '../jornada';
+import { lerCurados } from '../../progress/erroPuzzles';
+import { bauDisponivel, lerAlbum } from '../../progress/album';
+import { diaDe, lerAula } from '../../progress/aulaHoje';
+import { CARTAS_MESTRE } from '../../content/cartasMestre';
+import EscolaEvolucao from './EscolaEvolucao';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -67,9 +72,10 @@ interface Props {
   onCurriculo(): void;
   onFinais(): void;
   onCalculo(): void;
+  onAlbum?(): void;
 }
 
-export default function EscolaInicio({ estado, feitas, total, estrelas, contagem, onBiblioteca, onMetodo, onCurriculo, onFinais, onCalculo }: Props) {
+export default function EscolaInicio({ estado, feitas, total, estrelas, contagem, onBiblioteca, onMetodo, onCurriculo, onFinais, onCalculo, onAlbum }: Props) {
   const atual = nivelAtual(estado);
   const nivel = NIVEIS.find((n) => n.n === atual) ?? NIVEIS[0];
   const prox = proximaLicao(estado);
@@ -117,13 +123,15 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
       <section class="hub-sec" aria-labelledby="es-plano">
         <h2 id="es-plano" class="hub-sec__h">Plano de hoje</h2>
         <div class="card">
-          <p class="escola__revisao"><strong>Revisão de hoje: {nRev} {nRev === 1 ? 'posição' : 'posições'}</strong>{contarDominadas(estado) > 0 ? ` · ${contarDominadas(estado)} dominada(s)` : ''}</p>
+          <p class="escola__revisao"><strong>Revisão de hoje: {nRev} {nRev === 1 ? 'posição' : 'posições'}</strong>{contarDominadas(estado) > 0 ? ` · ${contarDominadas(estado)} dominada(s)` : ''}{lerCurados(kv()).length > 0 ? ` · ${lerCurados(kv()).length} erro(s) curado(s)` : ''}</p>
           <ol class="curr__plano">
             {plano.map((p, i) => <li key={i}><span>{p.titulo}</span><span class="muted">{p.minutos} min</span></li>)}
           </ol>
           <button type="button" class="escola__link" onClick={() => onMetodo()}>Abrir o plano completo →</button>
         </div>
       </section>
+
+      <EscolaEvolucao />
 
       <section class="hub-sec" aria-labelledby="es-curr">
         <h2 id="es-curr" class="hub-sec__h">Currículo (8 níveis)</h2>
@@ -172,6 +180,13 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
               <span class="tile__ico" aria-hidden="true"><Icone de="king" /></span><span class="tile__t">Finais essenciais</span><span class="tile__s">{fin.dominados}/{fin.total} dominados</span>
             </button>
           </li>
+          {onAlbum && (
+            <li>
+              <button type="button" class="tile" onClick={onAlbum}>
+                <span class="tile__ico" aria-hidden="true"><Icone de="gift" /></span><span class="tile__t">Álbum e baú</span><span class="tile__s">{bauDisponivel(lerAlbum(kv()), diaDe(new Date()), lerAula(kv(), new Date()).comemorou) ? 'Baú de hoje pronto!' : `${lerAlbum(kv()).mestre.length}/${CARTAS_MESTRE.length} cartas de mestre`}</span>
+              </button>
+            </li>
+          )}
           <li>
             <button type="button" class="tile" onClick={onCalculo}>
               <span class="tile__ico" aria-hidden="true"><Icone de="eye" /></span><span class="tile__t">Cálculo</span><span class="tile__s">{CALCULO.length} lições de visualização</span>

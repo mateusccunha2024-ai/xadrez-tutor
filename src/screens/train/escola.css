@@ -191,3 +191,9 @@ html.sem-animacao .confete { display: none; }
 .selo--bronze { background: #d9a066; }
 .selo--prata { background: #cfd6de; }
 .selo--ouro { background: #f2c94c; }
+.selo--diamante { background: linear-gradient(135deg, #b9f2ff, #7dd3fc 50%, #e0f7ff); }
+.escola__desafio { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm, .9rem); }
+.evo { list-style: none; margin: 8px 0; padding: 0; display: flex; gap: 10px; align-items: flex-end; height: 120px; }
+.evo__col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; font-size: var(--fs-xs, .75rem); }
+.evo__bar { width: 70%; min-height: 3px; border-radius: 6px 6px 0 0; background: var(--accent); }
+.evo__mes { color: var(--text-muted); }

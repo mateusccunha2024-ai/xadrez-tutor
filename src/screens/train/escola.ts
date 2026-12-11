@@ -31,9 +31,24 @@ export function saveEscolaStars(s: KV, id: string, n: number): EscolaProgress {
   return cur;
 }
 
-/** Maestria (selo Bronze/Prata/Ouro) de uma trilha da Biblioteca. */
-export const maestriaTrilha = (prog: EscolaProgress, trilha: string, all: Licao[] = LICOES): Maestria =>
-  maestria(all.filter((l) => l.trilha === trilha).map((l) => prog[l.id] ?? 0));
+/** Lições vencidas no modo desafio (Fase P8: sem seta de ajuda e sem erro). */
+export const DESAFIO_KEY = 'xt.escola.desafio';
+export function loadDesafios(s: KV): string[] {
+  try { const o = JSON.parse(s.getItem(DESAFIO_KEY) ?? '[]') as unknown; return Array.isArray(o) ? o.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
+}
+export function saveDesafio(s: KV, id: string): string[] {
+  const cur = loadDesafios(s);
+  if (cur.includes(id)) return cur;
+  const novo = [...cur, id];
+  try { s.setItem(DESAFIO_KEY, JSON.stringify(novo)); } catch { /* sem armazenamento */ }
+  return novo;
+}
+
+/** Maestria (selo Bronze/Prata/Ouro/Diamante) de uma trilha da Biblioteca. */
+export const maestriaTrilha = (prog: EscolaProgress, trilha: string, all: Licao[] = LICOES, desafios: readonly string[] = []): Maestria => {
+  const ls = all.filter((l) => l.trilha === trilha);
+  return maestria(ls.map((l) => prog[l.id] ?? 0), ls.map((l) => desafios.includes(l.id)));
+};
 
 /** 3 estrelas sem erro, 2 com até 2 erros, 1 com mais. */
 export const starsForErrors = (erros: number): number => (erros <= 0 ? 3 : erros <= 2 ? 2 : 1);

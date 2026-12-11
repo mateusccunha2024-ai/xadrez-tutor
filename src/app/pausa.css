@@ -1,0 +1,6 @@
+/* Pausa saudável (Fase P2) */
+.pausa { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60;
+  width: min(92vw, 420px); padding: 14px 16px; border-radius: var(--r-lg, 16px); background: var(--surface, #fff); color: var(--text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .25); border: 1px solid var(--border, transparent); }
+.pausa p { margin: 6px 0 10px; color: var(--text-muted); font-size: var(--fs-sm, .9rem); }
+.pausa .actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,5 +1,40 @@
 # Changelog
 
+## Fase P10: métricas dos mecanismos no ADM (2026-12-11)
+- Novos eventos anônimos (só contagem por dia): selo, desafio, baú, pausa aceita e pausa adiada. App (`contarEvento`), servidor (`server/src/metricas.ts`) e tela Retenção do ADM (linha "Progressão").
+- O site de ADM precisa ser publicado de novo para mostrar a linha nova.
+
+## Fase P9: Minha evolução (2026-12-11)
+- Início da Escola ganha "Minha evolução": barras de estrelas dos últimos 6 meses, lições feitas, selos e uma frase do professor comparando com o mês passado (`src/progress/evolucao.ts`).
+
+## Fase P8: modo desafio e selo Diamante (2026-12-11)
+- Na prática da lição, "Modo desafio": sem seta de ajuda; um erro recomeça a linha. Vencer sem erro marca a lição como desafio vencido.
+- Selo Diamante: trilha com Ouro e todas as lições vencidas no modo desafio. A meta aparece como "Ouro! Faltam N lições no modo desafio para o Diamante". Nada se perde ao errar.
+
+## Fase P7: marcos com amigos (opt-in) (2026-12-11)
+- Ao ganhar um selo de trilha, aparece o botão "Contar aos amigos" (compartilhamento do aparelho ou cópia do texto). Só envia se o aluno tocar; o texto não leva dados pessoais.
+- Sem feed automático e sem ranking de culpa. Um feed de marcos dentro do app (servidor) fica para depois, se fizer sentido.
+
+## Fase P6: álbum de cartas (2026-12-11)
+- Nova aba **Álbum** na Escola (e atalho no Início da Escola): cartas de mestre do baú e cartas de abertura. Cada lição de abertura, gambito ou armadilha concluída vira uma carta (Comum/Rara/Épica pelo nível da lição).
+- Lógica em `src/progress/album.ts`, cartas em `src/content/cartasMestre.ts`, tela em `src/screens/train/EscolaAlbum.tsx`.
+
+## Fase P5: baú de estudo (2026-12-11)
+- Ao fechar a aula de hoje, abre um baú de estudo (1 por dia) com uma carta de mestre: 15 curiosidades verdadeiras do xadrez (Morphy, Menchik, Deep Blue, Polgár…).
+- Recompensa variável leve e honesta: as chances (Comum 70%, Rara 25%, Épica 5%) aparecem na tela, nunca repete carta, sem compra, sem moedas e sem dinheiro.
+- A tela "Dia fechado" ganha o botão "Abrir o baú de estudo".
+
+## Fase P4: erros curados (2026-12-11)
+- Acertar nos puzzles uma posição que você tinha errado agora "cura" o erro: o aviso mostra o total de erros curados, e a Escola mostra o número ao lado da revisão de hoje.
+- Cada erro conta uma vez só (`curarErro` em `src/progress/erroPuzzles.ts`). Os erros continuam voltando pela revisão espaçada (1, 3, 7 e 21 dias).
+
+## Fase P3: aula de hoje com fim claro (já existia) (2026-12-11)
+- Conferido: a aula de hoje do Início já tem itens curtos, "dia fechado" com comemoração e prévia de amanhã (`src/progress/aulaHoje.ts`). Nada novo de código; marcado no plano.
+
+## Fase P2: pausa saudável (2026-12-11)
+- Depois de ~40 min de uso contínuo, um aviso sugere uma pausa ("Vou dar uma pausa" ou "Continuar mais um pouco", que adia 20 min). 5 min sem mexer no app já conta como pausa.
+- Não bloqueia a tela, não aparece em partida online e não tira nada de quem continua. Lógica em `src/progress/pausa.ts`, aviso em `src/app/PausaWatcher.tsx`.
+
 ## Fase P1: 10 lições novas e selos de maestria por trilha (2026-12-11)
 - Biblioteca da Escola ganha 10 lições: Profilaxia, A cravada (Fundamentos); Troque a peça certa, Controle o centro à distância, Centro grande (Estratégia); Armadilhas de Lasker, Siberiana e Kieninger; Contragambitos Falkbeer e Albin.
 - Selos por trilha: Bronze (metade das lições), Prata (todas) e Ouro (todas com 3 estrelas). Cada trilha mostra o selo, uma barra até o próximo e a meta curta ("Falta 1 lição para o selo Prata"). O selo nunca cai.

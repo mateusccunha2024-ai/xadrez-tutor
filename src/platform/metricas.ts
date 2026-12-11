@@ -13,6 +13,7 @@ export const EVENTOS = [
   'seq_mantida', 'seq_congelada', 'seq_reparada', 'seq_quebrada',
   'vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais', // tempo até a primeira vitória
   'quebra_1', 'quebra_3', 'quebra_7', 'quebra_30', // tamanho da sequência que quebrou (1–2, 3–6, 7–29, 30+ dias)
+  'selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao', // Fase P10: mecanismos de progressão
 ] as const;
 export type Evento = (typeof EVENTOS)[number];
 export type Fila = Record<string, Partial<Record<Evento, number>>>;
@@ -153,6 +154,11 @@ export function aoAbrir(m: Mem, agora = Date.now(), days?: HabitDays, goal?: Dai
 
 /** Marca uso (sem contar abertura): mantém a sessão viva enquanto o aluno joga. */
 /** Primeira vitória (puzzle certo ou partida vencida). Só conta uma vez por aparelho. */
+/** Fase P10: conta um evento de progressão no dia (anônimo, só soma). */
+export function contarEvento(ev: Evento, m: Mem = localStorage, agora = Date.now()): void {
+  try { registrar(m, dayKey(new Date(agora)), ev); } catch { /* sem armazenamento */ }
+}
+
 export function primeiraVitoria(m: Mem, agora = Date.now()): void {
   if (!ligado(m) || ler(m, K.vitoria)) return;
   gravar(m, K.vitoria, '1');
