@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 12: balão do Clever Hans e mascote (2026-12-11)
+- Nos estilos novos, o balão de fala e os botões de resposta do Clever Hans seguem o estilo: Clube com borda dourada e nome em serifa, Recreio com contorno grosso e botões que afundam ao toque, Estúdio sem borda e botões escuros.
+- O mascote ganha sombra própria de cada estilo. Só CSS; o Clássico não muda. Ideia: "UI Mobile Games" (Wordiano, TAF.MIX, Comunidade Figma).
+
 ## MDB 11: chips, campos e interruptores (2026-12-11)
 - Nos estilos novos, chips, campos de texto, selects e interruptores seguem o estilo: Clube com borda dourada fina, Recreio com contorno grosso e chips em pílula, Estúdio sem borda e com campos em pílula.
 - Campos com fonte de pelo menos 16 px, alvo de 44 px e foco visível de 3 px. Só CSS; o Clássico não muda. Ideia: "Forms / Desktop & Mobile" (Lena) e "Toggle Buttons" (The Visual Team).

@@ -344,3 +344,28 @@ html[data-estilo='estudio'] .pf-switch[aria-checked='true']::after { background:
 @media (prefers-reduced-motion: reduce) {
   :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-switch::after { transition: none; }
 }
+
+/* ---------- MDB ciclo 12: balão do Clever Hans e mascote nos estilos
+   (ideia de layout: "UI Mobile Games", Wordiano, TAF.MIX, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .coach__body { background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .coach__body::before { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+html[data-estilo='clube'] .coach__name { font-family: var(--font-display); text-transform: none; letter-spacing: .02em; font-size: var(--fs-sm); }
+html[data-estilo='clube'] .coach__opt { border-width: 1px; border-color: var(--accent); }
+html[data-estilo='clube'] .mascot2, html[data-estilo='clube'] .mascot { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+
+html[data-estilo='recreio'] .coach__body { background: var(--surface); border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .coach__body::before { background: var(--surface); border-left: 2px solid var(--text); border-bottom: 2px solid var(--text); }
+html[data-estilo='recreio'] .coach__name { color: var(--text); font-weight: 900; }
+html[data-estilo='recreio'] .coach__opt { border: 2px solid var(--text); color: var(--text); background: var(--surface-2); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .coach__opt:active { background: var(--accent); color: var(--text-on-accent); transform: translateY(2px); box-shadow: 0 1px 0 var(--text); }
+html[data-estilo='recreio'] .mascot2, html[data-estilo='recreio'] .mascot { filter: drop-shadow(0 3px 0 var(--text)); }
+
+html[data-estilo='estudio'] .coach__body { background: var(--surface-2); border: 0; border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .coach__body::before { background: var(--surface-2); border: 0; }
+html[data-estilo='estudio'] .coach__opt { border: 0; background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .coach__opt:active { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .mascot2, html[data-estilo='estudio'] .mascot { filter: drop-shadow(0 8px 12px rgba(14, 15, 18, .22)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-estilo='recreio'] .coach__opt:active { transform: none; }
+}
