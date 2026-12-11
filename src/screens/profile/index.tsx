@@ -33,7 +33,6 @@ import Achievements from './Achievements';
 import Titulos from './Titulos';
 import ContaCard from './ContaCard';
 import Acessorios from './Acessorios';
-import Collection from './Collection';
 import Stats from './Stats';
 import MapaErros from './MapaErros';
 import { textoPendentes, totalPendentes, usePendentesSociais } from '../../social/pendentes';
@@ -116,7 +115,7 @@ export default function Profile() {
 
       {loc.query.cfg !== undefined && (
         <ConfigPanel secao={loc.query.cfg} onClose={() => location.replace('#/profile')}>
-          {(sec) => sec === 'tabuleiro' ? <Collection games={snap.games} />
+          {(sec) => sec === 'tabuleiro' ? <Card title="Tabuleiro e peças"><a class="pf-lojalink" href="#/aparencia">Escolher tabuleiro e peças em Aparência</a></Card>
             : sec === 'premium' ? <PremiumCard setAviso={setAviso} />
             : sec === 'backup' ? <Backup setAviso={setAviso} onImported={reload} />
             : sec === 'atualizacao' ? <Updates />

@@ -1,5 +1,8 @@
 # Changelog
 
+## Tabuleiro e peças só em Aparência (2026-12-11)
+- Perfil > Configurações > "Tabuleiro e peças" deixou de ter seletores: agora só mostra o link "Escolher tabuleiro e peças em Aparência" (`#/aparencia`), para existir um lugar só. `Collection.tsx` saiu (ninguém mais usava); o som dos lances continua em Aparência.
+
 ## 10 tabuleiros novos (2026-12-11)
 - Originais, em SVG desenhado em código (`src/ui/boards.ts`): nogueira, bordo, mármore verde, granito, vidro fosco azul, metal escovado, couro, linho, pedra-sabão e noite profunda (a "noite" já existia, então a nova é a Noite profunda, mais escura).
 - Liberação: grátis = bordo, linho e noite profunda; vitórias = granito (10), couro (20), pedra-sabão (40); Loja = nogueira 450, mármore verde 500, vidro azul 500, metal 450 (também em `server/src/economia/catalogo.ts`). Nada aleatório pago.
