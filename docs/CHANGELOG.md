@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 4: fim de partida e cena VS (2026-12-11)
+- Nos estilos novos, a cena VS e a faixa de resultado (vitória, empate, derrota) e o selo de resultado no tabuleiro seguem a cor e a forma do estilo: Clube dourado com serifa, Recreio com contorno grosso e sombra chapada, Estúdio claro com cartões arredondados.
+- Só CSS; o Clássico não muda. Ideia: "Quiz App UI (Games with Friends)" (Khiana, Comunidade Figma).
+
 ## MDB 3: tabuleiro no estilo (2026-12-11)
 - Nos estilos novos, o tabuleiro ganha moldura e destaque do último lance na cor do estilo: Clube com moldura de latão, Recreio com contorno grosso e sombra chapada, Estúdio com cantos arredondados e sombra suave.
 - Telas Treinar e Escola conferidas nos estilos. Só CSS; o Clássico não muda. Ideia: "Chess game board - With styles, components and variables" (Ajay Pawriya, Comunidade Figma).
