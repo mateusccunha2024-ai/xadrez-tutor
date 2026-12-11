@@ -11,7 +11,6 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'lume', nome: 'Lume', autor: 'Metchess', licenca: 'Original' },
   { id: 'cristal', nome: 'Cristal', autor: 'Metchess', licenca: 'Original' },
   { id: 'merida', nome: 'Mérida', autor: 'Armando Hernandez Marroquin', licenca: 'GPLv2+' },
-  { id: 'mono', nome: 'Mono', autor: 'Thibault Duplessis e Colin M.L. Burnett', licenca: 'GPLv2+' },
   { id: 'spatial', nome: 'Espacial', autor: 'Maurizio Monge', licenca: 'MIT' },
   { id: 'celtic', nome: 'Celta', autor: 'Maurizio Monge', licenca: 'MIT' },
   { id: 'shapes', nome: 'Formas', autor: 'flugsio', licenca: 'CC BY-SA 4.0' },
@@ -72,7 +71,7 @@ export const REWARDS: Reward[] = [
 
 /** Liberados desde o começo. */
 export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira'];
-export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'mono', 'shapes'];
+export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes'];
 
 /** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
 export function earnedPrizes(games: GameLite[]): string[] {

@@ -10,7 +10,6 @@ Só entraram conjuntos que permitem uso comercial (o app tem plano Premium); con
 | `rhosgfx/` | [RhosGFX](https://rhosgfx.itch.io/) | CC0 1.0 |
 | `fantasy/` | [Maurizio Monge](https://github.com/maurimo/chess-art) | MIT |
 | `merida/` | [Armando Hernandez Marroquin](https://github.com/lichess-org/lila) | [GPLv2+](https://www.gnu.org/licenses/gpl-2.0.txt) |
-| `mono/` | Thibault Duplessis e [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett) | [GPLv2+](https://www.gnu.org/licenses/gpl-2.0.txt) |
 | `spatial/` | [Maurizio Monge](https://github.com/maurimo/chess-art) | [MIT](https://opensource.org/licenses/MIT) |
 | `celtic/` | [Maurizio Monge](https://github.com/maurimo/chess-art) | [MIT](https://opensource.org/licenses/MIT) |
 | `shapes/` | flugsio | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
@@ -20,7 +19,7 @@ Só entraram conjuntos que permitem uso comercial (o app tem plano Premium); con
 | `papercut/` | [Nikolay Anzarov](https://nikoichu.itch.io/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `mpchess/` | [Maxime Chupin](https://github.com/chupinmaxime) | [GPLv3+](https://www.gnu.org/licenses/gpl-3.0.txt) |
 
-Os 10 conjuntos de `merida/` a `mpchess/` vêm de lichess-org/lila (`public/piece/<pasta>/`, `mono` com uma só cor copiada para branca e preta). CC BY e CC BY-SA exigem este crédito; a pasta `firi` é `Firi` no Lichess.
+Os 9 conjuntos de `merida/` a `mpchess/` vêm de lichess-org/lila (`public/piece/<pasta>/`). CC BY e CC BY-SA exigem este crédito; a pasta `firi` é `Firi` no Lichess.
 
 `cburnett` é o conjunto padrão do chessground (já embutido no CSS); os SVGs aqui servem só de prévia no Perfil.
 Os tabuleiros e os sons de lance do app são originais (SVG/WebAudio gerados em código).
