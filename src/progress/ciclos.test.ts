@@ -49,3 +49,12 @@ describe('ciclo 4: caderno', () => {
     expect(l.map((x) => x.id + x.ideia)).toEqual(['az', 'by']);
   });
 });
+
+describe('ciclo 5: favoritas', () => {
+  it('liga e desliga', () => {
+    const s = mem();
+    expect(C.alternarFavorita(s, 'a')).toEqual(['a']);
+    expect(C.alternarFavorita(s, 'b')).toEqual(['a', 'b']);
+    expect(C.alternarFavorita(s, 'a')).toEqual(['b']);
+  });
+});

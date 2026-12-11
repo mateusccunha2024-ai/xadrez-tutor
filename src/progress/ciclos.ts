@@ -64,3 +64,13 @@ export function anotar(s: KV, a: Anotacao): Anotacao[] {
   gravarJSON(s, CADERNO_KEY, l);
   return l;
 }
+
+// ---- Ciclo 5: lições favoritas (autonomia: o aluno escolhe o que revisitar; Deci e Ryan, 2000) ----
+export const FAVORITAS_KEY = 'xt.c.favoritas';
+export const lerFavoritas = (s: KV): string[] => { const l = lerJSON<unknown>(s, FAVORITAS_KEY, []); return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []; };
+export function alternarFavorita(s: KV, id: string): string[] {
+  const l = lerFavoritas(s);
+  const novo = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
+  gravarJSON(s, FAVORITAS_KEY, novo);
+  return novo;
+}

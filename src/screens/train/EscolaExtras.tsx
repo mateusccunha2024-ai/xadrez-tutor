@@ -58,3 +58,9 @@ export function Caderno() {
     </section>
   );
 }
+
+/** Ciclo 5: botão de favoritar dentro da lição. */
+export function BotaoFavorita({ id }: { id: string }) {
+  const [fav, setFav] = useState(() => C.lerFavoritas(kv()).includes(id));
+  return <button type="button" class="chip" aria-pressed={fav} onClick={() => setFav(C.alternarFavorita(kv(), id).includes(id))}>{fav ? '★ Favorita' : '☆ Favoritar'}</button>;
+}

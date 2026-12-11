@@ -8,7 +8,7 @@ import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maes
 import { shareText } from '../../platform/share';
 import { contarEvento } from '../../platform/metricas';
 import { somarEstrelasSemana } from '../../progress/ciclos';
-import { LevarIdeia } from './EscolaExtras';
+import { BotaoFavorita, LevarIdeia } from './EscolaExtras';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -38,6 +38,7 @@ export default function EscolaLesson({ licao, onExit, onAbrir }: { licao: Licao;
     <div class="escola-lesson">
       <div class="escola-lesson__head">
         <button type="button" class="escola__back" onClick={onExit}>← Lições</button>
+        <BotaoFavorita id={licao.id} />
         <div>
           <h2 class="escola-lesson__title">{licao.titulo}</h2>
           <div class="module__sub">{NIVEL_NOME[licao.nivel]} · você joga de {licao.lado === 'w' ? 'brancas' : 'pretas'}</div>
