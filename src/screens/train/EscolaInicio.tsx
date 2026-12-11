@@ -136,6 +136,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
       <X.MetaSemana />
       <EscolaEvolucao />
       <X.Caderno />
+      <X.Calendario />
 
       <section class="hub-sec" aria-labelledby="es-curr">
         <h2 id="es-curr" class="hub-sec__h">Currículo (8 níveis)</h2>

@@ -1,5 +1,6 @@
 // Ciclos de retenção 2–11: cartões pequenos da Escola. A lógica fica em src/progress/ciclos.ts.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { getProgress } from '../../services';
 import { LICOES, type Licao } from '../../content/escola';
 import { loadEscola } from './escola';
 import { kv } from './logic';
@@ -63,4 +64,19 @@ export function Caderno() {
 export function BotaoFavorita({ id }: { id: string }) {
   const [fav, setFav] = useState(() => C.lerFavoritas(kv()).includes(id));
   return <button type="button" class="chip" aria-pressed={fav} onClick={() => setFav(C.alternarFavorita(kv(), id).includes(id))}>{fav ? '★ Favorita' : '☆ Favoritar'}</button>;
+}
+
+/** Ciclo 6: calendário das últimas 12 semanas. */
+export function Calendario() {
+  const [g, setG] = useState<C.DiaGrade[] | null>(null);
+  useEffect(() => { let vivo = true; getProgress().habitDays().then((h) => vivo && setG(C.gradeDias(h.days, new Date()))).catch(() => {}); return () => { vivo = false; }; }, []);
+  if (!g) return null;
+  const n = g.filter((d) => d.nivel > 0).length;
+  return (
+    <section class="card" aria-labelledby="ex-cal">
+      <h2 id="ex-cal" class="hub-sec__h">Meus dias de estudo</h2>
+      <div class="cal" role="img" aria-label={`${n} dias com estudo nas últimas 12 semanas`}>{g.map((d) => <i key={d.dia} class={`cal__d cal__d--${d.nivel}`} title={d.dia} />)}</div>
+      <p class="extras__linha">{n} dias com estudo nas últimas 12 semanas.</p>
+    </section>
+  );
 }

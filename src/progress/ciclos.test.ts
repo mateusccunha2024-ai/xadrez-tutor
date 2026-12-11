@@ -58,3 +58,13 @@ describe('ciclo 5: favoritas', () => {
     expect(C.alternarFavorita(s, 'a')).toEqual(['b']);
   });
 });
+
+describe('ciclo 6: calendário', () => {
+  it('grade de 12 semanas começando numa segunda, com níveis pelos minutos', () => {
+    const g = C.gradeDias({ '2026-12-10': { minutes: 30 }, '2026-12-09': { minutes: 5 } }, new Date(2026, 11, 10));
+    expect(g.length).toBe(84);
+    expect(new Date(g[0].dia + 'T12:00').getDay()).toBe(1);
+    expect(g.find((d) => d.dia === '2026-12-10')?.nivel).toBe(3);
+    expect(g.find((d) => d.dia === '2026-12-09')?.nivel).toBe(1);
+  });
+});

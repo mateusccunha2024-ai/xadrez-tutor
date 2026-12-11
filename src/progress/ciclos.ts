@@ -74,3 +74,19 @@ export function alternarFavorita(s: KV, id: string): string[] {
   gravarJSON(s, FAVORITAS_KEY, novo);
   return novo;
 }
+
+// ---- Ciclo 6: calendário de estudo (registro visível do hábito; "don't break the chain" sem punição; Lally et al., 2010) ----
+export interface DiaGrade { dia: string; nivel: 0 | 1 | 2 | 3 }
+const dk = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Últimas `semanas` semanas (colunas de segunda a domingo), terminando na semana de hoje. Nível pelos minutos. */
+export function gradeDias(days: Record<string, { minutes: number }>, hoje: Date, semanas = 12): DiaGrade[] {
+  const ini = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  ini.setDate(ini.getDate() - ((ini.getDay() + 6) % 7) - 7 * (semanas - 1));
+  const out: DiaGrade[] = [];
+  for (let i = 0; i < semanas * 7; i++) {
+    const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
+    const m = days[dk(d)]?.minutes ?? 0;
+    out.push({ dia: dk(d), nivel: m <= 0 ? 0 : m < 10 ? 1 : m < 25 ? 2 : 3 });
+  }
+  return out;
+}
