@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 3: tabuleiro no estilo (2026-12-11)
+- Nos estilos novos, o tabuleiro ganha moldura e destaque do último lance na cor do estilo: Clube com moldura de latão, Recreio com contorno grosso e sombra chapada, Estúdio com cantos arredondados e sombra suave.
+- Telas Treinar e Escola conferidas nos estilos. Só CSS; o Clássico não muda. Ideia: "Chess game board - With styles, components and variables" (Ajay Pawriya, Comunidade Figma).
+
 ## Partida online no PC: tabuleiro grande (2026-12-11)
 - No PC e no tablet deitado, o tabuleiro da partida online ficava pequeno (cerca de 360 px), com os jogadores espremidos ao lado. A causa era a regra genérica de duas colunas do tablet, que também pegava o bloco do tabuleiro (`.on__tab`).
 - Agora o tabuleiro ocupa a altura da tela (até 820 px), com o adversário em cima e você embaixo. O painel da direita (vez, lances, botões e chat) vira um cartão fixo ao lado.
