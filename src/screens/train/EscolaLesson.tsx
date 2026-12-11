@@ -7,6 +7,11 @@ import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico'
 import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maestria';
 import { shareText } from '../../platform/share';
 import { contarEvento } from '../../platform/metricas';
+import { proximaSequencia, registrarData, somarEstrelasSemana } from '../../progress/ciclos';
+
+/** Ciclo 11b: linhas perfeitas seguidas nesta sessão do app. */
+let seqPerfeitas = 0;
+import { BotaoFavorita, LevarIdeia } from './EscolaExtras';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -16,7 +21,7 @@ import { SpeakButton } from '../../platform/SpeakButton';
 import { getEngine } from '../../services';
 import { LEVELS } from '../../chess/levels';
 import { NIVEL_NOME, TRILHAS, type Licao } from '../../content/escola';
-import { ehLanceDoAluno, lanceCerto, loadDesafios, loadEscola, maestriaTrilha, saveDesafio, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
+import { ehLanceDoAluno, lanceCerto, proximaDaTrilha, loadDesafios, loadEscola, maestriaTrilha, saveDesafio, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
 import { kv, legalDests, UCI_RE } from './logic';
 
 export const Stars = ({ n }: { n: number }) => (
@@ -27,7 +32,7 @@ type Step = 'aprender' | 'praticar' | 'jogar';
 const STEPS: { id: Step; nome: string }[] = [{ id: 'aprender', nome: '1 · Aprender' }, { id: 'praticar', nome: '2 · Praticar' }, { id: 'jogar', nome: '3 · Jogar' }];
 const START = new Chess().fen();
 
-export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: () => void }) {
+export default function EscolaLesson({ licao, onExit, onAbrir }: { licao: Licao; onExit: () => void; onAbrir?: (l: Licao) => void }) {
   const passos = useMemo(() => passosDaLinha(licao), [licao]);
   const [step, setStep] = useState<Step>('aprender');
   const me = licao.lado === 'w' ? 'white' : 'black';
@@ -36,6 +41,7 @@ export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: 
     <div class="escola-lesson">
       <div class="escola-lesson__head">
         <button type="button" class="escola__back" onClick={onExit}>← Lições</button>
+        <BotaoFavorita id={licao.id} />
         <div>
           <h2 class="escola-lesson__title">{licao.titulo}</h2>
           <div class="module__sub">{NIVEL_NOME[licao.nivel]} · você joga de {licao.lado === 'w' ? 'brancas' : 'pretas'}</div>
@@ -46,7 +52,7 @@ export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: 
       {/* troca de etapa: cortina de luz (cinema.css) */}
       <div key={step} class="cine-etapa">
         {step === 'aprender' && <Aprender licao={licao} passos={passos} me={me} onNext={() => setStep('praticar')} />}
-        {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} />}
+        {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} onAbrir={onAbrir} />}
         {step === 'jogar' && <Jogar key="j" licao={licao} me={me} startFen={finalFen} onExit={onExit} />}
       </div>
     </div>
@@ -88,7 +94,7 @@ function Aprender({ licao, passos, me, onNext }: { licao: Licao; passos: ReturnT
   );
 }
 
-function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | 'black'; onNext: () => void; onExit: () => void }) {
+function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'white' | 'black'; onNext: () => void; onExit: () => void; onAbrir?: (l: Licao) => void }) {
   const passos = useMemo(() => passosDaLinha(licao), [licao]);
   const game = useRef(new Chess());
   const st = useRef({ i: 0, erros: 0, over: false });
@@ -102,6 +108,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   const [meta, setMeta] = useState('');
   const [selo, setSelo] = useState('');
   const [marco, setMarco] = useState('');
+  const [seq, setSeq] = useState(0);
   const [desafio, setDesafio] = useState(false);
   const modo = useRef(false);
   const loadDesafiosAntes = useRef<string[]>(loadDesafios(kv()));
@@ -128,6 +135,8 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       const depoisDesafio = modo.current && s.erros === 0 ? saveDesafio(kv(), licao.id) : loadDesafios(kv());
       const antesDesafio = loadDesafiosAntes.current;
       const depois = saveEscolaStars(kv(), licao.id, n);
+      somarEstrelasSemana(kv(), new Date(), (depois[licao.id] ?? 0) - tinha);
+      registrarData(kv(), licao.id, Date.now());
       // Feedback imediato: XP (lição nova vale mais que repetição), +5 na 1ª vez com 3 estrelas e a próxima meta da trilha.
       registrarAcao(tinha === 0 ? 'licao' : 'revisao', true);
       if (n === 3 && tinha < 3) registrarPerfeita();
@@ -139,6 +148,8 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       if (modo.current && s.erros === 0 && !antesDesafio.includes(licao.id)) contarEvento('desafio');
       setMarco(ganho ? textoMarco(SELO_NOME[ganho], TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? '') : '');
       setMeta(textoMeta(mDepois));
+      seqPerfeitas = proximaSequencia(seqPerfeitas, s.erros === 0);
+      setSeq(seqPerfeitas);
       setFim(n);
       return;
     }
@@ -177,6 +188,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
     setNota('Não foi esse. A seta mostra o lance certo: jogue-o para continuar.');
   }
 
+  const proxima = fim !== null ? proximaDaTrilha(licao, loadEscola(kv())) : null;
   const minhaVez = fim === null && ehLanceDoAluno(licao.lado, st.current.i);
   const dests = useMemo(() => (minhaVez ? legalDests(game.current.fen()) : new Map<string, string[]>()), [fen, minhaVez]);
   const texto = fim !== null
@@ -192,9 +204,12 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
         <div class={`escola__coach${reacao ? ` escola__coach--${reacao}` : ''}`}><CoachBubble text={texto} mood={fim !== null ? 'feliz' : humor !== 'neutro' ? humor : seta ? 'alerta' : 'neutro'} /><SpeakButton text={texto} /></div>
         <Confete ativo={fim !== null} />
         {fim !== null && meta && <p class="escola__meta" role="status"><Icone de="medal" size={16} class="ico-inline" /> {meta}</p>}
+        {fim !== null && seq >= 2 && <p class="escola__meta" role="status">{seq} linhas perfeitas seguidas! Você está no ritmo.</p>}
+        {fim !== null && <LevarIdeia licao={licao} />}
         {selo && <ConquistaToast rotulo="Selo de trilha conquistado" nome={`${selo} · ${TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? ''}`} icone="medal" onFechar={() => setSelo('')} />}
         <div class="actions">
           {fim !== null && <Button onClick={onNext}>Jogar a partir daqui</Button>}
+          {fim !== null && onAbrir && proxima && <Button variant="secondary" onClick={() => onAbrir(proxima)}>Próxima: {proxima.titulo}</Button>}
           {fim !== null && marco && <Button variant="secondary" onClick={() => void shareText(marco)}>Contar aos amigos</Button>}
           <Button variant="secondary" onClick={() => setRodada((n) => n + 1)}>{fim !== null ? 'Praticar de novo' : 'Recomeçar'}</Button>
           <Button variant="ghost" onClick={onExit}>Voltar à lista</Button>

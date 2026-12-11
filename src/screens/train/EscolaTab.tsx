@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LICOES, NIVEL_NOME, TRILHAS, licaoPorId, type Licao, type Nivel } from '../../content/escola';
 import { filtrarLicoes, loadDesafios, loadEscola, maestriaTrilha } from './escola';
 import { SELO_NOME, textoMeta } from '../../progress/maestria';
+import { lerFavoritas } from '../../progress/ciclos';
 import { kv } from './logic';
 import EscolaLesson, { Stars } from './EscolaLesson';
 import { definirFoco } from './escolaFx';
@@ -39,7 +40,8 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   const [prog, setProg] = useState(() => loadEscola(kv()));
   const [nivel, setNivel] = useState<Nivel | 'todos'>('todos');
   const [busca, setBusca] = useState('');
-  const lista = useMemo(() => filtrarLicoes(nivel, busca).filter((l) => !trilha || l.trilha === trilha), [nivel, busca, trilha]);
+  const [soFav, setSoFav] = useState(false);
+  const lista = useMemo(() => { const fav = lerFavoritas(kv()); return filtrarLicoes(nivel, busca).filter((l) => (!trilha || l.trilha === trilha) && (!soFav || fav.includes(l.id))); }, [nivel, busca, trilha, soFav, open]);
 
   const subnav = (
     <div class="escola__subnav" role="group" aria-label="Seções da Escola">
@@ -75,7 +77,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
       </div>
     );
   }
-  if (open) return <EscolaLesson key={open.id} licao={open} onExit={() => { setOpen(null); setProg(loadEscola(kv())); }} />;
+  if (open) return <EscolaLesson key={open.id} licao={open} onExit={() => { setOpen(null); setProg(loadEscola(kv())); }} onAbrir={(l) => { setProg(loadEscola(kv())); setOpen(l); }} />;
 
   return (
     <div class="escola">
@@ -85,6 +87,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
         <input class="escola__search" type="search" placeholder="Buscar lição (ex.: siciliana, centro)" aria-label="Buscar lição" value={busca} onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
         <div class="chips" role="group" aria-label="Filtrar por nível">
           {NIVEIS.map((n) => <button key={n.id} type="button" class="chip" aria-pressed={nivel === n.id} onClick={() => setNivel(n.id)}>{n.nome}</button>)}
+          <button type="button" class="chip" aria-pressed={soFav} onClick={() => setSoFav((v) => !v)}>★ Favoritas</button>
         </div>
       </div>
       {lista.length === 0 && <p class="muted" role="status">Nenhuma lição encontrada. Tente outra busca.</p>}

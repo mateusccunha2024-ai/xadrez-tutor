@@ -246,3 +246,17 @@ describe('dicas visuais e sons', () => {
     expect(notasDoSom('conclusao')).toHaveLength(4);
   });
 });
+
+describe('próxima lição da trilha (ciclo 1)', () => {
+  it('pega a seguinte sem estrela, na ordem, e volta ao começo se precisar', async () => {
+    const { proximaDaTrilha } = await import('./escola');
+    const { LICOES } = await import('../../content/escola');
+    const fund = LICOES.filter((l) => l.trilha === 'fundamentos');
+    expect(proximaDaTrilha(fund[0], {})?.id).toBe(fund[1].id);
+    expect(proximaDaTrilha(fund[0], { [fund[1].id]: 2 })?.id).toBe(fund[2].id);
+    const ultima = fund[fund.length - 1];
+    expect(proximaDaTrilha(ultima, {})?.id).toBe(fund[0].id);
+    const tudo = Object.fromEntries(fund.map((l) => [l.id, 3]));
+    expect(proximaDaTrilha(fund[0], tudo)).toBeNull();
+  });
+});

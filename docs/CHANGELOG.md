@@ -4,6 +4,17 @@
 - No PC e no tablet deitado, o tabuleiro da partida online ficava pequeno (cerca de 360 px), com os jogadores espremidos ao lado. A causa era a regra genérica de duas colunas do tablet, que também pegava o bloco do tabuleiro (`.on__tab`).
 - Agora o tabuleiro ocupa a altura da tela (até 820 px), com o adversário em cima e você embaixo. O painel da direita (vez, lances, botões e chat) vira um cartão fixo ao lado.
 
+## Ciclos de retenção 2–11: 15 novidades na Escola (2026-12-11)
+- Lances aprendidos e marcos de lições; meta semanal de estrelas escolhida pelo aluno; caderno "o que aprendi"; lições favoritas; calendário de 12 semanas.
+- Rapidinha (lição mais curta); seu estilo de jogador; flash de abertura (5 por dia); "Lembra a ideia?" (1 por dia); trilha foco da semana; meu motivo.
+- Resumo da semana passada; linhas perfeitas seguidas; hora de revisar (lições feitas há mais de 14 dias).
+- Pesquisa e fontes de cada ciclo em `docs/PROGRESSAO.md`.
+
+## Ciclo de retenção 1: recorde pessoal e próxima lição (2026-12-11)
+- Método do ciclo (pesquisa, adaptação, implementação, teste, medição) em `docs/PROGRESSAO.md`.
+- Recorde pessoal de XP do dia: aviso quando você passa o seu melhor dia (1 vez por dia). `src/progress/recordeDia.ts`.
+- Fim da prática na Biblioteca: botão "Próxima: …" para a próxima lição sem estrela da mesma trilha.
+
 ## Fase P10: métricas dos mecanismos no ADM (2026-12-11)
 - Novos eventos anônimos (só contagem por dia): selo, desafio, baú, pausa aceita e pausa adiada. App (`contarEvento`), servidor (`server/src/metricas.ts`) e tela Retenção do ADM (linha "Progressão").
 - O site de ADM precisa ser publicado de novo para mostrar a linha nova.
