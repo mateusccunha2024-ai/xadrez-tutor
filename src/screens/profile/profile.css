@@ -147,3 +147,13 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 .pf-atalho__ico { position: relative; }
 .pf-atalho__dot { position: absolute; top: -2px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: #e0453a; box-shadow: 0 0 0 2px var(--surface); }
 .pf-atalho__novo { color: var(--accent); font-weight: 700; }
+
+/* Seletor de estilo visual: cada botão se mostra no próprio estilo */
+.pf-estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
+.pf-estilo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: var(--tap); padding: var(--s-3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
+.pf-estilo[aria-checked='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.pf-estilo b { font-size: var(--fs-md); }
+.pf-estilo span { font-size: var(--fs-xs); color: var(--text-muted); }
+.pf-estilo[data-previa='clube'] b { font-family: 'Fraunces', Georgia, serif; }
+.pf-estilo[data-previa='recreio'] b { font-family: 'Baloo 2', system-ui, sans-serif; font-weight: 800; }
+.pf-estilo[data-previa='estudio'] b { font-family: 'Inter Tight', system-ui, sans-serif; font-weight: 800; letter-spacing: -.02em; }

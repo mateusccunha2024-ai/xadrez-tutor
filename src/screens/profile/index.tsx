@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { THEMES } from '../../ui/themes';
+import { ESTILOS, type Estilo } from '../../ui/estilos';
 import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
 import { UpdateDialog } from '../../app/UpdateNotice';
 import { openExternal } from '../../platform/inappbrowser';
@@ -393,6 +394,11 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
   const [figuras, setFiguras] = useState(false);
   useEffect(() => store.subscribe(() => setS(store.get())), []);
 
+  /** Troca o estilo e, se ele tem um tema par, aplica as cores dele junto (o jogador pode trocar as cores depois). */
+  function escolherEstilo(e: Estilo) {
+    store.update(e.temaPar ? { estilo: e.id, tema: e.temaPar } : { estilo: e.id });
+  }
+
   async function setMeta(m: MetaMin) {
     const antes = store.get().metaMin;
     store.update({ metaMin: m });
@@ -429,6 +435,18 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
           <div class="ob__chips" role="group" aria-labelledby="meta-l">
             {METAS.map((m) => (
               <button key={m} type="button" class="chip" style={{ minHeight: '44px' }} aria-pressed={s.metaMin === m} onClick={() => setMeta(m)}>{m} min</button>
+            ))}
+          </div>
+        </div>
+        <div class="stack" style={{ gap: 'var(--s-2)' }}>
+          <span id="estilo-l">Estilo do app</span>
+          <div class="pf-estilos" role="radiogroup" aria-labelledby="estilo-l">
+            {ESTILOS.map((e) => (
+              <button key={e.id} type="button" role="radio" aria-checked={s.estilo === e.id} class="pf-estilo" data-previa={e.id}
+                onClick={() => escolherEstilo(e)}>
+                <b>{e.nome}</b>
+                <span>{e.descricao}</span>
+              </button>
             ))}
           </div>
         </div>

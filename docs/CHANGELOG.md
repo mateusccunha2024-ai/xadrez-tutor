@@ -1,5 +1,11 @@
 # Changelog
 
+## Estilos visuais: Clube, Recreio e Estúdio (2026-12-10)
+- Novo "Estilo do app" em Perfil > Configurações > Geral, além das cores: **Clássico** (o de sempre, padrão), **Clube** (escuro, dourado, títulos com serifa), **Recreio** (colorido, cantos redondos, contorno grosso, botões que afundam) e **Estúdio** (claro, limpo, botões em pílula).
+- O estilo muda fonte, cantos, sombras, botões e cartões (`src/ui/estilos.ts` e `estilos.css`, via `html[data-estilo]`). Ao escolher um estilo, as cores do tema que combina com ele são aplicadas junto: três temas grátis novos (Clube, Recreio, Estúdio). As cores podem ser trocadas depois.
+- Fontes empacotadas no app, sem rede (@fontsource, licença OFL): Fraunces, Baloo 2 e Inter Tight.
+- Inspirado em modelos gratuitos da Comunidade Figma (só a ideia de layout, sem copiar arte). Protótipo em `Metchess/prototipos/temas-visuais.html`.
+
 ## Bots com força proporcional e motor para celular antigo (2026-12-10)
 
 - Novo `src/bots/forca.ts`: a força de todo bot (Liga, personagens, Stockfish 1–8, Escola) vem só do rating. Até 1800 o bot olha todos os lances e erra como gente (às vezes um lance qualquer, sorteio com peso pela avaliação); acima disso o Stockfish sobe até a força total. Antes os bots fracos só escolhiam entre os 4 melhores lances e quase nunca erravam.

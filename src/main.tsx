@@ -4,10 +4,12 @@ import './ui/tokens.css';
 import './ui/ui.css';
 import './ui/icons.css';
 import './ui/motion.css';
+import './ui/estilos.css';
 import './app/teclado';
 import { aplicarAnimacoes, aplicarEscala } from './ui/motion';
 import { App } from './app/App';
 import { applyTheme } from './ui/themes';
+import { aplicarEstilo } from './ui/estilos';
 import { applyCollection } from './ui/collection';
 import { getSettings } from './platform/settings';
 import { reagendarLembrete } from './platform/reminder';
@@ -21,7 +23,7 @@ import { SERVER_URL } from './platform/config';
 import { getProgress } from './services';
 
 const settings = getSettings();
-const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(st.fonte, st.layout); };
+const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); aplicarEstilo(st.estilo); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(st.fonte, st.layout); };
 aplicar();
 settings.subscribe(aplicar);
 escutarPosse(aplicar); // comprou (ou entrou em outra conta): o tema liberado vale na hora
