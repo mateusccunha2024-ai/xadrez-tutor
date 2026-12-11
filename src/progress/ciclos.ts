@@ -98,3 +98,19 @@ export function licaoRapida<T extends LicaoMin>(licoes: readonly T[], prog: Prog
   for (const l of licoes) if (!(prog[l.id] > 0) && (!melhor || l.lance.length < melhor.lance.length)) melhor = l;
   return melhor;
 }
+
+// ---- Ciclo 7b: seu estilo de jogador (hábitos ligados à identidade; Clear, "Hábitos Atômicos", 2018) ----
+const ESTILOS: Record<string, string> = { gambitos: 'atacante', armadilhas: 'atacante', estrategia: 'estrategista', fundamentos: 'estrategista', 'aberturas-brancas': 'teórico', 'aberturas-pretas': 'teórico' };
+export const ESTILO_TEXTO: Record<string, string> = {
+  atacante: 'Você gosta de iniciativa: gambitos, armadilhas e ataque ao rei.',
+  estrategista: 'Você gosta de entender o porquê: planos, estrutura e peças bem colocadas.',
+  teórico: 'Você gosta de aberturas: conhece linhas e as ideias por trás delas.',
+};
+/** Estilo pelo que o aluno mais estudou (precisa de 3 lições feitas). */
+export function estiloDoAluno(licoes: readonly LicaoMin[], prog: Prog): string | null {
+  const cont: Record<string, number> = {};
+  let n = 0;
+  for (const l of licoes) if (prog[l.id] > 0 && ESTILOS[l.trilha]) { cont[ESTILOS[l.trilha]] = (cont[ESTILOS[l.trilha]] ?? 0) + 1; n++; }
+  if (n < 3) return null;
+  return Object.entries(cont).sort((a, b) => b[1] - a[1])[0][0];
+}

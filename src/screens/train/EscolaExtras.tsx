@@ -87,3 +87,10 @@ export function Rapidinha() {
   if (!l) return null;
   return <a class="escola__link" href={`#/train?aba=escola&sub=biblioteca&id=${encodeURIComponent(l.id)}`}>Sem muito tempo? Rapidinha: {l.titulo} ({l.lance.length} lances) →</a>;
 }
+
+/** Ciclo 7b: o estilo que aparece pelo que o aluno estudou. */
+export function Estilo() {
+  const e = C.estiloDoAluno(LICOES, loadEscola(kv()));
+  if (!e) return null;
+  return <p class="extras__linha">Seu estilo: <strong>{e}</strong>. {C.ESTILO_TEXTO[e]}</p>;
+}

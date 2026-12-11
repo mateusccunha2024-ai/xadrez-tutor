@@ -77,3 +77,11 @@ describe('ciclo 7a: rapidinha', () => {
     expect(C.licaoRapida(ls, { a: 1, b: 1, c: 2 })).toBeNull();
   });
 });
+
+describe('ciclo 7b: estilo', () => {
+  it('precisa de 3 lições e pega o estilo mais estudado', () => {
+    const ls = [L('g1', 'gambitos', 'e4'), L('g2', 'armadilhas', 'e4'), L('f1', 'fundamentos', 'e4')];
+    expect(C.estiloDoAluno(ls, { g1: 1, g2: 1 })).toBeNull();
+    expect(C.estiloDoAluno(ls, { g1: 1, g2: 1, f1: 1 })).toBe('atacante');
+  });
+});

@@ -117,6 +117,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         </div>
         <X.Conquistas />
         <X.Rapidinha />
+        <X.Estilo />
         <a class="escola__continuar" href={hrefContinuar}>Continuar{prox ? <small>{prox.titulo}</small> : null}</a>
       </Card>
 
