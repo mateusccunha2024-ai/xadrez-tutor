@@ -133,6 +133,70 @@ export const moduleMatesClassicos: LessonModule = {
           "failure": "Procure uma casa de xeque que seu rei proteja, ou a última fileira."
         }
       ]
+    },
+    {
+      "id": "mate-arabe",
+      "title": "Mate árabe",
+      "paragraphs": [
+        "Torre e cavalo juntos: o cavalo protege a torre e tira as casas de fuga do rei no canto.",
+        "É um dos mates mais antigos de que se tem registro."
+      ],
+      "exercises": [
+        {
+          "id": "arabe-brancas",
+          "prompt": "Mate em 1 com torre e cavalo.",
+          "fen": "7k/7p/5N2/8/8/8/8/6RK w - - 0 1",
+          "expected": [
+            "g1g8"
+          ],
+          "hint": "O cavalo protege g8.",
+          "success": "Mate árabe! O cavalo segura a torre.",
+          "failure": "Leve a torre até g8: o cavalo a protege."
+        },
+        {
+          "id": "arabe-pretas",
+          "prompt": "De pretas: mate em 1 com torre e cavalo.",
+          "fen": "6rk/8/8/8/8/5n2/7P/7K b - - 0 1",
+          "expected": [
+            "g8g1"
+          ],
+          "hint": "O cavalo protege g1.",
+          "success": "Mate árabe! Funciona dos dois lados.",
+          "failure": "Leve a torre até g1: o cavalo a protege."
+        }
+      ]
+    },
+    {
+      "id": "mate-anastacia",
+      "title": "Mate de Anastácia",
+      "paragraphs": [
+        "O cavalo fecha as casas na frente do rei e a torre dá mate na coluna da borda.",
+        "O próprio peão do rei tira a última casa de fuga."
+      ],
+      "exercises": [
+        {
+          "id": "anastacia-brancas",
+          "prompt": "Mate em 1 com torre e cavalo.",
+          "fen": "8/4N1pk/8/8/8/4R3/8/K7 w - - 0 1",
+          "expected": [
+            "e3h3"
+          ],
+          "hint": "A coluna h está livre.",
+          "success": "Mate de Anastácia!",
+          "failure": "A torre vai para a coluna h; o cavalo fecha g8 e g6."
+        },
+        {
+          "id": "anastacia-pretas",
+          "prompt": "De pretas: mate em 1.",
+          "fen": "k7/8/4r3/8/8/8/4n1PK/8 b - - 0 1",
+          "expected": [
+            "e6h6"
+          ],
+          "hint": "A coluna h está livre.",
+          "success": "Mate de Anastácia, agora de pretas!",
+          "failure": "A torre vai para a coluna h; o cavalo fecha g1 e g3."
+        }
+      ]
     }
   ]
 }
