@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 18: polimento leve do Clássico e contraste (2026-12-11)
+- Clássico: sombra suave nos cartões e nos números do Perfil e transição curta no toque do botão. Sem mudar cores nem tamanhos.
+- Contraste dos temas revisado: `themes.test.ts` (21 testes) passa nos 4 estilos, sem correções necessárias.
+
 ## MDB 17: microanimações por estilo (2026-12-11)
 - Nos estilos novos: Clube com cartões que entram suave e brilho dourado no toque do botão, Recreio com botão que afunda na sombra e cartões com pulinho, Estúdio com botão que encolhe de leve.
 - Tudo desligado com movimento reduzido do sistema e com a chave Animações desligada (html.sem-animacao). Só CSS; o Clássico não muda. Ideia: "Gamification Learning App" (Capi Product).

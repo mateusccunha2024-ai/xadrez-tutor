@@ -487,3 +487,10 @@ html[data-estilo='estudio'] .tile__ico { background: var(--accent-soft); border-
   html[data-estilo='estudio']:not(.sem-animacao) .btn:active { transform: scale(.97); }
   html[data-estilo='estudio']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-cartao-entra .22s ease-out both; }
 }
+
+/* ---------- MDB ciclo 18: polimento leve do Clássico (3 detalhes, sem mudar cores nem tamanhos) ---------- */
+[data-estilo='classico'] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+[data-estilo='classico'] .pf-stat { box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-estilo='classico']:not(.sem-animacao) .btn { transition: filter .12s ease; }
+}
