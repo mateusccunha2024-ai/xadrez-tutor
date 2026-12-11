@@ -17,11 +17,11 @@ describe('Escola: conteúdo', () => {
   });
   it('quantidades mínimas por trilha', () => {
     const n = (t: string) => LICOES.filter((l) => l.trilha === t).length;
-    expect(n('fundamentos')).toBeGreaterThanOrEqual(10);
+    expect(n('fundamentos')).toBeGreaterThanOrEqual(12);
     expect(n('aberturas-brancas') + n('aberturas-pretas')).toBeGreaterThanOrEqual(20);
-    expect(n('gambitos')).toBeGreaterThanOrEqual(8);
-    expect(n('estrategia')).toBeGreaterThanOrEqual(5);
-    expect(n('armadilhas')).toBeGreaterThanOrEqual(6);
+    expect(n('gambitos')).toBeGreaterThanOrEqual(11);
+    expect(n('estrategia')).toBeGreaterThanOrEqual(9);
+    expect(n('armadilhas')).toBeGreaterThanOrEqual(10);
     expect(licaoPorId('ab-london')).toBeTruthy();
   });
   it('toda linha tem lances legais, tamanho certo e notas dentro da linha', () => {

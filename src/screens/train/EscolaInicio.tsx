@@ -61,7 +61,7 @@ interface Props {
   feitas: number;
   total: number;
   estrelas: number;
-  contagem: Record<string, { ok: number; total: number }>;
+  contagem: Record<string, { ok: number; total: number; selo?: string; meta?: string }>;
   onBiblioteca(trilha?: string): void;
   onMetodo(sub?: string): void;
   onCurriculo(): void;
@@ -141,8 +141,8 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
               <li key={t.id}>
                 <button type="button" class="tile" onClick={() => onBiblioteca(t.id)}>
                   <span class="tile__ico" aria-hidden="true"><Icone de={ICONE_TRILHA[t.id] ?? 'pawn'} /></span>
-                  <span class="tile__t">{t.nome}</span>
-                  <span class="tile__s">{c.ok}/{c.total} lições</span>
+                  <span class="tile__t">{t.nome}{c.selo && c.selo !== 'nenhum' && <span class={`selo selo--${c.selo}`} aria-label={`selo ${c.selo}`}><Icone de="medal" size={12} /></span>}</span>
+                  <span class="tile__s">{c.ok}/{c.total} lições{c.meta ? ` · ${c.meta}` : ''}</span>
                 </button>
               </li>
             );

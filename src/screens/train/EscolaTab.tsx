@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LICOES, NIVEL_NOME, TRILHAS, licaoPorId, type Licao, type Nivel } from '../../content/escola';
-import { filtrarLicoes, loadEscola } from './escola';
+import { filtrarLicoes, loadEscola, maestriaTrilha } from './escola';
+import { SELO_NOME, textoMeta } from '../../progress/maestria';
 import { kv } from './logic';
 import EscolaLesson, { Stars } from './EscolaLesson';
 import { definirFoco } from './escolaFx';
@@ -45,8 +46,8 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
     </div>
   );
   if (sub === 'inicio') {
-    const contagem: Record<string, { ok: number; total: number }> = {};
-    for (const t of TRILHAS) { const ls = LICOES.filter((l) => l.trilha === t.id); contagem[t.id] = { ok: ls.filter((l) => (prog[l.id] ?? 0) > 0).length, total: ls.length }; }
+    const contagem: Record<string, { ok: number; total: number; selo: string; meta: string }> = {};
+    for (const t of TRILHAS) { const m = maestriaTrilha(prog, t.id); contagem[t.id] = { ok: m.feitas, total: m.total, selo: m.selo, meta: textoMeta(m) }; }
     return (
       <div class="escola">
         <EscolaInicio
@@ -89,12 +90,19 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
         const itens = lista.filter((l) => l.trilha === t.id);
         if (!itens.length) return null;
         const ok = itens.filter((l) => (prog[l.id] ?? 0) > 0).length;
+        const m = maestriaTrilha(prog, t.id);
         return (
           <section key={t.id} class="escola__trilha" aria-labelledby={`tr-${t.id}`}>
             <div class="escola__trilha-head">
-              <h2 id={`tr-${t.id}`} class="escola__trilha-nome">{t.nome}</h2>
+              <h2 id={`tr-${t.id}`} class="escola__trilha-nome">{t.nome}{m.selo !== 'nenhum' && <span class={`selo selo--${m.selo}`}><Icone de="medal" size={14} class="ico-inline" /> {SELO_NOME[m.selo]}</span>}</h2>
               <span class="escola__trilha-sub">{t.sub} · {ok}/{itens.length}</span>
             </div>
+            {!busca && nivel === 'todos' && (
+              <div class="escola__maestria">
+                <div class="escola__progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={m.pct} aria-label={`Rumo ao próximo selo de ${t.nome}: ${m.pct}%`}><i style={{ width: `${m.pct}%` }} /></div>
+                <span class="escola__trilha-sub">{textoMeta(m)}</span>
+              </div>
+            )}
             <ul class="escola__grid">
               {itens.map((l) => {
                 const n = prog[l.id] ?? 0;

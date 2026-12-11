@@ -1,0 +1,47 @@
+/**
+ * Maestria por trilha (Progressão, Etapa 1): selos Bronze, Prata e Ouro na Biblioteca da Escola.
+ * Lógica PURA. Meta curta e visível ("faltam 2 lições para Prata"), sem prazo, sem perda: o selo nunca cai.
+ *
+ * Bronze = metade das lições da trilha concluídas; Prata = todas concluídas; Ouro = todas com 3 estrelas.
+ */
+export type Selo = 'nenhum' | 'bronze' | 'prata' | 'ouro';
+export const SELO_NOME: Record<Exclude<Selo, 'nenhum'>, string> = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro' };
+const ORDEM: Selo[] = ['nenhum', 'bronze', 'prata', 'ouro'];
+
+export interface Maestria {
+  selo: Selo;
+  feitas: number;
+  perfeitas: number;
+  total: number;
+  /** 0–100: progresso até o PRÓXIMO selo (100 quando já é Ouro). */
+  pct: number;
+  /** Próximo selo e quantas lições faltam (com 3 estrelas, no caso do Ouro). Nulo quando já é Ouro. */
+  proximo: { selo: Exclude<Selo, 'nenhum'>; faltam: number } | null;
+}
+
+/** `estrelas`: estrelas (0–3) de cada lição da trilha. */
+export function maestria(estrelas: readonly number[]): Maestria {
+  const total = estrelas.length;
+  const feitas = estrelas.filter((n) => n > 0).length;
+  const perfeitas = estrelas.filter((n) => n >= 3).length;
+  if (total === 0) return { selo: 'nenhum', feitas: 0, perfeitas: 0, total: 0, pct: 0, proximo: null };
+  const meio = Math.ceil(total / 2);
+  const pct = (a: number, b: number) => Math.max(0, Math.min(100, Math.round((a / Math.max(1, b)) * 100)));
+  if (perfeitas >= total) return { selo: 'ouro', feitas, perfeitas, total, pct: 100, proximo: null };
+  if (feitas >= total) return { selo: 'prata', feitas, perfeitas, total, pct: pct(perfeitas, total), proximo: { selo: 'ouro', faltam: total - perfeitas } };
+  if (feitas >= meio) return { selo: 'bronze', feitas, perfeitas, total, pct: pct(feitas - meio, total - meio), proximo: { selo: 'prata', faltam: total - feitas } };
+  return { selo: 'nenhum', feitas, perfeitas, total, pct: pct(feitas, meio), proximo: { selo: 'bronze', faltam: meio - feitas } };
+}
+
+/** Frase curta da próxima meta, sem pressão. */
+export function textoMeta(m: Maestria): string {
+  if (!m.proximo) return m.total ? 'Selo Ouro: trilha dominada!' : '';
+  const { selo, faltam } = m.proximo;
+  const f = faltam === 1 ? 'Falta 1 lição' : `Faltam ${faltam} lições`;
+  return selo === 'ouro' ? `${f} com 3 estrelas para o Ouro` : `${f} para o selo ${SELO_NOME[selo]}`;
+}
+
+/** Selo novo conquistado entre dois estados (para comemorar uma vez). */
+export function seloGanho(antes: Maestria, depois: Maestria): Exclude<Selo, 'nenhum'> | null {
+  return depois.selo !== 'nenhum' && ORDEM.indexOf(depois.selo) > ORDEM.indexOf(antes.selo) ? depois.selo : null;
+}
