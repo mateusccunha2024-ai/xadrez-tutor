@@ -22,7 +22,7 @@ export class MaiaBot {
 
   /** Carrega o modelo no navegador com onnxruntime-web (wasm, 1 thread, sem SharedArrayBuffer). */
   static async load(level: MaiaLevel, modelUrl: string, wasmPaths?: string): Promise<MaiaBot> {
-    const ort = await import('onnxruntime-web');
+    const ort = await import('onnxruntime-web/wasm');
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     if (wasmPaths) ort.env.wasm.wasmPaths = wasmPaths;
