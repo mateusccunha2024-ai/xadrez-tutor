@@ -11,6 +11,7 @@ import { lerCurados } from '../../progress/erroPuzzles';
 import { bauDisponivel, lerAlbum } from '../../progress/album';
 import { diaDe, lerAula } from '../../progress/aulaHoje';
 import { CARTAS_MESTRE } from '../../content/cartasMestre';
+import EscolaEvolucao from './EscolaEvolucao';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -129,6 +130,8 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
           <button type="button" class="escola__link" onClick={() => onMetodo()}>Abrir o plano completo →</button>
         </div>
       </section>
+
+      <EscolaEvolucao />
 
       <section class="hub-sec" aria-labelledby="es-curr">
         <h2 id="es-curr" class="hub-sec__h">Currículo (8 níveis)</h2>

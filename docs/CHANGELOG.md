@@ -1,5 +1,8 @@
 # Changelog
 
+## Fase P9: Minha evolução (2026-12-11)
+- Início da Escola ganha "Minha evolução": barras de estrelas dos últimos 6 meses, lições feitas, selos e uma frase do professor comparando com o mês passado (`src/progress/evolucao.ts`).
+
 ## Fase P8: modo desafio e selo Diamante (2026-12-11)
 - Na prática da lição, "Modo desafio": sem seta de ajuda; um erro recomeça a linha. Vencer sem erro marca a lição como desafio vencido.
 - Selo Diamante: trilha com Ouro e todas as lições vencidas no modo desafio. A meta aparece como "Ouro! Faltam N lições no modo desafio para o Diamante". Nada se perde ao errar.

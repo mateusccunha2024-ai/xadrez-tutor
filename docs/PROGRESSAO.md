@@ -25,7 +25,7 @@ Cada etapa é pequena, entregável e testável: lógica pura em `src/progress/` 
 | P6 | **Coleção de aberturas** ✅ | Completar um álbum: cada lição de abertura concluída vira uma carta; trilha completa revela a carta rara | Álbum no Perfil com 3 raridades |
 | P7 | **Marcos com amigos** ✅ | Conexão social positiva: "Ana ganhou o selo Ouro em Gambitos" e reação com figurinha; sem ranking de culpa | Feed de marcos opt-in, só amigos |
 | P8 | **Desafios de domínio** ✅ | Maestria: refazer uma trilha em modo "sem ajuda" para o selo Diamante | Selo Diamante e modo sem seta |
-| P9 | Painel de evolução | Competência percebida: gráfico mensal de estrelas, selos e rating, com frase do professor | Tela "Minha evolução" |
+| P9 | **Painel de evolução** ✅ | Competência percebida: gráfico mensal de estrelas, selos e rating, com frase do professor | Tela "Minha evolução" |
 | P10 | Medir e ajustar | Retenção D1/D7/D30 por mecanismo no ADM (D1 de métricas já ligado); manter só o que ajuda a aprender | Tela no ADM com antes/depois |
 
 ## P1 — entregue

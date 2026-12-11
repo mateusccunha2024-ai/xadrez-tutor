@@ -163,7 +163,7 @@ Interface e mecanismos
 - [x] P6. Coleção de aberturas (álbum de cartas).
 - [x] P7. Marcos com amigos (opt-in).
 - [x] P8. Desafios de domínio (selo Diamante).
-- [ ] P9. Painel "Minha evolução".
+- [x] P9. Painel "Minha evolução".
 - [ ] P10. Medir retenção por mecanismo no ADM.
 
 ## Versão para computador (desktop) — lista separada em docs/DESKTOP.md
