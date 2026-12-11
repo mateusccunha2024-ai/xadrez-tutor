@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lanceComForca } from '../../bots/forca';
 import { STOCKFISH_RATING } from '../play/state';
 import { Chess } from 'chess.js';
-import { Button, Card, CoachBubble, Icone } from '../../ui';
+import { Button, Card, CoachBubble, ConquistaToast, Icone } from '../../ui';
+import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
+import { SELO_NOME, seloGanho, textoMeta } from '../../progress/maestria';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -11,8 +13,8 @@ import { estadoDaLinha, lanceDoLivroLinha, temIdeias } from './escolaLinha';
 import { SpeakButton } from '../../platform/SpeakButton';
 import { getEngine } from '../../services';
 import { LEVELS } from '../../chess/levels';
-import { NIVEL_NOME, type Licao } from '../../content/escola';
-import { ehLanceDoAluno, lanceCerto, loadEscola, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
+import { NIVEL_NOME, TRILHAS, type Licao } from '../../content/escola';
+import { ehLanceDoAluno, lanceCerto, loadEscola, maestriaTrilha, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
 import { kv, legalDests, UCI_RE } from './logic';
 
 export const Stars = ({ n }: { n: number }) => (
@@ -95,6 +97,8 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   const [nota, setNota] = useState('');
   const [erros, setErros] = useState(0);
   const [fim, setFim] = useState<number | null>(null);
+  const [meta, setMeta] = useState('');
+  const [selo, setSelo] = useState('');
   const [rodada, setRodada] = useState(0);
   const [humor, setHumor] = useState<'neutro' | 'feliz' | 'alerta'>('neutro');
   const [reacao, setReacao] = useState<'' | 'ok' | 'erro'>('');
@@ -112,7 +116,17 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
     if (s.i >= passos.length) {
       s.over = true;
       const n = starsForErrors(s.erros);
-      saveEscolaStars(kv(), licao.id, n);
+      const antes = loadEscola(kv());
+      const tinha = antes[licao.id] ?? 0;
+      const depois = saveEscolaStars(kv(), licao.id, n);
+      // Feedback imediato: XP (lição nova vale mais que repetição), +5 na 1ª vez com 3 estrelas e a próxima meta da trilha.
+      registrarAcao(tinha === 0 ? 'licao' : 'revisao', true);
+      if (n === 3 && tinha < 3) registrarPerfeita();
+      const mAntes = maestriaTrilha(antes, licao.trilha);
+      const mDepois = maestriaTrilha(depois, licao.trilha);
+      const ganho = seloGanho(mAntes, mDepois);
+      setSelo(ganho ? SELO_NOME[ganho] : '');
+      setMeta(textoMeta(mDepois));
       setFim(n);
       return;
     }
@@ -121,7 +135,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   useEffect(() => {
     timers.current.forEach(clearTimeout); timers.current = [];
     game.current = new Chess(); st.current = { i: 0, erros: 0, over: false };
-    setFen(START); setLast(undefined); setSeta(undefined); setNota(''); setErros(0); setFim(null);
+    setFen(START); setLast(undefined); setSeta(undefined); setNota(''); setErros(0); setFim(null); setMeta(''); setSelo('');
     avancar();
     return () => { timers.current.forEach(clearTimeout); };
   }, [rodada]);
@@ -157,6 +171,8 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       <div class="escola-lesson__side">
         <div class={`escola__coach${reacao ? ` escola__coach--${reacao}` : ''}`}><CoachBubble text={texto} mood={fim !== null ? 'feliz' : humor !== 'neutro' ? humor : seta ? 'alerta' : 'neutro'} /><SpeakButton text={texto} /></div>
         <Confete ativo={fim !== null} />
+        {fim !== null && meta && <p class="escola__meta" role="status"><Icone de="medal" size={16} class="ico-inline" /> {meta}</p>}
+        {selo && <ConquistaToast rotulo="Selo de trilha conquistado" nome={`${selo} · ${TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? ''}`} icone="medal" onFechar={() => setSelo('')} />}
         <div class="actions">
           {fim !== null && <Button onClick={onNext}>Jogar a partir daqui</Button>}
           <Button variant="secondary" onClick={() => setRodada((n) => n + 1)}>{fim !== null ? 'Praticar de novo' : 'Recomeçar'}</Button>

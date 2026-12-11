@@ -2,6 +2,7 @@
 import { Chess } from 'chess.js';
 import { LICOES, type Licao, type Nivel } from '../../content/escola';
 import type { KV } from './logic';
+import { maestria, type Maestria } from '../../progress/maestria';
 
 export const ESCOLA_KEY = 'xt.escola';
 export type EscolaProgress = Record<string, number>;
@@ -29,6 +30,10 @@ export function saveEscolaStars(s: KV, id: string, n: number): EscolaProgress {
   }
   return cur;
 }
+
+/** Maestria (selo Bronze/Prata/Ouro) de uma trilha da Biblioteca. */
+export const maestriaTrilha = (prog: EscolaProgress, trilha: string, all: Licao[] = LICOES): Maestria =>
+  maestria(all.filter((l) => l.trilha === trilha).map((l) => prog[l.id] ?? 0));
 
 /** 3 estrelas sem erro, 2 com até 2 erros, 1 com mais. */
 export const starsForErrors = (erros: number): number => (erros <= 0 ? 3 : erros <= 2 ? 2 : 1);

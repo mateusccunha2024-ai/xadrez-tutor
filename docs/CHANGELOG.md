@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase P1: 10 lições novas e selos de maestria por trilha (2026-12-11)
+- Biblioteca da Escola ganha 10 lições: Profilaxia, A cravada (Fundamentos); Troque a peça certa, Controle o centro à distância, Centro grande (Estratégia); Armadilhas de Lasker, Siberiana e Kieninger; Contragambitos Falkbeer e Albin.
+- Selos por trilha: Bronze (metade das lições), Prata (todas) e Ouro (todas com 3 estrelas). Cada trilha mostra o selo, uma barra até o próximo e a meta curta ("Falta 1 lição para o selo Prata"). O selo nunca cai.
+- Lições da Biblioteca agora dão XP na hora (30 na primeira vez, 6 ao repetir) e +5 de lição perfeita na 1ª vez com 3 estrelas; ao subir de selo aparece o aviso de conquista.
+- Plano completo das próximas etapas em `docs/PROGRESSAO.md` (Fase P), com regras de motivação saudável para o público 13+.
+
 ## MDB 2: pódio no ranking e cabeçalho em faixa (2026-12-11)
 - Nos estilos Clube, Recreio e Estúdio, os 3 primeiros de cada ranking/liga aparecem num pódio (2º, 1º, 3º, com alturas diferentes). Do 4º em diante, a lista continua igual.
 - O cabeçalho do Início (Clever Hans) vira uma faixa colorida de ponta a ponta, com cantos de baixo arredondados.
