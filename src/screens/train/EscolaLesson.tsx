@@ -4,7 +4,8 @@ import { STOCKFISH_RATING } from '../play/state';
 import { Chess } from 'chess.js';
 import { Button, Card, CoachBubble, ConquistaToast, Icone } from '../../ui';
 import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
-import { SELO_NOME, seloGanho, textoMeta } from '../../progress/maestria';
+import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maestria';
+import { shareText } from '../../platform/share';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -99,6 +100,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   const [fim, setFim] = useState<number | null>(null);
   const [meta, setMeta] = useState('');
   const [selo, setSelo] = useState('');
+  const [marco, setMarco] = useState('');
   const [rodada, setRodada] = useState(0);
   const [humor, setHumor] = useState<'neutro' | 'feliz' | 'alerta'>('neutro');
   const [reacao, setReacao] = useState<'' | 'ok' | 'erro'>('');
@@ -126,6 +128,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       const mDepois = maestriaTrilha(depois, licao.trilha);
       const ganho = seloGanho(mAntes, mDepois);
       setSelo(ganho ? SELO_NOME[ganho] : '');
+      setMarco(ganho ? textoMarco(SELO_NOME[ganho], TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? '') : '');
       setMeta(textoMeta(mDepois));
       setFim(n);
       return;
@@ -135,7 +138,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   useEffect(() => {
     timers.current.forEach(clearTimeout); timers.current = [];
     game.current = new Chess(); st.current = { i: 0, erros: 0, over: false };
-    setFen(START); setLast(undefined); setSeta(undefined); setNota(''); setErros(0); setFim(null); setMeta(''); setSelo('');
+    setFen(START); setLast(undefined); setSeta(undefined); setNota(''); setErros(0); setFim(null); setMeta(''); setSelo(''); setMarco('');
     avancar();
     return () => { timers.current.forEach(clearTimeout); };
   }, [rodada]);
@@ -175,6 +178,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
         {selo && <ConquistaToast rotulo="Selo de trilha conquistado" nome={`${selo} · ${TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? ''}`} icone="medal" onFechar={() => setSelo('')} />}
         <div class="actions">
           {fim !== null && <Button onClick={onNext}>Jogar a partir daqui</Button>}
+          {fim !== null && marco && <Button variant="secondary" onClick={() => void shareText(marco)}>Contar aos amigos</Button>}
           <Button variant="secondary" onClick={() => setRodada((n) => n + 1)}>{fim !== null ? 'Praticar de novo' : 'Recomeçar'}</Button>
           <Button variant="ghost" onClick={onExit}>Voltar à lista</Button>
         </div>

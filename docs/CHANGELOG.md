@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase P7: marcos com amigos (opt-in) (2026-12-11)
+- Ao ganhar um selo de trilha, aparece o botão "Contar aos amigos" (compartilhamento do aparelho ou cópia do texto). Só envia se o aluno tocar; o texto não leva dados pessoais.
+- Sem feed automático e sem ranking de culpa. Um feed de marcos dentro do app (servidor) fica para depois, se fizer sentido.
+
 ## Fase P6: álbum de cartas (2026-12-11)
 - Nova aba **Álbum** na Escola (e atalho no Início da Escola): cartas de mestre do baú e cartas de abertura. Cada lição de abertura, gambito ou armadilha concluída vira uma carta (Comum/Rara/Épica pelo nível da lição).
 - Lógica em `src/progress/album.ts`, cartas em `src/content/cartasMestre.ts`, tela em `src/screens/train/EscolaAlbum.tsx`.

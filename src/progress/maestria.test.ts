@@ -41,3 +41,10 @@ describe('maestria por trilha', () => {
     expect(seloGanho(maestria([3, 3]), maestria([3, 3]))).toBeNull();
   });
 });
+
+describe('marco para compartilhar (P7)', () => {
+  it('fala do selo e da trilha, sem dados pessoais', async () => {
+    const { textoMarco } = await import('./maestria');
+    expect(textoMarco('Ouro', 'Gambitos')).toBe('Ganhei o selo Ouro na trilha Gambitos da Escola do Metchess! ♟️');
+  });
+});

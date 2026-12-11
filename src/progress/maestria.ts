@@ -45,3 +45,7 @@ export function textoMeta(m: Maestria): string {
 export function seloGanho(antes: Maestria, depois: Maestria): Exclude<Selo, 'nenhum'> | null {
   return depois.selo !== 'nenhum' && ORDEM.indexOf(depois.selo) > ORDEM.indexOf(antes.selo) ? depois.selo : null;
 }
+
+/** Texto do marco para contar aos amigos (Fase P7). Só sai se o aluno tocar em compartilhar. */
+export const textoMarco = (selo: string, trilha: string): string =>
+  `Ganhei o selo ${selo} na trilha ${trilha} da Escola do Metchess! ♟️`;
