@@ -99,3 +99,398 @@
 [data-estilo='recreio'] .board cg-board square.last-move { background-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 [data-estilo='estudio'] .board { border-radius: var(--r-lg); box-shadow: 0 22px 44px -22px rgba(14, 15, 18, .45); }
 [data-estilo='estudio'] .board cg-board square.last-move { background-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+
+/* ---------- MDB ciclo 4: fim de partida e cena VS nos estilos
+   (ideia de layout: "Quiz App UI (Games with Friends)", Khiana, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .fx-vs { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 14%, #0b0a08), #070605 75%); }
+html[data-estilo='clube'] .fx-vs__vs,
+html[data-estilo='clube'] .fx-res__t { font-family: var(--font-display); color: var(--accent); }
+html[data-estilo='clube'] .fx-vs__lado--eu,
+html[data-estilo='clube'] .fx-vs__lado--ele { background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); border-top: 1px solid var(--accent); }
+html[data-estilo='clube'] .fx-vs__av { background: var(--surface-3); color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--surface); }
+html[data-estilo='clube'] .fx-res__fundo { background: var(--surface); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent), 0 10px 30px rgba(0, 0, 0, .5); }
+html[data-estilo='clube'] .fx-res--vitoria .fx-res__fundo { background: linear-gradient(90deg, var(--surface), color-mix(in srgb, var(--accent) 30%, var(--surface)), var(--surface)); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent), 0 10px 30px rgba(0, 0, 0, .5); }
+html[data-estilo='clube'] .fx-res .fx-res__txt { color: var(--text); }
+html[data-estilo='clube'] .fx-res--vitoria .fx-res__t { color: var(--accent); }
+
+html[data-estilo='recreio'] .fx-vs { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); }
+html[data-estilo='recreio'] .fx-vs__lado--eu { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .fx-vs__lado--ele { background: var(--surface-3); color: var(--text); }
+html[data-estilo='recreio'] .fx-vs__info small { color: inherit; opacity: .85; }
+html[data-estilo='recreio'] .fx-vs__av { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); background: var(--surface); color: var(--text); }
+html[data-estilo='recreio'] .fx-vs__vs { color: var(--text); text-shadow: 3px 3px 0 var(--accent); -webkit-text-stroke: 2px var(--text); paint-order: stroke fill; }
+html[data-estilo='recreio'] .fx-res__fundo { border-block: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .fx-res--vitoria .fx-res__fundo { background: var(--accent); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .fx-res .fx-res__txt { color: var(--text); }
+html[data-estilo='recreio'] .fx-res--vitoria .fx-res__txt { color: var(--text-on-accent); }
+html[data-estilo='recreio'] .fx-palco__btn { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); border-radius: var(--r-pill); }
+
+html[data-estilo='estudio'] .fx-vs { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+html[data-estilo='estudio'] .fx-vs__lado--eu { background: var(--accent-soft); color: var(--text); clip-path: none; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+html[data-estilo='estudio'] .fx-vs__lado--ele { background: var(--surface-2); color: var(--text); clip-path: none; border-radius: 0 0 var(--r-xl) var(--r-xl); }
+html[data-estilo='estudio'] .fx-vs__av { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .fx-vs__av--ele { background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .fx-vs__vs { color: var(--text); text-shadow: none; font-size: 48px; }
+html[data-estilo='estudio'] .fx-res__fundo { transform: none; background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-card); }
+html[data-estilo='estudio'] .fx-res--vitoria .fx-res__fundo { background: var(--accent); box-shadow: var(--shadow-card); }
+html[data-estilo='estudio'] .fx-res .fx-res__txt { color: var(--text); }
+html[data-estilo='estudio'] .fx-res--vitoria .fx-res__txt { color: var(--text-on-accent); }
+html[data-estilo='estudio'] .fx-res__faixa { width: calc(100% - var(--s-4)); max-width: 420px; }
+html[data-estilo='estudio'] .fx-palco__btn { border-radius: var(--r-pill); }
+
+/* selo de resultado no tabuleiro (.bend) */
+html[data-estilo='clube'] .bend { box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, .5); }
+html[data-estilo='recreio'] .bend { border: 2px solid var(--text); box-shadow: 0 2px 0 var(--text); }
+html[data-estilo='estudio'] .bend { box-shadow: 0 2px 8px rgba(14, 15, 18, .25); }
+
+@media (max-width: 380px) {
+  html[data-estilo='recreio'] .fx-res__t, html[data-estilo='clube'] .fx-res__t, html[data-estilo='estudio'] .fx-res__t { font-size: 40px; }
+  html[data-estilo='estudio'] .fx-vs__vs { font-size: 38px; }
+}
+
+/* ---------- MDB ciclo 5: modais e toasts nos estilos
+   (ideia de layout: "20 Modals, Popups, Alerts", Siddhartha Neupane, Comunidade Figma) ---------- */
+[data-estilo='clube'] .modal-back { background: rgba(6, 5, 3, .78); backdrop-filter: blur(3px); }
+[data-estilo='clube'] .modal { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .85), inset 0 1px 0 color-mix(in srgb, var(--accent) 30%, transparent); }
+[data-estilo='clube'] .modal__title { font-family: var(--font-display); color: var(--accent); }
+[data-estilo='clube'] .toast { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-left: 4px solid var(--accent); box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .8); }
+
+[data-estilo='recreio'] .modal-back { background: color-mix(in srgb, var(--text) 55%, transparent); }
+[data-estilo='recreio'] .modal { border: 2px solid var(--text); box-shadow: 0 6px 0 var(--text); border-radius: var(--r-xl); }
+[data-estilo='recreio'] .modal__title { font-weight: 900; }
+[data-estilo='recreio'] .modal__actions { flex-wrap: wrap; }
+[data-estilo='recreio'] .toast { border: 2px solid var(--text); border-left-width: 2px; box-shadow: 0 4px 0 var(--text); border-radius: var(--r-lg); background: var(--surface); }
+[data-estilo='recreio'] .toast--error { background: color-mix(in srgb, var(--danger) 22%, var(--surface)); }
+
+[data-estilo='estudio'] .modal-back { background: color-mix(in srgb, var(--text) 38%, transparent); backdrop-filter: blur(6px); }
+[data-estilo='estudio'] .modal { border: 0; border-radius: var(--r-xl); box-shadow: 0 30px 70px -28px rgba(14, 15, 18, .5); }
+[data-estilo='estudio'] .modal__actions > .btn { border-radius: var(--r-pill); }
+[data-estilo='estudio'] .toast { border: 0; border-radius: var(--r-pill); padding-inline: var(--s-5); box-shadow: 0 12px 30px -14px rgba(14, 15, 18, .5); }
+[data-estilo='estudio'] .toast--error { box-shadow: inset 4px 0 0 var(--danger), 0 12px 30px -14px rgba(14, 15, 18, .5); }
+
+/* modal sobe de baixo no celular; entrada suave */
+@keyframes mdb-modal-sobe { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .modal { animation: mdb-modal-sobe .22s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .modal { animation: none; }
+}
+
+/* ---------- MDB ciclo 6: tela de Perfil nos estilos
+   (ideia de layout: "Profile page Mobile UI", Itunu Oluwa, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-head {
+  flex-direction: column; text-align: center; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-xl); background: var(--accent-soft);
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-head > * { max-width: 100%; overflow-wrap: anywhere; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-name { font-family: var(--font-display); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-stat { padding: var(--s-3) var(--s-2); box-shadow: var(--shadow-card); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-stat__v { font-family: var(--font-display); color: var(--accent); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-atalho { min-height: 96px; }
+
+[data-estilo='clube'] .pf-head { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: linear-gradient(180deg, var(--accent-soft), var(--surface)); }
+[data-estilo='clube'] .pf-stat { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+[data-estilo='clube'] h3.pf-sub { color: var(--accent); }
+
+[data-estilo='recreio'] .pf-head { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); }
+[data-estilo='recreio'] .pf-stat { border: 2px solid var(--text); border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); }
+[data-estilo='recreio'] .pf-stat__v { color: var(--text); font-weight: 900; }
+
+[data-estilo='estudio'] .pf-head { background: var(--surface-2); }
+[data-estilo='estudio'] .pf-stat { border: 0; background: var(--surface-2); box-shadow: none; border-radius: var(--r-lg); }
+[data-estilo='estudio'] .pf-stat__v { color: var(--text); }
+
+/* ---------- MDB ciclo 7: Loja nos estilos
+   (ideia de layout: "E-commerce Website Template", Hamza Naeem, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .lj-item,
+html[data-estilo='clube'] .lj-pacote { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .lj-item__preco,
+html[data-estilo='clube'] .lj-pacote__p { color: var(--accent); font-family: var(--font-display); }
+html[data-estilo='clube'] .lj-sec { font-family: var(--font-display); color: var(--accent); }
+html[data-estilo='clube'] .lj-item--meu { border-color: var(--accent); background: var(--accent-soft); }
+
+html[data-estilo='recreio'] .lj-item,
+html[data-estilo='recreio'] .lj-pacote { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .lj-item__preco,
+html[data-estilo='recreio'] .lj-pacote__p { font-weight: 900; }
+html[data-estilo='recreio'] .lj-item--meu { background: var(--accent-soft); }
+html[data-estilo='recreio'] .lj-btn { border: 2px solid var(--text); box-shadow: 0 3px 0 var(--text); border-radius: var(--r-pill); }
+
+html[data-estilo='estudio'] .lj-item,
+html[data-estilo='estudio'] .lj-pacote { border: 0; background: var(--surface-2); border-radius: var(--r-xl); box-shadow: none; }
+html[data-estilo='estudio'] .lj-item--meu { background: var(--accent-soft); }
+html[data-estilo='estudio'] .lj-btn { border-radius: var(--r-pill); }
+html[data-estilo='estudio'] .lj-moedas { border-radius: var(--r-pill); }
+
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-btn { min-height: var(--tap); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-item,
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-pacote { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- MDB ciclo 8: Amigos e conversas nos estilos
+   (ideia de layout: "Gamification Learning App", Capi Product, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .so__item { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .so__avatar { background: var(--surface-3); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+html[data-estilo='clube'] .so__tab[aria-selected='true'], html[data-estilo='clube'] .so__tab--on { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='clube'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='clube'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
+
+html[data-estilo='recreio'] .so__item { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 3px 0 var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .so__avatar { border: 2px solid var(--text); background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .so__tabs { border: 2px solid var(--text); }
+html[data-estilo='recreio'] .so__tab[aria-selected='true'], html[data-estilo='recreio'] .so__tab--on { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .so__bub { border: 2px solid var(--text); }
+html[data-estilo='recreio'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
+html[data-estilo='recreio'] .so__pill { border: 2px solid var(--text); }
+
+html[data-estilo='estudio'] .so__item { border-radius: var(--r-xl); background: var(--surface-2); }
+html[data-estilo='estudio'] .so__avatar { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .so__tab[aria-selected='true'], html[data-estilo='estudio'] .so__tab--on { background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
+html[data-estilo='estudio'] .so__pill { border-color: transparent; background: var(--surface-2); }
+
+/* ---------- MDB ciclo 9: Escola e Jornada nos estilos
+   (ideia de layout: "Gamified Learning App", Capi Product, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .escola__card,
+html[data-estilo='clube'] .jx-barra,
+html[data-estilo='clube'] .jx-bau,
+html[data-estilo='clube'] .jx-missao { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .trail__node--done .trail__disc { background: var(--accent); }
+html[data-estilo='clube'] .jx-barra__trilho i { background: linear-gradient(90deg, var(--accent-strong), var(--accent)); }
+html[data-estilo='clube'] .escola__card-title,
+html[data-estilo='clube'] .jx-missoes__h { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .escola__card,
+html[data-estilo='recreio'] .jx-barra,
+html[data-estilo='recreio'] .jx-bau,
+html[data-estilo='recreio'] .jx-missao,
+html[data-estilo='recreio'] .trail__node { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .jx-barra__trilho { border: 2px solid var(--text); height: 14px; background: var(--surface); }
+html[data-estilo='recreio'] .jx-missao__btn { border: 2px solid var(--text); box-shadow: 0 3px 0 var(--text); border-radius: var(--r-pill); }
+html[data-estilo='recreio'] .jx-missao--feita { background: var(--accent-soft); }
+
+html[data-estilo='estudio'] .escola__card,
+html[data-estilo='estudio'] .jx-barra,
+html[data-estilo='estudio'] .jx-bau,
+html[data-estilo='estudio'] .jx-missao,
+html[data-estilo='estudio'] .trail__node { border: 0; background: var(--surface-2); border-radius: var(--r-xl); box-shadow: none; }
+html[data-estilo='estudio'] .jx-barra__trilho { height: 8px; background: var(--surface-3); }
+html[data-estilo='estudio'] .jx-missao__btn { border-radius: var(--r-pill); border-color: transparent; }
+html[data-estilo='estudio'] .jx-missao--feita { background: var(--accent-soft); }
+
+/* barra de XP preenche suave; sem movimento quando reduzido */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .jx-missao__btn { min-height: var(--tap); }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .jx-barra__trilho i { transition: none; }
+}
+
+/* ---------- MDB ciclo 10: boas-vindas / onboarding nos estilos
+   (ideia de layout: "Registration UI templates", Lina, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .ob__big { font-family: var(--font-display); }
+html[data-estilo='clube'] .ob__dot { height: 3px; }
+html[data-estilo='clube'] .ob .chip { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-estilo='clube'] .ob__input { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+
+html[data-estilo='recreio'] .ob__dot { height: 10px; border: 2px solid var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .ob__dot--on { background: var(--accent); }
+html[data-estilo='recreio'] .ob .chip { border: 2px solid var(--text); border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .ob__input { border: 2px solid var(--text); border-radius: var(--r-lg); }
+html[data-estilo='recreio'] .ob__big { color: var(--text); text-shadow: 2px 2px 0 var(--accent); }
+
+html[data-estilo='estudio'] .ob__dot { height: 4px; }
+html[data-estilo='estudio'] .ob .chip { border: 0; background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .ob .chip[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+html[data-estilo='estudio'] .ob__input { border-color: transparent; background: var(--surface-2); border-radius: var(--r-pill); padding-inline: var(--s-5); }
+
+/* ---------- MDB ciclo 11: chips, abas, campos e interruptores nos estilos
+   (ideia de layout: "Forms / Desktop & Mobile", Lena; "Toggle Buttons", The Visual Team, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea) {
+  font-size: max(16px, 1rem); min-height: var(--tap); max-width: 100%;
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-switch:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+html[data-estilo='clube'] .chipbtn,
+html[data-estilo='clube'] .chip { border-width: 1px; border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+html[data-estilo='clube'] .chipbtn[aria-pressed='true'],
+html[data-estilo='clube'] .chip[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+html[data-estilo='clube'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); background: var(--surface); color: var(--text); border-radius: var(--r-md); }
+html[data-estilo='clube'] .pf-switch { border-width: 1px; border-color: var(--accent); background: var(--surface); }
+html[data-estilo='clube'] .pf-switch[aria-checked='true'] { background: var(--accent-soft); }
+
+html[data-estilo='recreio'] .chipbtn,
+html[data-estilo='recreio'] .chip { border: 2px solid var(--text); border-radius: var(--r-pill); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .chipbtn[aria-pressed='true'],
+html[data-estilo='recreio'] .chip[aria-pressed='true'] { background: var(--accent); color: var(--text-on-accent); border-color: var(--text); }
+html[data-estilo='recreio'] .chip[aria-pressed='true'] small { color: inherit; }
+html[data-estilo='recreio'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { border: 2px solid var(--text); border-radius: var(--r-lg); background: var(--surface); color: var(--text); }
+html[data-estilo='recreio'] .pf-switch { border: 2px solid var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .pf-switch::after { background: var(--text); }
+html[data-estilo='recreio'] .pf-switch[aria-checked='true'] { background: var(--accent); border-color: var(--text); }
+html[data-estilo='recreio'] .pf-switch[aria-checked='true']::after { background: var(--text-on-accent); }
+
+html[data-estilo='estudio'] .chipbtn,
+html[data-estilo='estudio'] .chip { border: 0; border-radius: var(--r-pill); background: var(--surface-2); }
+html[data-estilo='estudio'] .chipbtn[aria-pressed='true'],
+html[data-estilo='estudio'] .chip[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .chip[aria-pressed='true'] small { color: inherit; }
+html[data-estilo='estudio'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { border: 0; background: var(--surface-2); color: var(--text); border-radius: var(--r-pill); padding-inline: var(--s-4); }
+html[data-estilo='estudio'] textarea { border-radius: var(--r-lg); }
+html[data-estilo='estudio'] .pf-switch { border: 0; background: var(--surface-3); }
+html[data-estilo='estudio'] .pf-switch[aria-checked='true'] { background: var(--accent); }
+html[data-estilo='estudio'] .pf-switch[aria-checked='true']::after { background: var(--text-on-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-switch::after { transition: none; }
+}
+
+/* ---------- MDB ciclo 12: balão do Clever Hans e mascote nos estilos
+   (ideia de layout: "UI Mobile Games", Wordiano, TAF.MIX, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .coach__body { background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .coach__body::before { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+html[data-estilo='clube'] .coach__name { font-family: var(--font-display); text-transform: none; letter-spacing: .02em; font-size: var(--fs-sm); }
+html[data-estilo='clube'] .coach__opt { border-width: 1px; border-color: var(--accent); }
+html[data-estilo='clube'] .mascot2, html[data-estilo='clube'] .mascot { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+
+html[data-estilo='recreio'] .coach__body { background: var(--surface); border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .coach__body::before { background: var(--surface); border-left: 2px solid var(--text); border-bottom: 2px solid var(--text); }
+html[data-estilo='recreio'] .coach__name { color: var(--text); font-weight: 900; }
+html[data-estilo='recreio'] .coach__opt { border: 2px solid var(--text); color: var(--text); background: var(--surface-2); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .coach__opt:active { background: var(--accent); color: var(--text-on-accent); transform: translateY(2px); box-shadow: 0 1px 0 var(--text); }
+html[data-estilo='recreio'] .mascot2, html[data-estilo='recreio'] .mascot { filter: drop-shadow(0 3px 0 var(--text)); }
+
+html[data-estilo='estudio'] .coach__body { background: var(--surface-2); border: 0; border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .coach__body::before { background: var(--surface-2); border: 0; }
+html[data-estilo='estudio'] .coach__opt { border: 0; background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .coach__opt:active { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .mascot2, html[data-estilo='estudio'] .mascot { filter: drop-shadow(0 8px 12px rgba(14, 15, 18, .22)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-estilo='recreio'] .coach__opt:active { transform: none; }
+}
+
+/* ---------- MDB ciclo 13: análise e revisão nos estilos (cores --mv-* intactas)
+   (ideia de layout: "Chess Mobile Game", Nickelfox Design, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .evalbar { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+html[data-estilo='clube'] .textmoves,
+html[data-estilo='clube'] .mlist__mv { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+html[data-estilo='clube'] .textmoves { box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .progbar { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+html[data-estilo='clube'] .rv__title { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .evalbar { border: 2px solid var(--text); height: 32px; box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .textmoves { border: 2px solid var(--text); border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .mlist__mv { border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-top-color: var(--text); border-right-color: var(--text); border-bottom-color: var(--text); border-radius: var(--r-lg); }
+html[data-estilo='recreio'] .progbar { border: 2px solid var(--text); height: 16px; }
+html[data-estilo='recreio'] .mbadge { box-shadow: 0 2px 0 var(--text); }
+
+html[data-estilo='estudio'] .evalbar { border: 0; height: 24px; }
+html[data-estilo='estudio'] .textmoves { border: 0; background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .mlist__mv { border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; background: var(--surface-2); border-radius: var(--r-pill); }
+html[data-estilo='estudio'] .progbar { border: 0; height: 8px; background: var(--surface-3); }
+html[data-estilo='estudio'] .ab__pc { border-color: transparent; border-radius: var(--r-pill); }
+html[data-estilo='recreio'] .ab__pc { border: 2px solid var(--text); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='clube'] .ab__pc { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .evalbar__fill,
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .progbar__fill { transition: none; }
+}
+
+/* ---------- MDB ciclo 14: tela de bots (Liga) nos estilos
+   (ideia de layout: "Chess Mobile Game", Nickelfox Design, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga {
+  --lg-bg: var(--bg); --lg-card: var(--surface); --lg-card-2: var(--surface-2); --lg-txt: var(--text); --lg-mudo: var(--text-muted);
+  --lg-verde: var(--accent-strong); --lg-verde-2: var(--accent);
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__jogar,
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__check { color: var(--text-on-accent); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__fala { color: var(--text); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__bot:focus-visible { outline-color: var(--accent); }
+
+html[data-estilo='clube'] .liga__bot { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .liga__bot.is-sel { border-color: var(--accent); }
+html[data-estilo='clube'] .liga__titulo h1 { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .liga__bot { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .liga__bot.is-sel { background: var(--accent-soft); }
+html[data-estilo='recreio'] .liga__jogar { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); border-radius: var(--r-pill); }
+html[data-estilo='recreio'] .liga__avatar { border: 2px solid var(--text); }
+html[data-estilo='recreio'] .liga__barra { border: 2px solid var(--text); height: 14px; background: var(--surface); }
+
+html[data-estilo='estudio'] .liga__bot { border-color: transparent; background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .liga__bot.is-sel { background: var(--accent-soft); border-color: var(--accent); }
+html[data-estilo='estudio'] .liga__jogar { border-radius: var(--r-pill); box-shadow: none; }
+html[data-estilo='estudio'] .liga__barra { height: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__barra span { transition: none; }
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__jogar:active { transform: none; }
+}
+
+/* ---------- MDB ciclo 15: lobby online (fora da partida) nos estilos
+   (ideia de layout: "Leaderboard App UI", Raveen Panditha, Comunidade Figma).
+   Não toca em .on--jogo, .on__tab e .on__lado. ---------- */
+html[data-estilo='clube'] .on__game { border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-right: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .on__input { border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+html[data-estilo='clube'] .on__code { font-family: var(--font-display); color: var(--accent); letter-spacing: .12em; }
+html[data-estilo='clube'] .on__h { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .on__game { border: 2px solid var(--text); border-left-width: 6px; border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .on__input { border: 2px solid var(--text); border-radius: var(--r-lg); }
+html[data-estilo='recreio'] .on__code { font-weight: 900; letter-spacing: .12em; }
+
+html[data-estilo='estudio'] .on__game { background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .on__input { border-color: transparent; border-radius: var(--r-pill); padding-inline: var(--s-4); background: var(--surface-2); }
+html[data-estilo='estudio'] .on__code { font-weight: 800; letter-spacing: .1em; }
+
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .on__input { font-size: max(16px, 1rem); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .on__input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .on__code { overflow-wrap: anywhere; }
+
+/* ---------- MDB ciclo 16: estados vazios, carregando e ícones nos estilos
+   (ideia de layout: "Sudoku Hatchling", Jeric Eduarte, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .empty { border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: var(--r-xl); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+html[data-estilo='clube'] .empty__title { font-family: var(--font-display); color: var(--accent); }
+html[data-estilo='clube'] .skel { border-radius: var(--r-md); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent); }
+html[data-estilo='clube'] .ico { stroke-width: 1.5; }
+
+html[data-estilo='recreio'] .empty { border: 2px dashed var(--text); border-radius: var(--r-xl); background: var(--accent-soft); }
+html[data-estilo='recreio'] .empty__title { font-weight: 900; }
+html[data-estilo='recreio'] .empty__text { color: var(--text); }
+html[data-estilo='recreio'] .skel { border: 2px solid var(--text); border-radius: var(--r-lg); opacity: .55; }
+html[data-estilo='recreio'] .tile__ico .ico, html[data-estilo='recreio'] .hub-hero__ico .ico { stroke-width: 2.25; }
+
+html[data-estilo='estudio'] .empty { border-radius: var(--r-xl); background: var(--surface-2); }
+html[data-estilo='estudio'] .skel { border-radius: var(--r-lg); }
+html[data-estilo='estudio'] .ico { stroke-width: 1.75; }
+html[data-estilo='estudio'] .tile__ico { background: var(--accent-soft); border-radius: 50%; width: 44px; height: 44px; }
+
+/* ---------- MDB ciclo 17: microanimações por estilo
+   (ideia de layout: "Gamification Learning App", Capi Product, Comunidade Figma).
+   Só roda com movimento permitido (sistema) e sem a marca html.sem-animacao (setting Animações). ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mdb-cartao-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes mdb-pop-leve { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  /* Clube: cartões entram suave; botão ganha brilho dourado ao toque */
+  html[data-estilo='clube']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-cartao-entra .32s ease-out both; }
+  html[data-estilo='clube']:not(.sem-animacao) .btn { transition: box-shadow .2s ease, filter .2s ease; }
+  html[data-estilo='clube']:not(.sem-animacao) .btn:active { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+  /* Recreio: botão afunda na sombra chapada; cartão dá um pulinho ao entrar */
+  html[data-estilo='recreio']:not(.sem-animacao) .btn { transition: transform .08s ease, box-shadow .08s ease; }
+  html[data-estilo='recreio']:not(.sem-animacao) .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--text); }
+  html[data-estilo='recreio']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-pop-leve .35s ease-out both; }
+
+  /* Estúdio: botão encolhe de leve; cartões entram suave e rápido */
+  html[data-estilo='estudio']:not(.sem-animacao) .btn { transition: transform .15s ease, background-color .15s ease; }
+  html[data-estilo='estudio']:not(.sem-animacao) .btn:active { transform: scale(.97); }
+  html[data-estilo='estudio']:not(.sem-animacao) :is(.card, .tile, .so__item, .lj-item, .escola__card, .jx-missao) { animation: mdb-cartao-entra .22s ease-out both; }
+}
+
+/* ---------- MDB ciclo 18: polimento leve do Clássico (3 detalhes, sem mudar cores nem tamanhos) ---------- */
+[data-estilo='classico'] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+[data-estilo='classico'] .pf-stat { box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-estilo='classico']:not(.sem-animacao) .btn { transition: filter .12s ease; }
+}

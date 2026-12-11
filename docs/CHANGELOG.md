@@ -1,5 +1,65 @@
 # Changelog
 
+## MDB 18: polimento leve do Clássico e contraste (2026-12-11)
+- Clássico: sombra suave nos cartões e nos números do Perfil e transição curta no toque do botão. Sem mudar cores nem tamanhos.
+- Contraste dos temas revisado: `themes.test.ts` (21 testes) passa nos 4 estilos, sem correções necessárias.
+
+## MDB 17: microanimações por estilo (2026-12-11)
+- Nos estilos novos: Clube com cartões que entram suave e brilho dourado no toque do botão, Recreio com botão que afunda na sombra e cartões com pulinho, Estúdio com botão que encolhe de leve.
+- Tudo desligado com movimento reduzido do sistema e com a chave Animações desligada (html.sem-animacao). Só CSS; o Clássico não muda. Ideia: "Gamification Learning App" (Capi Product).
+
+## MDB 16: estados vazios, carregando e ícones (2026-12-11)
+- Nos estilos novos, as telas vazias ganham cartão tracejado do estilo, o esqueleto de carregamento tem cantos e contorno do estilo, e os ícones mudam de traço (fino no Clube, grosso no Recreio).
+- Só CSS; o Clássico não muda. Ideia: "Sudoku Hatchling" (Jeric Eduarte, Comunidade Figma).
+
+## MDB 15: lobby online (2026-12-11)
+- Nos estilos novos, os cartões de partidas, o campo de código e o código da sala do lobby online seguem o estilo (Clube dourado com serifa, Recreio com contorno grosso, Estúdio com campo em pílula).
+- Não mexe na tela de partida (.on--jogo, .on__tab, .on__lado). Só CSS; o Clássico não muda. Ideia: "Leaderboard App UI" (Raveen Panditha, Comunidade Figma).
+
+## MDB 14: tela de bots (2026-12-11)
+- Nos estilos novos, a Liga de Bots deixa o fundo escuro fixo e passa a usar as cores do estilo (fundo, cartões, texto e botão Jogar), com cartões e botão no formato de cada estilo.
+- As cores por faixa de nível dos bots não mudaram. Só CSS; o Clássico não muda. Ideia: "Chess Mobile Game" (Nickelfox Design, Comunidade Figma).
+
+## MDB 13: análise e revisão (2026-12-11)
+- Nos estilos novos, a barra de avaliação, a lista de lances, o texto dos lances e a barra de progresso da revisão seguem o estilo (Clube dourado, Recreio com contorno grosso, Estúdio liso).
+- As cores de classificação de lance (--mv-*) não mudaram. Só CSS; o Clássico não muda. Ideia: "Chess Mobile Game" (Nickelfox Design, Comunidade Figma).
+
+## MDB 12: balão do Clever Hans e mascote (2026-12-11)
+- Nos estilos novos, o balão de fala e os botões de resposta do Clever Hans seguem o estilo: Clube com borda dourada e nome em serifa, Recreio com contorno grosso e botões que afundam ao toque, Estúdio sem borda e botões escuros.
+- O mascote ganha sombra própria de cada estilo. Só CSS; o Clássico não muda. Ideia: "UI Mobile Games" (Wordiano, TAF.MIX, Comunidade Figma).
+
+## MDB 11: chips, campos e interruptores (2026-12-11)
+- Nos estilos novos, chips, campos de texto, selects e interruptores seguem o estilo: Clube com borda dourada fina, Recreio com contorno grosso e chips em pílula, Estúdio sem borda e com campos em pílula.
+- Campos com fonte de pelo menos 16 px, alvo de 44 px e foco visível de 3 px. Só CSS; o Clássico não muda. Ideia: "Forms / Desktop & Mobile" (Lena) e "Toggle Buttons" (The Visual Team).
+
+## MDB 10: boas-vindas e onboarding (2026-12-11)
+- Nos estilos novos, a barra de passos, as opções e o campo de nome do onboarding seguem o estilo: Clube fino e dourado, Recreio com contorno grosso e sombra chapada, Estúdio com campo em pílula.
+- Só CSS; o Clássico não muda. Ideia: "Registration UI templates" (Lina, Comunidade Figma).
+
+## MDB 9: Escola e Jornada (2026-12-11)
+- Nos estilos novos, os cartões da Escola, a trilha e as missões, a barra de XP e o baú da Jornada seguem o estilo: Clube dourado, Recreio com contorno grosso e sombra chapada, Estúdio liso e arredondado.
+- Só CSS; o Clássico não muda. Ideia: "Gamified Learning App" (Capi Product, Comunidade Figma).
+
+## MDB 8: Amigos e conversas (2026-12-11)
+- Nos estilos novos, a lista de amigos, as abas e os balões do chat seguem o estilo: Clube dourado, Recreio com contorno grosso, Estúdio claro com avatar na cor de destaque.
+- Só CSS; o Clássico não muda. Ideia: "Gamification Learning App" (Capi Product, Comunidade Figma).
+
+## MDB 7: Loja (2026-12-11)
+- Nos estilos novos, os itens e pacotes da Loja viram cartões do estilo: Clube com borda dourada e preço em serifa, Recreio com contorno grosso e sombra chapada, Estúdio liso e arredondado.
+- Só CSS; o Clássico não muda. Ideia: "E-commerce Website Template" (Hamza Naeem, Comunidade Figma).
+
+## MDB 6: tela de Perfil (2026-12-11)
+- Nos estilos novos, o topo do Perfil vira um cartão centralizado (avatar e nome), e os números ganham cartões no estilo: Clube com borda dourada, Recreio com contorno grosso, Estúdio liso e claro.
+- Só CSS; o Clássico não muda. Ideia: "Profile page Mobile UI" (Itunu Oluwa, Comunidade Figma).
+
+## MDB 5: modais e toasts (2026-12-11)
+- Nos estilos novos, as janelas e os avisos ganham o visual do estilo: Clube com borda dourada e título em serifa, Recreio com contorno grosso e sombra chapada, Estúdio com fundo desfocado, janela sem borda e aviso em pílula.
+- Entrada suave da janela, desligada com movimento reduzido. Só CSS; o Clássico não muda. Ideia: "20 Modals, Popups, Alerts" (Siddhartha Neupane, Comunidade Figma).
+
+## MDB 4: fim de partida e cena VS (2026-12-11)
+- Nos estilos novos, a cena VS e a faixa de resultado (vitória, empate, derrota) e o selo de resultado no tabuleiro seguem a cor e a forma do estilo: Clube dourado com serifa, Recreio com contorno grosso e sombra chapada, Estúdio claro com cartões arredondados.
+- Só CSS; o Clássico não muda. Ideia: "Quiz App UI (Games with Friends)" (Khiana, Comunidade Figma).
+
 ## MDB 3: tabuleiro no estilo (2026-12-11)
 - Nos estilos novos, o tabuleiro ganha moldura e destaque do último lance na cor do estilo: Clube com moldura de latão, Recreio com contorno grosso e sombra chapada, Estúdio com cantos arredondados e sombra suave.
 - Telas Treinar e Escola conferidas nos estilos. Só CSS; o Clássico não muda. Ideia: "Chess game board - With styles, components and variables" (Ajay Pawriya, Comunidade Figma).
