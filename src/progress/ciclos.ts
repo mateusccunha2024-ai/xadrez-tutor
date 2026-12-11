@@ -168,3 +168,11 @@ export function gerarQuiz(licoes: readonly LicaoMin[], prog: Prog, rng: () => nu
 }
 export const quizFeitoHoje = (s: KV, dia: string): boolean => lerJSON<{ dia: string }>(s, QUIZ_KEY, { dia: '' }).dia === dia;
 export const marcarQuiz = (s: KV, dia: string): void => gravarJSON(s, QUIZ_KEY, { dia });
+
+// ---- Ciclo 10a: trilha foco da semana (intenção de implementação; Gollwitzer, 1999) ----
+export const FOCO_KEY = 'xt.c.foco';
+export function lerFoco(s: KV, agora: Date): string | null {
+  const e = lerJSON<{ semana: string; trilha: string }>(s, FOCO_KEY, { semana: '', trilha: '' });
+  return e.semana === semanaDe(agora) && e.trilha ? e.trilha : null;
+}
+export const escolherFoco = (s: KV, agora: Date, trilha: string): void => gravarJSON(s, FOCO_KEY, { semana: semanaDe(agora), trilha });

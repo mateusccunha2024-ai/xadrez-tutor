@@ -1,8 +1,9 @@
 // Ciclos de retenção 2–11: cartões pequenos da Escola. A lógica fica em src/progress/ciclos.ts.
 import { useEffect, useState } from 'preact/hooks';
 import { getProgress } from '../../services';
-import { LICOES, type Licao } from '../../content/escola';
-import { loadEscola } from './escola';
+import { LICOES, TRILHAS, type Licao } from '../../content/escola';
+import { loadDesafios, loadEscola, maestriaTrilha } from './escola';
+import { textoMeta } from '../../progress/maestria';
 import { kv } from './logic';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { registrarAcao } from '../../progress/jornadaServico';
@@ -147,6 +148,22 @@ export function LembraIdeia() {
         {q.opcoes.map((o) => <button key={o} type="button" class={`chip${resp && o === q.certa ? ' chip--ok' : ''}`} aria-pressed={resp === o} disabled={!!resp} onClick={() => responder(o)}>{o}</button>)}
       </div>
       {resp && <p role="status" class="extras__linha">{resp === q.certa ? 'Isso! Ideia guardada.' : 'Quase. A certa está marcada; amanhã tem outra.'}</p>}
+    </section>
+  );
+}
+
+/** Ciclo 10a: o aluno escolhe uma trilha foco para a semana. */
+export function FocoSemana() {
+  const [foco, setFoco] = useState(() => C.lerFoco(kv(), new Date()));
+  const t = TRILHAS.find((x) => x.id === foco);
+  return (
+    <section class="card" aria-labelledby="ex-foco">
+      <h2 id="ex-foco" class="hub-sec__h">Foco da semana</h2>
+      {t ? <p class="extras__linha"><strong>{t.nome}</strong>: {textoMeta(maestriaTrilha(loadEscola(kv()), t.id, LICOES, loadDesafios(kv())))}. <a class="escola__link" href="#/train?aba=escola&sub=biblioteca">Abrir a Biblioteca →</a></p>
+        : <p class="extras__linha">Escolha uma trilha para focar nesta semana. Dá para trocar quando quiser.</p>}
+      <div class="extras__chips" role="group" aria-label="Trilha foco da semana">
+        {TRILHAS.map((x) => <button key={x.id} type="button" class="chip" aria-pressed={foco === x.id} onClick={() => { C.escolherFoco(kv(), new Date(), x.id); setFoco(x.id); }}>{x.nome}</button>)}
+      </div>
     </section>
   );
 }

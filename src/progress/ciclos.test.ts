@@ -125,3 +125,12 @@ describe('ciclo 9: lembra a ideia', () => {
     expect(C.quizFeitoHoje(s, 'e')).toBe(false);
   });
 });
+
+describe('ciclo 10a: foco da semana', () => {
+  it('vale só na semana escolhida', () => {
+    const s = mem();
+    C.escolherFoco(s, new Date(2026, 11, 10), 'gambitos');
+    expect(C.lerFoco(s, new Date(2026, 11, 13))).toBe('gambitos');
+    expect(C.lerFoco(s, new Date(2026, 11, 14))).toBeNull();
+  });
+});
