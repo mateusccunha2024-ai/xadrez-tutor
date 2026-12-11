@@ -182,3 +182,24 @@ export const MOTIVO_KEY = 'xt.c.motivo';
 export const MOTIVOS = ['Vencer meus amigos', 'Jogar torneios', 'Treinar a cabeça', 'Me divertir', 'Chegar a mestre'] as const;
 export function lerMotivo(s: KV): string | null { const m = lerJSON<string>(s, MOTIVO_KEY, ''); return (MOTIVOS as readonly string[]).includes(m) ? m : null; }
 export const escolherMotivo = (s: KV, m: string): void => gravarJSON(s, MOTIVO_KEY, (MOTIVOS as readonly string[]).includes(m) ? m : '');
+
+// ---- Ciclo 11a: resumo da semana passada (reflexão e feedback periódico; Hattie e Timperley, 2007) ----
+export function resumoSemanaPassada(sem: Semana, caderno: readonly Anotacao[], agora: Date): { estrelas: number; ideias: number } | null {
+  const fim = semanaDe(agora);
+  const ini = semanaDe(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 7));
+  const ideias = caderno.filter((a) => a.dia >= ini && a.dia < fim).length;
+  return sem.anterior > 0 || ideias > 0 ? { estrelas: sem.anterior, ideias } : null;
+}
+
+// ---- Ciclo 11b: linhas perfeitas seguidas na prática (feedback imediato de domínio; "flow", Csikszentmihalyi, 1990) ----
+export const proximaSequencia = (atual: number, perfeita: boolean): number => (perfeita ? atual + 1 : 0);
+
+// ---- Ciclo 11c: hora de revisar (curva do esquecimento; Ebbinghaus, 1885; espaçamento) ----
+export const DATAS_KEY = 'xt.c.datas';
+export const REVISAR_DIAS = 14;
+export function registrarData(s: KV, id: string, agora: number): void { gravarJSON(s, DATAS_KEY, { ...lerJSON<Record<string, number>>(s, DATAS_KEY, {}), [id]: agora }); }
+/** Lições feitas há mais de 14 dias, a mais antiga primeiro. */
+export function paraRevisar<T extends LicaoMin>(licoes: readonly T[], prog: Prog, datas: Record<string, number>, agora: number): T[] {
+  const lim = agora - REVISAR_DIAS * 86_400_000;
+  return licoes.filter((l) => prog[l.id] > 0 && typeof datas[l.id] === 'number' && datas[l.id] < lim).sort((a, b) => datas[a.id] - datas[b.id]);
+}

@@ -145,3 +145,28 @@ describe('ciclo 10b: meu motivo', () => {
     expect(C.lerMotivo(s)).toBeNull();
   });
 });
+
+describe('ciclo 11', () => {
+  it('resumo da semana passada', () => {
+    const hoje = new Date(2026, 11, 16);
+    const sem = { semana: '2026-12-14', ganhas: 2, meta: 10, anterior: 7 };
+    const cad = [{ id: 'a', titulo: 'A', ideia: 'x', dia: '2026-12-09' }, { id: 'b', titulo: 'B', ideia: 'y', dia: '2026-12-15' }];
+    expect(C.resumoSemanaPassada(sem, cad, hoje)).toEqual({ estrelas: 7, ideias: 1 });
+    expect(C.resumoSemanaPassada({ ...sem, anterior: 0 }, [], hoje)).toBeNull();
+  });
+  it('sequência de linhas perfeitas', () => {
+    expect(C.proximaSequencia(2, true)).toBe(3);
+    expect(C.proximaSequencia(5, false)).toBe(0);
+  });
+  it('hora de revisar: feitas há mais de 14 dias, mais antiga primeiro', () => {
+    const s = mem();
+    const dia = 86_400_000;
+    const agora = 100 * dia;
+    C.registrarData(s, 'a', agora - 20 * dia);
+    C.registrarData(s, 'b', agora - 30 * dia);
+    C.registrarData(s, 'c', agora - 2 * dia);
+    const datas = C.lerJSON<Record<string, number>>(s, C.DATAS_KEY, {});
+    const ls = [L('a', 't', 'e4'), L('b', 't', 'e4'), L('c', 't', 'e4')];
+    expect(C.paraRevisar(ls, { a: 1, b: 2, c: 3 }, datas, agora).map((l) => l.id)).toEqual(['b', 'a']);
+  });
+});

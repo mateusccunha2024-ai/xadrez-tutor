@@ -7,7 +7,10 @@ import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico'
 import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maestria';
 import { shareText } from '../../platform/share';
 import { contarEvento } from '../../platform/metricas';
-import { somarEstrelasSemana } from '../../progress/ciclos';
+import { proximaSequencia, registrarData, somarEstrelasSemana } from '../../progress/ciclos';
+
+/** Ciclo 11b: linhas perfeitas seguidas nesta sessão do app. */
+let seqPerfeitas = 0;
 import { BotaoFavorita, LevarIdeia } from './EscolaExtras';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
@@ -105,6 +108,7 @@ function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'w
   const [meta, setMeta] = useState('');
   const [selo, setSelo] = useState('');
   const [marco, setMarco] = useState('');
+  const [seq, setSeq] = useState(0);
   const [desafio, setDesafio] = useState(false);
   const modo = useRef(false);
   const loadDesafiosAntes = useRef<string[]>(loadDesafios(kv()));
@@ -143,6 +147,8 @@ function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'w
       if (modo.current && s.erros === 0 && !antesDesafio.includes(licao.id)) contarEvento('desafio');
       setMarco(ganho ? textoMarco(SELO_NOME[ganho], TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? '') : '');
       setMeta(textoMeta(mDepois));
+      seqPerfeitas = proximaSequencia(seqPerfeitas, s.erros === 0);
+      setSeq(seqPerfeitas);
       setFim(n);
       return;
     }
@@ -197,6 +203,7 @@ function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'w
         <div class={`escola__coach${reacao ? ` escola__coach--${reacao}` : ''}`}><CoachBubble text={texto} mood={fim !== null ? 'feliz' : humor !== 'neutro' ? humor : seta ? 'alerta' : 'neutro'} /><SpeakButton text={texto} /></div>
         <Confete ativo={fim !== null} />
         {fim !== null && meta && <p class="escola__meta" role="status"><Icone de="medal" size={16} class="ico-inline" /> {meta}</p>}
+        {fim !== null && seq >= 2 && <p class="escola__meta" role="status">{seq} linhas perfeitas seguidas! Você está no ritmo.</p>}
         {fim !== null && <LevarIdeia licao={licao} />}
         {selo && <ConquistaToast rotulo="Selo de trilha conquistado" nome={`${selo} · ${TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? ''}`} icone="medal" onFechar={() => setSelo('')} />}
         <div class="actions">
