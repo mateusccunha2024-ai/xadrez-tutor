@@ -23,3 +23,19 @@ describe('ciclo 2', () => {
     expect(C.marcoLicoes(120)).toEqual({ atual: 100, proximo: null, faltam: 0 });
   });
 });
+
+describe('ciclo 3: meta semanal', () => {
+  it('semana começa na segunda', () => {
+    expect(C.semanaDe(new Date(2026, 11, 13))).toBe('2026-12-07'); // domingo
+    expect(C.semanaDe(new Date(2026, 11, 14))).toBe('2026-12-14'); // segunda
+  });
+  it('soma estrelas, troca a meta e vira a semana guardando a anterior', () => {
+    const s = mem();
+    const d = new Date(2026, 11, 10);
+    C.somarEstrelasSemana(s, d, 3);
+    expect(C.escolherMetaSemana(s, d, 20)).toMatchObject({ ganhas: 3, meta: 20 });
+    expect(C.escolherMetaSemana(s, d, 7).meta).toBe(10);
+    const nova = C.lerSemana(s, new Date(2026, 11, 15));
+    expect(nova).toMatchObject({ semana: '2026-12-14', ganhas: 0, anterior: 3, meta: 10 });
+  });
+});

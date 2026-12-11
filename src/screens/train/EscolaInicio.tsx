@@ -133,6 +133,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         </div>
       </section>
 
+      <X.MetaSemana />
       <EscolaEvolucao />
 
       <section class="hub-sec" aria-labelledby="es-curr">

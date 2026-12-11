@@ -25,3 +25,31 @@ export function marcoLicoes(feitas: number): { atual: number; proximo: number | 
   const proximo = MARCOS.find((m) => m > feitas) ?? null;
   return { atual, proximo, faltam: proximo === null ? 0 : proximo - feitas };
 }
+
+// ---- Ciclo 3: meta semanal escolhida pelo aluno (metas específicas e autoescolhidas; Locke e Latham, 2002; autonomia, Deci e Ryan) ----
+export const SEMANA_KEY = 'xt.c.semana';
+export const METAS_SEMANA = [5, 10, 20, 30] as const;
+export interface Semana { semana: string; ganhas: number; meta: number; anterior: number }
+/** Segunda-feira da semana (AAAA-MM-DD, local). */
+export function semanaDe(d: Date): string {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+export function lerSemana(s: KV, agora: Date): Semana {
+  const e = lerJSON<Semana>(s, SEMANA_KEY, { semana: '', ganhas: 0, meta: 10, anterior: 0 });
+  const sem = semanaDe(agora);
+  const meta = METAS_SEMANA.includes(e.meta as 5) ? e.meta : 10;
+  return e.semana === sem ? { ...e, meta } : { semana: sem, ganhas: 0, meta, anterior: e.semana ? e.ganhas : 0 };
+}
+export function somarEstrelasSemana(s: KV, agora: Date, n: number): Semana {
+  const e = lerSemana(s, agora);
+  const novo = { ...e, ganhas: e.ganhas + Math.max(0, Math.floor(n)) };
+  gravarJSON(s, SEMANA_KEY, novo);
+  return novo;
+}
+export function escolherMetaSemana(s: KV, agora: Date, meta: number): Semana {
+  const novo = { ...lerSemana(s, agora), meta: METAS_SEMANA.includes(meta as 5) ? meta : 10 };
+  gravarJSON(s, SEMANA_KEY, novo);
+  return novo;
+}

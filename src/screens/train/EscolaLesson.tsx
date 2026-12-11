@@ -7,6 +7,7 @@ import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico'
 import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maestria';
 import { shareText } from '../../platform/share';
 import { contarEvento } from '../../platform/metricas';
+import { somarEstrelasSemana } from '../../progress/ciclos';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -128,6 +129,7 @@ function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'w
       const depoisDesafio = modo.current && s.erros === 0 ? saveDesafio(kv(), licao.id) : loadDesafios(kv());
       const antesDesafio = loadDesafiosAntes.current;
       const depois = saveEscolaStars(kv(), licao.id, n);
+      somarEstrelasSemana(kv(), new Date(), (depois[licao.id] ?? 0) - tinha);
       // Feedback imediato: XP (lição nova vale mais que repetição), +5 na 1ª vez com 3 estrelas e a próxima meta da trilha.
       registrarAcao(tinha === 0 ? 'licao' : 'revisao', true);
       if (n === 3 && tinha < 3) registrarPerfeita();
