@@ -83,18 +83,22 @@ a.card, button.card { cursor: pointer; text-align: left; width: 100%; min-height
 
 .bnav__dot { position: absolute; top: 2px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #e0453a; box-shadow: 0 0 0 2px var(--surface); }
 /* 5 abas: ~72px cada em 360px, rótulo inteiro; a reticência fica só como rede de segurança (fonte grande) */
+/* teclado virtual aberto (src/app/teclado.ts): some a barra de baixo para sobrar espaço */
+html.kb:not(.tablet) .bnav { display: none; }
+html.kb:not(.tablet) .shell__main { padding-bottom: var(--s-2); }
+html.kb:not(.tablet) .toast-wrap { bottom: var(--s-3); }
 .bnav__item > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Modal */
-.modal-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.6); padding: var(--s-4); padding-bottom: calc(var(--s-4) + var(--safe-bottom)); }
-.modal { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: var(--s-5); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--s-4); max-height: 90dvh; overflow: auto; }
+.modal-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.6); padding: var(--s-4); padding-top: calc(var(--s-4) + var(--safe-top)); padding-bottom: calc(var(--s-4) + var(--safe-bottom)); overscroll-behavior: contain; }
+.modal { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: var(--s-5); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--s-4); max-height: calc(100dvh - var(--s-4) * 2 - var(--safe-top) - var(--safe-bottom)); overflow: auto; overscroll-behavior: contain; }
 .modal__title { font-size: var(--fs-lg); font-weight: 800; }
 .modal__actions { display: flex; gap: var(--s-2); justify-content: flex-end; }
 @media (min-width: 600px) { .modal-back { align-items: center; } }
 
 /* Toast */
 .toast-wrap { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--s-3)); z-index: 60; display: flex; justify-content: center; padding: 0 var(--s-4); pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s-3); max-width: 420px; background: var(--surface-3); border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); box-shadow: var(--shadow); font-weight: 600; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s-3); background: var(--surface-3); border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); box-shadow: var(--shadow); font-weight: 600; max-width: min(420px, 100%); min-width: 0; overflow-wrap: anywhere; }
 .toast--error { border-left-color: var(--danger); }
 .toast--warn { border-left-color: var(--mv-imprecisao); }
 .toast__close { min-width: var(--tap); min-height: var(--tap); margin: -8px -12px -8px 0; background: transparent; border: 0; color: var(--text-muted); font-size: 1.25rem; cursor: pointer; }
@@ -120,7 +124,7 @@ a.card, button.card { cursor: pointer; text-align: left; width: 100%; min-height
 .ds-sec { font-size: var(--fs-md); font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-top: var(--s-4); }
 .upd-notas { margin: 0 0 var(--s-3); padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--s-1); }
 .upd-dica { color: var(--text-muted); font-size: var(--fs-sm); }
-.upd-pill { position: fixed; left: 50%; bottom: calc(var(--nav-h, 64px) + 12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; overflow: hidden; padding: 8px 16px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); font-weight: 700; box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); white-space: nowrap; }
+.upd-pill { position: fixed; left: 50%; bottom: calc(var(--nav-h, 64px) + 12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; overflow: hidden; padding: 8px 16px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); font-weight: 700; box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); white-space: nowrap; max-width: calc(100vw - 24px); text-overflow: ellipsis; }
 .upd-pill i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width 0.3s ease; }
 
 /* jogar por texto (Jogar, puzzles, lições) */

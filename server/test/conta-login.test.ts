@@ -11,7 +11,7 @@ function setup() {
     const r = await handle(new Request(`https://api.test${path}`, { method: metodo, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) }), m.env, deps);
     return { status: r.status, j: (await r.json().catch(() => null)) as any };
   };
-  return { req };
+  return { req, m };
 }
 
 describe('conta com senha, progresso e painel ADM', () => {
@@ -44,5 +44,55 @@ describe('conta com senha, progresso e painel ADM', () => {
     }
     expect((await req('POST', '/online/admin/dar', { apelido: 'Bia22', item: 't:rei' }, dono.token)).status).toBe(404);
     expect((await req('GET', '/online/me', undefined, dono.token)).j.admin).toBe(null);
+  });
+
+  it('progresso com versão: aparelho com base velha leva 409 e não apaga o progresso novo', async () => {
+    const { req } = setup();
+    const c = (await req('POST', '/online/conta', { apelido: 'Ver1', senha: 'segredo1' })).j;
+    const r1 = await req('POST', '/online/progresso?base=0', undefined, c.token, JSON.stringify({ 'xt.a': 'novo' }));
+    expect(r1.status).toBe(200);
+    const em = r1.j.em as number;
+    // outro aparelho que nunca baixou (base 0) ou com base antiga: recusado
+    const r2 = await req('POST', `/online/progresso?base=${em - 1}`, undefined, c.token, JSON.stringify({ 'xt.a': 'velho' }));
+    expect(r2.status).toBe(409);
+    expect(r2.j).toMatchObject({ codigo: 'progresso_desatualizado', em });
+    expect((await req('GET', '/online/progresso', undefined, c.token)).j.dados).toBe(JSON.stringify({ 'xt.a': 'novo' }));
+    // com a base certa substitui; sem base (forçar) também
+    expect((await req('POST', `/online/progresso?base=${em}`, undefined, c.token, JSON.stringify({ 'xt.a': 'v2' }))).status).toBe(200);
+    expect((await req('POST', '/online/progresso', undefined, c.token, JSON.stringify({ 'xt.a': 'v3' }))).status).toBe(200);
+    expect((await req('GET', '/online/progresso', undefined, c.token)).j.dados).toBe(JSON.stringify({ 'xt.a': 'v3' }));
+  });
+  it('progresso menor que o anterior: apaga os pedaços que sobraram', async () => {
+    const { req, m } = setup();
+    const c = (await req('POST', '/online/conta', { apelido: 'Ped1', senha: 'segredo1' })).j;
+    const grande = JSON.stringify({ 'xt.a': 'x'.repeat(250_000) });
+    expect((await req('POST', '/online/progresso', undefined, c.token, grande)).status).toBe(200);
+    const st = m.contas.states.get(c.id)!.store;
+    const pedacos = () => [...st.keys()].filter((k) => /^prog:\d+$/.test(k)).length;
+    expect(pedacos()).toBeGreaterThan(1);
+    const pequeno = JSON.stringify({ 'xt.a': 'y' });
+    expect((await req('POST', '/online/progresso', undefined, c.token, pequeno)).status).toBe(200);
+    expect(pedacos()).toBe(1);
+    expect((await req('GET', '/online/progresso', undefined, c.token)).j.dados).toBe(pequeno);
+  });
+  it('trocar a senha derruba as sessões dos outros aparelhos e mantém a de quem trocou', async () => {
+    const { req } = setup();
+    const c = (await req('POST', '/online/conta', { apelido: 'Sen1', senha: 'segredo1' })).j;
+    const l1 = (await req('POST', '/online/login', { apelido: 'Sen1', senha: 'segredo1' })).j;
+    const l2 = (await req('POST', '/online/login', { apelido: 'Sen1', senha: 'segredo1' })).j;
+    expect((await req('POST', '/online/senha', { senha: 'nova1234', atual: 'segredo1' }, l1.token)).status).toBe(200);
+    expect((await req('GET', '/online/me', undefined, l1.token)).status).toBe(200);
+    expect((await req('GET', '/online/me', undefined, c.token)).status).toBe(401);
+    expect((await req('GET', '/online/me', undefined, l2.token)).status).toBe(401);
+    // a nova senha entra normalmente
+    expect((await req('POST', '/online/login', { apelido: 'Sen1', senha: 'nova1234' })).status).toBe(200);
+  });
+  it('login: no máximo 10 tentativas por hora para a mesma conta, mesmo de IPs diferentes', async () => {
+    const { req, m } = setup();
+    await req('POST', '/online/conta', { apelido: 'Lim1', senha: 'segredo1' });
+    for (let i = 0; i < 10; i++) expect((await req('POST', '/online/login', { apelido: 'Lim1', senha: 'errada' + i })).status).toBe(401);
+    expect((await req('POST', '/online/login', { apelido: 'Lim1', senha: 'segredo1' })).status).toBe(429);
+    m.t.now += 3_600_000;
+    expect((await req('POST', '/online/login', { apelido: 'Lim1', senha: 'segredo1' })).status).toBe(200);
   });
 });

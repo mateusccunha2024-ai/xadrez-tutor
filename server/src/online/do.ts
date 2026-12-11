@@ -27,10 +27,10 @@ export function jsonRes(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 }
 
-export async function lerJson<T = any>(request: Request): Promise<T | null> {
+export async function lerJson<T = any>(request: Request, max = 8192): Promise<T | null> {
   try {
     const t = await request.text();
-    if (t.length > 8192) return null;
+    if (t.length > max) return null;
     return JSON.parse(t) as T;
   } catch {
     return null;

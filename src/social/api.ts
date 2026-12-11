@@ -11,6 +11,7 @@ export class SocialError extends ApiError {
 }
 
 const S = '/online/social';
+export const REQ_TIMEOUT_MS = 20_000;
 
 export async function req<T>(metodo: string, caminho: string, tokenOu: string | (() => string), corpo?: unknown, raw?: { body: Blob; type: string }): Promise<T> {
   const token = typeof tokenOu === 'function' ? tokenOu() : tokenOu;
@@ -19,10 +20,16 @@ export async function req<T>(metodo: string, caminho: string, tokenOu: string | 
   if (raw) { headers['content-type'] = raw.type; body = raw.body; }
   else if (corpo !== undefined) { headers['content-type'] = 'application/json'; body = JSON.stringify(corpo); }
   let r: Response;
-  try { r = await fetch(baseUrl() + caminho, { method: metodo, headers, body }); }
-  catch { throw new SocialError(0, 'Sem conexão com o servidor.'); }
+  // sem tempo-limite uma rede "pendurada" deixaria a tela esperando para sempre (igual a `chamar` do online)
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const limite = ctl ? setTimeout(() => ctl.abort(), REQ_TIMEOUT_MS) : undefined;
   let j: unknown = null;
-  try { j = await r.json(); } catch { /* corpo vazio */ }
+  try {
+    r = await fetch(baseUrl() + caminho, { method: metodo, headers, body, signal: ctl?.signal });
+    // o tempo-limite vale também para a leitura do corpo
+    try { j = await r.json(); } catch (e) { if (ctl?.signal.aborted) throw e; /* corpo vazio */ }
+  } catch { throw new SocialError(0, 'Sem conexão com o servidor.'); }
+  finally { clearTimeout(limite); }
   if (!r.ok) {
     const m = (j ?? {}) as { erro?: string; msg?: string; codigo?: string; ate?: number | null };
     throw new SocialError(r.status, m.erro || m.msg || (r.status === 429 ? 'Calma! Muitas tentativas, espere um pouco.' : `Erro ${r.status}`), m.codigo, m.ate);

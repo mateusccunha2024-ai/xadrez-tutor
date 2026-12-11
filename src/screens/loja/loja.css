@@ -10,13 +10,13 @@
 .lj-msg { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
 .lj-sec { display: flex; flex-direction: column; gap: var(--s-2); }
 .lj-pacotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
-.lj-pacote { display: flex; align-items: center; gap: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); }
+.lj-pacote { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); }
 .lj-pacote__n { font-weight: 800; flex: 1; }
 .lj-pacote__p { color: var(--text-muted); font-size: var(--fs-sm); }
-.lj-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2); }
+.lj-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
 .lj-item { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: var(--s-2); border: 2px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); text-align: center; }
 .lj-item--meu { border-color: var(--accent-strong); }
-.lj-item__nome { font-weight: 700; font-size: var(--fs-sm); }
+.lj-item__nome { font-weight: 700; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .lj-item__preco { font-size: var(--fs-xs); color: var(--text-muted); }
 .lj-btn { min-height: var(--tap); min-width: var(--tap); width: 100%; padding: var(--s-1) var(--s-2); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .lj-btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }

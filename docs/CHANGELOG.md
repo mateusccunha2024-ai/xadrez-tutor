@@ -1,5 +1,12 @@
 # Changelog
 
+## Varredura, fotos de perfil, celular e site para PC (2026-12-10)
+- Fotos de perfil: nunca chegavam ao servidor (o servidor recusava qualquer pedido acima de 4 KB e a conta acima de 8 KB, e a foto tem de 20 a 190 KB). Agora sobem e todos veem; quem já escolheu foto tem ela reenviada sozinha. O erro não volta mais como "ok".
+- Site para PC: workflow do Cloudflare Pages (metchess.pages.dev) baixa os modelos do bot humano antes dos testes (era o que falhava) e usa o servidor publicado; servidor aceita a origem do site.
+- Bugs corrigidos: aparelho antigo apagava o progresso novo da conta (agora há versão); sair da conta limpa push e dados da conta; mesma conta em dois aparelhos não fica reconectando sem fim; compra de moedas paga não some quando o servidor ainda não sabe a idade; trocar a senha derruba as outras sessões; limite de login por conta; código de desafio não queima se a partida falhar; chat com tempo-limite; "digitando" não pisca; opção inválida de mensagens temporárias recusada.
+- Celular: chat com teclado aberto (barra de baixo some), sem rolagem dupla; modais, avisos e botões cabendo em telas de 320 px; alvos de toque de 44 px; textos que não estouram; animações sem rolagem lateral.
+- Limpeza: tela de jogo antiga (src/legacy) e funções sem uso removidas.
+
 ## Foto de perfil sem trava de idade (2026-12-08)
 - Pedido do Mateus: quem pôs foto quer mostrar. Sem trava de idade: qualquer conta pode pôr foto (decisão de Mateus, ciente do risco LGPD/ECA/Play com menores de 13). Todos os jogadores logados veem (amigos, partidas, ranking). Política de privacidade atualizada.
 - Testado no Worker real local (`wrangler dev`): foto sem idade sobe, outro jogador baixa igual, sem login dá 401, menor de 13 recusado, ranking leva a foto e o id.

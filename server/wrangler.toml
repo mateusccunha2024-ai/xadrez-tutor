@@ -67,7 +67,7 @@ simple = { limit = 120, period = 60 }
 
 [vars]
 # Origens permitidas no CORS (separadas por vírgula). Adicione o domínio do GitHub Pages.
-ALLOWED_ORIGINS = "capacitor://localhost,https://localhost,https://SEU-USUARIO.github.io"
+ALLOWED_ORIGINS = "capacitor://localhost,https://localhost,https://metchess.pages.dev"
 # Modelo do professor (premium). Opção barata: claude-haiku-5-5
 COACH_MODEL = "claude-sonnet-5-5"
 # Modelo do plano grátis (padrão no código: claude-haiku-5-5).

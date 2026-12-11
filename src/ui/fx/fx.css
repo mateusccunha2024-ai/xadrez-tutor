@@ -20,13 +20,13 @@ html.sem-animacao .fx-raiz, html.sem-animacao .fx-raiz *, html.sem-animacao .fx-
 
 /* ---------------------------------------------------------------- Palco */
 .fx-palco {
-  position: fixed; inset: 0; z-index: var(--fx-z); overflow: hidden;
+  position: fixed; inset: 0; z-index: var(--fx-z); overflow: hidden; overflow: clip; overscroll-behavior: contain;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: calc(var(--safe-top) + var(--s-4)) var(--s-4) calc(var(--safe-bottom) + var(--s-4));
   background: rgba(9, 10, 13, .9); color: var(--text); cursor: pointer;
   animation: fx-fade .2s ease-out both;
 }
-.fx-palco__cena { position: relative; flex: 1; width: 100%; display: grid; place-items: center; }
+.fx-palco__cena { position: relative; flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; overflow: hidden; overflow: clip; }
 .fx-palco__acoes { position: relative; z-index: 2; width: 100%; max-width: 360px; display: flex; justify-content: center; }
 .fx-palco__btn { min-height: var(--tap); min-width: 160px; }
 
@@ -38,7 +38,7 @@ html.sem-animacao .fx-raiz, html.sem-animacao .fx-raiz *, html.sem-animacao .fx-
 @keyframes fx-cq-txt { 0%, 40% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: none; } }
 @keyframes fx-cq-brilho { 0% { transform: translateX(-120%); opacity: 1; } 99% { opacity: 1; } 100% { transform: translateX(260%); opacity: 0; } }
 @keyframes fx-cq-anel { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
-.fx-cq-wrap { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + var(--s-4)); z-index: var(--fx-z); display: flex; justify-content: center; padding: 0 var(--s-4); pointer-events: none; }
+.fx-cq-wrap { position: fixed; left: 0; right: 0; overflow-x: clip; top: calc(var(--safe-top) + var(--s-4)); z-index: var(--fx-z); display: flex; justify-content: center; padding: 0 var(--s-4); pointer-events: none; }
 .fx-cq { max-width: 100%; animation: fx-cq-sobe .35s cubic-bezier(.2, .8, .2, 1) both, fx-cq-sai .35s ease-in 3.1s forwards; }
 .fx-cq__pill { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: 64px; max-width: 420px; padding-right: var(--s-5); border-radius: 32px; overflow: hidden; }
 .fx-cq__fundo { position: absolute; inset: 0; border-radius: 32px; background: linear-gradient(90deg, #20242d, #2a303c); border: 1px solid var(--fx-ouro); box-shadow: 0 0 0 1px rgba(240, 193, 75, .25), 0 12px 32px rgba(0, 0, 0, .5); transform-origin: left center; animation: fx-cq-abre .5s cubic-bezier(.3, 1.2, .4, 1) .45s both; }
@@ -101,8 +101,8 @@ html.sem-animacao .fx-raiz, html.sem-animacao .fx-raiz *, html.sem-animacao .fx-
 @keyframes fx-dir { from { transform: translateX(110%); } to { transform: none; } }
 @keyframes fx-vs { 0% { transform: scale(3); opacity: 0; } 60% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .fx-vs { background: rgba(9, 10, 13, .96); }
-.fx-vs__cena { position: relative; width: 100%; max-width: 520px; height: 440px; }
-.fx-vs__lado { position: absolute; left: 0; width: 100%; height: 220px; display: flex; align-items: center; gap: 14px; padding: 0 var(--s-6); }
+.fx-vs__cena { position: relative; width: 100%; max-width: 520px; height: min(440px, 60dvh); }
+.fx-vs__lado { position: absolute; left: 0; width: 100%; height: 50%; display: flex; align-items: center; gap: 14px; padding: 0 var(--s-6); }
 .fx-vs__lado--eu { top: 0; background: linear-gradient(120deg, #1d3a27, #15171c); clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); animation: fx-esq .5s cubic-bezier(.2, .8, .2, 1) .1s both; }
 .fx-vs__lado--ele { bottom: 0; justify-content: flex-end; background: linear-gradient(300deg, #2a2350, #15171c); clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 100%); animation: fx-dir .5s cubic-bezier(.2, .8, .2, 1) .1s both; }
 .fx-vs__av { flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; }
@@ -112,7 +112,7 @@ html.sem-animacao .fx-raiz, html.sem-animacao .fx-raiz *, html.sem-animacao .fx-
 .fx-vs__info b { font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-vs__info small { color: var(--text-muted); font-size: var(--fs-sm); }
 .fx-vs__info--dir { align-items: flex-end; text-align: right; }
-.fx-vs__vs { position: absolute; left: 0; right: 0; top: 182px; text-align: center; font-size: 64px; line-height: 76px; font-weight: 900; text-shadow: 0 0 20px rgba(255, 255, 255, .5); animation: fx-vs .45s cubic-bezier(.2, .8, .2, 1) .6s both; }
+.fx-vs__vs { position: absolute; left: 0; right: 0; top: calc(50% - 38px); text-align: center; font-size: 64px; line-height: 76px; font-weight: 900; text-shadow: 0 0 20px rgba(255, 255, 255, .5); animation: fx-vs .45s cubic-bezier(.2, .8, .2, 1) .6s both; }
 .fx-vs__ritmo { position: absolute; left: 0; right: 0; bottom: -36px; text-align: center; color: var(--text-muted); font-size: var(--fs-sm); }
 
 /* ---------------------------------------------------------------- Fim da partida (faixa diagonal) */

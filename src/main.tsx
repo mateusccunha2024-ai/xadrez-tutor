@@ -4,6 +4,7 @@ import './ui/tokens.css';
 import './ui/ui.css';
 import './ui/icons.css';
 import './ui/motion.css';
+import './app/teclado';
 import { aplicarAnimacoes, aplicarEscala } from './ui/motion';
 import { App } from './app/App';
 import { applyTheme } from './ui/themes';

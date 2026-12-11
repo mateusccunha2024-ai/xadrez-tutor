@@ -215,6 +215,7 @@ describe('chat 1:1', () => {
     const wb = await s.ligar(b, conv);
     expect((await a.api('POST', `/conversa/${conv}/temporarias`, { opcao: '24h' })).j.temporarias).toBe('24h');
     expect((await a.api('POST', `/conversa/${conv}/temporarias`, { opcao: '1h' })).j.codigo).toBe('temporarias_invalido');
+    for (const opcao of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) expect((await a.api('POST', `/conversa/${conv}/temporarias`, { opcao })).j.codigo).toBe('temporarias_invalido');
     s.t.now += 1000;
     await a.api('POST', `/conversa/${conv}/mensagem`, { texto: 'some logo' });
     const img = await s.raw('POST', `/online/social/conversa/${conv}/midia?tipo=imagem`, JPEG, { authorization: `Bearer ${a.token}`, 'content-type': 'image/jpeg' });

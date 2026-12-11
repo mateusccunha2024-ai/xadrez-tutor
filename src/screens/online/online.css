@@ -44,7 +44,7 @@
 /* ---- Tela da partida: cartões dos jogadores, relógios, lances, ações ---- */
 .on--jogo { gap: var(--s-3); padding: var(--s-3); width: 100%; max-width: 1180px; margin-inline: auto; }
 .on__tab, .on__lado { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; width: 100%; margin-inline: auto; }
-.on__tab { max-width: min(100%, 720px, calc(100dvh - 250px)); }
+.on__tab { max-width: min(100%, 720px, calc(100dvh - 250px - var(--nav-h) - var(--safe-bottom))); }
 .on__tab .board-wrap, .on__tab > :not(.on__cartao) { width: 100%; }
 .on__lado { max-width: 720px; gap: var(--s-3); }
 .on__cartao { display: flex; align-items: center; gap: var(--s-2); padding: 4px 2px; min-height: 48px; }
@@ -75,13 +75,15 @@ html.sem-animacao .on__clock--critico::after { animation: none; opacity: 0; }
 .on__lances li { flex: 0 0 auto; }
 .on__lances li:last-child { font-weight: 800; }
 .on__lances-vazio { padding: 6px var(--s-3); border-radius: 10px; background: var(--surface-2); }
-.on__acoes { display: flex; gap: var(--s-2); }
-.on__acoes > .btn { flex: 1 1 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.on__acoes > .btn[aria-label="Segurança"] { flex: 0 0 auto; width: 44px; padding: 0; }
+.on__acoes { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.on__acoes > .btn { flex: 1 1 0; min-width: 0; min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.on__acoes > .btn[aria-label="Segurança"] { flex: 0 0 auto; width: var(--tap); padding: 0; }
 .on__seg .on__row { justify-content: flex-start; }
 @media (min-width: 900px) and (orientation: landscape) {
   .on--jogo { display: grid; grid-template-columns: minmax(0, auto) minmax(300px, 380px); align-items: start; justify-content: center; gap: var(--s-5); }
-  .on__tab { width: min(760px, calc(100dvh - 170px)); max-width: none; }
+  .on__tab { width: min(760px, calc(100dvh - 170px - var(--nav-h) - var(--safe-bottom))); max-width: none; }
+  /* tablet: a barra vira trilho lateral, não come altura */
+  html.tablet .on__tab { width: min(760px, calc(100dvh - 170px - var(--safe-bottom))); }
   .on__lado { max-width: 380px; }
 }
 html.tam-grande .on__clock, html.tam-maior .on__clock { font-size: 1.3rem; padding-inline: 10px; }

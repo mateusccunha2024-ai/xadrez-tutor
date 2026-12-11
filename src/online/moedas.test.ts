@@ -64,14 +64,37 @@ describe('fluxo de compra (Play -> fila -> servidor)', () => {
     expect(r.ok).toBe(false);
     expect(lerPendentes(storage)).toEqual([]);
   });
-  it('403 de idade após pagar: mensagem clara e sai da fila', async () => {
-    for (const cod of ['menor_de_13', 'idade_nao_informada']) {
-      const storage = mem();
-      const r = await comprarMoedas('moedas_500', { storage, enviar: async () => { throw new ApiError(403, 'x', cod); }, comprarNaPlay: OKPLAY });
-      expect(r).toMatchObject({ ok: false, message: MSG_IDADE });
-      expect(MSG_IDADE).toMatch(/Google devolve o valor em até 3 dias/);
-      expect(lerPendentes(storage)).toEqual([]);
-    }
+  it('403 menor de 13 após pagar: mensagem clara e sai da fila', async () => {
+    const storage = mem();
+    const r = await comprarMoedas('moedas_500', { storage, enviar: async () => { throw new ApiError(403, 'x', 'menor_de_13'); }, comprarNaPlay: OKPLAY });
+    expect(r).toMatchObject({ ok: false, message: MSG_IDADE });
+    expect(MSG_IDADE).toMatch(/Google devolve o valor em até 3 dias/);
+    expect(lerPendentes(storage)).toEqual([]);
+  });
+  it('403 idade não informada: compra paga continua na fila; reenvia a idade e tenta de novo', async () => {
+    const storage = mem();
+    const r = await comprarMoedas('moedas_500', { storage, enviar: async () => { throw new ApiError(403, 'x', 'idade_nao_informada'); }, comprarNaPlay: OKPLAY });
+    expect(r.ok).toBe(true);
+    expect(lerPendentes(storage)).toEqual([C]);
+    expect(classificarErro(new ApiError(403, 'x', 'idade_nao_informada')).destino).toBe('adiar');
+    // com a idade local: manda ao servidor e a segunda tentativa credita
+    let sabe = false;
+    const informarIdade = vi.fn(async () => { sabe = true; return true; });
+    const enviar = vi.fn(async () => { if (!sabe) throw new ApiError(403, 'x', 'idade_nao_informada'); return { ok: true, creditado: true, moedas: 500, saldo: 500 }; });
+    const r2 = await enviarCompra(C, { storage, enviar, informarIdade });
+    expect(r2.destino).toBe('creditado');
+    expect(informarIdade).toHaveBeenCalledTimes(1);
+    expect(enviar).toHaveBeenCalledTimes(2);
+    expect(lerPendentes(storage)).toEqual([]);
+  });
+  it('idade não informada e sem idade local: fica na fila, sem segunda tentativa', async () => {
+    const storage = mem();
+    guardarPendente(C, storage);
+    const enviar = vi.fn(async () => { throw new ApiError(403, 'x', 'idade_nao_informada'); });
+    const r = await enviarCompra(C, { storage, enviar, informarIdade: async () => false });
+    expect(r).toMatchObject({ destino: 'adiar', codigo: 'idade_nao_informada' });
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(lerPendentes(storage)).toEqual([C]);
   });
   it('creditado:false sem jaCreditado mantém na fila; só creditado/jaCreditado true tiram', async () => {
     const storage = mem();

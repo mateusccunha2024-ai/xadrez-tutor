@@ -41,10 +41,6 @@ export function hasInAppBrowser(): boolean {
   return typeof window !== 'undefined' && !!w().cordova?.InAppBrowser;
 }
 
-export function isNativeApp(): boolean {
-  return typeof window !== 'undefined' && w().Capacitor?.isNativePlatform?.() === true;
-}
-
 function parseMessage(d: unknown): unknown {
   if (typeof d === 'string') {
     try { return JSON.parse(d); } catch { return d; }

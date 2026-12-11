@@ -240,6 +240,24 @@ describe('fila e desafio', () => {
     s.t.now += 3 * 3600_000; // KV expira o desafio (o KV de teste não expira sozinho)
   });
 
+  it('desafio: se a partida não for criada, o contador de uso é desfeito e dá para aceitar de novo', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const d = await s.req('POST', '/online/desafio', { ritmo: '10+0' }, a.token);
+    const games = s.env.GAMES!;
+    const getOriginal = games.get.bind(games);
+    games.get = () => { throw new Error('DO fora do ar'); };
+    const r = await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, b.token);
+    games.get = getOriginal;
+    expect(r.status).toBe(503);
+    expect(r.j.codigo).toBe('desafio_falhou');
+    expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, a.token)).j).toEqual({ pronto: false });
+    const ok = await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, b.token);
+    expect(ok.status).toBe(200);
+    expect(ok.j.jogoId).toBeTruthy();
+  });
+
   it('bloquear impede pareamento e aceitar desafio; desbloquear volta ao normal', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');
@@ -608,6 +626,16 @@ describe('apelido novo e foto de perfil', () => {
     // outros jogadores (não amigos) também veem a foto
     expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).j.foto).toBe(png);
     expect((await s.req('GET', `/online/avatar/${a.id}`)).status).toBe(401);
+    // foto de tamanho real (~60 KB, como a que o app gera): antes o limite de 4 KB do corpo recusava
+    const jpeg = (n: number) => { let t = '\xff\xd8\xff\xe0'; for (let i = 0; i < n; i++) t += String.fromCharCode(i % 251); return btoa(t); };
+    const grande = jpeg(60_000);
+    const g = await s.req('POST', '/online/avatar', { foto: grande }, a.token);
+    expect(g.status).toBe(200);
+    expect(g.j.avatar).toMatch(/^f:/);
+    expect((await s.req('GET', `/online/avatar/${a.id}`, undefined, b.token)).j.foto).toBe(grande);
+    // acima do limite (150 KB) continua recusada
+    const enorme = jpeg(160_000);
+    expect((await s.req('POST', '/online/avatar', { foto: enorme }, a.token)).status).toBe(400);
     // sem trava de idade: quem disse ter menos de 13 também põe foto
     await s.req('POST', '/online/social/idade', { maior13: false }, b.token);
     expect((await s.req('POST', '/online/avatar', { foto: png }, b.token)).j.avatar).toMatch(/^f:/);

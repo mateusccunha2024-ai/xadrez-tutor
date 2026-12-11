@@ -5,6 +5,7 @@ import { ApiError, lerConta } from './api';
 import { economia, type RespCompraMoedas } from './economia';
 import { guardarPosse } from './posse';
 import { lerIdade } from '../social/state';
+import { social } from '../social/api';
 import { comprarPacoteMoedas, comprasMoedasNaPlay, isNativeAndroid, type CompraMoedas, type ResultadoCompraPlay } from '../platform/billing';
 
 export const PENDENTES_KEY = 'xt.moedas.pendentes';
@@ -55,13 +56,13 @@ export interface ResultadoEnvio { destino: DestinoEnvio; saldo?: number; moedas?
 
 /** Recusa definitiva (o servidor entendeu e disse que essa compra não vale): sai da fila. O resto fica para depois. */
 const DESCARTAR = new Set(['compra_invalida', 'produto_invalido', 'compra_de_teste', 'compra_ja_usada']);
-const IDADE = new Set(['menor_de_13', 'idade_nao_informada']);
 export function classificarErro(e: unknown): { destino: 'descartado' | 'bloqueado-idade' | 'adiar'; codigo?: string } {
   if (e instanceof ApiError) {
     const ok400 = e.status === 400 && (e.codigo === 'compra_invalida' || e.codigo === 'produto_invalido' || e.codigo === 'compra_de_teste');
     const ok409 = e.status === 409 && e.codigo === 'compra_ja_usada';
     if (e.codigo && DESCARTAR.has(e.codigo) && (ok400 || ok409)) return { destino: 'descartado', codigo: e.codigo };
-    if (e.status === 403 && e.codigo && IDADE.has(e.codigo)) return { destino: 'bloqueado-idade', codigo: e.codigo };
+    // só "menor de 13" é recusa de vez; "idade não informada" é o servidor sem a resposta: a compra fica na fila
+    if (e.status === 403 && e.codigo === 'menor_de_13') return { destino: 'bloqueado-idade', codigo: e.codigo };
     return { destino: 'adiar', codigo: e.codigo };
   }
   return { destino: 'adiar' };
@@ -72,6 +73,8 @@ export interface DepsMoedas {
   storage: Arm | null;
   /** Conta logada: dona dos itens novos da fila; o reenvio só pega os dela. */
   conta?: string | null;
+  /** Reenvia ao servidor a idade guardada no aparelho (quando ele responde `idade_nao_informada`). true = enviou. */
+  informarIdade?: () => Promise<boolean>;
 }
 
 /** Tokens com envio em andamento: compra e reenvio nunca mandam o mesmo token ao mesmo tempo. */
@@ -82,7 +85,12 @@ export async function enviarCompra(c: CompraMoedas, d: DepsMoedas): Promise<Resu
   if (emEnvio.has(c.purchaseToken)) return { destino: 'adiar', codigo: 'em_andamento' };
   emEnvio.add(c.purchaseToken);
   try {
-    const r = await d.enviar(c);
+    let r: RespCompraMoedas;
+    try { r = await d.enviar(c); } catch (e) {
+      // o servidor não sabe a idade (respondida só neste aparelho): manda a idade e tenta de novo uma vez
+      if (!(e instanceof ApiError && e.status === 403 && e.codigo === 'idade_nao_informada' && d.informarIdade && (await d.informarIdade().catch(() => false)))) throw e;
+      r = await d.enviar(c);
+    }
     if (r.jaCreditado === true) { tirarPendente(c.purchaseToken, d.storage); return { destino: 'ja-creditado', saldo: r.saldo }; }
     if (r.creditado === true) { tirarPendente(c.purchaseToken, d.storage); return { destino: 'creditado', saldo: r.saldo, moedas: r.moedas }; }
     return { destino: 'adiar', codigo: 'sem_confirmacao' }; // resposta sem confirmação de crédito: fica na fila
@@ -126,7 +134,10 @@ export async function reenviarPendentes(d: DepsMoedas & { daPlay?: () => Promise
 
 // ---------------------------------------------------------------- ligação com o app real
 function depsReais(token: string): DepsMoedas {
-  return { enviar: (c) => economia.comprarMoedas(token, c.productId, c.purchaseToken), storage: arm(), conta: lerConta()?.id ?? null };
+  return {
+    enviar: (c) => economia.comprarMoedas(token, c.productId, c.purchaseToken), storage: arm(), conta: lerConta()?.id ?? null,
+    informarIdade: async () => { const v = lerIdade(); if (v === null) return false; await social.idade(v); return true; },
+  };
 }
 const aplicarSaldo = (saldo?: number) => { if (typeof saldo === 'number') guardarPosse({ moedas: saldo }); };
 

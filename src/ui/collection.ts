@@ -16,7 +16,6 @@ export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' &
 
 export type SomLance = 'madeira' | 'off';
 export const SONS_LANCE: { id: SomLance; nome: string }[] = [{ id: 'madeira', nome: 'Madeira' }, { id: 'off', nome: 'Desligado' }];
-export const isSomLance = (v: unknown): v is SomLance => SONS_LANCE.some((s) => s.id === v);
 /** Estilos antigos (clássico, suave) viram madeira. */
 export const somLanceDe = (v: unknown): SomLance => (v === 'off' ? 'off' : 'madeira');
 

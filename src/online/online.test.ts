@@ -5,7 +5,8 @@ import { apelidoValido, bloquear, destinos, formatarRelogio, lerBloqueados, lerH
 import type { Estado, LanceMsg } from './protocol';
 import { diasDoRitmo, ehDiaria, grupoDoRitmo, parseRitmo, poolDoRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo } from './protocol';
 import { aplicarLanceMsg, aplicarUci, jogarOtimista, otimistaVazio, qualidadeRtt, receberServidor } from './state';
-import { backoffMs } from './api';
+import { abrirJogo, backoffMs, WS_SUBSTITUIDO } from './api';
+import { vi } from 'vitest';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 const est = (o: Partial<Estado> = {}): Estado => ({ t: 'estado', fen: new Chess().fen(), pgn: '', brancas: 'ana', pretas: 'beto', relogio: { b: 60000, p: 60000 }, vez: 'b', ...o });
@@ -107,5 +108,44 @@ describe('K3: lance otimista e lance compacto', () => {
   it('sinal e backoff de reconexão', () => {
     expect(qualidadeRtt(null)).toBe(0); expect(qualidadeRtt(50)).toBe(3); expect(qualidadeRtt(200)).toBe(2); expect(qualidadeRtt(900)).toBe(1);
     expect([0, 1, 2, 3, 4, 5, 9].map(backoffMs)).toEqual([250, 500, 1000, 2000, 4000, 4000, 4000]);
+  });
+});
+
+describe('abrirJogo: socket substituído', () => {
+  class WsFalso {
+    static abertos: WsFalso[] = [];
+    readyState = 0;
+    onopen: (() => void) | null = null;
+    onmessage: ((e: { data: string }) => void) | null = null;
+    onclose: ((e: { code: number }) => void) | null = null;
+    constructor(public url: string) { WsFalso.abertos.push(this); }
+    send() { /* nada */ }
+    close() { this.readyState = 3; }
+  }
+  it('fechado com 4000 (partida aberta em outro aparelho): avisa e não reconecta', () => {
+    vi.useFakeTimers();
+    try {
+      WsFalso.abertos = [];
+      const estados: string[] = [];
+      abrirJogo('j1', 'tok', { onMsg: () => {}, onEstado: (e) => estados.push(e) }, WsFalso as unknown as typeof WebSocket);
+      expect(WsFalso.abertos).toHaveLength(1);
+      WsFalso.abertos[0].onclose?.({ code: WS_SUBSTITUIDO });
+      vi.advanceTimersByTime(60_000);
+      expect(estados).toEqual(['substituido']);
+      expect(WsFalso.abertos).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
+  });
+  it('queda comum continua reconectando', () => {
+    vi.useFakeTimers();
+    try {
+      WsFalso.abertos = [];
+      const estados: string[] = [];
+      const c = abrirJogo('j1', 'tok', { onMsg: () => {}, onEstado: (e) => estados.push(e) }, WsFalso as unknown as typeof WebSocket);
+      WsFalso.abertos[0].onclose?.({ code: 1006 });
+      vi.advanceTimersByTime(1000);
+      expect(estados[0]).toBe('reconectando');
+      expect(WsFalso.abertos).toHaveLength(2);
+      c.fechar();
+    } finally { vi.useRealTimers(); }
   });
 });

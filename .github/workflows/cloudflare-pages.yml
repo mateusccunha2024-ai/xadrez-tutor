@@ -33,12 +33,15 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Modelos do bot humano (Maia)
+        run: node scripts/fetch-maia.mjs
+
       - name: Testes
         run: npm test
 
       - name: Build web
         env:
-          VITE_COACH_URL: ${{ vars.VITE_COACH_URL }}
+          VITE_COACH_URL: ${{ vars.VITE_COACH_URL || 'https://xadrez-tutor-server.mateusccunha-2024.workers.dev' }}
           VITE_ONLINE_URL: ${{ vars.VITE_ONLINE_URL }}
         run: npm run build
 

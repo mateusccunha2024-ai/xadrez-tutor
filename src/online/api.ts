@@ -60,7 +60,8 @@ export const api = {
   login: (apelido: string, senha: string) => chamar<ContaResp>('POST', '/online/login', { apelido, senha }),
   senha: (token: string, senha: string, email?: string, atual?: string, codigo?: string) => chamar<{ ok: true }>('POST', '/online/senha', { senha, email, atual, codigo }, token),
   progresso: (token: string) => chamar<{ dados: string | null; em?: number | null }>('GET', '/online/progresso', undefined, token),
-  salvarProgresso: (token: string, dados: Record<string, string>) => chamar<{ ok: true; em: number }>('POST', '/online/progresso', dados, token),
+  /** `base` = `em` do último progresso que este aparelho conhece; a conta com um mais novo responde 409 `progresso_desatualizado`. Sem `base`: substitui sem conferir. */
+  salvarProgresso: (token: string, dados: Record<string, string>, base?: number) => chamar<{ ok: true; em: number }>('POST', `/online/progresso${base === undefined ? '' : `?base=${Math.max(0, Math.floor(base))}`}`, dados, token),
   me: (token: string) => chamar<MeResp>('GET', '/online/me', undefined, token),
   entrarFila: (token: string, ritmo: Ritmo, valendo: boolean) => chamar<FilaResp>('POST', '/online/fila', { ritmo, valendo }, token),
   sairFila: (token: string) => chamar<unknown>('DELETE', '/online/fila', undefined, token),
@@ -88,11 +89,16 @@ export const PING_MS = 20_000;
 /** Reconexão rápida: 250 ms, 500, 1 s, 2 s, 4 s, 4 s… */
 export const backoffMs = (tentativa: number): number => Math.min(4000, 250 * 2 ** Math.max(0, tentativa));
 const MAX_TENTATIVAS = 40;
+/** Código com que o servidor fecha o socket antigo quando a mesma conta abre a partida em outro aparelho/aba. */
+export const WS_SUBSTITUIDO = 4000;
+export const MSG_SUBSTITUIDO = 'Partida aberta em outro aparelho.';
+/** substituido = a partida foi aberta em outro aparelho (não reconecta, senão os dois ficam se derrubando). */
+export type EstadoConexao = 'conectado' | 'reconectando' | 'caiu' | 'substituido';
 
 /** Abre o WebSocket da partida (protocolo v2: lance compacto). Mede o RTT com ping/pong a cada ~20 s e reconecta sozinho com backoff curto. */
 export function abrirJogo(
   jogoId: string, token: string,
-  h: { onMsg(m: MsgServidor): void; onEstado(s: 'conectado' | 'reconectando' | 'caiu'): void; onRtt?(ms: number): void },
+  h: { onMsg(m: MsgServidor): void; onEstado(s: EstadoConexao): void; onRtt?(ms: number): void },
   WS: typeof WebSocket = WebSocket,
 ): Canal {
   const wsBase = baseUrl().replace(/^http/, 'ws');
@@ -141,7 +147,10 @@ export function abrirJogo(
         h.onMsg(m);
       } catch { /* mensagem inválida: ignora */ }
     };
-    ws.onclose = () => aoFechar();
+    ws.onclose = (e) => {
+      if (e?.code === WS_SUBSTITUIDO) { parar(); h.onEstado('substituido'); return; }
+      aoFechar();
+    };
   };
   // voltou a internet ou o app voltou ao primeiro plano: não espera o próximo ciclo
   const retomar = () => {
@@ -157,14 +166,15 @@ export function abrirJogo(
   const visivel = () => { if (typeof document !== 'undefined' && !document.hidden) retomar(); };
   if (typeof window !== 'undefined') window.addEventListener('online', online);
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visivel);
+  /** Para de vez: sem reconexão nem ouvintes. */
+  const parar = () => {
+    fechado = true; clearInterval(timerPing); clearTimeout(timerRe);
+    if (typeof window !== 'undefined') window.removeEventListener('online', online);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visivel);
+  };
   abrir();
   return {
     enviar: (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); },
-    fechar: () => {
-      fechado = true; clearInterval(timerPing); clearTimeout(timerRe);
-      if (typeof window !== 'undefined') window.removeEventListener('online', online);
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visivel);
-      ws?.close();
-    },
+    fechar: () => { parar(); ws?.close(); },
   };
 }
