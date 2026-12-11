@@ -1,5 +1,8 @@
 # Changelog
 
+## Temas Clube, Recreio e Estúdio mais suaves (2026-12-11)
+- Cores menos fortes nos três temas de `src/ui/themes.ts` (pedido do Mateus). `estilos.css` não tinha mais as cores fixas fortes (#ffcf33, #d9b96a, #1f4dff, #2a62cc, #58b36a, #b08a12); nada a trocar. Contraste do `themes.test.ts` continua passando.
+
 ## Peças: 9 conjuntos livres do Lichess (2026-12-11)
 - Novos em `public/pieces/`: merida, spatial, celtic, shapes, kiwen-suwi, firi, totoy, papercut e mpchess (todos com licença de uso comercial; créditos em `LICENSES.md`).
 - Grátis: Mérida, Formas. Loja: Espacial e Celta (400), Firi e Totoy (500). Recompensa por vitórias contra bots: Kiwen (50), Recorte (75), MP (100).

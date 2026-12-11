@@ -155,21 +155,21 @@ export const THEMES: Theme[] = [
   {
     id: 'clube', acesso: 'gratis', nome: 'Clube', scheme: 'dark',
     palette: {
-      bg: '#0b1712', surface: '#13241c', 'surface-2': '#1a3026', 'surface-3': '#233b30', border: '#35503f',
+      bg: '#101614', surface: '#18221e', 'surface-2': '#1f2b26', 'surface-3': '#28352f', border: '#35503f',
       text: '#f1ecdf', 'text-muted': '#b4bda9', 'text-on-accent': '#1a1408',
-      accent: '#d9b96a', 'accent-strong': '#c4a24f', 'accent-soft': '#2c2a17',
+      accent: '#c8b183', 'accent-strong': '#b39d6e', 'accent-soft': '#2a2a1f',
       danger: '#f2645a', focus: '#8ec5ff', ...MV_DARK,
-      'board-light': '#e9dcc0', 'board-dark': '#7e9a7a',
+      'board-light': '#e9dcc0', 'board-dark': '#8a9a86',
     },
   },
   {
     id: 'recreio', acesso: 'gratis', nome: 'Recreio', scheme: 'light',
     palette: {
-      bg: '#fff8e8', surface: '#ffffff', 'surface-2': '#fdf0c8', 'surface-3': '#f6e2a6', border: '#24304a',
+      bg: '#f7f4ee', surface: '#ffffff', 'surface-2': '#f3ead3', 'surface-3': '#e9dcb8', border: '#24304a',
       text: '#24304a', 'text-muted': '#4f5b73', 'text-on-accent': '#ffffff',
-      accent: '#2a62cc', 'accent-strong': '#1f4fa8', 'accent-soft': '#dde8fb',
+      accent: '#4f6b98', 'accent-strong': '#3f5a84', 'accent-soft': '#e3e8f1',
       danger: '#c42b24', focus: '#b8420a', ...MV_LIGHT,
-      'board-light': '#fdf0c8', 'board-dark': '#58b36a',
+      'board-light': '#f3ead3', 'board-dark': '#86a58a',
     },
   },
   {
@@ -177,7 +177,7 @@ export const THEMES: Theme[] = [
     palette: {
       bg: '#ffffff', surface: '#f5f6f8', 'surface-2': '#eceef2', 'surface-3': '#dfe2e8', border: '#d4d7de',
       text: '#0e0f12', 'text-muted': '#555a64', 'text-on-accent': '#ffffff',
-      accent: '#1f4dff', 'accent-strong': '#1238cc', 'accent-soft': '#e8edff',
+      accent: '#44598c', 'accent-strong': '#384a76', 'accent-soft': '#e7eaf2',
       danger: '#c42b24', focus: '#1238cc', ...MV_LIGHT,
       'board-light': '#eceff4', 'board-dark': '#8a94a8',
     },
