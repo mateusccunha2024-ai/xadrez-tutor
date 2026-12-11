@@ -1,0 +1,27 @@
+/**
+ * Ciclos de retenção 2–11: mecânicas pequenas e saudáveis. Tudo PURO (KV injetado), sem prazo, sem culpa, sem dinheiro.
+ * Cada bloco diz o ciclo, a mecânica e a fonte da ideia (detalhes em docs/PROGRESSAO.md).
+ */
+export interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void }
+export interface LicaoMin { id: string; titulo: string; trilha: string; lado: 'w' | 'b'; lance: string[]; ideias: string[] }
+export type Prog = Record<string, number>;
+
+export function lerJSON<T>(s: KV, k: string, padrao: T): T {
+  try { const v = s.getItem(k); return v === null ? padrao : (JSON.parse(v) as T) ?? padrao; } catch { return padrao; }
+}
+export function gravarJSON(s: KV, k: string, v: unknown): void { try { s.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } }
+
+// ---- Ciclo 2a: lances aprendidos (progresso visível acumulado; "endowed progress", Nunes e Drèze, 2006) ----
+/** Soma os lances do aluno (não do adversário) nas lições com pelo menos 1 estrela. */
+export function lancesAprendidos(licoes: readonly LicaoMin[], prog: Prog): number {
+  return licoes.filter((l) => (prog[l.id] ?? 0) > 0).reduce((t, l) => t + l.lance.filter((_, i) => (l.lado === 'w' ? i % 2 === 0 : i % 2 === 1)).length, 0);
+}
+
+// ---- Ciclo 2b: marcos de lições (metas intermediárias; Locke e Latham, 2002) ----
+export const MARCOS = [1, 5, 10, 25, 50, 75, 100] as const;
+/** Último marco alcançado e o próximo (nulo depois do último). */
+export function marcoLicoes(feitas: number): { atual: number; proximo: number | null; faltam: number } {
+  const atual = [...MARCOS].reverse().find((m) => feitas >= m) ?? 0;
+  const proximo = MARCOS.find((m) => m > feitas) ?? null;
+  return { atual, proximo, faltam: proximo === null ? 0 : proximo - feitas };
+}

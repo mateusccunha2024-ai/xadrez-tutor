@@ -197,3 +197,6 @@ html.sem-animacao .confete { display: none; }
 .evo__col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; font-size: var(--fs-xs, .75rem); }
 .evo__bar { width: 70%; min-height: 3px; border-radius: 6px 6px 0 0; background: var(--accent); }
 .evo__mes { color: var(--text-muted); }
+/* Ciclos de retenção 2–11 */
+.extras__linha { margin: 6px 0 0; font-size: var(--fs-sm, .9rem); color: var(--text-muted); }
+.extras__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

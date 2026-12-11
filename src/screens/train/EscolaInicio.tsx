@@ -12,6 +12,7 @@ import { bauDisponivel, lerAlbum } from '../../progress/album';
 import { diaDe, lerAula } from '../../progress/aulaHoje';
 import { CARTAS_MESTRE } from '../../content/cartasMestre';
 import EscolaEvolucao from './EscolaEvolucao';
+import * as X from './EscolaExtras';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -114,6 +115,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
             <span class="escola__stars-total"><Icone de="star-fill" size={14} class="ico-inline" /> {estrelas}</span>
           </div>
         </div>
+        <X.Conquistas />
         <a class="escola__continuar" href={hrefContinuar}>Continuar{prox ? <small>{prox.titulo}</small> : null}</a>
       </Card>
 
