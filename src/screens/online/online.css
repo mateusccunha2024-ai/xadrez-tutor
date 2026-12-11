@@ -80,11 +80,13 @@ html.sem-animacao .on__clock--critico::after { animation: none; opacity: 0; }
 .on__acoes > .btn[aria-label="Segurança"] { flex: 0 0 auto; width: var(--tap); padding: 0; }
 .on__seg .on__row { justify-content: flex-start; }
 @media (min-width: 900px) and (orientation: landscape) {
-  .on--jogo { display: grid; grid-template-columns: minmax(0, auto) minmax(300px, 380px); align-items: start; justify-content: center; gap: var(--s-5); }
-  .on__tab { width: min(760px, calc(100dvh - 170px - var(--nav-h) - var(--safe-bottom))); max-width: none; }
-  /* tablet: a barra vira trilho lateral, não come altura */
-  html.tablet .on__tab { width: min(760px, calc(100dvh - 170px - var(--safe-bottom))); }
-  .on__lado { max-width: 380px; }
+  /* PC/paisagem: tabuleiro grande à esquerda (jogadores em cima e embaixo dele), painel à direita */
+  .on--jogo { display: grid; grid-template-columns: auto minmax(320px, 400px); align-items: start; justify-content: center; gap: var(--s-6); max-width: 1320px; padding-block: var(--s-4); }
+  .on__tab { width: min(820px, calc(100dvh - 190px - var(--nav-h) - var(--safe-bottom)), calc(100vw - 480px)); max-width: none; }
+  /* tablet/PC com trilho lateral: a barra não come altura */
+  html.tablet .on__tab { width: min(820px, calc(100dvh - 190px - var(--safe-bottom)), calc(100vw - 92px - 480px)); }
+  .on__lado { max-width: 400px; position: sticky; top: var(--s-4); padding: var(--s-4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); }
+  .on__lado .on__chatlista { max-height: min(320px, 34dvh); }
 }
 html.tam-grande .on__clock, html.tam-maior .on__clock { font-size: 1.3rem; padding-inline: 10px; }
 html.tam-maior .on__acoes { flex-wrap: wrap; }

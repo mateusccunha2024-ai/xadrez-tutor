@@ -207,12 +207,12 @@ html.tablet .bnav__item { font-size: var(--fs-sm); }
 /* paisagem e telas largas: duas colunas (tabuleiro à esquerda, painéis à direita) */
 @media (min-width: 900px) and (orientation: landscape) {
   html.tablet .shell__main { max-width: 1200px; }
-  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live) {
+  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live, .on__tab) {
     display: grid; grid-template-columns: minmax(280px, min(calc(100dvh - var(--board-sub, 120px)), 56%)) minmax(0, 1fr);
     grid-template-rows: repeat(14, auto); column-gap: var(--s-5); row-gap: 0; align-items: start; align-content: start;
   }
-  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live) > * { grid-column: 2; margin-bottom: var(--s-3); min-width: 0; }
-  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live) > .board { grid-column: 1; grid-row: 1 / span 14; margin-bottom: 0; position: sticky; top: var(--s-4); }
+  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live, .on__tab) > * { grid-column: 2; margin-bottom: var(--s-3); min-width: 0; }
+  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live, .on__tab) > .board { grid-column: 1; grid-row: 1 / span 14; margin-bottom: 0; position: sticky; top: var(--s-4); }
 }
 /* trilho lateral no lugar da barra de baixo (paisagem) */
 @media (min-width: 900px) and (orientation: landscape) {
