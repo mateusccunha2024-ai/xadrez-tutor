@@ -149,3 +149,22 @@ export function contarFlash(s: KV, dia: string): number {
   gravarJSON(s, FLASH_KEY, { dia, n: usados });
   return FLASH_POR_DIA - usados;
 }
+
+// ---- Ciclo 9: "Lembra a ideia?" (teste de memória e espaçamento; Cepeda et al., 2006) ----
+export const QUIZ_KEY = 'xt.c.quiz';
+export interface Quiz { licaoId: string; titulo: string; certa: string; opcoes: string[] }
+/** Ideia certa de uma lição feita + 2 ideias de lições de outras trilhas. */
+export function gerarQuiz(licoes: readonly LicaoMin[], prog: Prog, rng: () => number): Quiz | null {
+  const feitas = licoes.filter((l) => prog[l.id] > 0 && l.ideias.length);
+  if (!feitas.length) return null;
+  const l = feitas[Math.floor(rng() * feitas.length)];
+  const certa = l.ideias[Math.floor(rng() * l.ideias.length)];
+  const pool = licoes.filter((x) => x.trilha !== l.trilha).flatMap((x) => x.ideias).filter((i) => i !== certa);
+  const erradas: string[] = [];
+  while (erradas.length < 2 && pool.length) { const i = pool.splice(Math.floor(rng() * pool.length), 1)[0]; if (!erradas.includes(i)) erradas.push(i); }
+  const opcoes = [certa, ...erradas];
+  for (let i = opcoes.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [opcoes[i], opcoes[j]] = [opcoes[j], opcoes[i]]; }
+  return { licaoId: l.id, titulo: l.titulo, certa, opcoes };
+}
+export const quizFeitoHoje = (s: KV, dia: string): boolean => lerJSON<{ dia: string }>(s, QUIZ_KEY, { dia: '' }).dia === dia;
+export const marcarQuiz = (s: KV, dia: string): void => gravarJSON(s, QUIZ_KEY, { dia });

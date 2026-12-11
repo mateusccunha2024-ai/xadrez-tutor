@@ -106,3 +106,22 @@ describe('ciclo 8: flash de abertura', () => {
     expect(C.flashRestantes(s, 'd2')).toBe(5);
   });
 });
+
+describe('ciclo 9: lembra a ideia', () => {
+  it('ideia certa da lição feita e erradas de outras trilhas', () => {
+    const ls = [L('a', 't1', 'e4', 'w', ['A1', 'A2']), L('b', 't2', 'e4', 'w', ['B1', 'B2']), L('c', 't3', 'e4', 'w', ['C1'])];
+    const q = C.gerarQuiz(ls, { a: 1 }, () => 0.5)!;
+    expect(q.licaoId).toBe('a');
+    expect(['A1', 'A2']).toContain(q.certa);
+    expect(q.opcoes.filter((o) => o.startsWith('A'))).toEqual([q.certa]);
+    expect(q.opcoes).toHaveLength(3);
+    expect(C.gerarQuiz(ls, {}, Math.random)).toBeNull();
+  });
+  it('uma vez por dia', () => {
+    const s = mem();
+    expect(C.quizFeitoHoje(s, 'd')).toBe(false);
+    C.marcarQuiz(s, 'd');
+    expect(C.quizFeitoHoje(s, 'd')).toBe(true);
+    expect(C.quizFeitoHoje(s, 'e')).toBe(false);
+  });
+});

@@ -132,3 +132,21 @@ export function FlashAbertura() {
     </section>
   );
 }
+
+/** Ciclo 9: uma pergunta por dia sobre a ideia de uma lição já feita. */
+export function LembraIdeia() {
+  const [q] = useState(() => (C.quizFeitoHoje(kv(), hojeDia()) ? null : C.gerarQuiz(LICOES, loadEscola(kv()), Math.random)));
+  const [resp, setResp] = useState('');
+  if (!q) return null;
+  const responder = (o: string) => { if (resp) return; setResp(o); C.marcarQuiz(kv(), hojeDia()); registrarAcao('revisao', o === q.certa); };
+  return (
+    <section class="card" aria-labelledby="ex-quiz">
+      <h2 id="ex-quiz" class="hub-sec__h">Lembra a ideia?</h2>
+      <p class="extras__linha">Qual destas ideias é da lição <strong>{q.titulo}</strong>?</p>
+      <div class="extras__opcoes" role="group" aria-label="Opções">
+        {q.opcoes.map((o) => <button key={o} type="button" class={`chip${resp && o === q.certa ? ' chip--ok' : ''}`} aria-pressed={resp === o} disabled={!!resp} onClick={() => responder(o)}>{o}</button>)}
+      </div>
+      {resp && <p role="status" class="extras__linha">{resp === q.certa ? 'Isso! Ideia guardada.' : 'Quase. A certa está marcada; amanhã tem outra.'}</p>}
+    </section>
+  );
+}

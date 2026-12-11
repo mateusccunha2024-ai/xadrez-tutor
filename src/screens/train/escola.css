@@ -209,3 +209,5 @@ html.sem-animacao .confete { display: none; }
 .cal__d--3 { background: var(--accent); }
 .extras__tab { max-width: 320px; margin: 8px 0; }
 .chip--ok { outline: 2px solid var(--ok, #22a06b); }
+.extras__opcoes { display: grid; gap: 6px; margin-top: 6px; }
+.extras__opcoes .chip { text-align: left; white-space: normal; }
