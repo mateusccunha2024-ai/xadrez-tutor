@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 7: Loja (2026-12-11)
+- Nos estilos novos, os itens e pacotes da Loja viram cartões do estilo: Clube com borda dourada e preço em serifa, Recreio com contorno grosso e sombra chapada, Estúdio liso e arredondado.
+- Só CSS; o Clássico não muda. Ideia: "E-commerce Website Template" (Hamza Naeem, Comunidade Figma).
+
 ## MDB 6: tela de Perfil (2026-12-11)
 - Nos estilos novos, o topo do Perfil vira um cartão centralizado (avatar e nome), e os números ganham cartões no estilo: Clube com borda dourada, Recreio com contorno grosso, Estúdio liso e claro.
 - Só CSS; o Clássico não muda. Ideia: "Profile page Mobile UI" (Itunu Oluwa, Comunidade Figma).

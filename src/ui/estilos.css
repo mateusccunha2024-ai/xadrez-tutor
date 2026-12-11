@@ -197,3 +197,29 @@ html[data-estilo='estudio'] .bend { box-shadow: 0 2px 8px rgba(14, 15, 18, .25);
 [data-estilo='estudio'] .pf-head { background: var(--surface-2); }
 [data-estilo='estudio'] .pf-stat { border: 0; background: var(--surface-2); box-shadow: none; border-radius: var(--r-lg); }
 [data-estilo='estudio'] .pf-stat__v { color: var(--text); }
+
+/* ---------- MDB ciclo 7: Loja nos estilos
+   (ideia de layout: "E-commerce Website Template", Hamza Naeem, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .lj-item,
+html[data-estilo='clube'] .lj-pacote { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .lj-item__preco,
+html[data-estilo='clube'] .lj-pacote__p { color: var(--accent); font-family: var(--font-display); }
+html[data-estilo='clube'] .lj-sec { font-family: var(--font-display); color: var(--accent); }
+html[data-estilo='clube'] .lj-item--meu { border-color: var(--accent); background: var(--accent-soft); }
+
+html[data-estilo='recreio'] .lj-item,
+html[data-estilo='recreio'] .lj-pacote { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 4px 0 var(--text); }
+html[data-estilo='recreio'] .lj-item__preco,
+html[data-estilo='recreio'] .lj-pacote__p { font-weight: 900; }
+html[data-estilo='recreio'] .lj-item--meu { background: var(--accent-soft); }
+html[data-estilo='recreio'] .lj-btn { border: 2px solid var(--text); box-shadow: 0 3px 0 var(--text); border-radius: var(--r-pill); }
+
+html[data-estilo='estudio'] .lj-item,
+html[data-estilo='estudio'] .lj-pacote { border: 0; background: var(--surface-2); border-radius: var(--r-xl); box-shadow: none; }
+html[data-estilo='estudio'] .lj-item--meu { background: var(--accent-soft); }
+html[data-estilo='estudio'] .lj-btn { border-radius: var(--r-pill); }
+html[data-estilo='estudio'] .lj-moedas { border-radius: var(--r-pill); }
+
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-btn { min-height: var(--tap); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-item,
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-pacote { min-width: 0; overflow-wrap: anywhere; }
