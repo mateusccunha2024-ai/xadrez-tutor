@@ -52,13 +52,34 @@ describe('idade', () => {
     expect(r.status).toBe(403);
     expect(r.j.codigo).toBe('idade_nao_informada');
   });
-  it('"sim" nunca volta a "não"; "não" para "sim" exige confirmar', async () => {
+  it('"não" para "sim" fica travado para o jogador (nem com confirmar nem com adm no corpo)', async () => {
     const s = setup();
     const a = await s.conta('Alfa1', false);
-    expect((await a.api('POST', '/idade', { maior13: true })).status).toBe(400);
-    expect((await a.api('POST', '/idade', { maior13: true, confirmar: true })).j.maior13).toBe(true);
+    for (const corpo of [{ maior13: true }, { maior13: true, confirmar: true }, { maior13: true, adm: true }]) {
+      const r = await a.api('POST', '/idade', corpo);
+      expect(r.status).toBe(403);
+      expect(r.j.codigo).toBe('idade_travada');
+    }
+    expect((await a.api('GET', '/estado')).j.maior13).toBe(false);
+  });
+  it('"sim" nunca volta a "não" pelo app', async () => {
+    const s = setup();
+    const a = await s.conta('Alfa1', true);
     expect((await a.api('POST', '/idade', { maior13: false })).j.maior13).toBe(true);
     expect((await a.api('GET', '/estado')).j.maior13).toBe(true);
+  });
+  it('o ADM muda a idade para os dois lados, com auditoria; sem token de ADM, 404', async () => {
+    const s = setup();
+    const a = await s.conta('Alfa1', false);
+    const adm = await tokenAdm(s.env, s.t.now);
+    expect((await s.req('POST', `/admin/v2/usuarios/${a.id}/idade`, { maior13: true }, a.token)).status).toBe(404);
+    expect((await s.req('POST', `/admin/v2/usuarios/${a.id}/idade`, { maior13: 'sim' }, adm)).status).toBe(400);
+    expect((await s.req('POST', `/admin/v2/usuarios/${a.id}/idade`, { maior13: true }, adm)).j.maior13).toBe(true);
+    expect((await a.api('GET', '/estado')).j.maior13).toBe(true);
+    expect((await s.req('POST', `/admin/v2/usuarios/${a.id}/idade`, { maior13: false }, adm)).j.maior13).toBe(false);
+    expect((await a.api('GET', '/estado')).j.maior13).toBe(false);
+    const aud = await s.req('GET', '/admin/v2/auditoria', undefined, adm);
+    expect(JSON.stringify(aud.j)).toContain('idade:menor');
   });
 });
 
@@ -267,8 +288,10 @@ describe('menor de 13 anos', () => {
     await s.amigos(adulto, outro);
     const g = (await adulto.api('POST', '/grupos', { nome: 'Adultos', membros: [outro.id] })).j.conversa.id;
     expect((await adulto.api('POST', `/conversa/${g}/membros`, { id: kid.id })).j.codigo).toBe('menor_em_grupo');
-    // ao virar "13+" (com confirmação) o texto volta
-    await kid.api('POST', '/idade', { maior13: true, confirmar: true });
+    // a criança não destrava sozinha; quando o ADM marca "13+" (a pedido do responsável) o texto volta
+    expect((await kid.api('POST', '/idade', { maior13: true, confirmar: true })).status).toBe(403);
+    expect((await adulto.api('POST', `/conversa/${conv}/mensagem`, { texto: 'ainda não' })).status).toBe(403);
+    expect((await s.req('POST', `/admin/v2/usuarios/${kid.id}/idade`, { maior13: true }, await tokenAdm(s.env, s.t.now))).status).toBe(200);
     expect((await adulto.api('POST', `/conversa/${conv}/mensagem`, { texto: 'agora pode' })).status).toBe(201);
   });
 });

@@ -70,7 +70,8 @@ npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON < chave-da-service-account.j
 npx wrangler secret put RTDN_SECRET           # opcional (só se usar RTDN)
 npx wrangler secret put GITHUB_OAUTH_CLIENT_ID      # ADM v2 (ver "ADM v2" abaixo)
 npx wrangler secret put GITHUB_OAUTH_CLIENT_SECRET  # ADM v2
-npx wrangler secret put ADMIN_SECRET          # SÓ backup/restauração (CI); não dá acesso ao ADM
+npx wrangler secret put ADMIN_SECRET          # SÓ backup (leitura) e a senha do arquivo de backup no CI; não dá acesso ao ADM
+# RESTORE_SECRET: NÃO cadastre no dia a dia. Só no servidor NOVO durante uma migração (32+ caracteres, diferente do ADMIN_SECRET); apague depois.
 
 npx wrangler deploy
 ```
@@ -103,7 +104,7 @@ Tudo no servidor (o aparelho só mostra). Rotas do jogador, autenticadas como as
 - Dia e semana das missões seguem o horário de Brasília (UTC-3); a semana começa na segunda.
 
 ## ADM v2 (login com GitHub)
-O ADM pela conta do jogo (`/online/admin/virar` etc.) **foi removido**; o campo `admin` da conta não dá poder nenhum. `ADMIN_SECRET` só serve ao backup/restauração (`/online/admin/backup/*`, `/online/admin/restaurar/*`).
+O ADM pela conta do jogo (`/online/admin/virar` etc.) **foi removido**; o campo `admin` da conta não dá poder nenhum. `ADMIN_SECRET` só serve ao backup (`/online/admin/backup/*`). A restauração (`/online/admin/restaurar/*`) exige o `RESTORE_SECRET`, que só existe durante uma migração; sem ele, ela fica desligada.
 
 **Criar o OAuth App no GitHub** (uma vez): GitHub → Settings → Developer settings → OAuth Apps → New OAuth App.
 - Homepage URL: a URL do site de ADM. **Authorization callback URL: `<url do worker>/admin/oauth/callback`** (ex.: `https://xadrez-tutor-server.<conta>.workers.dev/admin/oauth/callback`).

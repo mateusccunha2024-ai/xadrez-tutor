@@ -21,10 +21,19 @@ describe('backup do servidor', () => {
     const dados = await (await stub.fetch('https://do/_backup', { method: 'POST', body: '{}', headers: { 'x-backup': S } })).json();
     expect(dados.c.apelido).toBe('Zeca9');
     expect((await stub.fetch('https://do/_backup', { method: 'POST', body: '{}', headers: { 'x-backup': 'x' } })).status).toBe(404);
-    // conta nova (outro env): restaura e entra com a mesma senha
-    const m2 = mkEnvOnline({ ADMIN_SECRET: S, ONLINE_IP_PER_MINUTE: '10000' });
-    expect((await req(m2.env, 'POST', '/online/admin/restaurar/conta', { objetos: [{ nome: c.id, dados }] }, S)).j.ok).toBe(1);
-    expect((await req(m2.env, 'POST', '/online/admin/restaurar/kv', { chaves: kv.chaves }, S)).status).toBe(200);
+    // restaurar NÃO aceita o ADMIN_SECRET; sem RESTORE_SECRET (ou curto, ou igual ao ADMIN_SECRET) fica desligada
+    expect((await req(m.env, 'POST', '/online/admin/restaurar/kv', { chaves: [] }, S)).status).toBe(404);
+    expect((await stub.fetch('https://do/_restaurar', { method: 'POST', body: '{}', headers: { 'x-backup': S } })).status).toBe(404);
+    for (const ruim of ['curto-demais', S]) {
+      const mr = mkEnvOnline({ ADMIN_SECRET: S, RESTORE_SECRET: ruim, ONLINE_IP_PER_MINUTE: '10000' });
+      expect((await req(mr.env, 'POST', '/online/admin/restaurar/kv', { chaves: [] }, ruim)).status).toBe(404);
+    }
+    // conta nova (outro env, com RESTORE_SECRET só para a migração): restaura e entra com a mesma senha
+    const R = 'segredo-de-restauracao-com-32-caracteres-ou-mais';
+    const m2 = mkEnvOnline({ ADMIN_SECRET: S, RESTORE_SECRET: R, ONLINE_IP_PER_MINUTE: '10000' });
+    expect((await req(m2.env, 'POST', '/online/admin/restaurar/conta', { objetos: [{ nome: c.id, dados }] }, S)).status).toBe(404);
+    expect((await req(m2.env, 'POST', '/online/admin/restaurar/conta', { objetos: [{ nome: c.id, dados }] }, R)).j.ok).toBe(1);
+    expect((await req(m2.env, 'POST', '/online/admin/restaurar/kv', { chaves: kv.chaves }, R)).status).toBe(200);
     const me = await req(m2.env, 'GET', '/online/me', undefined, c.token);
     expect(me.j.apelido).toBe('Zeca9');
     expect((await req(m2.env, 'POST', '/online/login', { apelido: 'Zeca9', senha: 'segredo1' })).status).toBe(200);

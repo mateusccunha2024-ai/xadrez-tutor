@@ -51,7 +51,8 @@ export interface Env {
   FCM_SERVICE_ACCOUNT?: string; // JSON da conta de serviço do Firebase (notificações push); vazio = sem push
   BREVO_API_KEY?: string; // envio do código de verificação de e-mail (Brevo)
   EMAIL_REMETENTE?: string; // remetente confirmado no Brevo (ex.: seu Gmail)
-  ADMIN_SECRET?: string; // segredo para listar marcações/denúncias
+  ADMIN_SECRET?: string; // backup (só leitura) e chave da criptografia do arquivo de backup no CI
+  RESTORE_SECRET?: string; // restauração (sobrescreve tudo): só durante uma migração; 32+ caracteres, diferente do ADMIN_SECRET
   ONLINE_IP_PER_MINUTE?: string; // requisições online por IP/min (padrão 120)
   ONLINE_CONTAS_POR_HORA?: string; // contas novas por IP/hora (padrão 5)
   clock?: () => number; // SÓ TESTES: relógio falso para os Durable Objects

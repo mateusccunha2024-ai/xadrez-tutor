@@ -52,7 +52,22 @@ export function Ficha({ id }: { id: string }) {
             <dt>XP / nível</dt><dd>{u.xp ?? 0} / {u.nivel.nivel}{u.nivel.faltam !== null ? ` (faltam ${u.nivel.faltam})` : ''}</dd>
             <dt>E-mail</dt><dd>{u.email ?? 'não informado'}</dd>
             <dt>Senha</dt><dd>{u.temSenha ? 'definida' : 'sem senha'}</dd>
-            <dt>Idade</dt><dd>{u.maior13 === null ? 'não informada' : u.maior13 ? '13 anos ou mais' : 'menor de 13'}</dd>
+            <dt>Idade</dt><dd>
+              {u.maior13 === null ? 'não informada' : u.maior13 ? '13 anos ou mais' : 'menor de 13'}{' '}
+              {u.maior13 !== null && (
+                <Botao variante="sec" onClick={() => {
+                  const vira = !u.maior13;
+                  pedir({
+                    titulo: 'Mudar idade',
+                    texto: vira
+                      ? `Marcar ${u.apelido} como 13 anos ou mais? Faça isso só a pedido do responsável. O chat livre (texto, foto e áudio) passa a valer.`
+                      : `Marcar ${u.apelido} como menor de 13? O chat dele fica só com frases prontas.`,
+                    confirmar: vira ? 'Marcar 13+' : 'Marcar menor de 13',
+                    acao: async () => { await fazer('idade', { maior13: vira }, 'Idade alterada.'); },
+                  });
+                }}>{u.maior13 ? 'Marcar menor de 13' : 'Marcar 13+'}</Botao>
+              )}
+            </dd>
             <dt>Denúncias</dt><dd>{u.denuncias}</dd>
             <dt>Aparelhos com aviso (push)</dt><dd>{u.aparelhosPush}</dd>
             <dt>Título equipado</dt><dd>{u.titulo ? (tituloPorId(u.titulo)?.nome ?? u.titulo) : 'nenhum'}</dd>

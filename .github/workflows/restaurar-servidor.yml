@@ -6,7 +6,7 @@ on:
         description: Número da execução do "Backup do servidor" (fica na URL dela)
         required: true
       servidor:
-        description: Endereço do servidor NOVO
+        description: Endereço do servidor NOVO (https://<nome>.<conta>.workers.dev, com RESTORE_SECRET já cadastrado nele)
         required: true
 permissions:
   contents: read
@@ -26,8 +26,11 @@ jobs:
       - name: Descriptografar e restaurar
         env:
           ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          RESTORE_SECRET: ${{ secrets.RESTORE_SECRET }}
           SERVIDOR: ${{ inputs.servidor }}
         run: |
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in backup.json.enc -out backup.json -pass env:ADMIN_SECRET
+          trap 'rm -f backup.json' EXIT
           node server/scripts/restaurar.mjs
-          rm backup.json
+          echo "Pronto. Agora APAGUE o RESTORE_SECRET do servidor (npx wrangler secret delete RESTORE_SECRET) e dos segredos do GitHub."
+

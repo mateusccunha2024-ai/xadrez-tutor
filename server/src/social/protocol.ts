@@ -50,6 +50,7 @@ export type CodigoErroSocial =
   | 'social_desativado' // 503: servidor sem o Durable Object de chat
   | 'conta_suspensa' // 403: conta suspensa pela moderação (campo extra `ate`: ms ou null = permanente)
   | 'idade_nao_informada' // 403: responda POST /idade antes
+  | 'idade_travada' // 403: de "não" para "sim" só pela administração (a pedido do responsável)
   | 'menor_restrito' // 403: menor de 13 só usa frases prontas/desafio (sem texto, mídia, ligação, grupos)
   | 'so_amigos' | 'ja_amigos' | 'proprio_usuario' | 'bloqueado' | 'limite_amigos' | 'limite_pedidos'
   | 'pedido_inexistente'
@@ -103,7 +104,7 @@ export interface EstadoSocial {
   /** "Mostrar para amigos o que estou fazendo" (padrão true). */
   mostrarAtividade?: boolean;
 }
-/** POST /idade {maior13, confirmar?}: mudar de "não" para "sim" exige confirmar=true. "sim" nunca volta a "não". */
+/** POST /idade {maior13}: "sim" nunca volta a "não"; de "não" para "sim" só pelo ADM (403 idade_travada). `confirmar` é ignorado. */
 export interface IdadeReq { maior13: boolean; confirmar?: boolean }
 export interface IdadeResp { maior13: boolean }
 /** POST /codigo → código curto "#ABC234" (vale 7 dias) para o link de convite: <app>?amigo=<codigo ou apelido>. */
