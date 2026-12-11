@@ -64,3 +64,26 @@
 [data-estilo='estudio'] .bnav__item[aria-current='page'] { color: var(--bg); }
 [data-estilo='estudio'] .bnav__dot { box-shadow: 0 0 0 2px var(--text); }
 [data-estilo='estudio'] .lesson__item { border-color: transparent; }
+
+/* ---------- MDB 2026-12-11 (ciclo 2): pódio no ranking e cabeçalho do Início em faixa
+   (ideia de layout: "Free Leaderboard UI Kit", Dihardja Software, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--s-2);
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > :nth-child(n+4) { grid-column: 1 / -1; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(-n+3) {
+  grid-row: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+  padding: var(--s-3) var(--s-2); border-radius: var(--r-lg) var(--r-lg) var(--r-sm) var(--r-sm); border-left-width: 1px; box-shadow: var(--shadow-card);
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(1) { grid-column: 2; min-height: 172px; background: var(--accent-soft); border-color: var(--accent); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(2) { grid-column: 1; min-height: 148px; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(3) { grid-column: 3; min-height: 132px; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(-n+3) .rk-pos { font-size: var(--fs-xl); font-family: var(--font-display); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(-n+3) .rk-nome { max-width: 100%; font-size: var(--fs-sm); }
+[data-estilo='recreio'] .rk-lista:has(> .rk-linha:nth-child(3)) > .rk-linha:nth-child(-n+3) { border: 2px solid var(--text); }
+
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .home-head {
+  margin: calc((var(--s-4) + var(--safe-top)) * -1) calc(var(--s-4) * -1) 0; padding: var(--s-4); padding-top: calc(var(--s-4) + var(--safe-top));
+  background: var(--accent-soft); border-radius: 0 0 var(--r-xl) var(--r-xl);
+}
+[data-estilo='recreio'] .home-head { border-bottom: 2px solid var(--text); }
