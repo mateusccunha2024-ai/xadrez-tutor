@@ -54,3 +54,21 @@ Roda quando o Mateus pedir. Cada ciclo para no fim e espera o próximo pedido.
 2. *Próxima lição*: no fim da prática, o botão "Próxima: …" abre a próxima lição sem estrela da mesma trilha, sem voltar para a lista. Termina quando a trilha acaba (sem fila infinita).
 
 **Medição**: comparar no ADM, 7 dias antes e depois, "sessões por ativo" e D1/D7. Se as sessões subirem sem cair o D7, manter.
+
+### Ciclos 2 a 11 (2026-12-11)
+Lógica pura em `src/progress/ciclos.ts` (testes em `ciclos.test.ts`); cartões em `src/screens/train/EscolaExtras.tsx`.
+
+| Ciclo | Pesquisa (fonte) | Adaptação no Metchess |
+|---|---|---|
+| 2 | Progresso acumulado visível (Nunes e Drèze, 2006); metas intermediárias (Locke e Latham, 2002) | "Você já conhece N lances" e próximo marco de lições (1, 5, 10, 25, 50, 75, 100) |
+| 3 | Metas específicas e escolhidas (Locke e Latham); autonomia (Deci e Ryan) | Meta semanal de estrelas que o aluno escolhe (5, 10, 20 ou 30) |
+| 4 | Efeito de geração (Slamecka e Graf, 1978) | No fim da prática, o aluno escolhe a ideia que leva; vai para "Meu caderno" |
+| 5 | Autonomia (Deci e Ryan) | Lições favoritas e filtro "★ Favoritas" na Biblioteca |
+| 6 | Formação de hábito (Lally et al., 2010) | Calendário das últimas 12 semanas, sem punição por dia vazio |
+| 7 | Tiny Habits (Fogg, 2019); identidade (Clear, 2018) | Atalho "Rapidinha" (lição mais curta) e "Seu estilo" (atacante, estrategista ou teórico) |
+| 8 | Prática de recuperação (Roediger e Karpicke, 2006) | Flash de abertura: escolher o lance da linha entre 3, até 5 por dia |
+| 9 | Espaçamento (Cepeda et al., 2006) | "Lembra a ideia?": 1 pergunta por dia sobre lição já feita |
+| 10 | Intenção de implementação (Gollwitzer, 1999); propósito (Deci e Ryan) | Trilha foco da semana e "Meu motivo" |
+| 11 | Feedback periódico (Hattie e Timperley, 2007); flow (Csikszentmihalyi); curva do esquecimento (Ebbinghaus) | Resumo da semana passada, linhas perfeitas seguidas e "Hora de revisar" (lição feita há mais de 14 dias) |
+
+**Medição**: na tela Retenção do ADM, comparar 7 dias antes e depois: sessões por ativo, D1/D7 e "meta por ativo". Mecânica que não ajudar sai no próximo ciclo.
