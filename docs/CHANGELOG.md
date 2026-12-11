@@ -1,5 +1,10 @@
 # Changelog
 
+## Correção: "Não consegui carregar o motor de xadrez" na aba Jogar (2026-12-11)
+- Causa: os arquivos do Stockfish em `public/engine` (WASM e asm.js) usam sintaxe ES2021/ES2022 (`??=`, `||=`, `&&=`, campos de classe). O app é compilado para es2020, então abre num WebView antigo, mas o worker do motor dá erro de sintaxe e os dois motores falham.
+- Correção: `scripts/motor-es2020.mjs` copia o motor do pacote `stockfish` e rebaixa a sintaxe para ES2020 (esbuild, sem renomear nada; licença GPL mantida no topo). O `.wasm` não muda.
+- Teste `src/chess/motorSintaxe.test.ts`: falha se qualquer `.js` de `public/engine` usar sintaxe além de ES2020.
+
 ## Lições: caminho do iniciante ao avançado (2026-12-11)
 - Pesquisa e fontes em `docs/PESQUISA-EVOLUCAO.md` (Método dos Passos, currículos de federação, Dvoretsky, Silman, Kotov, Flores Rios).
 - Módulos novos: Finais de rei e peão II, Estruturas de peões, Cálculo, Planos de meio-jogo e Erros comuns na abertura. Philidor em Finais de torre; mate árabe e de Anastácia em Mates clássicos; Escocesa, Eslava, Índia do Rei e Inglesa em Mais aberturas.
