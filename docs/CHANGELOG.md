@@ -1,5 +1,9 @@
 # Changelog
 
+## Lições: 4 módulos novos, 14 lições (2026-12-11)
+- Mates clássicos (corredor, sufocado, escada, beijo), Táticas avançadas (garfo com xeque, eliminar o defensor, promoção e subpromoção, ruptura de peões), Mais aberturas (Ruy Lopez, Francesa, Caro-Kann, Londres) e Finais de torre (Lucena, espeto).
+- Lances conferidos pelo chess.js nos testes e as respostas checadas com o Stockfish.
+
 ## Partida online no PC: tabuleiro grande (2026-12-11)
 - No PC e no tablet deitado, o tabuleiro da partida online ficava pequeno (cerca de 360 px), com os jogadores espremidos ao lado. A causa era a regra genérica de duas colunas do tablet, que também pegava o bloco do tabuleiro (`.on__tab`).
 - Agora o tabuleiro ocupa a altura da tela (até 820 px), com o adversário em cima e você embaixo. O painel da direita (vez, lances, botões e chat) vira um cartão fixo ao lado.
