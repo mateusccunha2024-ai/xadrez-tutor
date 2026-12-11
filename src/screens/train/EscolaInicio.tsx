@@ -136,6 +136,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         </div>
       </section>
 
+      <X.ResumoSemana />
       <X.FocoSemana />
       <X.MetaSemana />
       <X.FlashAbertura />

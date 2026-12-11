@@ -182,3 +182,11 @@ export function MeuMotivo() {
     </div>
   );
 }
+
+/** Ciclo 11a: resumo da semana passada. */
+export function ResumoSemana() {
+  const agora = new Date();
+  const r = C.resumoSemanaPassada(C.lerSemana(kv(), agora), C.lerCaderno(kv()), agora);
+  if (!r) return null;
+  return <p class="extras__linha">Semana passada: <strong>{r.estrelas}</strong> estrela(s) e <strong>{r.ideias}</strong> ideia(s) no caderno. Bom trabalho!</p>;
+}
