@@ -1,4 +1,4 @@
-// Títulos (99 de mérito + 2 exclusivos do ADM): ganhos com tarefas da Escola, puzzles, sequência de estudo, vitórias contra os bots/Stockfish e partidas online.
+// Títulos (99 de mérito + 4 exclusivos do ADM): ganhos com tarefas da Escola, puzzles, sequência de estudo, vitórias contra os bots/Stockfish e partidas online.
 // O título equipado aparece para o adversário nas partidas online. Lógica pura: as estatísticas vêm de `statsTitulos`.
 import { BOTS_LIGA } from '../bots/liga';
 
@@ -171,7 +171,7 @@ export const TITULOS_LOJA: TituloLoja[] = [
 
 /** Títulos EXCLUSIVOS: não se ganham jogando nem se compram; só a administração dá (aparecem para quem recebeu). */
 const ta = (id: string, nome: string, icone: string): Titulo => ({ id, nome, como: 'Exclusivo: só a administração dá.', icone, raridade: 'mitico', grupo: 'ADM', prog: () => [0, 1] });
-export const TITULOS_ADM: Titulo[] = [ta('primeira-dama', 'Primeira Dama', '♛'), ta('tirano', 'Tirano', '⚔')];
+export const TITULOS_ADM: Titulo[] = [ta('primeira-dama', 'Primeira Dama', '♛'), ta('tirano', 'Tirano', '⚔'), ta('lucas-demolidor', 'Lucas Demolidor', 'bolt'), ta('destruidor-de-betas', 'Destruidor De Betas', 'flame')];
 
 /** Liga de Bots: um título "Venceu Fulano" por bot (grupo à parte; não conta nos 99 de mérito). */
 const RAR_FAIXA: Raridade[] = ['comum', 'comum', 'raro', 'raro', 'epico', 'epico', 'lendario', 'lendario', 'mitico', 'mitico'];

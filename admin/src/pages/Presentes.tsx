@@ -5,7 +5,7 @@ import { RARIDADE_NOME, TITULOS_ADM } from '../../../src/progress/titulos';
 import type { ResumoUsuario } from './Usuarios';
 import { Icone } from '../../../src/ui/icons';
 
-/** Presentes: títulos exclusivos que só a administração dá (Primeira Dama, Tirano). */
+/** Presentes: títulos exclusivos que só a administração dá (Primeira Dama, Tirano, Lucas Demolidor, Destruidor De Betas). */
 export function Presentes() {
   const [q, setQ] = useState('');
   const [achados, setAchados] = useState<ResumoUsuario[] | null>(null);

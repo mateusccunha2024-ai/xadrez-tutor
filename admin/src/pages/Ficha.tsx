@@ -169,7 +169,7 @@ function DarDado({ atuais, onMudar }: { atuais: string[]; onMudar(item: string, 
         </select>
       </Campo>
       <Botao onClick={() => onMudar(item, true)}>Dar</Botao>
-      <p class="mudo">Títulos exclusivos (Primeira Dama, Tirano): aba <a href="#/presentes">Presentes</a>.</p>
+      <p class="mudo">Títulos exclusivos (Primeira Dama, Tirano, Lucas Demolidor, Destruidor De Betas): aba <a href="#/presentes">Presentes</a>.</p>
       {atuais.length === 0 ? <p class="mudo">Nada dado pela administração.</p> : (
         <ul class="lista">{atuais.map((x) => <li key={x}><span>{nomeDado(x)}</span> <Botao variante="sec" rotulo={`Tirar ${nomeDado(x)}`} onClick={() => onMudar(x, false)}>Tirar</Botao></li>)}</ul>
       )}

@@ -27,7 +27,7 @@ describe('títulos', () => {
     for (const t of TITULOS) expect(t.id).toMatch(/^[a-z0-9-]{2,32}$/);
   });
   it('Primeira Dama e Tirano são só do ADM: fora da lista que se ganha jogando', () => {
-    expect(TITULOS_ADM.map((t) => t.nome)).toEqual(['Primeira Dama', 'Tirano']);
+    expect(TITULOS_ADM.map((t) => t.nome)).toEqual(['Primeira Dama', 'Tirano', 'Lucas Demolidor', 'Destruidor De Betas']);
     for (const t of TITULOS_ADM) {
       expect(TITULOS.some((x) => x.id === t.id || x.nome === t.nome)).toBe(false);
       expect(tituloPorId(t.id)?.grupo).toBe('ADM');
