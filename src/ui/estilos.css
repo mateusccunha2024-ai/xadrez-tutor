@@ -174,3 +174,26 @@ html[data-estilo='estudio'] .bend { box-shadow: 0 2px 8px rgba(14, 15, 18, .25);
 @media (prefers-reduced-motion: reduce) {
   :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .modal { animation: none; }
 }
+
+/* ---------- MDB ciclo 6: tela de Perfil nos estilos
+   (ideia de layout: "Profile page Mobile UI", Itunu Oluwa, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-head {
+  flex-direction: column; text-align: center; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-xl); background: var(--accent-soft);
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-head > * { max-width: 100%; overflow-wrap: anywhere; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-name { font-family: var(--font-display); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-stat { padding: var(--s-3) var(--s-2); box-shadow: var(--shadow-card); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-stat__v { font-family: var(--font-display); color: var(--accent); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .pf-atalho { min-height: 96px; }
+
+[data-estilo='clube'] .pf-head { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: linear-gradient(180deg, var(--accent-soft), var(--surface)); }
+[data-estilo='clube'] .pf-stat { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+[data-estilo='clube'] h3.pf-sub { color: var(--accent); }
+
+[data-estilo='recreio'] .pf-head { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); }
+[data-estilo='recreio'] .pf-stat { border: 2px solid var(--text); border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); }
+[data-estilo='recreio'] .pf-stat__v { color: var(--text); font-weight: 900; }
+
+[data-estilo='estudio'] .pf-head { background: var(--surface-2); }
+[data-estilo='estudio'] .pf-stat { border: 0; background: var(--surface-2); box-shadow: none; border-radius: var(--r-lg); }
+[data-estilo='estudio'] .pf-stat__v { color: var(--text); }

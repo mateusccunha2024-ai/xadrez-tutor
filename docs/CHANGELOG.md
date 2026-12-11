@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 6: tela de Perfil (2026-12-11)
+- Nos estilos novos, o topo do Perfil vira um cartão centralizado (avatar e nome), e os números ganham cartões no estilo: Clube com borda dourada, Recreio com contorno grosso, Estúdio liso e claro.
+- Só CSS; o Clássico não muda. Ideia: "Profile page Mobile UI" (Itunu Oluwa, Comunidade Figma).
+
 ## MDB 5: modais e toasts (2026-12-11)
 - Nos estilos novos, as janelas e os avisos ganham o visual do estilo: Clube com borda dourada e título em serifa, Recreio com contorno grosso e sombra chapada, Estúdio com fundo desfocado, janela sem borda e aviso em pílula.
 - Entrada suave da janela, desligada com movimento reduzido. Só CSS; o Clássico não muda. Ideia: "20 Modals, Popups, Alerts" (Siddhartha Neupane, Comunidade Figma).
