@@ -16,7 +16,7 @@ import { SpeakButton } from '../../platform/SpeakButton';
 import { getEngine } from '../../services';
 import { LEVELS } from '../../chess/levels';
 import { NIVEL_NOME, TRILHAS, type Licao } from '../../content/escola';
-import { ehLanceDoAluno, lanceCerto, loadDesafios, loadEscola, maestriaTrilha, saveDesafio, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
+import { ehLanceDoAluno, lanceCerto, proximaDaTrilha, loadDesafios, loadEscola, maestriaTrilha, saveDesafio, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
 import { kv, legalDests, UCI_RE } from './logic';
 
 export const Stars = ({ n }: { n: number }) => (
@@ -27,7 +27,7 @@ type Step = 'aprender' | 'praticar' | 'jogar';
 const STEPS: { id: Step; nome: string }[] = [{ id: 'aprender', nome: '1 · Aprender' }, { id: 'praticar', nome: '2 · Praticar' }, { id: 'jogar', nome: '3 · Jogar' }];
 const START = new Chess().fen();
 
-export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: () => void }) {
+export default function EscolaLesson({ licao, onExit, onAbrir }: { licao: Licao; onExit: () => void; onAbrir?: (l: Licao) => void }) {
   const passos = useMemo(() => passosDaLinha(licao), [licao]);
   const [step, setStep] = useState<Step>('aprender');
   const me = licao.lado === 'w' ? 'white' : 'black';
@@ -46,7 +46,7 @@ export default function EscolaLesson({ licao, onExit }: { licao: Licao; onExit: 
       {/* troca de etapa: cortina de luz (cinema.css) */}
       <div key={step} class="cine-etapa">
         {step === 'aprender' && <Aprender licao={licao} passos={passos} me={me} onNext={() => setStep('praticar')} />}
-        {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} />}
+        {step === 'praticar' && <Praticar key="p" licao={licao} me={me} onNext={() => setStep('jogar')} onExit={onExit} onAbrir={onAbrir} />}
         {step === 'jogar' && <Jogar key="j" licao={licao} me={me} startFen={finalFen} onExit={onExit} />}
       </div>
     </div>
@@ -88,7 +88,7 @@ function Aprender({ licao, passos, me, onNext }: { licao: Licao; passos: ReturnT
   );
 }
 
-function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | 'black'; onNext: () => void; onExit: () => void }) {
+function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'white' | 'black'; onNext: () => void; onExit: () => void; onAbrir?: (l: Licao) => void }) {
   const passos = useMemo(() => passosDaLinha(licao), [licao]);
   const game = useRef(new Chess());
   const st = useRef({ i: 0, erros: 0, over: false });
@@ -177,6 +177,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
     setNota('Não foi esse. A seta mostra o lance certo: jogue-o para continuar.');
   }
 
+  const proxima = fim !== null ? proximaDaTrilha(licao, loadEscola(kv())) : null;
   const minhaVez = fim === null && ehLanceDoAluno(licao.lado, st.current.i);
   const dests = useMemo(() => (minhaVez ? legalDests(game.current.fen()) : new Map<string, string[]>()), [fen, minhaVez]);
   const texto = fim !== null
@@ -195,6 +196,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
         {selo && <ConquistaToast rotulo="Selo de trilha conquistado" nome={`${selo} · ${TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? ''}`} icone="medal" onFechar={() => setSelo('')} />}
         <div class="actions">
           {fim !== null && <Button onClick={onNext}>Jogar a partir daqui</Button>}
+          {fim !== null && onAbrir && proxima && <Button variant="secondary" onClick={() => onAbrir(proxima)}>Próxima: {proxima.titulo}</Button>}
           {fim !== null && marco && <Button variant="secondary" onClick={() => void shareText(marco)}>Contar aos amigos</Button>}
           <Button variant="secondary" onClick={() => setRodada((n) => n + 1)}>{fim !== null ? 'Praticar de novo' : 'Recomeçar'}</Button>
           <Button variant="ghost" onClick={onExit}>Voltar à lista</Button>

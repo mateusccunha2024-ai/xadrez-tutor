@@ -50,6 +50,13 @@ export const maestriaTrilha = (prog: EscolaProgress, trilha: string, all: Licao[
   return maestria(ls.map((l) => prog[l.id] ?? 0), ls.map((l) => desafios.includes(l.id)));
 };
 
+/** Próxima lição da mesma trilha ainda sem estrela (na ordem da Biblioteca), para seguir sem voltar à lista. */
+export function proximaDaTrilha(atual: Licao, prog: EscolaProgress, all: Licao[] = LICOES): Licao | null {
+  const ls = all.filter((l) => l.trilha === atual.trilha && l.id !== atual.id && !(prog[l.id] > 0));
+  const i = all.indexOf(atual);
+  return ls.find((l) => all.indexOf(l) > i) ?? ls[0] ?? null;
+}
+
 /** 3 estrelas sem erro, 2 com até 2 erros, 1 com mais. */
 export const starsForErrors = (erros: number): number => (erros <= 0 ? 3 : erros <= 2 ? 2 : 1);
 

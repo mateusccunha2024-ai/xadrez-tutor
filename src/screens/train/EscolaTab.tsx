@@ -75,7 +75,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
       </div>
     );
   }
-  if (open) return <EscolaLesson key={open.id} licao={open} onExit={() => { setOpen(null); setProg(loadEscola(kv())); }} />;
+  if (open) return <EscolaLesson key={open.id} licao={open} onExit={() => { setOpen(null); setProg(loadEscola(kv())); }} onAbrir={(l) => { setProg(loadEscola(kv())); setOpen(l); }} />;
 
   return (
     <div class="escola">
