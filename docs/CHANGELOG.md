@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase P2: pausa saudável (2026-12-11)
+- Depois de ~40 min de uso contínuo, um aviso sugere uma pausa ("Vou dar uma pausa" ou "Continuar mais um pouco", que adia 20 min). 5 min sem mexer no app já conta como pausa.
+- Não bloqueia a tela, não aparece em partida online e não tira nada de quem continua. Lógica em `src/progress/pausa.ts`, aviso em `src/app/PausaWatcher.tsx`.
+
 ## Fase P1: 10 lições novas e selos de maestria por trilha (2026-12-11)
 - Biblioteca da Escola ganha 10 lições: Profilaxia, A cravada (Fundamentos); Troque a peça certa, Controle o centro à distância, Centro grande (Estratégia); Armadilhas de Lasker, Siberiana e Kieninger; Contragambitos Falkbeer e Albin.
 - Selos por trilha: Bronze (metade das lições), Prata (todas) e Ouro (todas com 3 estrelas). Cada trilha mostra o selo, uma barra até o próximo e a meta curta ("Falta 1 lição para o selo Prata"). O selo nunca cai.

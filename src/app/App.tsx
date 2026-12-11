@@ -11,6 +11,7 @@ import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
 import { DesafioWatcher } from './DesafioWatcher';
 import { QuaseLaWatcher } from './QuaseLaWatcher';
+import { PausaWatcher } from './PausaWatcher';
 import { AvatarWatcher } from './AvatarWatcher';
 import { PushPrompt } from './PushPrompt';
 import { ReceberFigurinhas } from './ReceberFigurinhas';
@@ -63,6 +64,7 @@ export function App() {
       <SocialWatcher />
       <DesafioWatcher />
       <QuaseLaWatcher />
+      <PausaWatcher />
       <AvatarWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
