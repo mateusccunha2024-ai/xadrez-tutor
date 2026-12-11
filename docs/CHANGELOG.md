@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 8: Amigos e conversas (2026-12-11)
+- Nos estilos novos, a lista de amigos, as abas e os balões do chat seguem o estilo: Clube dourado, Recreio com contorno grosso, Estúdio claro com avatar na cor de destaque.
+- Só CSS; o Clássico não muda. Ideia: "Gamification Learning App" (Capi Product, Comunidade Figma).
+
 ## MDB 7: Loja (2026-12-11)
 - Nos estilos novos, os itens e pacotes da Loja viram cartões do estilo: Clube com borda dourada e preço em serifa, Recreio com contorno grosso e sombra chapada, Estúdio liso e arredondado.
 - Só CSS; o Clássico não muda. Ideia: "E-commerce Website Template" (Hamza Naeem, Comunidade Figma).

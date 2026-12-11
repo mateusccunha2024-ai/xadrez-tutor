@@ -223,3 +223,27 @@ html[data-estilo='estudio'] .lj-moedas { border-radius: var(--r-pill); }
 :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-btn { min-height: var(--tap); }
 :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-item,
 :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .lj-pacote { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- MDB ciclo 8: Amigos e conversas nos estilos
+   (ideia de layout: "Gamification Learning App", Capi Product, Comunidade Figma) ---------- */
+html[data-estilo='clube'] .so__item { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .so__avatar { background: var(--surface-3); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+html[data-estilo='clube'] .so__tab[aria-selected='true'], html[data-estilo='clube'] .so__tab--on { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='clube'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='clube'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
+
+html[data-estilo='recreio'] .so__item { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 3px 0 var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .so__avatar { border: 2px solid var(--text); background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .so__tabs { border: 2px solid var(--text); }
+html[data-estilo='recreio'] .so__tab[aria-selected='true'], html[data-estilo='recreio'] .so__tab--on { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .so__bub { border: 2px solid var(--text); }
+html[data-estilo='recreio'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='recreio'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
+html[data-estilo='recreio'] .so__pill { border: 2px solid var(--text); }
+
+html[data-estilo='estudio'] .so__item { border-radius: var(--r-xl); background: var(--surface-2); }
+html[data-estilo='estudio'] .so__avatar { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .so__tab[aria-selected='true'], html[data-estilo='estudio'] .so__tab--on { background: var(--text); color: var(--bg); }
+html[data-estilo='estudio'] .so__bub--me { background: var(--accent); color: var(--text-on-accent); }
+html[data-estilo='estudio'] .so__bub--me .so__sub { color: color-mix(in srgb, var(--text-on-accent) 85%, transparent); }
+html[data-estilo='estudio'] .so__pill { border-color: transparent; background: var(--surface-2); }
