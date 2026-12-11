@@ -207,3 +207,5 @@ html.sem-animacao .confete { display: none; }
 .cal__d--1 { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .cal__d--2 { background: color-mix(in srgb, var(--accent) 65%, transparent); }
 .cal__d--3 { background: var(--accent); }
+.extras__tab { max-width: 320px; margin: 8px 0; }
+.chip--ok { outline: 2px solid var(--ok, #22a06b); }

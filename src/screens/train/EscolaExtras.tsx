@@ -4,6 +4,8 @@ import { getProgress } from '../../services';
 import { LICOES, type Licao } from '../../content/escola';
 import { loadEscola } from './escola';
 import { kv } from './logic';
+import { TabuleiroEscola } from './EscolaTabuleiro';
+import { registrarAcao } from '../../progress/jornadaServico';
 import * as C from '../../progress/ciclos';
 
 /** Ciclo 2: lances aprendidos e marco de lições. */
@@ -93,4 +95,40 @@ export function Estilo() {
   const e = C.estiloDoAluno(LICOES, loadEscola(kv()));
   if (!e) return null;
   return <p class="extras__linha">Seu estilo: <strong>{e}</strong>. {C.ESTILO_TEXTO[e]}</p>;
+}
+
+const hojeDia = (): string => new Date().toISOString().slice(0, 10);
+
+/** Ciclo 8: flash de abertura (5 por dia). */
+export function FlashAbertura() {
+  const [resta, setResta] = useState(() => C.flashRestantes(kv(), hojeDia()));
+  const [f, setF] = useState<C.Flash | null>(null);
+  const [resp, setResp] = useState('');
+  const novo = () => { setResp(''); setF(C.gerarFlash(LICOES, loadEscola(kv()), Math.random)); };
+  if (!C.gerarFlash(LICOES, loadEscola(kv()), () => 0)) return null;
+  const responder = (san: string) => {
+    if (!f || resp) return;
+    setResp(san);
+    setResta(C.contarFlash(kv(), hojeDia()));
+    registrarAcao('revisao', san === f.certo);
+  };
+  return (
+    <section class="card" aria-labelledby="ex-flash">
+      <h2 id="ex-flash" class="hub-sec__h">Flash de abertura</h2>
+      {!f ? (
+        resta > 0 ? <><p class="extras__linha">Lembra das linhas que estudou? {resta} de {C.FLASH_POR_DIA} flashes hoje.</p><button type="button" class="btn btn--primary" onClick={novo}>Começar</button></>
+          : <p class="extras__linha">Flashes de hoje feitos. Amanhã tem mais.</p>
+      ) : (
+        <>
+          <p class="extras__linha">{f.titulo}: qual é o lance da linha?</p>
+          <div class="extras__tab"><TabuleiroEscola fen={f.fen} orientation={f.lado === 'w' ? 'white' : 'black'} dicas={false} /></div>
+          <div class="extras__chips" role="group" aria-label="Opções de lance">
+            {f.opcoes.map((o) => <button key={o} type="button" class={`chip${resp && o === f.certo ? ' chip--ok' : ''}`} aria-pressed={resp === o} disabled={!!resp} onClick={() => responder(o)}>{o}</button>)}
+          </div>
+          {resp && <p role="status" class="extras__linha">{resp === f.certo ? 'Isso! Você lembrou.' : `Era ${f.certo}. Vale rever a lição.`}</p>}
+          {resp && (resta > 0 ? <button type="button" class="btn btn--secondary" onClick={novo}>Próximo ({resta})</button> : <p class="extras__linha">Flashes de hoje feitos.</p>)}
+        </>
+      )}
+    </section>
+  );
 }

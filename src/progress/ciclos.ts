@@ -2,6 +2,8 @@
  * Ciclos de retenção 2–11: mecânicas pequenas e saudáveis. Tudo PURO (KV injetado), sem prazo, sem culpa, sem dinheiro.
  * Cada bloco diz o ciclo, a mecânica e a fonte da ideia (detalhes em docs/PROGRESSAO.md).
  */
+import { Chess } from 'chess.js';
+
 export interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void }
 export interface LicaoMin { id: string; titulo: string; trilha: string; lado: 'w' | 'b'; lance: string[]; ideias: string[] }
 export type Prog = Record<string, number>;
@@ -113,4 +115,37 @@ export function estiloDoAluno(licoes: readonly LicaoMin[], prog: Prog): string |
   for (const l of licoes) if (prog[l.id] > 0 && ESTILOS[l.trilha]) { cont[ESTILOS[l.trilha]] = (cont[ESTILOS[l.trilha]] ?? 0) + 1; n++; }
   if (n < 3) return null;
   return Object.entries(cont).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+// ---- Ciclo 8: flash de abertura (prática de recuperação; Roediger e Karpicke, 2006) ----
+export const FLASH_KEY = 'xt.c.flash';
+export const FLASH_POR_DIA = 5;
+export interface Flash { licaoId: string; titulo: string; fen: string; certo: string; opcoes: string[]; lado: 'w' | 'b' }
+/** Uma posição de lição já feita: o aluno escolhe o lance da linha entre 3 opções legais. */
+export function gerarFlash(licoes: readonly LicaoMin[], prog: Prog, rng: () => number): Flash | null {
+  const feitas = licoes.filter((l) => prog[l.id] > 0);
+  if (!feitas.length) return null;
+  const l = feitas[Math.floor(rng() * feitas.length)];
+  const meus = l.lance.map((_, i) => i).filter((i) => (l.lado === 'w' ? i % 2 === 0 : i % 2 === 1));
+  const alvo = meus[Math.floor(rng() * meus.length)];
+  const g = new Chess();
+  try { for (let i = 0; i < alvo; i++) g.move(l.lance[i]); } catch { return null; }
+  const fen = g.fen();
+  const certo = new Chess(fen).move(l.lance[alvo]).san;
+  const outros = g.moves().filter((m) => m !== certo);
+  const erradas: string[] = [];
+  while (erradas.length < 2 && outros.length) erradas.push(outros.splice(Math.floor(rng() * outros.length), 1)[0]);
+  const opcoes = [certo, ...erradas];
+  for (let i = opcoes.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [opcoes[i], opcoes[j]] = [opcoes[j], opcoes[i]]; }
+  return { licaoId: l.id, titulo: l.titulo, fen, certo, opcoes, lado: l.lado };
+}
+/** Quantos flashes ainda dá para fazer hoje (fim claro: 5 por dia). */
+export function flashRestantes(s: KV, dia: string): number {
+  const e = lerJSON<{ dia: string; n: number }>(s, FLASH_KEY, { dia: '', n: 0 });
+  return FLASH_POR_DIA - (e.dia === dia ? e.n : 0);
+}
+export function contarFlash(s: KV, dia: string): number {
+  const usados = FLASH_POR_DIA - flashRestantes(s, dia) + 1;
+  gravarJSON(s, FLASH_KEY, { dia, n: usados });
+  return FLASH_POR_DIA - usados;
 }

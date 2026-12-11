@@ -85,3 +85,24 @@ describe('ciclo 7b: estilo', () => {
     expect(C.estiloDoAluno(ls, { g1: 1, g2: 1, f1: 1 })).toBe('atacante');
   });
 });
+
+describe('ciclo 8: flash de abertura', () => {
+  it('3 opções legais, a certa é o lance da linha, só de lições feitas', () => {
+    const ls = [L('a', 't', 'e4 e5 Nf3 Nc6 Bc4 Bc5')];
+    expect(C.gerarFlash(ls, {}, () => 0)).toBeNull();
+    for (const r of [0, 0.3, 0.6, 0.99]) {
+      const f = C.gerarFlash(ls, { a: 1 }, () => r)!;
+      expect(f.opcoes).toHaveLength(3);
+      expect(f.opcoes).toContain(f.certo);
+      expect(new Set(f.opcoes).size).toBe(3);
+      expect(['e4', 'Nf3', 'Bc4']).toContain(f.certo);
+    }
+  });
+  it('5 por dia', () => {
+    const s = mem();
+    expect(C.flashRestantes(s, 'd')).toBe(5);
+    for (let i = 0; i < 5; i++) C.contarFlash(s, 'd');
+    expect(C.flashRestantes(s, 'd')).toBe(0);
+    expect(C.flashRestantes(s, 'd2')).toBe(5);
+  });
+});
