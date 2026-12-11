@@ -46,3 +46,8 @@ O Designer acabou de fazer os ciclos MDB 4 a 18: microanimações por estilo, es
 Toda posição é conferida em duas etapas:
 1. `chess.js`: a posição é legal e os lances esperados também (teste automático em `lessons.test.ts`).
 2. Stockfish 19 (lite, 1,5 s com MultiPV 4): o lance esperado é o melhor, ou está entre os melhores com o mesmo plano. Quando dois lances valem a mesma coisa, os dois são aceitos.
+
+## 5. Feito nesta rodada (branch `evolucao`)
+A trilha de Lições foi de 10 módulos e 26 lições para 15 módulos e 47 lições. Os novos: Erros comuns na abertura (Iniciante), Finais de rei e peão II, Estruturas de peões, Cálculo e Planos de meio-jogo (Avançado). Também entraram Philidor, mate árabe, mate de Anastácia e 4 aberturas.
+
+**Próximos passos sugeridos:** lance intermediário e desvio no Cálculo; posto avançado e bispo bom ou ruim nos Planos; triangulação e oposição distante (precisam de posições de livro conferidas com tablebase); maioria de peões.
