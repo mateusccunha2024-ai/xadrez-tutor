@@ -176,3 +176,9 @@ export function lerFoco(s: KV, agora: Date): string | null {
   return e.semana === semanaDe(agora) && e.trilha ? e.trilha : null;
 }
 export const escolherFoco = (s: KV, agora: Date, trilha: string): void => gravarJSON(s, FOCO_KEY, { semana: semanaDe(agora), trilha });
+
+// ---- Ciclo 10b: meu motivo (propósito pessoal lembrado; motivação intrínseca, Deci e Ryan, 2000) ----
+export const MOTIVO_KEY = 'xt.c.motivo';
+export const MOTIVOS = ['Vencer meus amigos', 'Jogar torneios', 'Treinar a cabeça', 'Me divertir', 'Chegar a mestre'] as const;
+export function lerMotivo(s: KV): string | null { const m = lerJSON<string>(s, MOTIVO_KEY, ''); return (MOTIVOS as readonly string[]).includes(m) ? m : null; }
+export const escolherMotivo = (s: KV, m: string): void => gravarJSON(s, MOTIVO_KEY, (MOTIVOS as readonly string[]).includes(m) ? m : '');

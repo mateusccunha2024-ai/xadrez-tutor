@@ -134,3 +134,14 @@ describe('ciclo 10a: foco da semana', () => {
     expect(C.lerFoco(s, new Date(2026, 11, 14))).toBeNull();
   });
 });
+
+describe('ciclo 10b: meu motivo', () => {
+  it('só aceita motivos da lista', () => {
+    const s = mem();
+    expect(C.lerMotivo(s)).toBeNull();
+    C.escolherMotivo(s, 'Me divertir');
+    expect(C.lerMotivo(s)).toBe('Me divertir');
+    C.escolherMotivo(s, 'outra coisa');
+    expect(C.lerMotivo(s)).toBeNull();
+  });
+});

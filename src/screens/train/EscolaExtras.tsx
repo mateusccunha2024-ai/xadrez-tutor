@@ -167,3 +167,18 @@ export function FocoSemana() {
     </section>
   );
 }
+
+/** Ciclo 10b: o aluno diz por que estuda; o app lembra com carinho. */
+export function MeuMotivo() {
+  const [m, setM] = useState(() => C.lerMotivo(kv()));
+  const [editar, setEditar] = useState(false);
+  if (m && !editar) return <p class="extras__linha">Seu motivo: <strong>{m}</strong>. Cada lição te deixa mais perto. <button type="button" class="escola__link" onClick={() => setEditar(true)}>trocar</button></p>;
+  return (
+    <div>
+      <p class="extras__linha">Por que você estuda xadrez?</p>
+      <div class="extras__chips" role="group" aria-label="Meu motivo">
+        {C.MOTIVOS.map((x) => <button key={x} type="button" class="chip" aria-pressed={m === x} onClick={() => { C.escolherMotivo(kv(), x); setM(x); setEditar(false); }}>{x}</button>)}
+      </div>
+    </div>
+  );
+}
