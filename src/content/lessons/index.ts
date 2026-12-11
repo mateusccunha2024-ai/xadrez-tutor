@@ -4,11 +4,15 @@ import { moduleMates } from './m3-mates'
 import { modulePecas } from './m1-pecas'
 import { moduleTaticas } from './m4-taticas'
 import { moduleXeque } from './m2-xeque'
+import { moduleMatesClassicos } from './m7-mates-classicos'
+import { moduleTaticasAvancadas } from './m8-taticas-avancadas'
+import { moduleFinaisTorre } from './m9-finais-torre'
+import { moduleMaisAberturas } from './m10-mais-aberturas'
 import type { Exercise, Lesson, LessonModule } from './types'
 
 export type { Exercise, Lesson, LessonModule } from './types'
 
-/** Trilha ordenada: peças, xeque/mate, mates básicos, táticas, aberturas, finais. */
+/** Trilha ordenada: do básico (peças, xeque, mates) ao avançado (táticas, aberturas, finais de torre). */
 export const TRAIL: LessonModule[] = [
   modulePecas,
   moduleXeque,
@@ -16,6 +20,10 @@ export const TRAIL: LessonModule[] = [
   moduleTaticas,
   moduleAberturas,
   moduleFinais,
+  moduleMatesClassicos,
+  moduleTaticasAvancadas,
+  moduleMaisAberturas,
+  moduleFinaisTorre,
 ]
 
 /** Todas as lições, na ordem da trilha. */
