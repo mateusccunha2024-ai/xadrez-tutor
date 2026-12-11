@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 15: lobby online (2026-12-11)
+- Nos estilos novos, os cartões de partidas, o campo de código e o código da sala do lobby online seguem o estilo (Clube dourado com serifa, Recreio com contorno grosso, Estúdio com campo em pílula).
+- Não mexe na tela de partida (.on--jogo, .on__tab, .on__lado). Só CSS; o Clássico não muda. Ideia: "Leaderboard App UI" (Raveen Panditha, Comunidade Figma).
+
 ## MDB 14: tela de bots (2026-12-11)
 - Nos estilos novos, a Liga de Bots deixa o fundo escuro fixo e passa a usar as cores do estilo (fundo, cartões, texto e botão Jogar), com cartões e botão no formato de cada estilo.
 - As cores por faixa de nível dos bots não mudaram. Só CSS; o Clássico não muda. Ideia: "Chess Mobile Game" (Nickelfox Design, Comunidade Figma).

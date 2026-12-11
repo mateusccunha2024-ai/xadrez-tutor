@@ -426,3 +426,23 @@ html[data-estilo='estudio'] .liga__barra { height: 8px; }
   :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__barra span { transition: none; }
   :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__jogar:active { transform: none; }
 }
+
+/* ---------- MDB ciclo 15: lobby online (fora da partida) nos estilos
+   (ideia de layout: "Leaderboard App UI", Raveen Panditha, Comunidade Figma).
+   Não toca em .on--jogo, .on__tab e .on__lado. ---------- */
+html[data-estilo='clube'] .on__game { border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-right: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .on__input { border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+html[data-estilo='clube'] .on__code { font-family: var(--font-display); color: var(--accent); letter-spacing: .12em; }
+html[data-estilo='clube'] .on__h { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .on__game { border: 2px solid var(--text); border-left-width: 6px; border-radius: var(--r-lg); box-shadow: 0 3px 0 var(--text); background: var(--surface); }
+html[data-estilo='recreio'] .on__input { border: 2px solid var(--text); border-radius: var(--r-lg); }
+html[data-estilo='recreio'] .on__code { font-weight: 900; letter-spacing: .12em; }
+
+html[data-estilo='estudio'] .on__game { background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .on__input { border-color: transparent; border-radius: var(--r-pill); padding-inline: var(--s-4); background: var(--surface-2); }
+html[data-estilo='estudio'] .on__code { font-weight: 800; letter-spacing: .1em; }
+
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .on__input { font-size: max(16px, 1rem); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .on__input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .on__code { overflow-wrap: anywhere; }
