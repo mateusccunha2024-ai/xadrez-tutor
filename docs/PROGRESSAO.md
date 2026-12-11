@@ -33,3 +33,24 @@ Cada etapa é pequena, entregável e testável: lógica pura em `src/progress/` 
 - `src/progress/maestria.ts`: selo por trilha (Bronze = metade concluída, Prata = todas, Ouro = todas com 3 estrelas), progresso até o próximo selo e frase da meta.
 - Biblioteca: selo e barra "rumo ao próximo selo" em cada trilha. Início: selo e meta em cada tile.
 - Fim da prática: XP na hora (lição nova 30, repetição 6), +5 de lição perfeita na 1ª vez com 3 estrelas (limitado pelo servidor), frase da próxima meta e aviso de selo conquistado.
+
+## Ciclo de retenção (método repetível)
+Roda quando o Mateus pedir. Cada ciclo para no fim e espera o próximo pedido.
+
+1. **Pesquisa**: referências reais (apps e estudos), com a fonte de cada ideia.
+2. **Adaptação**: escolher 1 a 3 mecânicas que ainda não existem no Metchess (ver P1–P10) e dizer como entram, dentro das regras de cima.
+3. **Implementação**: regras do `CLAUDE.md`, lógica pura com teste, 1 commit por mecânica.
+4. **Teste**: `npm test`, `npm run build` e conferir a tela no navegador.
+5. **Medição**: o que olhar na tela Retenção do ADM (D1/D7, sessões por ativo, eventos de progressão) antes e depois.
+
+### Ciclo 1 (2026-12-11)
+**Pesquisa**
+- Competição consigo mesmo e recordes pessoais aumentam a sensação de competência, uma das 3 necessidades da Teoria da Autodeterminação (Deci e Ryan, 2000). Exemplos: os recordes da Corrida de puzzles do Chess.com (Puzzle Rush) e do Lichess (Puzzle Storm).
+- Efeito Zeigarnik (Zeigarnik, 1927) e "goal-gradient" (Kivetz, Urminsky e Zheng, 2006): uma tarefa começada e uma meta perto puxam o próximo passo. O Duolingo leva direto à próxima lição ao terminar uma.
+- Já existia no Metchess: lembrete diário com horário, recordes da Corrida de puzzles, liga semanal, aula de hoje e selos (P1–P10).
+
+**Adaptação**
+1. *Recorde pessoal de XP do dia*: quando o XP de hoje passa o seu melhor dia, aparece um aviso (1 vez por dia; o primeiro dia não conta). Só compara você com você.
+2. *Próxima lição*: no fim da prática, o botão "Próxima: …" abre a próxima lição sem estrela da mesma trilha, sem voltar para a lista. Termina quando a trilha acaba (sem fila infinita).
+
+**Medição**: comparar no ADM, 7 dias antes e depois, "sessões por ativo" e D1/D7. Se as sessões subirem sem cair o D7, manter.

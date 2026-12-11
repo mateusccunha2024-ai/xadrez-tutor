@@ -1,5 +1,10 @@
 # Changelog
 
+## Ciclo de retenção 1: recorde pessoal e próxima lição (2026-12-11)
+- Método do ciclo (pesquisa, adaptação, implementação, teste, medição) em `docs/PROGRESSAO.md`.
+- Recorde pessoal de XP do dia: aviso quando você passa o seu melhor dia (1 vez por dia). `src/progress/recordeDia.ts`.
+- Fim da prática na Biblioteca: botão "Próxima: …" para a próxima lição sem estrela da mesma trilha.
+
 ## Fase P10: métricas dos mecanismos no ADM (2026-12-11)
 - Novos eventos anônimos (só contagem por dia): selo, desafio, baú, pausa aceita e pausa adiada. App (`contarEvento`), servidor (`server/src/metricas.ts`) e tela Retenção do ADM (linha "Progressão").
 - O site de ADM precisa ser publicado de novo para mostrar a linha nova.
