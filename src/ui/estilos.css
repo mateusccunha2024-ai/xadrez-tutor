@@ -396,3 +396,33 @@ html[data-estilo='clube'] .ab__pc { border-color: color-mix(in srgb, var(--accen
   :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .evalbar__fill,
   :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .progbar__fill { transition: none; }
 }
+
+/* ---------- MDB ciclo 14: tela de bots (Liga) nos estilos
+   (ideia de layout: "Chess Mobile Game", Nickelfox Design, Comunidade Figma) ---------- */
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga {
+  --lg-bg: var(--bg); --lg-card: var(--surface); --lg-card-2: var(--surface-2); --lg-txt: var(--text); --lg-mudo: var(--text-muted);
+  --lg-verde: var(--accent-strong); --lg-verde-2: var(--accent);
+}
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__jogar,
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__check { color: var(--text-on-accent); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__fala { color: var(--text); }
+:is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__bot:focus-visible { outline-color: var(--accent); }
+
+html[data-estilo='clube'] .liga__bot { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--shadow-card); }
+html[data-estilo='clube'] .liga__bot.is-sel { border-color: var(--accent); }
+html[data-estilo='clube'] .liga__titulo h1 { font-family: var(--font-display); }
+
+html[data-estilo='recreio'] .liga__bot { border: 2px solid var(--text); border-radius: var(--r-xl); box-shadow: 0 3px 0 var(--text); }
+html[data-estilo='recreio'] .liga__bot.is-sel { background: var(--accent-soft); }
+html[data-estilo='recreio'] .liga__jogar { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); border-radius: var(--r-pill); }
+html[data-estilo='recreio'] .liga__avatar { border: 2px solid var(--text); }
+html[data-estilo='recreio'] .liga__barra { border: 2px solid var(--text); height: 14px; background: var(--surface); }
+
+html[data-estilo='estudio'] .liga__bot { border-color: transparent; background: var(--surface-2); border-radius: var(--r-xl); }
+html[data-estilo='estudio'] .liga__bot.is-sel { background: var(--accent-soft); border-color: var(--accent); }
+html[data-estilo='estudio'] .liga__jogar { border-radius: var(--r-pill); box-shadow: none; }
+html[data-estilo='estudio'] .liga__barra { height: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__barra span { transition: none; }
+  :is([data-estilo='clube'], [data-estilo='recreio'], [data-estilo='estudio']) .liga__jogar:active { transform: none; }
+}

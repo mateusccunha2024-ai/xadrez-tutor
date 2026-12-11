@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 14: tela de bots (2026-12-11)
+- Nos estilos novos, a Liga de Bots deixa o fundo escuro fixo e passa a usar as cores do estilo (fundo, cartões, texto e botão Jogar), com cartões e botão no formato de cada estilo.
+- As cores por faixa de nível dos bots não mudaram. Só CSS; o Clássico não muda. Ideia: "Chess Mobile Game" (Nickelfox Design, Comunidade Figma).
+
 ## MDB 13: análise e revisão (2026-12-11)
 - Nos estilos novos, a barra de avaliação, a lista de lances, o texto dos lances e a barra de progresso da revisão seguem o estilo (Clube dourado, Recreio com contorno grosso, Estúdio liso).
 - As cores de classificação de lance (--mv-*) não mudaram. Só CSS; o Clássico não muda. Ideia: "Chess Mobile Game" (Nickelfox Design, Comunidade Figma).
