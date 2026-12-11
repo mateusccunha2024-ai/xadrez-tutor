@@ -1,5 +1,9 @@
 # Changelog
 
+## Partida online no PC: tabuleiro grande (2026-12-11)
+- No PC e no tablet deitado, o tabuleiro da partida online ficava pequeno (cerca de 360 px), com os jogadores espremidos ao lado. A causa era a regra genérica de duas colunas do tablet, que também pegava o bloco do tabuleiro (`.on__tab`).
+- Agora o tabuleiro ocupa a altura da tela (até 820 px), com o adversário em cima e você embaixo. O painel da direita (vez, lances, botões e chat) vira um cartão fixo ao lado.
+
 ## Fase P10: métricas dos mecanismos no ADM (2026-12-11)
 - Novos eventos anônimos (só contagem por dia): selo, desafio, baú, pausa aceita e pausa adiada. App (`contarEvento`), servidor (`server/src/metricas.ts`) e tela Retenção do ADM (linha "Progressão").
 - O site de ADM precisa ser publicado de novo para mostrar a linha nova.
