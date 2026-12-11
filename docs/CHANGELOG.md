@@ -1,5 +1,9 @@
 # Changelog
 
+## MDB 16: estados vazios, carregando e ícones (2026-12-11)
+- Nos estilos novos, as telas vazias ganham cartão tracejado do estilo, o esqueleto de carregamento tem cantos e contorno do estilo, e os ícones mudam de traço (fino no Clube, grosso no Recreio).
+- Só CSS; o Clássico não muda. Ideia: "Sudoku Hatchling" (Jeric Eduarte, Comunidade Figma).
+
 ## MDB 15: lobby online (2026-12-11)
 - Nos estilos novos, os cartões de partidas, o campo de código e o código da sala do lobby online seguem o estilo (Clube dourado com serifa, Recreio com contorno grosso, Estúdio com campo em pílula).
 - Não mexe na tela de partida (.on--jogo, .on__tab, .on__lado). Só CSS; o Clássico não muda. Ideia: "Leaderboard App UI" (Raveen Panditha, Comunidade Figma).
