@@ -1,0 +1,18 @@
+/* Álbum de cartas (Fases P5/P6) */
+.album { display: grid; gap: 16px; }
+.album__bau { display: grid; gap: 8px; }
+.album__chances { font-size: var(--fs-xs, .75rem); margin: 0; }
+.album__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.album__grid--mini { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.carta { height: 100%; display: grid; align-content: start; gap: 4px; padding: 10px 12px; border-radius: var(--r-md, 12px);
+  background: var(--surface-2, #f4f4f4); border: 2px solid var(--carta-cor); color: var(--text); }
+.carta p { margin: 0; font-size: var(--fs-sm, .85rem); color: var(--text-muted); }
+.carta small { color: var(--text-muted); }
+.carta__rar { font-size: var(--fs-xs, .72rem); font-weight: 700; color: var(--carta-cor); text-transform: uppercase; letter-spacing: .04em; }
+.carta--comum { --carta-cor: #8a95a3; }
+.carta--rara { --carta-cor: #3b82f6; }
+.carta--epica { --carta-cor: #a855f7; }
+.carta--fechada { opacity: .55; border-style: dashed; }
+.carta--nova { box-shadow: 0 0 0 4px color-mix(in srgb, var(--carta-cor) 30%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .carta--nova { animation: carta-entra .5s ease-out; } }
+@keyframes carta-entra { from { transform: scale(.85) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }

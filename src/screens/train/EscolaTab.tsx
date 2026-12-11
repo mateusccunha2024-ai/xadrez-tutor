@@ -13,6 +13,7 @@ import Metodo from './EscolaMetodo';
 import EscolaInicio from './EscolaInicio';
 import Finais from './EscolaFinais';
 import CalculoTodos from './EscolaCalculoLista';
+import Album from './EscolaAlbum';
 import { loadMetodo } from './escolaMetodoDados';
 import '../../ui/hub.css';
 import { Icone } from '../../ui';
@@ -24,8 +25,8 @@ const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'avancado', nome: NIVEL_NOME.avancado },
 ];
 
-type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo' | 'finais' | 'calculo';
-const SUBS: { id: Sub; nome: string }[] = [{ id: 'inicio', nome: 'Escola' }, { id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }, { id: 'finais', nome: 'Finais' }, { id: 'calculo', nome: 'Cálculo' }];
+type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo' | 'finais' | 'calculo' | 'album';
+const SUBS: { id: Sub; nome: string }[] = [{ id: 'inicio', nome: 'Escola' }, { id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }, { id: 'finais', nome: 'Finais' }, { id: 'calculo', nome: 'Cálculo' }, { id: 'album', nome: 'Álbum' }];
 
 export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   const { query } = useLocation();
@@ -61,6 +62,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
           onFinais={() => setSub('finais')}
           onCalculo={() => setSub('calculo')}
           onCurriculo={() => setSub('curriculo')}
+          onAlbum={() => setSub('album')}
         />
       </div>
     );
@@ -69,7 +71,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
     return (
       <div class="escola">
         {subnav}
-        {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao, prova: query.prova === '1' }} /> : sub === 'finais' ? <Finais /> : sub === 'calculo' ? <CalculoTodos /> : <Metodo key={metodoSub ?? ''} inicial={metodoSub} />}
+        {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao, prova: query.prova === '1' }} /> : sub === 'finais' ? <Finais /> : sub === 'calculo' ? <CalculoTodos /> : sub === 'album' ? <Album /> : <Metodo key={metodoSub ?? ''} inicial={metodoSub} />}
       </div>
     );
   }

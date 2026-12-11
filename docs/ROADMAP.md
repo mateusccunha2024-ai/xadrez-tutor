@@ -159,8 +159,8 @@ Interface e mecanismos
 - [x] P2. Pausa saudável (aviso dispensável depois de ~40 min seguidos).
 - [x] P3. Aula de hoje com fim claro.
 - [x] P4. Revisão espaçada dos seus erros ("erros curados").
-- [ ] P5. Baú de estudo (só moedas do jogo/cosméticos, chances à mostra, sem compra).
-- [ ] P6. Coleção de aberturas (álbum de cartas).
+- [x] P5. Baú de estudo (só moedas do jogo/cosméticos, chances à mostra, sem compra).
+- [x] P6. Coleção de aberturas (álbum de cartas).
 - [ ] P7. Marcos com amigos (opt-in).
 - [ ] P8. Desafios de domínio (selo Diamante).
 - [ ] P9. Painel "Minha evolução".

@@ -1,5 +1,14 @@
 # Changelog
 
+## Fase P6: álbum de cartas (2026-12-11)
+- Nova aba **Álbum** na Escola (e atalho no Início da Escola): cartas de mestre do baú e cartas de abertura. Cada lição de abertura, gambito ou armadilha concluída vira uma carta (Comum/Rara/Épica pelo nível da lição).
+- Lógica em `src/progress/album.ts`, cartas em `src/content/cartasMestre.ts`, tela em `src/screens/train/EscolaAlbum.tsx`.
+
+## Fase P5: baú de estudo (2026-12-11)
+- Ao fechar a aula de hoje, abre um baú de estudo (1 por dia) com uma carta de mestre: 15 curiosidades verdadeiras do xadrez (Morphy, Menchik, Deep Blue, Polgár…).
+- Recompensa variável leve e honesta: as chances (Comum 70%, Rara 25%, Épica 5%) aparecem na tela, nunca repete carta, sem compra, sem moedas e sem dinheiro.
+- A tela "Dia fechado" ganha o botão "Abrir o baú de estudo".
+
 ## Fase P4: erros curados (2026-12-11)
 - Acertar nos puzzles uma posição que você tinha errado agora "cura" o erro: o aviso mostra o total de erros curados, e a Escola mostra o número ao lado da revisão de hoje.
 - Cada erro conta uma vez só (`curarErro` em `src/progress/erroPuzzles.ts`). Os erros continuam voltando pela revisão espaçada (1, 3, 7 e 21 dias).
