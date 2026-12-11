@@ -15,7 +15,7 @@ import { SpeakButton } from '../../platform/SpeakButton';
 import { getEngine } from '../../services';
 import { LEVELS } from '../../chess/levels';
 import { NIVEL_NOME, TRILHAS, type Licao } from '../../content/escola';
-import { ehLanceDoAluno, lanceCerto, loadEscola, maestriaTrilha, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
+import { ehLanceDoAluno, lanceCerto, loadDesafios, loadEscola, maestriaTrilha, saveDesafio, numeroLance, passosDaLinha, saveEscolaStars, starsForErrors } from './escola';
 import { kv, legalDests, UCI_RE } from './logic';
 
 export const Stars = ({ n }: { n: number }) => (
@@ -101,6 +101,10 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   const [meta, setMeta] = useState('');
   const [selo, setSelo] = useState('');
   const [marco, setMarco] = useState('');
+  const [desafio, setDesafio] = useState(false);
+  const modo = useRef(false);
+  const loadDesafiosAntes = useRef<string[]>(loadDesafios(kv()));
+  modo.current = desafio;
   const [rodada, setRodada] = useState(0);
   const [humor, setHumor] = useState<'neutro' | 'feliz' | 'alerta'>('neutro');
   const [reacao, setReacao] = useState<'' | 'ok' | 'erro'>('');
@@ -120,12 +124,14 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       const n = starsForErrors(s.erros);
       const antes = loadEscola(kv());
       const tinha = antes[licao.id] ?? 0;
+      const depoisDesafio = modo.current && s.erros === 0 ? saveDesafio(kv(), licao.id) : loadDesafios(kv());
+      const antesDesafio = loadDesafiosAntes.current;
       const depois = saveEscolaStars(kv(), licao.id, n);
       // Feedback imediato: XP (lição nova vale mais que repetição), +5 na 1ª vez com 3 estrelas e a próxima meta da trilha.
       registrarAcao(tinha === 0 ? 'licao' : 'revisao', true);
       if (n === 3 && tinha < 3) registrarPerfeita();
-      const mAntes = maestriaTrilha(antes, licao.trilha);
-      const mDepois = maestriaTrilha(depois, licao.trilha);
+      const mAntes = maestriaTrilha(antes, licao.trilha, undefined, antesDesafio);
+      const mDepois = maestriaTrilha(depois, licao.trilha, undefined, depoisDesafio);
       const ganho = seloGanho(mAntes, mDepois);
       setSelo(ganho ? SELO_NOME[ganho] : '');
       setMarco(ganho ? textoMarco(SELO_NOME[ganho], TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? '') : '');
@@ -138,6 +144,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
   useEffect(() => {
     timers.current.forEach(clearTimeout); timers.current = [];
     game.current = new Chess(); st.current = { i: 0, erros: 0, over: false };
+    loadDesafiosAntes.current = loadDesafios(kv());
     setFen(START); setLast(undefined); setSeta(undefined); setNota(''); setErros(0); setFim(null); setMeta(''); setSelo(''); setMarco('');
     avancar();
     return () => { timers.current.forEach(clearTimeout); };
@@ -156,6 +163,13 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
       return;
     }
     s.erros += 1; setErros(s.erros); reagir('erro');
+    if (modo.current) {
+      // Modo desafio: sem seta. Um erro recomeça a linha (sem perder nada do que já foi conquistado).
+      s.over = true;
+      setNota('No desafio não tem seta. A linha vai recomeçar: lembre do lance certo.');
+      later(() => setRodada((r) => r + 1), 1400);
+      return;
+    }
     setSeta([{ from: esperado.from, to: esperado.to }]);
     setNota('Não foi esse. A seta mostra o lance certo: jogue-o para continuar.');
   }
@@ -182,6 +196,7 @@ function Praticar({ licao, me, onNext, onExit }: { licao: Licao; me: 'white' | '
           <Button variant="secondary" onClick={() => setRodada((n) => n + 1)}>{fim !== null ? 'Praticar de novo' : 'Recomeçar'}</Button>
           <Button variant="ghost" onClick={onExit}>Voltar à lista</Button>
         </div>
+        <label class="escola__desafio"><input type="checkbox" checked={desafio} onChange={(e) => { setDesafio((e.target as HTMLInputElement).checked); setRodada((r) => r + 1); }} /> Modo desafio: sem seta de ajuda (vale para o selo Diamante){loadDesafios(kv()).includes(licao.id) ? ' · já vencido' : ''}</label>
         <p class="muted">Estrelas: 3 sem erro, 2 com até 2 erros, 1 com mais. Melhor resultado: <Stars n={loadEscola(kv())[licao.id] ?? 0} /></p>
       </div>
     </div>

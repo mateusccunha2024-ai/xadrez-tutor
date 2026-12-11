@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LICOES, NIVEL_NOME, TRILHAS, licaoPorId, type Licao, type Nivel } from '../../content/escola';
-import { filtrarLicoes, loadEscola, maestriaTrilha } from './escola';
+import { filtrarLicoes, loadDesafios, loadEscola, maestriaTrilha } from './escola';
 import { SELO_NOME, textoMeta } from '../../progress/maestria';
 import { kv } from './logic';
 import EscolaLesson, { Stars } from './EscolaLesson';
@@ -48,7 +48,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   );
   if (sub === 'inicio') {
     const contagem: Record<string, { ok: number; total: number; selo: string; meta: string }> = {};
-    for (const t of TRILHAS) { const m = maestriaTrilha(prog, t.id); contagem[t.id] = { ok: m.feitas, total: m.total, selo: m.selo, meta: textoMeta(m) }; }
+    for (const t of TRILHAS) { const m = maestriaTrilha(prog, t.id, LICOES, loadDesafios(kv())); contagem[t.id] = { ok: m.feitas, total: m.total, selo: m.selo, meta: textoMeta(m) }; }
     return (
       <div class="escola">
         <EscolaInicio
@@ -92,7 +92,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
         const itens = lista.filter((l) => l.trilha === t.id);
         if (!itens.length) return null;
         const ok = itens.filter((l) => (prog[l.id] ?? 0) > 0).length;
-        const m = maestriaTrilha(prog, t.id);
+        const m = maestriaTrilha(prog, t.id, LICOES, loadDesafios(kv()));
         return (
           <section key={t.id} class="escola__trilha" aria-labelledby={`tr-${t.id}`}>
             <div class="escola__trilha-head">

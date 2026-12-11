@@ -162,7 +162,7 @@ Interface e mecanismos
 - [x] P5. Baú de estudo (só moedas do jogo/cosméticos, chances à mostra, sem compra).
 - [x] P6. Coleção de aberturas (álbum de cartas).
 - [x] P7. Marcos com amigos (opt-in).
-- [ ] P8. Desafios de domínio (selo Diamante).
+- [x] P8. Desafios de domínio (selo Diamante).
 - [ ] P9. Painel "Minha evolução".
 - [ ] P10. Medir retenção por mecanismo no ADM.
 

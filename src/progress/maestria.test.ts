@@ -24,9 +24,15 @@ describe('maestria por trilha', () => {
     expect(p.pct).toBe(60);
     expect(textoMeta(p)).toBe('Faltam 2 lições com 3 estrelas para o Ouro');
     const o = maestria([3, 3]);
-    expect(o.proximo).toBeNull();
-    expect(o.pct).toBe(100);
-    expect(textoMeta(o)).toContain('Ouro');
+    expect(o.selo).toBe('ouro');
+    expect(o.proximo).toEqual({ selo: 'diamante', faltam: 2 });
+    expect(textoMeta(o)).toBe('Ouro! Faltam 2 lições no modo desafio para o Diamante');
+    const d = maestria([3, 3], [true, true]);
+    expect(d.selo).toBe('diamante');
+    expect(d.proximo).toBeNull();
+    expect(d.pct).toBe(100);
+    expect(textoMeta(d)).toBe('Selo Diamante: trilha dominada!');
+    expect(maestria([3, 2], [true, true]).selo).toBe('prata');
   });
   it('trilha vazia não quebra', () => {
     const v = maestria([]);
@@ -39,6 +45,7 @@ describe('maestria por trilha', () => {
     expect(seloGanho(maestria([1, 1]), maestria([3, 3]))).toBe('ouro');
     expect(seloGanho(maestria([1, 1]), maestria([2, 1]))).toBeNull();
     expect(seloGanho(maestria([3, 3]), maestria([3, 3]))).toBeNull();
+    expect(seloGanho(maestria([3, 3], [true, false]), maestria([3, 3], [true, true]))).toBe('diamante');
   });
 });
 

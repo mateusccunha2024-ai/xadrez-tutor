@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase P8: modo desafio e selo Diamante (2026-12-11)
+- Na prática da lição, "Modo desafio": sem seta de ajuda; um erro recomeça a linha. Vencer sem erro marca a lição como desafio vencido.
+- Selo Diamante: trilha com Ouro e todas as lições vencidas no modo desafio. A meta aparece como "Ouro! Faltam N lições no modo desafio para o Diamante". Nada se perde ao errar.
+
 ## Fase P7: marcos com amigos (opt-in) (2026-12-11)
 - Ao ganhar um selo de trilha, aparece o botão "Contar aos amigos" (compartilhamento do aparelho ou cópia do texto). Só envia se o aluno tocar; o texto não leva dados pessoais.
 - Sem feed automático e sem ranking de culpa. Um feed de marcos dentro do app (servidor) fica para depois, se fizer sentido.
