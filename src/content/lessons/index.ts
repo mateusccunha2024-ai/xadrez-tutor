@@ -46,6 +46,16 @@ export function nivelDoModulo(id: string): Nivel {
   return NIVEIS[id] ?? 'Iniciante'
 }
 
+/** Onde o aluno está no caminho: nível da próxima lição e quantas faltam para fechar esse nível. */
+export function posicaoNoCaminho(feitas: readonly string[]): { nivel: Nivel; faltam: number; proximo: Nivel | null } | null {
+  const i = TRAIL.findIndex((m) => m.lessons.some((l) => !feitas.includes(l.id)))
+  if (i < 0) return null
+  const nivel = nivelDoModulo(TRAIL[i].id)
+  const faltam = TRAIL.filter((m) => nivelDoModulo(m.id) === nivel).flatMap((m) => m.lessons).filter((l) => !feitas.includes(l.id)).length
+  const depois = TRAIL.slice(i).map((m) => nivelDoModulo(m.id)).find((n) => n !== nivel) ?? null
+  return { nivel, faltam, proximo: depois }
+}
+
 /** Todas as lições, na ordem da trilha. */
 export const LESSONS: Lesson[] = TRAIL.flatMap((m) => m.lessons)
 

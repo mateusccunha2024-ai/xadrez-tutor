@@ -3,7 +3,7 @@ import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing, Icone } from '../../ui';
 import type { Expression } from '../../ui';
-import { TRAIL, nivelDoModulo, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
+import { TRAIL, nivelDoModulo, posicaoNoCaminho, checkExercise, getModuleOf, nextLesson, type Lesson } from '../../content/lessons';
 import { getProgress } from '../../services';
 import { speak, stopSpeaking } from '../../platform/voice';
 import { applyUciFen, kv, legalDests, loadLessonsDone, markLessonDone, minutesSince, moduleProgress, toUci, turnColor } from './logic';
@@ -29,6 +29,7 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
   return (
     <>
       <div class="stats"><span>Concluídas: <strong>{done.length}</strong> de {total} lições</span></div>
+      <CaminhoAtual done={done} />
       {TRAIL.map((m, i) => {
         const pct = moduleProgress(m.lessons.map((l) => l.id), done);
         const nivel = nivelDoModulo(m.id);
@@ -64,6 +65,18 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
         );
       })}
     </>
+  );
+}
+
+/** Nível atual no caminho e quanto falta para o próximo. */
+function CaminhoAtual({ done }: { done: string[] }) {
+  const p = posicaoNoCaminho(done);
+  if (!p) return <p class="caminho-atual">Você concluiu o caminho inteiro, do Iniciante ao Avançado. Parabéns!</p>;
+  return (
+    <p class="caminho-atual">
+      Seu nível: <strong>{p.nivel}</strong>.{' '}
+      {p.proximo ? <>Faltam {p.faltam} {p.faltam === 1 ? 'lição' : 'lições'} para o nível {p.proximo}.</> : <>Faltam {p.faltam} {p.faltam === 1 ? 'lição' : 'lições'} para concluir o caminho.</>}
+    </p>
   );
 }
 

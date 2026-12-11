@@ -62,3 +62,4 @@
 .nivel-titulo--2::before { box-shadow: 12px 0 0 var(--accent); margin-inline-end: 12px; }
 .nivel-titulo--3::before { box-shadow: 12px 0 0 var(--accent), 24px 0 0 var(--accent); margin-inline-end: 24px; }
 .nivel-titulo::after { content: ''; flex: 1; block-size: 1px; background: var(--border, currentColor); opacity: 0.4; }
+.caminho-atual { margin: var(--s-2, 8px) 0 0; }
