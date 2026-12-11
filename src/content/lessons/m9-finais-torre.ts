@@ -67,6 +67,40 @@ export const moduleFinaisTorre: LessonModule = {
           "failure": "Dê xeque pela coluna d, onde está a torre preta."
         }
       ]
+    },
+    {
+      "id": "philidor",
+      "title": "Posição de Philidor",
+      "paragraphs": [
+        "Quem defende com a torre deve colocá-la na sexta fileira (a terceira do seu lado). Assim o rei inimigo não avança.",
+        "Quando o peão chega à sexta, a torre vai para trás e dá xeques de longe: o rei não tem onde se esconder."
+      ],
+      "exercises": [
+        {
+          "id": "philidor-sexta",
+          "prompt": "De pretas: defenda o final.",
+          "fen": "8/4k2r/8/3KP3/8/8/8/R7 b - - 0 1",
+          "expected": [
+            "h7h6"
+          ],
+          "hint": "A torre vai para a sexta fileira.",
+          "success": "Philidor! O rei branco não consegue subir.",
+          "failure": "Coloque a torre na sexta fileira para barrar o rei."
+        },
+        {
+          "id": "philidor-tras",
+          "prompt": "De pretas: o peão chegou a e6. Prepare os xeques.",
+          "fen": "4k3/8/4P2r/5K2/8/8/8/R7 b - - 0 1",
+          "expected": [
+                        "h6h2",
+            "h6h3",
+            "h6h4"
+          ],
+          "hint": "A torre desce pela coluna h.",
+          "success": "Isso! Agora vêm os xeques por trás.",
+          "failure": "Desça a torre pela coluna h (h2, h3 ou h4) e dê xeques por trás."
+        }
+      ]
     }
   ]
 }

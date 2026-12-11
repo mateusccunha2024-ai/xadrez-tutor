@@ -7,8 +7,8 @@ function legalUci(game: Chess): string[] {
 }
 
 describe('trilha de lições', () => {
-  it('tem 10 módulos e ao menos 26 lições', () => {
-    expect(TRAIL).toHaveLength(10)
+  it('tem 11 módulos e ao menos 26 lições', () => {
+    expect(TRAIL).toHaveLength(11)
     expect(LESSONS.length).toBeGreaterThanOrEqual(26)
   })
 
