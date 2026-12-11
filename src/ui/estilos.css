@@ -87,3 +87,15 @@
   background: var(--accent-soft); border-radius: 0 0 var(--r-xl) var(--r-xl);
 }
 [data-estilo='recreio'] .home-head { border-bottom: 2px solid var(--text); }
+
+/* ---------- MDB 2026-12-11 (ciclo 3): tabuleiro com moldura e destaque de lance no estilo
+   (ideia: "Chess game board - With styles, components and variables", Ajay Pawriya, Comunidade Figma) ---------- */
+[data-estilo='clube'] .board {
+  border-radius: 6px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, #1a1206), 0 0 0 5px color-mix(in srgb, var(--accent) 70%, transparent), 0 18px 36px -14px rgba(0, 0, 0, .8);
+}
+[data-estilo='clube'] .board cg-board square.last-move { background-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+[data-estilo='recreio'] .board { border-radius: var(--r-md); box-shadow: 0 0 0 3px var(--text), 0 7px 0 3px var(--text); }
+[data-estilo='recreio'] .board cg-board square.last-move { background-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+[data-estilo='estudio'] .board { border-radius: var(--r-lg); box-shadow: 0 22px 44px -22px rgba(14, 15, 18, .45); }
+[data-estilo='estudio'] .board cg-board square.last-move { background-color: color-mix(in srgb, var(--accent) 28%, transparent); }
