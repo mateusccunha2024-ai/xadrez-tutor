@@ -29,7 +29,7 @@ export interface ItemApp {
 }
 
 const PRECO_TAB: Record<string, number> = { marmore: 500, oceano: 400, areia: 400, neon: 600 };
-const PRECO_PECAS: Record<string, number> = { chessnut: 400, rhosgfx: 400, fantasy: 500 };
+const PRECO_PECAS: Record<string, number> = { chessnut: 400, rhosgfx: 400, fantasy: 500, spatial: 400, celtic: 400, firi: 500, totoy: 500 };
 
 export function catalogoLocal(): ItemApp[] {
   const temas = THEMES.filter((t): t is Theme & { preco: number } => t.acesso === 'loja' && (t.preco ?? 0) > 0)

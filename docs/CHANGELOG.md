@@ -1,5 +1,9 @@
 # Changelog
 
+## Peças: 10 conjuntos livres do Lichess (2026-12-11)
+- Novos em `public/pieces/`: merida, mono, spatial, celtic, shapes, kiwen-suwi, firi, totoy, papercut e mpchess (todos com licença de uso comercial; créditos em `LICENSES.md`).
+- Grátis: Mérida, Mono, Formas. Loja: Espacial e Celta (400), Firi e Totoy (500). Recompensa por vitórias contra bots: Kiwen (50), Recorte (75), MP (100).
+
 ## Correção: "Não consegui carregar o motor de xadrez" na aba Jogar (2026-12-11)
 - Causa: os arquivos do Stockfish em `public/engine` (WASM e asm.js) usam sintaxe ES2021/ES2022 (`??=`, `||=`, `&&=`, campos de classe). O app é compilado para es2020, então abre num WebView antigo, mas o worker do motor dá erro de sintaxe e os dois motores falham.
 - Correção: `scripts/motor-es2020.mjs` copia o motor do pacote `stockfish` e rebaixa a sintaxe para ES2020 (esbuild, sem renomear nada; licença GPL mantida no topo). O `.wasm` não muda.
