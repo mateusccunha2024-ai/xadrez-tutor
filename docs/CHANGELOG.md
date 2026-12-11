@@ -1,5 +1,10 @@
 # Changelog
 
+## Segurança: idade pelo ADM, restauração separada do backup (2026-12-10)
+- Idade: quem respondeu "menor de 13" não muda mais para "13 anos ou mais" pelo app. A troca é feita pela administração, a pedido do responsável (botão na ficha do jogador no site de ADM, com auditoria). No app, o botão virou um aviso.
+- Backup e restauração: a restauração usa um segredo próprio (`RESTORE_SECRET`), que só existe durante uma migração. Sem ele, a restauração fica desligada. O backup vai sempre para o servidor de produção e o arquivo fica 1 dia nos artifacts.
+- Servidor: `ANDROID_PACKAGE` com o pacote real do app (`com.cunhac.xadreztutor`).
+
 ## Estilos visuais: Clube, Recreio e Estúdio (2026-12-10)
 - Novo "Estilo do app" em Perfil > Configurações > Geral, além das cores: **Clássico** (o de sempre, padrão), **Clube** (escuro, dourado, títulos com serifa), **Recreio** (colorido, cantos redondos, contorno grosso, botões que afundam) e **Estúdio** (claro, limpo, botões em pílula).
 - O estilo muda fonte, cantos, sombras, botões e cartões (`src/ui/estilos.ts` e `estilos.css`, via `html[data-estilo]`). Ao escolher um estilo, as cores do tema que combina com ele são aplicadas junto: três temas grátis novos (Clube, Recreio, Estúdio). As cores podem ser trocadas depois.

@@ -7,7 +7,7 @@ import type { AmigoInfo, EstadoSocial, ResumoConversa } from '../../social/proto
 import { MAX_GRUPO, MAX_NOME_GRUPO } from '../../social/protocol';
 import { MAX_VALENDO_PAR_DIA, RITMOS } from '../../online/protocol';
 import {
-  addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, podeMudarIdade, resumoMsg, salvarIdade, horaCurta,
+  addPendente, erroAmigavel, lerIdade, linkConvite, nomeConversa, normalizarCodigo, ordenarConversas, resumoMsg, salvarIdade, horaCurta,
 } from '../../social/state';
 import { podeAssistir, salvarOpcaoAtividade, textoAtividade } from '../../social/atividade';
 import Chat from './Chat';
@@ -343,13 +343,7 @@ function Pedidos({ est, onMudou, onErro }: { est: EstadoSocial; onMudou(): Promi
 }
 
 function Privacidade({ maior13, mostrar, onMudou, onErro }: { maior13: boolean; mostrar: boolean; onMudou(): Promise<void>; onErro(t: string): void }) {
-  const [conf, setConf] = useState(false);
   useEffect(() => { salvarOpcaoAtividade(mostrar); }, [mostrar]);
-  async function confirmar() {
-    setConf(false);
-    if (podeMudarIdade(maior13, true) === 'ok') return;
-    try { await social.idade(true, true); salvarIdade(true); await onMudou(); } catch (x) { onErro(msgErro(x)); }
-  }
   return (
     <div class="so__sec">
       <p class="so__note">Só amigos aceitos falam com você. Veja a <a href="https://github.com/mateusccunha2024-ai/xadrez-tutor/blob/main/docs/PRIVACIDADE.md" target="_blank" rel="noreferrer">política de privacidade</a>.</p>
@@ -361,13 +355,7 @@ function Privacidade({ maior13, mostrar, onMudou, onErro }: { maior13: boolean; 
         }} />
         <span>Mostrar para amigos o que estou fazendo</span>
       </label>
-      {!maior13 && <Button variant="ghost" size="sm" onClick={() => setConf(true)}>Agora tenho 13 anos ou mais</Button>}
-      {conf && (
-        <Modal title="Confirmar idade" onClose={() => setConf(false)}
-          actions={<><Button variant="secondary" onClick={() => setConf(false)}>Cancelar</Button><Button onClick={() => void confirmar()}>Sim, tenho 13 anos ou mais</Button></>}>
-          <p>Você confirma que tem 13 anos ou mais? Depois de confirmar não dá para voltar atrás.</p>
-        </Modal>
-      )}
+      {!maior13 && <p class="so__note">Fez 13 anos? Peça a um responsável para falar com o suporte do Metchess e liberar o chat completo.</p>}
     </div>
   );
 }

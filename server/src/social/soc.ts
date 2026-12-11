@@ -24,10 +24,16 @@ export async function socFetch(state: DOState2, op: string, b: Record<string, an
     case 'get':
       return jsonRes(s);
     case 'idade': {
-      // "sim" nunca volta a "não"; de "não" para "sim" exige confirmação
       if (typeof b.maior13 !== 'boolean') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+      // ADM (a pedido do responsável): muda para qualquer lado. `adm` só chega pelo ADM v2; a rota do jogador não repassa.
+      if (b.adm === true) {
+        s.maior13 = b.maior13;
+        await gravar();
+        return jsonRes({ maior13: s.maior13 });
+      }
+      // jogador: "sim" nunca volta a "não"; "não" para "sim" só pela administração (a criança não destrava o chat sozinha)
       if (s.maior13 === true) return jsonRes({ maior13: true });
-      if (s.maior13 === false && b.maior13 === true && b.confirmar !== true) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+      if (s.maior13 === false && b.maior13 === true) return jsonRes({ codigo: 'idade_travada' }, 403);
       if (s.maior13 === false && b.maior13 === false) return jsonRes({ maior13: false });
       s.maior13 = b.maior13;
       await gravar();

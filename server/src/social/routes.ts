@@ -52,6 +52,7 @@ const MSGS: Partial<Record<CodigoErroSocial, string>> = {
   usuario_inexistente: 'Jogador não encontrado.',
   conta_suspensa: 'Sua conta está suspensa.',
   idade_nao_informada: 'Responda primeiro: você tem 13 anos ou mais?',
+  idade_travada: 'Para mudar a idade para 13 anos ou mais, peça a um responsável para falar com o suporte do Metchess.',
   menor_restrito: 'Para menores de 13 anos só há frases prontas e desafios entre amigos.',
   so_amigos: 'Isso só é possível entre amigos.',
   desafio_espere: 'Espere 5 segundos para mandar outro desafio.',
@@ -186,7 +187,9 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
   if (path === '/idade' && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || typeof b.maior13 !== 'boolean') return falha('corpo_invalido', 400, cors);
-    const r = await contaStub(env, eu.id).fetch('https://conta/soc/idade', post(b));
+    // só o campo da resposta segue para a conta (nada de `adm` vindo do app)
+    const r = await contaStub(env, eu.id).fetch('https://conta/soc/idade', post({ maior13: b.maior13 }));
+    if (r.status === 403) return falha('idade_travada', 403, cors);
     if (r.status !== 200) return falha('corpo_invalido', 400, cors);
     const j = (await r.json()) as { maior13: boolean };
     // o aviso de idade novo vale já nas conversas existentes

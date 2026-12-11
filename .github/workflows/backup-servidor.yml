@@ -1,10 +1,6 @@
 name: Backup do servidor
 on:
   workflow_dispatch:
-    inputs:
-      servidor:
-        description: Endereço do servidor atual
-        default: https://xadrez-tutor-server.mateusccunha-2024.workers.dev
 permissions:
   contents: read
 jobs:
@@ -18,7 +14,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
-          SERVIDOR: ${{ inputs.servidor }}
+          # fixo: o ADMIN_SECRET só pode ir para o servidor de produção (um endereço digitado errado vazaria o segredo)
+          SERVIDOR: https://xadrez-tutor-server.mateusccunha-2024.workers.dev
         run: node server/scripts/backup.mjs
       - name: Criptografar (o repositório é público; só abre com o ADMIN_SECRET)
         env:
@@ -30,4 +27,5 @@ jobs:
         with:
           name: backup-servidor
           path: backup.json.enc
-          retention-days: 90
+          # repositório público: qualquer conta do GitHub baixa artifacts. Fica 1 dia; baixe e guarde fora do GitHub.
+          retention-days: 1

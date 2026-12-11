@@ -1,7 +1,8 @@
-// Restaura o backup.json no servidor novo (ADMIN_SECRET igual ao do backup).
+// Restaura o backup.json no servidor novo. Usa o RESTORE_SECRET (cadastrado no servidor novo só para a migração).
 import { readFileSync } from 'node:fs';
-const { ADMIN_SECRET: S, SERVIDOR } = process.env;
-if (!S || !SERVIDOR) throw new Error('Faltam ADMIN_SECRET ou SERVIDOR.');
+const { RESTORE_SECRET: S, SERVIDOR } = process.env;
+if (!S || !SERVIDOR) throw new Error('Faltam RESTORE_SECRET ou SERVIDOR.');
+if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.workers\.dev$/.test(SERVIDOR)) throw new Error('SERVIDOR precisa ser https://<nome>.<conta>.workers.dev (sem barra no fim).');
 const sv = async (p, b) => {
   const r = await fetch(SERVIDOR + p, { method: 'POST', headers: { authorization: `Bearer ${S}`, 'content-type': 'application/json' }, body: JSON.stringify(b) });
   if (!r.ok) throw new Error(`${p}: ${r.status} ${(await r.text()).slice(0, 200)}`);

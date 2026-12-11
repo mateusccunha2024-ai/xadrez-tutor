@@ -145,6 +145,21 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
     const pedir = (rota: string, corpoDo: unknown) => contaStub(env, id).fetch(`https://conta/${rota}`, post(corpoDo));
 
     switch (acao) {
+      case 'idade': {
+        // a pedido do responsável: o jogador não muda de "menor de 13" para "13+" sozinho
+        if (typeof b.maior13 !== 'boolean') return invalido(cors);
+        const antes = ((await (await pedir('soc/get', {})).json()) as { maior13?: boolean | null; conversas?: { id: string }[] });
+        const r = await pedir('soc/idade', { maior13: b.maior13, adm: true });
+        if (r.status !== 200) return resp(await r.json().catch(() => ({})), r.status, cors);
+        // a trava do chat (só frases prontas) acompanha a idade nas conversas que já existem
+        if (env.CHATS) {
+          for (const cv of antes.conversas ?? []) {
+            await env.CHATS.get(env.CHATS.idFromName(cv.id)).fetch('https://chat/flag', post({ id, maior13: b.maior13 })).catch(() => undefined);
+          }
+        }
+        await aud(alvo, `idade:${b.maior13 ? '13+' : 'menor'}`, { maior13: antes.maior13 ?? null }, { maior13: b.maior13 });
+        return resp({ maior13: b.maior13 }, 200, cors);
+      }
       case 'dados': {
         // títulos (t:id) e conquistas (m:id) dados pela administração
         if (typeof b.item !== 'string' || !/^[tm]:[a-z0-9_-]{1,40}$/i.test(b.item)) return invalido(cors);

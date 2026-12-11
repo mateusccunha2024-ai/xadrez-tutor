@@ -13,11 +13,13 @@ export async function handleBackup(request: Request, env: Env, cors: Cors): Prom
   const url = new URL(request.url);
   const p = url.pathname;
   if (!p.startsWith('/online/admin/backup/') && !p.startsWith('/online/admin/restaurar/')) return null;
+  // backup (só lê) = ADMIN_SECRET; restauração (sobrescreve) = RESTORE_SECRET, cadastrado só durante uma migração e apagado depois
+  const segredo = p.startsWith('/online/admin/restaurar/') ? segredoRestauracao(env) : env.ADMIN_SECRET;
   const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
-  if (!env.ADMIN_SECRET || !m || !(await safeEqual(m[1], env.ADMIN_SECRET))) return resp({ codigo: 'nao_encontrado' }, 404, cors);
+  if (!segredo || !m || !(await safeEqual(m[1], segredo))) return resp({ codigo: 'nao_encontrado' }, 404, cors);
   let b: any = {};
   try { b = request.method === 'POST' ? JSON.parse(await request.text()) : {}; } catch { return resp({ codigo: 'corpo_invalido' }, 400, cors); }
-  const h = { 'x-backup': env.ADMIN_SECRET };
+  const h = { 'x-backup': segredo };
   const dump = async (stub: DurableObjectStubLike) => (await stub.fetch('https://do/_backup', { method: 'POST', body: '{}', headers: h })).json();
   const lista = (x: unknown) => (Array.isArray(x) ? x.filter((s) => typeof s === 'string').slice(0, LOTE) : []) as string[];
 
@@ -63,12 +65,19 @@ export async function handleBackup(request: Request, env: Env, cors: Cors): Prom
 }
 interface DurableObjectStubLike { fetch(url: string, init?: RequestInit): Promise<Response> }
 
+/** Segredo da restauração: só vale com 32+ caracteres e diferente do ADMIN_SECRET (senão a restauração fica desligada). */
+export function segredoRestauracao(env: Env): string | null {
+  const s = env.RESTORE_SECRET;
+  return s && s.length >= 32 && s !== env.ADMIN_SECRET ? s : null;
+}
+
 /** Dentro do Durable Object: atende /_backup e /_restaurar (só com o cabeçalho certo). null = não é rota de backup. */
 export async function rotaBackupDO(request: Request, storage: any, env: Env): Promise<Response | null> {
   const p = new URL(request.url).pathname;
   if (p !== '/_backup' && p !== '/_restaurar') return null;
   const seg = request.headers.get('x-backup') ?? '';
-  if (!env.ADMIN_SECRET || !(await safeEqual(seg, env.ADMIN_SECRET))) return new Response('{}', { status: 404 });
+  const esperado = p === '/_restaurar' ? segredoRestauracao(env) : env.ADMIN_SECRET;
+  if (!esperado || !(await safeEqual(seg, esperado))) return new Response('{}', { status: 404 });
   if (p === '/_backup') return new Response(JSON.stringify(await dumpStorage(storage)), { headers: { 'content-type': 'application/json' } });
   await restaurarStorage(storage, JSON.parse(await request.text()));
   return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });

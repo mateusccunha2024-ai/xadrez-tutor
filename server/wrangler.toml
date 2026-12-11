@@ -85,8 +85,8 @@ DAILY_BUDGET_TOKENS = "1000000"
 DAILY_BUDGET_TOKENS_PREMIUM = "5000000"
 # "true" => sessão grátis exige Play Integrity (ligue depois de o app enviar o integrityToken).
 REQUIRE_INTEGRITY = "false"
-# Pacote Android e IDs das assinaturas na Play Console (placeholders).
-ANDROID_PACKAGE = "com.exemplo.xadrez"
+# Pacote Android (o mesmo `applicationId` de android/app/build.gradle) e IDs das assinaturas na Play Console.
+ANDROID_PACKAGE = "com.cunhac.xadreztutor"
 PRODUCT_IDS = "premium_mensal,premium_anual"
 # Jogo online: pedidos por IP/min e contas novas por IP/hora.
 ONLINE_IP_PER_MINUTE = "120"
