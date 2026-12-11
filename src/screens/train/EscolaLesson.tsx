@@ -8,6 +8,7 @@ import { SELO_NOME, seloGanho, textoMarco, textoMeta } from '../../progress/maes
 import { shareText } from '../../platform/share';
 import { contarEvento } from '../../platform/metricas';
 import { somarEstrelasSemana } from '../../progress/ciclos';
+import { LevarIdeia } from './EscolaExtras';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { BotaoFoco, Confete, PassosLicao } from './EscolaPassos';
 import { tocarSom } from './escolaFx';
@@ -195,6 +196,7 @@ function Praticar({ licao, me, onNext, onExit, onAbrir }: { licao: Licao; me: 'w
         <div class={`escola__coach${reacao ? ` escola__coach--${reacao}` : ''}`}><CoachBubble text={texto} mood={fim !== null ? 'feliz' : humor !== 'neutro' ? humor : seta ? 'alerta' : 'neutro'} /><SpeakButton text={texto} /></div>
         <Confete ativo={fim !== null} />
         {fim !== null && meta && <p class="escola__meta" role="status"><Icone de="medal" size={16} class="ico-inline" /> {meta}</p>}
+        {fim !== null && <LevarIdeia licao={licao} />}
         {selo && <ConquistaToast rotulo="Selo de trilha conquistado" nome={`${selo} · ${TRILHAS.find((t) => t.id === licao.trilha)?.nome ?? ''}`} icone="medal" onFechar={() => setSelo('')} />}
         <div class="actions">
           {fim !== null && <Button onClick={onNext}>Jogar a partir daqui</Button>}

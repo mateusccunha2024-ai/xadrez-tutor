@@ -200,3 +200,5 @@ html.sem-animacao .confete { display: none; }
 /* Ciclos de retenção 2–11 */
 .extras__linha { margin: 6px 0 0; font-size: var(--fs-sm, .9rem); color: var(--text-muted); }
 .extras__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.extras__lista { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm, .9rem); }
+.extras__levar { margin: 8px 0; }

@@ -39,3 +39,13 @@ describe('ciclo 3: meta semanal', () => {
     expect(nova).toMatchObject({ semana: '2026-12-14', ganhas: 0, anterior: 3, meta: 10 });
   });
 });
+
+describe('ciclo 4: caderno', () => {
+  it('uma anotação por lição, mais nova primeiro', () => {
+    const s = mem();
+    C.anotar(s, { id: 'a', titulo: 'A', ideia: 'x', dia: 'd1' });
+    C.anotar(s, { id: 'b', titulo: 'B', ideia: 'y', dia: 'd1' });
+    const l = C.anotar(s, { id: 'a', titulo: 'A', ideia: 'z', dia: 'd2' });
+    expect(l.map((x) => x.id + x.ideia)).toEqual(['az', 'by']);
+  });
+});

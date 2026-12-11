@@ -1,6 +1,6 @@
 // Ciclos de retenção 2–11: cartões pequenos da Escola. A lógica fica em src/progress/ciclos.ts.
 import { useState } from 'preact/hooks';
-import { LICOES } from '../../content/escola';
+import { LICOES, type Licao } from '../../content/escola';
 import { loadEscola } from './escola';
 import { kv } from './logic';
 import * as C from '../../progress/ciclos';
@@ -30,6 +30,31 @@ export function MetaSemana() {
       <div class="extras__chips" role="group" aria-label="Escolher a meta da semana">
         {C.METAS_SEMANA.map((m) => <button key={m} type="button" class="chip" aria-pressed={e.meta === m} onClick={() => setE(C.escolherMetaSemana(kv(), new Date(), m))}>{m} estrelas</button>)}
       </div>
+    </section>
+  );
+}
+
+/** Ciclo 4: escolher a ideia que leva da lição (fim da prática). */
+export function LevarIdeia({ licao }: { licao: Licao }) {
+  const [escolhida, setEscolhida] = useState(() => C.lerCaderno(kv()).find((a) => a.id === licao.id)?.ideia ?? '');
+  return (
+    <div class="extras__levar">
+      <p class="extras__linha"><strong>Qual ideia você leva desta lição?</strong> Ela vai para o seu caderno.</p>
+      <div class="extras__chips" role="group" aria-label="Ideia para o caderno">
+        {licao.ideias.map((i) => <button key={i} type="button" class="chip" aria-pressed={escolhida === i} onClick={() => { C.anotar(kv(), { id: licao.id, titulo: licao.titulo, ideia: i, dia: new Date().toISOString().slice(0, 10) }); setEscolhida(i); }}>{i}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** Ciclo 4: as últimas anotações do caderno. */
+export function Caderno() {
+  const l = C.lerCaderno(kv()).slice(0, 5);
+  if (!l.length) return null;
+  return (
+    <section class="card" aria-labelledby="ex-cad">
+      <h2 id="ex-cad" class="hub-sec__h">Meu caderno</h2>
+      <ul class="extras__lista">{l.map((a) => <li key={a.id}><strong>{a.titulo}:</strong> {a.ideia}</li>)}</ul>
     </section>
   );
 }

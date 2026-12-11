@@ -53,3 +53,14 @@ export function escolherMetaSemana(s: KV, agora: Date, meta: number): Semana {
   gravarJSON(s, SEMANA_KEY, novo);
   return novo;
 }
+
+// ---- Ciclo 4: caderno "o que aprendi" (efeito de geração e reflexão; Slamecka e Graf, 1978) ----
+export const CADERNO_KEY = 'xt.c.caderno';
+export interface Anotacao { id: string; titulo: string; ideia: string; dia: string }
+export const lerCaderno = (s: KV): Anotacao[] => { const l = lerJSON<unknown>(s, CADERNO_KEY, []); return Array.isArray(l) ? (l as Anotacao[]).filter((a) => a && typeof a.ideia === 'string') : []; };
+/** Uma anotação por lição (a mais recente vale), mais novas primeiro, até 200. */
+export function anotar(s: KV, a: Anotacao): Anotacao[] {
+  const l = [a, ...lerCaderno(s).filter((x) => x.id !== a.id)].slice(0, 200);
+  gravarJSON(s, CADERNO_KEY, l);
+  return l;
+}
