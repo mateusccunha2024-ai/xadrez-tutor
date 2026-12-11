@@ -80,3 +80,19 @@ describe('figurinha animada e salvar a recebida', () => {
     expect(guardarFigurinha(b64, s)).toMatch(/já tem/);
   });
 });
+
+import { juntarAudio, separarAudio } from './logica';
+describe('figurinha com áudio', () => {
+  const img = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...Array(40).fill(7)]);
+  const som = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...Array(30).fill(3)]);
+  it('junta e separa sem perder bytes', () => {
+    const j = juntarAudio(img, som)!;
+    const s = separarAudio(j);
+    expect([...s.img]).toEqual([...img]);
+    expect([...s.audio!]).toEqual([...som]);
+  });
+  it('figurinha comum continua sem áudio; áudio grande demais é recusado', () => {
+    expect(separarAudio(img).audio).toBeNull();
+    expect(juntarAudio(img, new Uint8Array(61 * 1024))).toBeNull();
+  });
+});

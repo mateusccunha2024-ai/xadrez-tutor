@@ -2,7 +2,7 @@ import { baixarImagem } from '../../platform/sistema';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Icone, Modal, Toast } from '../../ui';
 import PickerFigurinhas from '../../figurinhas/Picker';
-import { base64ParaBytes, bytesParaBase64, guardarFigurinha, type Figurinha } from '../../figurinhas/logica';
+import { base64ParaBytes, bytesParaBase64, guardarFigurinha, separarAudio, type Figurinha } from '../../figurinhas/logica';
 import type { ContaLocal } from '../../online/api';
 import { social } from '../../social/api';
 import { abrirConversa, type CanalSocial } from '../../social/chat';
@@ -448,18 +448,41 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
   const [falhou, setFalhou] = useState(false);
   const [salva, setSalva] = useState<string | null>(null);
   const blob = useRef<Blob | null>(null);
+  const [somUrl, setSomUrl] = useState('');
+  const [cheia, setCheia] = useState(false);
+  const som = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
-    let u = '', vivo = true;
-    social.midia(convId, id).then((b) => { if (vivo) { blob.current = b; u = URL.createObjectURL(b); setUrl(u); } }).catch(() => vivo && setFalhou(true));
-    return () => { vivo = false; if (u) URL.revokeObjectURL(u); };
-  }, [convId, id]);
+    let u = '', a = '', vivo = true;
+    social.midia(convId, id).then(async (b) => {
+      if (!vivo) return;
+      blob.current = b; u = URL.createObjectURL(b); setUrl(u);
+      if (tipo !== 'figurinha') return;
+      const { audio } = separarAudio(new Uint8Array(await b.arrayBuffer()));
+      if (audio && vivo) { a = URL.createObjectURL(new Blob([audio as unknown as BlobPart], { type: audio[0] === 0x4f ? 'audio/ogg' : 'audio/webm' })); setSomUrl(a); }
+    }).catch(() => vivo && setFalhou(true));
+    return () => { vivo = false; if (u) URL.revokeObjectURL(u); if (a) URL.revokeObjectURL(a); };
+  }, [convId, id, tipo]);
+  useEffect(() => {
+    if (!cheia) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setCheia(false); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [cheia]);
   if (falhou) return <i class="so__sub">Mídia indisponível (pode ter expirado).</i>;
   if (!url) return <span class="so__sub" aria-busy="true">Carregando…</span>;
   if (tipo === 'figurinha') {
     const salvar = async () => { const b = blob.current; if (b) setSalva(guardarFigurinha(bytesParaBase64(new Uint8Array(await b.arrayBuffer())))); };
     return (
       <span class="fig-msg__wrap">
-        <img class="fig-msg" src={url} alt="Figurinha" width={120} height={120} loading="lazy" />
+        {somUrl
+          ? (
+            <button type="button" class="fig-msg__som" aria-label="Tocar som da figurinha"
+              onClick={() => { const el = som.current ?? (som.current = new Audio(somUrl)); el.currentTime = 0; void el.play().catch(() => {}); }}>
+              <img class="fig-msg" src={url} alt="Figurinha com áudio" width={120} height={120} loading="lazy" />
+              <span class="fig-msg__selo" aria-hidden="true"><Icone de="mic" size={14} /></span>
+            </button>
+          )
+          : <img class="fig-msg" src={url} alt="Figurinha" width={120} height={120} loading="lazy" />}
         {!meu && salva === null && <button type="button" class="fig-msg__salvar" onClick={() => void salvar()}>Salvar figurinha</button>}
         {!meu && <span class="so__sub" role="status">{salva === null ? '' : salva || 'Figurinha salva!'}</span>}
       </span>
@@ -475,7 +498,16 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
     };
     return (
       <span class="so__imgwrap">
-        <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
+        <button type="button" class="so__imgbtn" aria-label="Ver foto em tela cheia" onClick={() => setCheia(true)}>
+          <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
+        </button>
+        {cheia && (
+          <div class="so__tela" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" onClick={() => setCheia(false)}>
+            <img src={url} alt="Imagem enviada" />
+            <button type="button" class="so__telax" aria-label="Fechar" onClick={() => setCheia(false)}><Icone de="close" size={22} /></button>
+            <button type="button" class="so__telab" onClick={(e) => { e.stopPropagation(); void baixar(); }}><Icone de="download" size={18} /> Baixar</button>
+          </div>
+        )}
         <span class="so__imgacoes">
           <button type="button" class="so__baixar" onClick={() => void baixar()} disabled={salva === '…'}><Icone de="download" size={16} class="ico-inline" />Baixar foto</button>
           <span class="so__sub" role="status">{salva && salva !== '…' ? salva : ''}</span>

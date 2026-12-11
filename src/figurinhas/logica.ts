@@ -89,3 +89,32 @@ export function guardarFigurinha(b64: string, s: (R & W) | null = typeof localSt
   if (!r.ok) return textoMotivo(r.motivo);
   return salvarColecao(r.lista, s) ? '' : 'Sem espaço no aparelho para guardar a figurinha.';
 }
+
+// ---------- Figurinha com áudio ----------
+// O som vai no fim do arquivo da imagem: [imagem][áudio]["MCAU"][tamanho do áudio, 4 bytes]. Os navegadores
+// ignoram bytes depois da imagem, então o servidor e apps antigos veem só a figurinha; o app novo toca o som.
+export const MAX_AUDIO_FIG_S = 5;
+export const MAX_AUDIO_FIG_BYTES = 60 * 1024;
+const MARCA = [0x4d, 0x43, 0x41, 0x55]; // "MCAU"
+
+export function juntarAudio(img: Uint8Array, audio: Uint8Array): Uint8Array | null {
+  if (!audio.length || audio.length > MAX_AUDIO_FIG_BYTES || img.length + audio.length + 8 > MAX_FIGURINHA_BYTES) return null;
+  const out = new Uint8Array(img.length + audio.length + 8);
+  out.set(img, 0); out.set(audio, img.length); out.set(MARCA, img.length + audio.length);
+  new DataView(out.buffer).setUint32(out.length - 4, audio.length);
+  return out;
+}
+
+export function separarAudio(b: Uint8Array): { img: Uint8Array; audio: Uint8Array | null } {
+  const n = b.length;
+  if (n < 24 || !MARCA.every((c, i) => b[n - 8 + i] === c)) return { img: b, audio: null };
+  const len = new DataView(b.buffer, b.byteOffset, n).getUint32(n - 4);
+  if (len === 0 || len > MAX_AUDIO_FIG_BYTES || len + 8 >= n) return { img: b, audio: null };
+  return { img: b.subarray(0, n - 8 - len), audio: b.subarray(n - 8 - len, n - 8) };
+}
+
+/** A figurinha (base64) tem áudio? */
+export function figurinhaTemAudio(b64: string): boolean {
+  const b = base64ParaBytes(b64);
+  return !!b && separarAudio(b).audio !== null;
+}

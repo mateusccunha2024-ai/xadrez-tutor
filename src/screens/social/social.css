@@ -164,3 +164,35 @@ html.kb:not(.tablet) .so__compose { bottom: 0; padding-bottom: var(--safe-bottom
 .so__imgacoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .so__baixar { font: inherit; font-size: .8rem; font-weight: 700; min-height: var(--tap, 44px); padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .so__baixar:disabled { opacity: .6; }
+
+/* ---------- Reforma do chat (2026-12) ---------- */
+.so__msgs { background:
+  radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--accent) 7%, transparent) 0 30%, transparent 31%),
+  radial-gradient(circle at 85% 70%, color-mix(in srgb, var(--accent) 5%, transparent) 0 25%, transparent 26%);
+  background-attachment: local; border-radius: var(--r-md, 16px); padding-inline: var(--s-2); }
+.so__sep { display: flex; justify-content: center; }
+.so__sep > * , .so__sep:not(:has(*)) { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--surface-2); font-weight: 600; letter-spacing: .02em; }
+.so__bub { box-shadow: 0 1px 2px rgba(0,0,0,.25); animation: so-entra .18s ease-out; }
+.so__bub--img, .so__bub--del { box-shadow: none; }
+.so__bub--me { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 25%, transparent); }
+@keyframes so-entra { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .so__bub { animation: none; } }
+.so__compose { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 85%, transparent); border-top: 1px solid var(--border); }
+.so__pill:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.so__send { transition: transform .12s; }
+.so__send:active { transform: scale(.92); }
+
+/* foto: toque abre em tela cheia */
+.so__imgbtn { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 20px; overflow: hidden; }
+.so__imgbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.so__tela { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(0,0,0,.94); padding: var(--safe-top, 0) 0 var(--safe-bottom, 0); animation: so-fade .15s ease-out; cursor: zoom-out; }
+.so__tela img { max-width: 100vw; max-height: 100dvh; object-fit: contain; touch-action: pinch-zoom; }
+.so__telax { position: absolute; top: calc(var(--safe-top, 0px) + 10px); right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+.so__telab { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: rgba(255,255,255,.14); color: #fff; font: inherit; cursor: pointer; }
+@keyframes so-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* figurinha com áudio */
+.fig-msg__som { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.fig-msg__som:active .fig-msg { transform: scale(.94); }
+.fig-msg { transition: transform .12s; }
+.fig-msg__selo { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent, #0b0f0c); box-shadow: 0 1px 4px rgba(0,0,0,.4); }

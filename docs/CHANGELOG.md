@@ -1,5 +1,11 @@
 # Changelog
 
+## Chat de amigos: figurinha com áudio, foto em tela cheia e visual novo (2026-12-11)
+
+- Figurinha com áudio: no painel de figurinhas, "Figurinha com áudio" → escolhe a imagem → grava até 5 s. O som vai anexado no fim do arquivo (marca `MCAU`), sem mudar o servidor; apps antigos mostram só a imagem. Tocar na figurinha toca o som.
+- Fotos do chat abrem em tela cheia (toque; fecha com toque, X ou Esc; botão Baixar).
+- Visual: fundo da conversa, sombra e animação nas bolhas, separador de data em pílula, caixa de texto com desfoque e foco destacado.
+
 ## Segurança: idade pelo ADM, restauração separada do backup (2026-12-10)
 - Idade: quem respondeu "menor de 13" não muda mais para "13 anos ou mais" pelo app. A troca é feita pela administração, a pedido do responsável (botão na ficha do jogador no site de ADM, com auditoria). No app, o botão virou um aviso.
 - Backup e restauração: a restauração usa um segredo próprio (`RESTORE_SECRET`), que só existe durante uma migração. Sem ele, a restauração fica desligada. O backup vai sempre para o servidor de produção e o arquivo fica 1 dia nos artifacts.
