@@ -1,7 +1,17 @@
 # Changelog
 
 ## Estratégia da Escola e da progressão (2026-12-12)
-- Proposta em `docs/ESTRATEGIA-ESCOLA.md`: diagnóstico, faixas, nova navegação e etapas. Ainda sem implementação, aguardando aprovação.
+- Proposta em `docs/ESTRATEGIA-ESCOLA.md`: diagnóstico, faixas, nova navegação e etapas. Aprovada e implementada:
+  1. Início: botão "Continuar" para a próxima lição, com a cor da faixa (`src/progress/caminho.ts`).
+  2. Escola em 3 abas (Caminho, Temas, Meu progresso). Os cartões soltos foram agrupados em Meu progresso.
+  3. Faixas Branca → Preta como nível único: Caminho, Faixas e Lições.
+  4. Cada lição tem Aprender, Praticar e Usar. O passo Usar fica registrado ao fim da partida temática.
+  5. Treinar com 6 abas: os três tipos de erro viraram "Meus erros"; Lições, Aberturas e Finais x motor foram para Temas.
+  6. Sessão de 10 minutos (revisão, lição nova e desafio), com "x de 3" e fim claro.
+  7. Domínio que esfria (novo, aprendido, firme) e mapa de temas.
+  8. Exame de faixa (as provas, que dá para refazer) e diploma para compartilhar, sem dados pessoais.
+  9. Caminho por objetivo: 3 objetivos com módulos recomendados, sem esconder nada.
+  - Métricas novas: continuar, usar, sessao10, revisar_tema, exame, diploma, objetivo.
 
 ## Testes lentos mais rápidos (2026-12-11)
 - `npm test` completo no Windows: de ~154 s para ~25 s, com as mesmas verificações.

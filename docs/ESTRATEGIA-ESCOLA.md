@@ -85,6 +85,11 @@ Finais, Aberturas e Lições passam para a Escola, em Temas e Caminho.
 | 8 | Exame de faixa e diploma | Marco forte de progresso | Tentativas e aprovação no exame; compartilhamentos |
 | 9 | Caminho por objetivo | Personalização | % que escolhe objetivo; D30 por objetivo |
 
+**Status (2026-12-12):** as 9 etapas foram implementadas na branch `estrategia-escola`, um commit por etapa. Diferenças em relação ao plano:
+- O Treinar ficou com 6 abas: a Escola continua como 1ª aba, mais as 5 do plano.
+- Lições, Aberturas e "Finais x motor" passaram para Escola › Temas. Os links antigos (`aba=licoes`, `finais`, `aberturas`, `seuserros`, `parecidas`) continuam funcionando.
+- Nada foi migrado nem apagado. As faixas vêm dos níveis que já existem e o domínio vem das lições já feitas: quem não tem data entra como "aprendido".
+
 **Regras para todas as etapas:**
 - Uma etapa por branch, com `npm test` e `npm run build` passando.
 - O progresso atual é migrado, nunca apagado: as estrelas, lições e selos de hoje viram unidades e faixas já cumpridas.
