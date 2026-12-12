@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Acessorios } from './MascotAcessorios';
+import { HansSvg } from './HansSvg';
 import { lerEquipados, type Equipados } from '../platform/acessorios';
 import { ESTADOS, estadoDeExpressao, type EstadoMascote, type Expression } from './mascotEstado';
 import './mascot.css';
@@ -78,27 +79,62 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
   // as animações só começam com a imagem pronta e a tela já assentada: se começarem no meio da
   // entrada da tela, o Chrome às vezes as deixa fora da GPU para sempre (estilo recalculado a cada quadro)
   const [pronto, setPronto] = useState(false);
-  const aoCarregar = () => { requestAnimationFrame(() => requestAnimationFrame(() => setPronto(true))); };
-  useEffect(() => { const t = setTimeout(() => setPronto(true), 1500); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    let r = 0;
+    const t = setTimeout(() => { r = requestAnimationFrame(() => setPronto(true)); }, 300);
+    return () => { clearTimeout(t); cancelAnimationFrame(r); };
+  }, []);
+  const { pisca, orelha } = useVida(st);
   return (
-    <span class={`mascot-wrap mascot2${pronto ? ' mascot2--pronto' : ''}`} data-estado={st} style={{ width: size, height: size }}>
+    <span
+      class={`mascot-wrap mascot2${pronto ? ' mascot2--pronto' : ''}`}
+      data-estado={st}
+      data-pisca={pisca ? '' : undefined}
+      data-orelha={orelha ? '' : undefined}
+      style={{ width: size, height: size }}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : `Clever Hans, ${st}`}
+    >
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <img
-            class="mascot"
-            style={{ borderRadius: '50%', objectFit: 'cover' }}
-            src={mascotSrc(expression)}
-            width={size}
-            height={size}
-            alt={decorative ? '' : `Clever Hans, ${st}`}
-            decoding="async"
-            onLoad={aoCarregar}
-            ref={(el) => { if (el?.complete && !pronto) aoCarregar(); }}
-          />
+          <HansSvg />
           {(eq.cabeca || eq.rosto || eq.pescoco) && <Acessorios equipados={eq} />}
         </span>
       </span>
       <Efeitos />
     </span>
   );
+}
+
+/** Sem animação: opção do app (html.sem-animacao) ou pedido do sistema. */
+function semMovimento(): boolean {
+  if (typeof document === 'undefined') return true;
+  if (document.documentElement.classList.contains('sem-animacao')) return true;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Piscar (a cada 3–6 s) e mexer a orelha (de vez em quando), por timer: a classe fica ligada só ~0,2 s
+ * e a transição é curta, então entre um piscar e outro o SVG fica parado (nada roda por quadro).
+ */
+function useVida(estado: EstadoMascote): { pisca: boolean; orelha: boolean } {
+  const [pisca, setPisca] = useState(false);
+  const [orelha, setOrelha] = useState(false);
+  useEffect(() => {
+    if (semMovimento() || (estado as string) === 'dormindo') return;
+    let vivo = true;
+    const ts: ReturnType<typeof setTimeout>[] = [];
+    const depois = (ms: number, f: () => void) => { ts.push(setTimeout(() => { if (vivo) f(); }, ms)); };
+    const ciclo = () => {
+      depois(3000 + Math.random() * 3000, () => {
+        setPisca(true);
+        depois(180, () => setPisca(false));
+        if (Math.random() < 0.3) { setOrelha(true); depois(420, () => setOrelha(false)); }
+        ciclo();
+      });
+    };
+    ciclo();
+    return () => { vivo = false; ts.forEach(clearTimeout); };
+  }, [estado]);
+  return { pisca, orelha };
 }

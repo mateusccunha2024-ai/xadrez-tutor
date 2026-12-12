@@ -4,6 +4,8 @@ import { BauPalco, ConquistaToast, NivelPalco, PromocaoPalco, ResultadoPalco, Vs
 import { dispararConfete } from './Confete';
 import { voarAte } from './VoaAte';
 import { ResolvidoFx } from './CinemaFx';
+import { ESTADOS } from './mascotEstado';
+import { ACESSORIOS, ACESSORIOS_LOJA } from '../platform/acessorios';
 import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, EXPRESSIONS, Mascot, Modal, MOVE_CLASS_ORDER, MoveBadge, ProgressRing, Skeleton, Toast, TopBar } from './index';
 
 const FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
@@ -103,6 +105,15 @@ export function DesignPage() {
         <div class="row">
           {EXPRESSIONS.map((e) => (<figure key={e} style={{ margin: 0, textAlign: 'center' }}><Mascot expression={e} size={80} /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>{e}</figcaption></figure>))}
           <figure style={{ margin: 0, textAlign: 'center' }}><img src={`${import.meta.env.BASE_URL}brand/icon-192.png`} width={48} height={48} alt="Ícone do app" /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>ícone 48px</figcaption></figure>
+        </div>
+
+        <h3>Estados</h3>
+        <div class="row" style={{ flexWrap: 'wrap' }}>
+          {ESTADOS.map((e) => (<figure key={e} style={{ margin: 0, textAlign: 'center' }}><Mascot estado={e} size={80} acessorios={{}} /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>{e}</figcaption></figure>))}
+        </div>
+        <h3>Acessórios</h3>
+        <div class="row" style={{ flexWrap: 'wrap' }}>
+          {[...ACESSORIOS, ...ACESSORIOS_LOJA].map((a) => (<figure key={a.id} style={{ margin: 0, textAlign: 'center' }}><Mascot estado="comemorando" size={80} acessorios={{ [a.slot]: a.id }} /><figcaption style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>{a.nome}</figcaption></figure>))}
         </div>
 
         <h2 class="ds-sec">Botões</h2>

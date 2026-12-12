@@ -55,7 +55,7 @@ describe('vitrine e posse', () => {
     const lib = liberadosPorInventario(['acc-gorro']);
     expect(alternar({}, 'gorro', lib)).toEqual({ cabeca: 'gorro' });
     expect(sanear({ cabeca: 'gorro' }, [])).toEqual({}); // perdeu o item: sai do mascote
-    expect(ACESSORIOS_LOJA.map((a) => a.slot).sort()).toEqual(['cabeca', 'pescoco', 'rosto']);
+    expect([...new Set(ACESSORIOS_LOJA.map((a) => a.slot))].sort()).toEqual(['cabeca', 'pescoco', 'rosto']);
   });
 });
 

@@ -73,6 +73,8 @@ export const PADRAO: Economia = {
     { id: 'acc-gorro', tipo: 'acessorio', nome: 'Gorro do Clever Hans', preco: 250, ativo: true },
     { id: 'acc-monoculo', tipo: 'acessorio', nome: 'Monóculo do Clever Hans', preco: 200, ativo: true },
     { id: 'acc-capa', tipo: 'acessorio', nome: 'Capa do Clever Hans', preco: 350, ativo: true },
+    { id: 'acc-fone', tipo: 'acessorio', nome: 'Fone do Clever Hans', preco: 300, ativo: true },
+    { id: 'acc-laco', tipo: 'acessorio', nome: 'Laço do Clever Hans', preco: 150, ativo: true },
     { id: 'titulo-estrategista', tipo: 'titulo', nome: 'Título: Estrategista', preco: 800, ativo: true },
     { id: 'titulo-gambito-de-ouro', tipo: 'titulo', nome: 'Título: Gambito de Ouro', preco: 900, ativo: true },
     { id: 'titulo-xeque-mate', tipo: 'titulo', nome: 'Título: Xeque-mate', preco: 1000, ativo: true },

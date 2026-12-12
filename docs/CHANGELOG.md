@@ -1,5 +1,12 @@
 # Changelog
 
+## Novo visual do Clever Hans: mordomo de fraque (2026-12-12)
+- O mascote deixou de ser PNG: agora é SVG original (`src/ui/HansSvg.tsx`), um cavalo castanho de fraque, com focinho claro, crina e sobrancelha.
+- Animações: pisca a cada 3–6 s e mexe a orelha de vez em quando (por timer, com transição curta; nada roda por quadro entre um e outro), boca abre e fecha ao falar, e expressão por estado (sobrancelha, orelha baixa na preocupação, olhar de lado ao pensar, olho arregalado na surpresa, olho fechado dormindo). Tudo para com "reduzir movimento" ou animações desligadas.
+- Acessórios redesenhados com luz e sombra (os 11) e 6 novos: boina de enxadrista (5 lições), chapéu de mago (100 puzzles), gravata de tabuleiro (1ª partida), medalha de ouro (30 dias seguidos), fone (Loja, 300 moedas) e laço na crina (Loja, 150 moedas). Itens novos da Loja também no catálogo do servidor.
+- Acessórios animados: cachecol, laço, monóculo e capa balançam, coroa e mago brilham, só ao comemorar ou falar e por poucas repetições.
+- Página /design mostra todos os estados e acessórios.
+
 ## Testes lentos mais rápidos (2026-12-11)
 - `npm test` completo no Windows: de ~154 s para ~25 s, com as mesmas verificações.
 - `escolaBateria.test.ts` (mate forçado em cada lição): de 103 s para 8–9 s. A busca continua completa e sem poda; só deixou de gerar os lances três vezes por posição (o mate em 1 é lido do '#' do SAN, xeques primeiro, respostas da defesa geradas uma vez). Comparada com a busca antiga em todos os 15 mates (e em posições de controle): mesmo resultado.
