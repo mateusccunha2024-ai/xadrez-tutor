@@ -3,10 +3,7 @@ import { useLocation } from '../../app/router';
 import './train.css';
 import PuzzlesTab from './PuzzlesTab';
 import MistakesTab from './MistakesTab';
-import LessonsTab from './LessonsTab';
 import VisionTab from './VisionTab';
-import FinaisTab from './FinaisTab';
-import AberturasTab from './AberturasTab';
 import EscolaTab from './EscolaTab';
 import RushTab from './RushTab';
 import ParecidasTab from './ParecidasTab';
@@ -15,23 +12,39 @@ import DominioTab from './DominioTab';
 import { BarraXp, JornadaFx } from '../jornada';
 
 type Tab = 'escola' | 'puzzles' | 'corrida' | 'erros' | 'licoes' | 'visao' | 'finais' | 'aberturas' | 'seuserros' | 'parecidas' | 'dominio';
+/** Abas visíveis (docs/ESTRATEGIA-ESCOLA.md, etapa 5). Os ids antigos continuam valendo nos links. */
 const TABS: { id: Tab; label: string }[] = [
   { id: 'escola', label: 'Escola' },
   { id: 'puzzles', label: 'Puzzles' },
   { id: 'corrida', label: 'Corrida' },
   { id: 'erros', label: 'Meus erros' },
-  { id: 'dominio', label: 'Domínio' },
-  { id: 'licoes', label: 'Lições' },
   { id: 'visao', label: 'Visão' },
-  { id: 'finais', label: 'Finais' },
-  { id: 'aberturas', label: 'Aberturas' },
-  { id: 'seuserros', label: 'Erros viram puzzles' },
-  { id: 'parecidas', label: 'Parecidos' },
+  { id: 'dominio', label: 'Domínio' },
 ];
+const TODAS: Tab[] = ['escola', 'puzzles', 'corrida', 'erros', 'licoes', 'visao', 'finais', 'aberturas', 'seuserros', 'parecidas', 'dominio'];
+/** Aba antiga → aba visível que a contém. */
+const DENTRO: Partial<Record<Tab, Tab>> = { seuserros: 'erros', parecidas: 'erros', licoes: 'escola', finais: 'escola', aberturas: 'escola' };
+type Erro = 'erros' | 'seuserros' | 'parecidas';
+const ERROS: { id: Erro; nome: string }[] = [{ id: 'erros', nome: 'Revisar erros' }, { id: 'seuserros', nome: 'Erros viram puzzles' }, { id: 'parecidas', nome: 'Parecidos' }];
+
+function MeusErros({ inicial }: { inicial: Erro }) {
+  const [e, setE] = useState<Erro>(inicial);
+  return (
+    <>
+      <div class="escola__subnav" role="group" aria-label="Tipo de revisão de erros">
+        {ERROS.map((x) => <button key={x.id} type="button" class="chip" aria-pressed={e === x.id} onClick={() => setE(x.id)}>{x.nome}</button>)}
+      </div>
+      {e === 'erros' && <MistakesTab />}
+      {e === 'seuserros' && <PuzzlesTab key="seuserros" meusErros />}
+      {e === 'parecidas' && <ParecidasTab />}
+    </>
+  );
+}
 
 export default function Screen() {
   const { query } = useLocation();
-  const fromQuery = (TABS.find((t) => t.id === query.aba)?.id ?? 'puzzles') as Tab;
+  const pedido = (TODAS.find((t) => t === query.aba) ?? 'puzzles') as Tab;
+  const fromQuery = DENTRO[pedido] ?? pedido;
   const [tab, setTab] = useState<Tab>(fromQuery);
   useEffect(() => { setTab(fromQuery); }, [fromQuery, query.tema, query.id]);
   // traz a aba ativa para a vista na faixa rolável (celular / texto grande)
@@ -50,17 +63,14 @@ export default function Screen() {
         ))}
       </div>
       <div id="train-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} class="stack">
-        {tab === 'escola' && <EscolaTab key={query.id ?? ''} lessonId={query.id} />}
+        {tab === 'escola' && (pedido === 'licoes' || pedido === 'finais' || pedido === 'aberturas'
+          ? <EscolaTab key={`${pedido}|${query.id ?? ''}`} subInicial={pedido === 'finais' ? 'finaismotor' : pedido} licoesId={pedido === 'licoes' ? query.id : undefined} />
+          : <EscolaTab key={query.id ?? ''} lessonId={query.id} />)}
         {tab === 'puzzles' && <PuzzlesTab key={`${query.tema ?? ''}|${query.id ?? ''}`} initialTheme={query.tema} puzzleId={query.id} challenge={query.desafio === '1'} />}
-        {tab === 'seuserros' && <PuzzlesTab key="seuserros" meusErros />}
-        {tab === 'parecidas' && <ParecidasTab />}
         {tab === 'corrida' && <RushTab />}
-        {tab === 'erros' && <MistakesTab />}
+        {tab === 'erros' && <MeusErros key={pedido} inicial={(pedido === 'seuserros' || pedido === 'parecidas' ? pedido : 'erros') as Erro} />}
         {tab === 'dominio' && <DominioTab />}
         {tab === 'visao' && <VisionTab />}
-        {tab === 'finais' && <FinaisTab />}
-        {tab === 'aberturas' && <AberturasTab />}
-        {tab === 'licoes' && <LessonsTab key={query.id ?? ''} lessonId={query.id} />}
       </div>
     </div>
   );

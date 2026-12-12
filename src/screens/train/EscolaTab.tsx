@@ -15,6 +15,10 @@ import EscolaInicio from './EscolaInicio';
 import Finais from './EscolaFinais';
 import CalculoTodos from './EscolaCalculoLista';
 import Album from './EscolaAlbum';
+import EscolaProgresso from './EscolaProgresso';
+import LessonsTab from './LessonsTab';
+import AberturasTab from './AberturasTab';
+import FinaisTab from './FinaisTab';
 import { loadMetodo } from './escolaMetodoDados';
 import '../../ui/hub.css';
 import { Icone } from '../../ui';
@@ -26,12 +30,20 @@ const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'avancado', nome: NIVEL_NOME.avancado },
 ];
 
-type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo' | 'finais' | 'calculo' | 'album';
-const SUBS: { id: Sub; nome: string }[] = [{ id: 'inicio', nome: 'Escola' }, { id: 'biblioteca', nome: 'Biblioteca' }, { id: 'curriculo', nome: 'Currículo até mestre' }, { id: 'metodo', nome: 'Método' }, { id: 'finais', nome: 'Finais' }, { id: 'calculo', nome: 'Cálculo' }, { id: 'album', nome: 'Álbum' }];
+type Sub = 'inicio' | 'biblioteca' | 'curriculo' | 'metodo' | 'finais' | 'calculo' | 'album' | 'progresso' | 'licoes' | 'aberturas' | 'finaismotor';
+type Grupo = 'caminho' | 'temas' | 'progresso';
+/** 3 abas (docs/ESTRATEGIA-ESCOLA.md, etapa 2). Os ids antigos continuam valendo nos links. */
+const SUBS: { id: Sub; nome: string; grupo: Grupo }[] = [
+  { id: 'inicio', nome: 'Visão geral', grupo: 'caminho' }, { id: 'curriculo', nome: 'Faixas e lições', grupo: 'caminho' },
+  { id: 'biblioteca', nome: 'Biblioteca', grupo: 'temas' }, { id: 'licoes', nome: 'Lições', grupo: 'temas' }, { id: 'aberturas', nome: 'Aberturas', grupo: 'temas' }, { id: 'finais', nome: 'Finais', grupo: 'temas' }, { id: 'finaismotor', nome: 'Finais x motor', grupo: 'temas' }, { id: 'calculo', nome: 'Cálculo', grupo: 'temas' }, { id: 'metodo', nome: 'Método', grupo: 'temas' },
+  { id: 'progresso', nome: 'Resumo', grupo: 'progresso' }, { id: 'album', nome: 'Álbum', grupo: 'progresso' },
+];
+const GRUPOS: { id: Grupo; nome: string; inicial: Sub }[] = [{ id: 'caminho', nome: 'Caminho', inicial: 'inicio' }, { id: 'temas', nome: 'Temas', inicial: 'biblioteca' }, { id: 'progresso', nome: 'Meu progresso', inicial: 'progresso' }];
+const grupoDe = (s: Sub): Grupo => SUBS.find((x) => x.id === s)?.grupo ?? 'caminho';
 
-export default function EscolaTab({ lessonId }: { lessonId?: string }) {
+export default function EscolaTab({ lessonId, subInicial, licoesId }: { lessonId?: string; subInicial?: Sub; licoesId?: string }) {
   const { query } = useLocation();
-  const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === query.sub)?.id ?? (lessonId ? 'biblioteca' : 'inicio')) as Sub);
+  const [sub, setSub] = useState<Sub>(() => (SUBS.find((s) => s.id === query.sub)?.id ?? subInicial ?? (lessonId ? 'biblioteca' : 'inicio')) as Sub);
   const [trilha, setTrilha] = useState<string | null>(null);
   const [metodoSub, setMetodoSub] = useState<string | undefined>();
   useEffect(() => () => definirFoco(false), []); // rede de segurança: o modo foco nunca sobrevive à saída da Escola
@@ -43,16 +55,23 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
   const [soFav, setSoFav] = useState(false);
   const lista = useMemo(() => { const fav = lerFavoritas(kv()); return filtrarLicoes(nivel, busca).filter((l) => (!trilha || l.trilha === trilha) && (!soFav || fav.includes(l.id))); }, [nivel, busca, trilha, soFav, open]);
 
+  const ir = (s: Sub) => { setSub(s); setTrilha(null); setOpen(null); };
   const subnav = (
-    <div class="escola__subnav" role="group" aria-label="Seções da Escola">
-      {SUBS.map((s) => <button key={s.id} type="button" class="chip" aria-pressed={sub === s.id} onClick={() => { setSub(s.id); setTrilha(null); }}>{s.nome}</button>)}
-    </div>
+    <>
+      <div class="escola__abas" role="group" aria-label="Escola">
+        {GRUPOS.map((g) => <button key={g.id} type="button" class="chip" aria-pressed={grupoDe(sub) === g.id} onClick={() => ir(g.inicial)}>{g.nome}</button>)}
+      </div>
+      <div class="escola__subnav" role="group" aria-label="Seções">
+        {SUBS.filter((x) => x.grupo === grupoDe(sub)).map((x) => <button key={x.id} type="button" class="chip" aria-pressed={sub === x.id} onClick={() => ir(x.id)}>{x.nome}</button>)}
+      </div>
+    </>
   );
   if (sub === 'inicio') {
     const contagem: Record<string, { ok: number; total: number; selo: string; meta: string }> = {};
     for (const t of TRILHAS) { const m = maestriaTrilha(prog, t.id, LICOES, loadDesafios(kv())); contagem[t.id] = { ok: m.feitas, total: m.total, selo: m.selo, meta: textoMeta(m) }; }
     return (
       <div class="escola">
+        {subnav}
         <EscolaInicio
           estado={loadMetodo(kv())}
           feitas={LICOES.filter((l) => (prog[l.id] ?? 0) > 0).length}
@@ -73,7 +92,7 @@ export default function EscolaTab({ lessonId }: { lessonId?: string }) {
     return (
       <div class="escola">
         {subnav}
-        {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao, prova: query.prova === '1' }} /> : sub === 'finais' ? <Finais /> : sub === 'calculo' ? <CalculoTodos /> : sub === 'album' ? <Album /> : <Metodo key={metodoSub ?? ''} inicial={metodoSub} />}
+        {sub === 'curriculo' ? <Curriculo key={`${query.nivel}-${query.licao}`} inicio={{ nivel: Number(query.nivel) || undefined, licao: query.licao, prova: query.prova === '1' }} /> : sub === 'finais' ? <Finais /> : sub === 'calculo' ? <CalculoTodos /> : sub === 'album' ? <Album /> : sub === 'progresso' ? <EscolaProgresso /> : sub === 'licoes' ? <LessonsTab key={licoesId ?? ''} lessonId={licoesId} /> : sub === 'aberturas' ? <AberturasTab /> : sub === 'finaismotor' ? <FinaisTab /> : <Metodo key={metodoSub ?? ''} inicial={metodoSub} />}
       </div>
     );
   }

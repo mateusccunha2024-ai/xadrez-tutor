@@ -8,7 +8,7 @@ import { dayKey, semanaSequencia, type DiaSemana } from '../../progress/habit';
 import { lerJornada } from '../../progress/jornadaServico';
 import { Button, EmptyState, Mascot, ProgressRing, Skeleton, Icone } from '../../ui';
 import { loadMetodo } from '../train/escolaMetodoDados';
-import { kv } from '../train/logic';
+import { kv, loadLessonsDone } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
 import { atualizarWidgetPuzzle } from '../../platform/widget';
 import { Sino } from '../../ui/Sino';
@@ -24,11 +24,13 @@ import { diaFechado, feitosDe, lerAula, marcarComemorou, previaAmanha, type Aula
 import { DiaFechado } from './DiaFechado';
 import { SemanaSequencia } from './SemanaSequencia';
 import { MissoesMini, TabuleiroMini } from './CartoesInicio';
-import { aulaAtual, partesSaudacao, type AulaAtual } from './inicio';
+import { partesSaudacao } from './inicio';
+import { faixaAtual, proximoPasso, type Faixa, type Passo } from '../../progress/caminho';
+import { contarEvento } from '../../platform/metricas';
 import '../../ui/hub.css';
 import './home.css';
 
-interface Data { aulaEsc: AulaAtual | null; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number; vencimentos: number[]; semana: DiaSemana[] }
+interface Data { passo: Passo; faixa: Faixa; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number; vencimentos: number[]; semana: DiaSemana[] }
 
 async function load(): Promise<Data> {
   const progress = getProgress();
@@ -53,13 +55,14 @@ async function load(): Promise<Data> {
   } catch {
     plan = null; // sem puzzles: a tela segue com atalhos
   }
-  let aulaEsc: AulaAtual | null = null;
-  try { aulaEsc = aulaAtual(loadMetodo(kv())); } catch { aulaEsc = null; }
+  const est = loadMetodo(kv());
+  const passo = proximoPasso(est, loadLessonsDone(kv()));
+  const faixa = faixaAtual(est);
   let vencimentos: number[] = [];
   try { vencimentos = (await progress.allTraining()).map((t) => t.due); } catch { vencimentos = []; }
   let semana: DiaSemana[] = [];
   try { const h = await progress.habitDays(); semana = semanaSequencia(h.days, new Date(), h.goal); } catch { semana = []; }
-  return { snap, plan, desafio, meta, aulaEsc, vencimentos, semana };
+  return { snap, plan, desafio, meta, passo, faixa, vencimentos, semana };
 }
 
 export default function Home() {
@@ -118,7 +121,7 @@ function HomeScreen() {
     );
   }
 
-  const { snap, plan, desafio, meta, aulaEsc, vencimentos, semana } = data;
+  const { snap, plan, desafio, meta, passo, faixa, vencimentos, semana } = data;
   const feitos = feitosDe(aula, pedidos);
   const proximo = plan?.itens.find((i) => !aula.feitos.includes(i.tipo)) ?? plan?.itens[0];
   const g = greeting(new Date().getHours(), snap.streak, snap.profile.nome);
@@ -149,7 +152,18 @@ function HomeScreen() {
         <Sino />
       </div>
 
-      {/* 2. jogar em um toque */}
+      {/* 2. continuar o estudo em um toque (docs/ESTRATEGIA-ESCOLA.md, etapa 1) */}
+      <a class="hn-continuar entra" style={{ '--i': 0 }} href={passo.href} onClick={() => contarEvento('continuar')}>
+        <span class="hn-continuar__faixa" style={{ '--faixa': faixa.cor }} aria-hidden="true" />
+        <span class="hn-continuar__txt">
+          <span class="hn-continuar__h"><Icone de="graduation" size={18} class="ico-inline" /> Continuar: {passo.titulo}</span>
+          <span class="hn-s">{passo.contexto}</span>
+          <span class="hn-barra" aria-hidden="true"><span style={{ width: `${Math.round((passo.feitas / Math.max(1, passo.total)) * 100)}%` }} /></span>
+        </span>
+        <Icone de="play" size={22} />
+      </a>
+
+      {/* 3. jogar em um toque */}
       <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
         <a class="hn-jogar__btn" href="#/play"><Icone de="play" size={24} /> Jogar</a>
         <ul class="hn-modos" aria-label="Atalhos de partida">
@@ -174,18 +188,6 @@ function HomeScreen() {
           <Icone de="puzzle" size={22} /><span><b class="hn-h">Puzzles</b> <span class="hn-s">Treine táticas</span></span>
         </a>
       )}
-
-      {/* 4. continuar aula da Escola */}
-      <a class="card hn-aula entra" style={{ '--i': 2 }} href={aulaEsc ? `#/train?aba=escola&sub=curriculo&nivel=${aulaEsc.nivel}&licao=${encodeURIComponent(aulaEsc.id)}` : '#/train?aba=escola'}>
-        <span class="hn-h"><Icone de="graduation" size={18} class="ico-inline" /> {aulaEsc ? `Continuar aula · ${aulaEsc.titulo}` : 'Abrir a Escola'}</span>
-        {aulaEsc ? (
-          <>
-            <span class="hn-s">Escola, nível {aulaEsc.nivel} ({aulaEsc.nomeNivel}) · lição {aulaEsc.posicao} de {aulaEsc.total}</span>
-            <span class="hn-barra" aria-hidden="true"><span style={{ width: `${Math.round((aulaEsc.feitas / Math.max(1, aulaEsc.total)) * 100)}%` }} /></span>
-            <span class="sr-only">{aulaEsc.feitas} de {aulaEsc.total} lições do nível feitas.</span>
-          </>
-        ) : <span class="hn-s">Todas as lições liberadas estão feitas.</span>}
-      </a>
 
       {/* 5. liga e missões lado a lado */}
       <div class="hn-dupla entra" style={{ '--i': 3 }}>
