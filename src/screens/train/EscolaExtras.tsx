@@ -258,3 +258,22 @@ export function MapaTemas() {
     </div>
   );
 }
+
+/** Estratégia da Escola, etapa 9: o aluno escolhe um objetivo e vê os módulos mais úteis para ele. */
+export function Objetivo() {
+  const [o, setO] = useState(() => Cam.lerObjetivo(kv()));
+  const rec = o ? Cam.recomendados(o, loadLessonsDone(kv())) : [];
+  return (
+    <section class="card" aria-labelledby="ex-obj">
+      <h2 id="ex-obj" class="hub-sec__h">Seu objetivo</h2>
+      <div class="extras__chips" role="group" aria-label="Seu objetivo">
+        {Cam.OBJETIVOS.map((x) => <button key={x.id} type="button" class="chip" aria-pressed={o === x.id} onClick={() => { Cam.escolherObjetivo(kv(), x.id); setO(x.id); contarEvento('objetivo'); }}>{x.nome}</button>)}
+      </div>
+      {o ? (
+        <ul class="extras__lista">
+          {rec.map((r) => <li key={r.modulo}><a class="escola__link" href={`#/train?aba=licoes&id=${encodeURIComponent(r.licao)}`}>Recomendado: {r.titulo} →</a></li>)}
+        </ul>
+      ) : <p class="extras__linha">Escolha um objetivo para ver os módulos mais úteis. Dá para trocar quando quiser, e nada fica escondido.</p>}
+    </section>
+  );
+}

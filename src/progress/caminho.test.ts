@@ -84,3 +84,21 @@ describe('etapa 8: exame e diploma', () => {
     expect(textoDiploma(8, [], new Date(2026, 0, 1))).toContain('Concluí a faixa Preta');
   });
 });
+
+describe('etapa 9: objetivo', () => {
+  it('guarda só objetivos válidos e recomenda módulos que existem', async () => {
+    const { OBJETIVOS, escolherObjetivo, lerObjetivo, recomendados, OBJETIVO_KEY } = await import('./caminho');
+    const { TRAIL } = await import('../content/lessons');
+    const s = mem();
+    expect(lerObjetivo(s)).toBeNull();
+    escolherObjetivo(s, 'torneio');
+    expect(lerObjetivo(s)).toBe('torneio');
+    s.setItem(OBJETIVO_KEY, 'xyz');
+    expect(lerObjetivo(s)).toBeNull();
+    for (const o of OBJETIVOS) for (const m of o.modulos) expect(TRAIL.some((t) => t.id === m)).toBe(true);
+    const r = recomendados('amigos', []);
+    expect(r).toHaveLength(3);
+    const prim = TRAIL.find((t) => t.id === r[0].modulo)!;
+    expect(recomendados('amigos', prim.lessons.map((l) => l.id))[0].modulo).not.toBe(prim.id);
+  });
+});

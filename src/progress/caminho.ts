@@ -3,7 +3,7 @@
  * As 8 faixas são os 8 níveis do Currículo: nada precisa ser migrado, o progresso já existe.
  */
 import { NIVEIS } from '../content/escola';
-import { LESSONS } from '../content/lessons';
+import { LESSONS, TRAIL } from '../content/lessons';
 import { licaoConcluida, nivelLiberado, type MetodoEstado } from '../screens/train/escolaMetodoDados';
 
 export interface Faixa { n: number; nome: string; cor: string }
@@ -107,4 +107,30 @@ export function textoDiploma(n: number, temas: readonly string[], data: Date): s
   const d = `${String(data.getDate()).padStart(2, '0')}/${String(data.getMonth() + 1).padStart(2, '0')}/${data.getFullYear()}`;
   const fechou = n >= FAIXAS.length ? 'Concluí a faixa Preta' : `Conquistei a faixa ${f.nome}`;
   return `🥋 ${fechou} no Metchess (${d})!${temas.length ? ` Temas: ${temas.slice(0, 4).join(', ')}.` : ''}`;
+}
+
+// ---- Etapa 9: caminho por objetivo (destaca módulos; não esconde nada) ----
+export const OBJETIVO_KEY = 'xt.caminho.objetivo';
+export const OBJETIVOS = [
+  { id: 'amigos', nome: 'Ganhar dos amigos', modulos: ['taticas', 'mates', 'mates-classicos', 'erros-abertura', 'taticas-avancadas'] },
+  { id: 'torneio', nome: 'Jogar torneio', modulos: ['calculo', 'rei-peao-2', 'finais-torre', 'estruturas', 'planos'] },
+  { id: 'aberturas', nome: 'Entender aberturas', modulos: ['aberturas', 'erros-abertura', 'mais-aberturas', 'estruturas'] },
+] as const;
+export type Objetivo = (typeof OBJETIVOS)[number]['id'];
+export function lerObjetivo(s: KV): Objetivo | null {
+  const v = s.getItem(OBJETIVO_KEY);
+  return OBJETIVOS.some((o) => o.id === v) ? (v as Objetivo) : null;
+}
+export function escolherObjetivo(s: KV, o: Objetivo): void { s.setItem(OBJETIVO_KEY, o); }
+/** Até `n` módulos recomendados para o objetivo, os ainda não concluídos primeiro, com a próxima lição de cada. */
+export function recomendados(o: Objetivo, feitas: readonly string[], n = 3): { modulo: string; titulo: string; licao: string }[] {
+  const ids = OBJETIVOS.find((x) => x.id === o)?.modulos ?? [];
+  const out: { modulo: string; titulo: string; licao: string; feito: boolean }[] = [];
+  for (const id of ids) {
+    const m = TRAIL.find((x) => x.id === id);
+    if (!m) continue;
+    const l = m.lessons.find((x) => !feitas.includes(x.id));
+    out.push({ modulo: m.id, titulo: m.title, licao: (l ?? m.lessons[0]).id, feito: !l });
+  }
+  return out.sort((a, b) => Number(a.feito) - Number(b.feito)).slice(0, n).map(({ feito: _f, ...r }) => r);
 }

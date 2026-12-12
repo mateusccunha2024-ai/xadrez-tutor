@@ -113,6 +113,8 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, onMetodo
         <a class="escola__continuar" href={hrefContinuar}>Continuar{prox ? <small>{prox.titulo}</small> : null}</a>
       </Card>
 
+      <X.Objetivo />
+
       <section class="hub-sec" aria-labelledby="es-plano">
         <h2 id="es-plano" class="hub-sec__h">Plano de hoje</h2>
         <div class="card">
