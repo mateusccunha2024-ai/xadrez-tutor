@@ -3,7 +3,7 @@ import { iniciarAvisos } from '../platform/avisos';
 import { BottomNav, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
 import { totalPendentes, usePendentesSociais } from '../social/pendentes';
 import { matchRoute, useLocation } from './router';
-import { navItems, routes, type NavKey } from './routes';
+import { navItems, precarregarAbas, routes, type NavKey } from './routes';
 import { lerConta, onlineConfigurado } from '../online/api';
 import { ligaTemNovidade, ranking, urgenciaQueda } from '../online/ranking';
 import { UpdateNotice } from './UpdateNotice';
@@ -35,6 +35,12 @@ export function App() {
 
   useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
   useEffect(() => initDevice(), []);
+  // Com o app parado, baixa as abas da barra (a troca de aba fica instantânea sem pesar na abertura).
+  useEffect(() => {
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const id = ric ? ric(precarregarAbas, { timeout: 4000 }) : window.setTimeout(precarregarAbas, 2500);
+    return () => { if (!ric) clearTimeout(id); };
+  }, []);
   // bolinha na aba Perfil: mensagens não lidas ou pedidos de amizade (Amigos fica no Perfil)
   const socialPendente = totalPendentes(usePendentesSociais()) > 0;
   // bolinha na aba Liga: resultado da liga não visto ou baú por abrir

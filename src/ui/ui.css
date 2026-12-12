@@ -224,3 +224,6 @@ html.tablet .bnav__item { font-size: var(--fs-sm); }
 }
 .mascot-wrap { position: relative; display: inline-block; flex: none; line-height: 0; }
 .mascot__acc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* tela baixando sob demanda (lazyTela): segura o espaço sem piscar */
+.xt-carregando { min-height: 60vh; padding: 24px; color: var(--text-muted, inherit); }

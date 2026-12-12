@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { Button, Icone } from '../ui';
-import { criarFigurinha } from './criar';
+// o gerador de GIF (gifenc) só baixa quando a pessoa cria uma figurinha
+const criarFigurinha = async (f: Blob) => (await import('./criar')).criarFigurinha(f);
 import './figurinhas.css';
 import { adicionar, base64ParaBytes, bytesParaBase64, dataUrl, figurinhaTemAudio, juntarAudio, lerColecao, MAX_AUDIO_FIG_S, MAX_COLECAO, remover, salvarColecao, textoMotivo, type Figurinha } from './logica';
 import { gravacaoSuportada, gravarAudio, type Gravacao } from '../social/media';

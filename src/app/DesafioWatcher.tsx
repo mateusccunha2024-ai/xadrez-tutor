@@ -3,7 +3,8 @@ import { Button, Modal } from '../ui';
 import { api, lerConta, onlineConfigurado } from '../online/api';
 import { social } from '../social/api';
 import { lerIdade, lerPendentes, removerPendente } from '../social/state';
-import { abrirPartidaOnline } from '../screens/online';
+// a tela Online só baixa quando uma partida abre de fato
+const abrirPartidaOnline = (id: string, ritmo: string, valendo?: boolean) => void import('../screens/online').then((m) => m.abrirPartidaOnline(id, ritmo, valendo));
 import { EVENTO_DESAFIO_PUSH, EVENTO_VEZ_PUSH } from '../platform/push';
 
 type Convite = { codigo: string; ritmo: string; valendo: boolean; apelido: string };

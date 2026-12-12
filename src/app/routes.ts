@@ -1,19 +1,22 @@
 import type { ComponentType } from 'preact';
 import Home from '../screens/home';
-import Play from '../screens/play';
-import Bots from '../screens/bots';
-import Review from '../screens/review';
-import AnalysisBoard from '../screens/analysis-board';
-import Train from '../screens/train';
-import Chesscom from '../screens/chesscom';
-import Online from '../screens/online';
-import Social from '../screens/social';
-import Assistir from '../screens/social/Assistir';
-import Profile from '../screens/profile';
-import Loja from '../screens/loja';
-import Rankings from '../screens/rankings';
-import Onboarding from '../screens/onboarding';
-import { DesignPage } from '../ui/DesignPage';
+import { lazyTela } from './lazy';
+
+// Só o Início vem no pacote principal; as outras telas baixam quando abrem.
+const Play = lazyTela(() => import('../screens/play'));
+const Bots = lazyTela(() => import('../screens/bots'));
+const Review = lazyTela(() => import('../screens/review'));
+const AnalysisBoard = lazyTela(() => import('../screens/analysis-board'));
+const Train = lazyTela(() => import('../screens/train'));
+const Chesscom = lazyTela(() => import('../screens/chesscom'));
+const Online = lazyTela(() => import('../screens/online'));
+const Social = lazyTela(() => import('../screens/social'));
+const Assistir = lazyTela(() => import('../screens/social/Assistir'));
+const Profile = lazyTela(() => import('../screens/profile'));
+const Loja = lazyTela(() => import('../screens/loja'));
+const Rankings = lazyTela(() => import('../screens/rankings'));
+const Onboarding = lazyTela(() => import('../screens/onboarding'));
+const DesignPage = lazyTela(() => import('../ui/DesignPage').then((m) => ({ default: m.DesignPage })));
 
 export type NavKey = 'home' | 'train' | 'play' | 'rankings' | 'profile';
 
@@ -46,6 +49,11 @@ export const routes: Route[] = [
 
 // 5 abas (padrão Duolingo/Strava): cabem com rótulo inteiro num celular de 360–390px.
 // Amigos e Chess.com saíram da barra: atalhos no topo do Perfil (e Chess.com também em Jogar).
+/** Abas da barra: baixa o código delas com o app parado, para a troca de aba ficar instantânea. */
+export function precarregarAbas(): void {
+  for (const t of [Train, Play, Rankings, Profile]) void t.precarregar().catch(() => {});
+}
+
 export const navItems: { key: NavKey; label: string; href: string }[] = [
   { key: 'home', label: 'Início', href: '#/' },
   { key: 'train', label: 'Treinar', href: '#/train' },
