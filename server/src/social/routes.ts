@@ -101,6 +101,9 @@ const dia = (now: number) => Math.floor(now / 86_400_000);
 
 export const suspensa = (c: Pick<ContaInfo, 'suspensao'>, now: number) => !!c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now);
 
+/** Parte social que veio junto com a autenticação (mesmo Durable Object): evita reler a conta. Vale só para aquele pedido. */
+export const socDaAuth = new WeakMap<ContaInfo, SocRec>();
+
 export async function soc(env: Env, id: string): Promise<SocRec> {
   return (await (await contaStub(env, id).fetch('https://conta/soc/get', post())).json()) as SocRec;
 }
@@ -181,7 +184,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
   const now = deps.now();
   const limite = async (nome: string, max: number, ttl = 172_800) => (await counterOp(env, `social:${nome}:${eu.id}:${dia(now)}`, { op: 'incr', limit: max, ttl })).ok;
 
-  const meuSoc = await soc(env, eu.id);
+  const meuSoc = socDaAuth.get(eu) ?? (await soc(env, eu.id));
 
   // ---- idade ----
   if (path === '/idade' && metodo === 'POST') {
@@ -201,6 +204,10 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
 
   // ---- estado (lista de amigos com presença) ----
   if (path === '/estado' && metodo === 'GET') {
+    // `?leve=1`: só ids e apelidos (vigias de pedido/amizade e serviço de avisos). Não abre o objeto de cada amigo.
+    if (url.searchParams.get('leve') === '1') {
+      return resp({ maior13: meuSoc.maior13, amigos: meuSoc.amigos.map((a) => ({ id: a.id, apelido: a.apelido })), recebidos: meuSoc.recebidos, enviados: meuSoc.enviados, leve: true }, 200, cors);
+    }
     const amigos = (
       await Promise.all(
         meuSoc.amigos.map(async (a): Promise<AmigoInfo | null> => {

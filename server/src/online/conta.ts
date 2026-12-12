@@ -283,6 +283,8 @@ export class Conta {
           mudou = true;
         }
         if (mudou) await this.gravar(f);
+        // `soc: true` (rotas sociais): devolve junto a parte social, poupando uma 2ª chamada a este mesmo objeto
+        if (b.soc === true) return jsonRes({ ...publico(f), __soc: (await this.state.storage.get<SocRec>('soc')) ?? null });
         return jsonRes(publico(f));
       }
       case '/dados':

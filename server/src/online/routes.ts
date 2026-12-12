@@ -14,7 +14,8 @@ import { lerAviso } from '../economia/aviso';
 import { renomearConta } from './renomear';
 import { conferirCodigo, enviarCodigo, verificacaoLigada } from './emailcod';
 import { avisosDuelos } from '../social/duelo';
-import { handleSocial, limparRelacao, suspensa } from '../social/routes';
+import { handleSocial, limparRelacao, socDaAuth, suspensa } from '../social/routes';
+import type { SocRec } from '../social/soc';
 import { detectarMime } from '../social/midia';
 
 const MAX_AVATAR_BYTES = 150_000;
@@ -89,14 +90,20 @@ async function corpo(request: Request, max = 4096): Promise<Record<string, any> 
 }
 
 /** Autentica um token de conta "<id>.<segredo>" (formato dos dois jeitos de entrar). */
-export async function autenticarToken(env: Env, token: string): Promise<ContaInfo | null> {
+export async function autenticarToken(env: Env, token: string, comSoc = false): Promise<ContaInfo | null> {
   const ponto = token.indexOf('.');
   if (ponto < 8 || ponto > 40 || token.length > 100) return null;
   const id = token.slice(0, ponto);
   if (!/^[a-f0-9]{16}$/.test(id)) return null;
   if (!env.CONTAS) return null;
-  const r = await contaStub(env, id).fetch('https://conta/auth', { method: 'POST', body: JSON.stringify({ segredo: token.slice(ponto + 1) }) });
-  return r.status === 200 ? ((await r.json()) as ContaInfo) : null;
+  const r = await contaStub(env, id).fetch('https://conta/auth', { method: 'POST', body: JSON.stringify({ segredo: token.slice(ponto + 1), ...(comSoc ? { soc: true } : {}) }) });
+  if (r.status !== 200) return null;
+  const info = (await r.json()) as ContaInfo & { __soc?: SocRec | null };
+  if (comSoc && '__soc' in info) {
+    if (info.__soc) socDaAuth.set(info, info.__soc);
+    delete info.__soc;
+  }
+  return info;
 }
 
 async function autenticar(request: Request, url: URL, env: Env): Promise<ContaInfo | null> {
@@ -104,7 +111,7 @@ async function autenticar(request: Request, url: URL, env: Env): Promise<ContaIn
   const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
   if (m) token = m[1];
   else if (url.pathname.startsWith('/online/jogo/') || /^\/online\/social\/conversa\/[a-f0-9]{24}\/(ws|midia)/.test(url.pathname)) token = url.searchParams.get('token') ?? '';
-  return autenticarToken(env, token);
+  return autenticarToken(env, token, url.pathname.startsWith('/online/social/') || url.pathname === '/online/avisos');
 }
 
 const minuto = (now: number) => Math.floor(now / 60_000);
@@ -308,7 +315,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     return resp(f, 200, { ...cors, 'cache-control': 'private, max-age=86400' });
   }
 
-  // um pedido só para o serviço de avisos do Android (conversas + amizades + partidas diárias), a cada 30 s
+  // um pedido só para o serviço de avisos do Android (conversas + amizades + partidas diárias), a cada 5 min.
+  // O serviço só lê id e apelido de amigos/pedidos: `estado` vai na versão leve (sem abrir o objeto de cada amigo).
   if (path === '/online/avisos' && metodo === 'GET') {
     const sub = async (p: string): Promise<unknown> => {
       try {
@@ -316,7 +324,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         return r.status === 200 ? await r.json() : null;
       } catch { return null; }
     };
-    const [conversas, estado] = await Promise.all([sub('/online/social/conversas'), sub('/online/social/estado')]);
+    const [conversas, estado] = await Promise.all([sub('/online/social/conversas'), sub('/online/social/estado?leve=1')]);
     // campo opcional novo (compatível): duelos de puzzle pendentes/resultados
     const duelos = env.CHATS ? await avisosDuelos(env, eu.id, now) : undefined;
     return resp({ conversas, estado, me: { id: eu.id, diarias: eu.diarias ?? [] }, ...(duelos ? { duelos } : {}) }, 200, cors);
