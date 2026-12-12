@@ -6,8 +6,8 @@ import { useLocation } from '../../app/router';
 import { getProgress, getPuzzles } from '../../services';
 import { dayKey, semanaSequencia, type DiaSemana } from '../../progress/habit';
 import { lerJornada } from '../../progress/jornadaServico';
-import { Button, Card, CoachBubble, EmptyState, ProgressRing, Skeleton, Icone } from '../../ui';
-import { loadMetodo, proximaLicao } from '../train/escolaMetodoDados';
+import { Button, EmptyState, Mascot, ProgressRing, Skeleton, Icone } from '../../ui';
+import { loadMetodo } from '../train/escolaMetodoDados';
 import { kv } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
 import { atualizarWidgetPuzzle } from '../../platform/widget';
@@ -23,10 +23,12 @@ import { dispararConfete } from '../../ui/Confete';
 import { diaFechado, feitosDe, lerAula, marcarComemorou, previaAmanha, type AulaEstado, type TipoAula } from '../../progress/aulaHoje';
 import { DiaFechado } from './DiaFechado';
 import { SemanaSequencia } from './SemanaSequencia';
+import { MissoesMini, TabuleiroMini } from './CartoesInicio';
+import { aulaAtual, partesSaudacao, type AulaAtual } from './inicio';
 import '../../ui/hub.css';
 import './home.css';
 
-interface Data { prox: { nivel: number; id: string; titulo: string } | null; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number; vencimentos: number[]; semana: DiaSemana[] }
+interface Data { aulaEsc: AulaAtual | null; snap: Snapshot; plan: TodayPlan | null; desafio: Puzzle | null; meta: number; vencimentos: number[]; semana: DiaSemana[] }
 
 async function load(): Promise<Data> {
   const progress = getProgress();
@@ -51,13 +53,13 @@ async function load(): Promise<Data> {
   } catch {
     plan = null; // sem puzzles: a tela segue com atalhos
   }
-  let prox: Data['prox'] = null;
-  try { prox = proximaLicao(loadMetodo(kv())); } catch { prox = null; }
+  let aulaEsc: AulaAtual | null = null;
+  try { aulaEsc = aulaAtual(loadMetodo(kv())); } catch { aulaEsc = null; }
   let vencimentos: number[] = [];
   try { vencimentos = (await progress.allTraining()).map((t) => t.due); } catch { vencimentos = []; }
   let semana: DiaSemana[] = [];
   try { const h = await progress.habitDays(); semana = semanaSequencia(h.days, new Date(), h.goal); } catch { semana = []; }
-  return { snap, plan, desafio, meta, prox, vencimentos, semana };
+  return { snap, plan, desafio, meta, aulaEsc, vencimentos, semana };
 }
 
 export default function Home() {
@@ -116,10 +118,11 @@ function HomeScreen() {
     );
   }
 
-  const { snap, plan, desafio, meta, prox, vencimentos, semana } = data;
+  const { snap, plan, desafio, meta, aulaEsc, vencimentos, semana } = data;
   const feitos = feitosDe(aula, pedidos);
   const proximo = plan?.itens.find((i) => !aula.feitos.includes(i.tipo)) ?? plan?.itens[0];
   const g = greeting(new Date().getHours(), snap.streak, snap.profile.nome);
+  const { oi, frase } = partesSaudacao(g.text);
   const pct = Math.min(100, (snap.hojeMin / meta) * 100);
   const cumpriu = snap.hojeMin >= meta;
   const jornada = lerJornada();
@@ -134,13 +137,72 @@ function HomeScreen() {
       <NewMedalToast snap={snap} />
       <NovoTituloToast snap={snap} />
       <JornadaFx />
-      <div class="home-head home-head--compacto">
-        <CoachBubble text={g.text} mood={g.mood} />
+      {/* 1. topo: Clever Hans, saudação, uma frase e os dias seguidos */}
+      <div class="home-head hn-topo">
+        <span class="hn-topo__av"><Mascot size={44} expression={g.mood} decorative /></span>
+        <p class="hn-topo__oi">{oi}</p>
+        {frase && <p class="hn-topo__frase">{COACH_NAME}: “{frase}”</p>}
+        <span class={`hn-pilula${snap.streak > 0 ? '' : ' hn-pilula--zero'}`} role="img" aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`}>
+          <Icone de="flame" size={16} /> <span aria-hidden="true">{snap.streak}</span>
+        </span>
         <SpeakButton text={g.text} />
         <Sino />
       </div>
 
-      <section class="card card--accent hoje entra" style={{ '--i': 0 }} aria-labelledby="h-hoje">
+      {/* 2. jogar em um toque */}
+      <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
+        <a class="hn-jogar__btn" href="#/play"><Icone de="play" size={24} /> Jogar</a>
+        <ul class="hn-modos" aria-label="Atalhos de partida">
+          <li><a class="hn-modo" href={`#/online?ritmo=${encodeURIComponent('10+0')}`} aria-label="Partida online de 10 minutos"><Icone de="bolt" size={20} /><span>Online 10 min</span></a></li>
+          <li><a class="hn-modo" href="#/bots"><Icone de="bot" size={20} /><span>Contra bot</span></a></li>
+          <li><a class="hn-modo" href="#/play?opp=amigo" aria-label="Com amigo, dois jogadores no mesmo aparelho"><Icone de="handshake" size={20} /><span>Com amigo</span></a></li>
+        </ul>
+      </section>
+
+      {/* 3. puzzle do dia com a posição real */}
+      {desafio ? (
+        <section class="card hn-puzzle entra" style={{ '--i': 1 }} aria-labelledby="h-puz">
+          <TabuleiroMini fen={desafio.fen} lado={desafio.color} label={`Posição do puzzle do dia. ${desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam.`} />
+          <div class="hn-puzzle__txt">
+            <h2 id="h-puz" class="hn-h">Puzzle do dia</h2>
+            <p class="hn-s">{desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam{desafio.themes[0] ? ` · ${themeName(desafio.themes[0])}` : ''}. Nível {desafio.rating}.</p>
+            <Button href={`#/train?aba=puzzles&id=${encodeURIComponent(desafio.id)}&desafio=1`} variant="secondary">Resolver</Button>
+          </div>
+        </section>
+      ) : (
+        <a class="card hn-linha entra" style={{ '--i': 1 }} href="#/train?aba=puzzles">
+          <Icone de="puzzle" size={22} /><span><b class="hn-h">Puzzles</b> <span class="hn-s">Treine táticas</span></span>
+        </a>
+      )}
+
+      {/* 4. continuar aula da Escola */}
+      <a class="card hn-aula entra" style={{ '--i': 2 }} href={aulaEsc ? `#/train?aba=escola&sub=curriculo&nivel=${aulaEsc.nivel}&licao=${encodeURIComponent(aulaEsc.id)}` : '#/train?aba=escola'}>
+        <span class="hn-h"><Icone de="graduation" size={18} class="ico-inline" /> {aulaEsc ? `Continuar aula · ${aulaEsc.titulo}` : 'Abrir a Escola'}</span>
+        {aulaEsc ? (
+          <>
+            <span class="hn-s">Escola, nível {aulaEsc.nivel} ({aulaEsc.nomeNivel}) · lição {aulaEsc.posicao} de {aulaEsc.total}</span>
+            <span class="hn-barra" aria-hidden="true"><span style={{ width: `${Math.round((aulaEsc.feitas / Math.max(1, aulaEsc.total)) * 100)}%` }} /></span>
+            <span class="sr-only">{aulaEsc.feitas} de {aulaEsc.total} lições do nível feitas.</span>
+          </>
+        ) : <span class="hn-s">Todas as lições liberadas estão feitas.</span>}
+      </a>
+
+      {/* 5. liga e missões lado a lado */}
+      <div class="hn-dupla entra" style={{ '--i': 3 }}>
+        <LigaMini mini />
+        <MissoesMini />
+      </div>
+
+      {/* 6. sua semana */}
+      {semana.length === 7 && (
+        <section class="card hn-semana entra" style={{ '--i': 4 }} aria-labelledby="h-semana">
+          <h2 id="h-semana" class="hn-h">Sua semana</h2>
+          <SemanaSequencia dias={semana} />
+        </section>
+      )}
+
+      {/* o que a tela já tinha: meta de minutos e aula de hoje, XP, baú, moedas, ritmos online e computador */}
+      <section class="card card--accent hoje entra" style={{ '--i': 5 }} aria-labelledby="h-hoje">
         <div class="lesson">
           <div class="hoje__top">
             <ProgressRing value={pct} size={120} stroke={12} label={`Meta diária: ${Math.min(snap.hojeMin, meta)} de ${meta} minutos`}>
@@ -153,7 +215,6 @@ function HomeScreen() {
               <span class="hoje__chama-t" aria-hidden="true">{snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
             </div>
           </div>
-          <SemanaSequencia dias={semana} />
           <div>
             <h2 id="h-hoje" class="lesson__h">Aula de hoje</h2>
             <p class="lesson__sub">
@@ -191,34 +252,15 @@ function HomeScreen() {
         </div>
       </section>
 
-      <div class="home-extras entra" style={{ '--i': 1 }}>
+      <div class="home-extras entra" style={{ '--i': 6 }}>
         <BarraXp compacta />
         <div class="home-extras__linha">
           <BauDiario />
           <div class="lj-home"><ContadorMoedas class="lj-moedas--home" /></div>
         </div>
-        <LigaMini />
       </div>
 
-      <section class="hub-sec entra" style={{ '--i': 2 }} aria-labelledby="h-treino">
-        <h2 id="h-treino" class="hub-sec__h">Seu treino</h2>
-        <div class="hub-stats">
-          <Card href={prox ? `#/train?aba=escola&sub=curriculo&nivel=${prox.nivel}&licao=${encodeURIComponent(prox.id)}` : '#/train?aba=escola'}>
-            <div class="shortcut"><span class="shortcut__k"><Icone de="graduation" size={16} class="ico-inline" /> Continuar lição</span><span class="shortcut__v">{prox ? prox.titulo : 'Abrir a Escola'}</span></div>
-          </Card>
-          {desafio ? (
-            <Card href={`#/train?aba=puzzles&id=${encodeURIComponent(desafio.id)}&desafio=1`}>
-              <div class="shortcut"><span class="shortcut__k"><Icone de="star-fill" size={16} class="ico-inline" /> Desafio do dia</span><span class="shortcut__v">Um puzzle novo por dia</span></div>
-            </Card>
-          ) : (
-            <Card href="#/train?aba=puzzles">
-              <div class="shortcut"><span class="shortcut__k"><Icone de="puzzle" size={16} class="ico-inline" /> Puzzles</span><span class="shortcut__v">Treine táticas</span></div>
-            </Card>
-          )}
-        </div>
-      </section>
-
-      <section class="hub-hero hero-vivo entra" style={{ '--i': 3 }} aria-labelledby="h-online">
+      <section class="hub-hero hero-vivo entra" style={{ '--i': 7 }} aria-labelledby="h-online">
         <span class="hero-aurora" aria-hidden="true"><i /><i /><i /></span>
         <span class="hero-tab" aria-hidden="true"><span class="hero-tab__peca">♞</span><span class="hero-tab__alvo" /></span>
         <div class="hub-hero__top">
@@ -240,7 +282,7 @@ function HomeScreen() {
         </div>
       </section>
 
-      <section class="hub-sec entra" style={{ '--i': 4 }} aria-labelledby="h-pc">
+      <section class="hub-sec entra" style={{ '--i': 8 }} aria-labelledby="h-pc">
         <h2 id="h-pc" class="hub-sec__h">Jogar contra o computador</h2>
         <ul class="niveis" aria-label="Níveis do computador (deslize para ver mais)">
           {LEVELS.map((l) => (
@@ -250,7 +292,7 @@ function HomeScreen() {
         </ul>
       </section>
 
-      <section class="hub-sec entra" style={{ '--i': 5 }} aria-labelledby="h-more">
+      <section class="hub-sec entra" style={{ '--i': 9 }} aria-labelledby="h-more">
         <h2 id="h-more" class="hub-sec__h">Mais formas de jogar</h2>
         <ul class="hub-grid">
           <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" /></span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>

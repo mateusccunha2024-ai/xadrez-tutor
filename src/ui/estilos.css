@@ -495,6 +495,30 @@ html[data-estilo='estudio'] .tile__ico { background: var(--accent-soft); border-
   html[data-estilo='classico']:not(.sem-animacao) .btn { transition: filter .12s ease; }
 }
 
+/* ---------- Nova Início (protótipo aprovado 2026-12-11): cartão Jogar, tabuleirinho do puzzle e cartões pequenos nos estilos.
+   Só tokens do tema; layout próprio do Metchess. ---------- */
+[data-estilo='clube'] .hn-jogar { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: var(--shadow-card); }
+[data-estilo='clube'] .hn-jogar__btn { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); }
+[data-estilo='clube'] .hn-modo { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 25%, var(--border)); }
+[data-estilo='clube'] .hn-tab { border-radius: 6px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, #1a1206), 0 0 0 4px color-mix(in srgb, var(--accent) 70%, transparent); }
+[data-estilo='clube'] .hn-pilula { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+
+[data-estilo='recreio'] .hn-jogar { border: 2px solid var(--text); box-shadow: var(--shadow-card); background: var(--accent-soft); }
+[data-estilo='recreio'] .hn-jogar__btn { border: 2px solid var(--text); box-shadow: 0 4px 0 var(--text); border-radius: var(--r-md); }
+[data-estilo='recreio'] .hn-jogar__btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--text); }
+[data-estilo='recreio'] .hn-modo { border: 2px solid var(--text); background: var(--surface); }
+[data-estilo='recreio'] .hn-tab { border-radius: var(--r-sm); box-shadow: 0 0 0 2px var(--text); }
+[data-estilo='recreio'] .hn-pilula { border: 2px solid var(--text); }
+[data-estilo='recreio'] .hn-barra { border: 2px solid var(--text); height: 12px; }
+
+[data-estilo='estudio'] .hn-jogar { background: var(--text); color: var(--bg); border-color: transparent; }
+[data-estilo='estudio'] .hn-jogar__btn { border-radius: var(--r-pill); }
+[data-estilo='estudio'] .hn-modo { background: color-mix(in srgb, var(--bg) 10%, transparent); border-color: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg); }
+[data-estilo='estudio'] .hn-modo .ico { color: var(--bg); }
+[data-estilo='estudio'] .hn-tab { border-radius: var(--r-md); box-shadow: 0 10px 20px -12px rgba(14, 15, 18, .5); }
+[data-estilo='estudio'] .hn-pilula { border-color: transparent; background: var(--surface-2); }
+
+
 /* ---------- Sólido: sóbrio, centralizado e firme (cores chapadas do tema, sem sombra difusa, gradiente, brilho ou animação decorativa).
    Ideia de padrão: fundo escuro e quente, tabuleiro como peça principal, um botão de ação forte com borda inferior, títulos 800, respiro, trilho lateral no PC. Nada copiado. ---------- */
 html[data-estilo='solido'] {
@@ -528,3 +552,13 @@ html[data-estilo='solido'] .bnav__item[aria-current='page'] .bnav__pill { backgr
   html[data-estilo='solido'].tablet .bnav__item { min-height: 64px; }
   html[data-estilo='solido'].tablet .bnav__item > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* Nova Início no Sólido: chapado, 8px, sem sombra */
+html[data-estilo='solido'] .hn-jogar { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: none; }
+html[data-estilo='solido'] .hn-jogar__btn { border-radius: 8px; border-bottom: 3px solid color-mix(in srgb, var(--accent) 68%, #000); }
+html[data-estilo='solido'] .hn-jogar__btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+html[data-estilo='solido'] .hn-modo { border-radius: 8px; border-bottom: 3px solid var(--border); }
+html[data-estilo='solido'] .hn-tab { border-radius: 4px; }
+html[data-estilo='solido'] .hn-pilula { border-radius: 8px; }
+html[data-estilo='solido'] .hn-topo__av { border-radius: 8px; }
+html[data-estilo='solido'] :is(.hn-jogar__btn, .hn-modo, .hn-mini, .hn-aula, .hn-linha) { transition: none; }

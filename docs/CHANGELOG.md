@@ -9,6 +9,11 @@
 - 3 opções novas em `settings.ts` (`coordenadas`, `ultimoLance`, `lancesPossiveis`), ligadas por padrão; só `false` desliga (dados antigos ou lixo voltam a ligado).
 - `Board.tsx` (o único tabuleiro chessground do app) usa as 3 ao montar e troca na hora quando mudam (`coordinates` + `redrawAll`, `highlight.lastMove`, `movable.showDests`).
 - Aparência > "Opções do tabuleiro": 3 interruptores novos (`role="switch"` + `aria-checked`, alvo de toque de 44px em todos os da seção) e a prévia mostra letras/números, o último lance (Cb1–c3) e os pontos dos lances possíveis.
+## Nova tela inicial: jogar em um toque (2026-12-11)
+- Início na ordem do protótipo aprovado: topo com o Clever Hans, saudação, uma frase curta dele e a pílula 🔥 dos dias seguidos; cartão "Jogar" (vai para `#/play`) com 3 atalhos: Online 10 min (`#/online?ritmo=10+0`), Contra bot (`#/bots`) e Com amigo (`#/play?opp=amigo`, no mesmo aparelho).
+- Puzzle do dia com tabuleiro pequeno da posição real (casas do tema e peças do conjunto escolhido, sem chessground) e botão "Resolver"; "Continuar aula" com nome da lição, nível da Escola e barra de progresso do nível; Liga e Missões lado a lado em cartões pequenos (dados do servidor; sem conta, só o convite); "Sua semana" com os 7 dias em bolinhas.
+- Nada saiu: meta de minutos, aula de hoje, XP, baú, moedas, ritmos online, níveis do computador e "Mais formas de jogar" ficaram abaixo. "Seu treino" virou os cartões de puzzle e aula; o card grande da liga virou o cartão pequeno (com rival e escudos).
+- Regras por estilo em `estilos.css` (Clube, Recreio, Estúdio, Sólido; Clássico usa o padrão), só com tokens do tema. Lógica pura em `src/screens/home/inicio.ts` com testes. Nada de chat livre nem compra nova na tela.
 
 ## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
 - Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.
