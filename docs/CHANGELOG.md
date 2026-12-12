@@ -1,5 +1,11 @@
 # Changelog
 
+## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
+- Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.
+- Respostas offline em `src/coach/perguntas.ts`, só com regras: mate em 1 ameaçado, peça solta, garfo possível; plano por fase (centro, desenvolvimento, roque, rei ativo no final); o porquê do último lance do bot (captura, xeque, garfo, ataque, desenvolvimento, centro). Setas no tabuleiro.
+- Com o servidor ligado, ameaça e plano tentam o professor com IA (`jogo-contra-bot`) por até 7 s; se falhar, fica a resposta offline.
+- Perguntar conta como dica: a partida deixa de valer rating (aviso abaixo dos botões).
+
 ## Correção: "Não consegui carregar o motor de xadrez" na aba Jogar (2026-12-11)
 - Causa: os arquivos do Stockfish em `public/engine` (WASM e asm.js) usam sintaxe ES2021/ES2022 (`??=`, `||=`, `&&=`, campos de classe). O app é compilado para es2020, então abre num WebView antigo, mas o worker do motor dá erro de sintaxe e os dois motores falham.
 - Correção: `scripts/motor-es2020.mjs` copia o motor do pacote `stockfish` e rebaixa a sintaxe para ES2020 (esbuild, sem renomear nada; licença GPL mantida no topo). O `.wasm` não muda.

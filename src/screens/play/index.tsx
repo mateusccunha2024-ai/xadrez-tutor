@@ -26,6 +26,9 @@ import {
 import { useLocation } from '../../app/router';
 import { registrarPartidaBot } from '../../progress/jornadaServico';
 import { BotaoFalarLance, PensarAlto, useFalaDisponivel } from './VozPanel';
+import { PerguntasHans } from './PerguntasHans';
+import { coachArrows } from '../review/state';
+import type { Seta, TipoFala } from '../../coach/types';
 import '../../ui/hub.css';
 import './play.css';
 import {
@@ -83,7 +86,8 @@ export default function Play() {
   const [busy, setBusy] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [liveOn, setLiveOn] = useState(() => localStorage.getItem(LIVE_KEY) === '1');
-  const [teacher, setTeacher] = useState<{ text: string; options?: { id: string; label: string }[] } | null>(null);
+  const [teacher, setTeacher] = useState<{ text: string; options?: { id: string; label: string }[]; setas?: Seta[]; tipo?: TipoFala } | null>(null);
+  const [perguntando, setPerguntando] = useState(false);
   const [diarias, setDiarias] = useState<Diaria[]>(() => loadDiarias(localStorage));
   const falaOk = useFalaDisponivel();
   const [pensando, setPensando] = useState(false);
@@ -409,7 +413,7 @@ export default function Play() {
     }
     f.over = over;
   }, [game, over]);
-  const arrows = useMemo(() => (hint?.view.arrow ? [{ from: hint.view.arrow.from, to: hint.view.arrow.to, tone: 'green' as const }] : []), [hint?.view.arrow?.from, hint?.view.arrow?.to]);
+  const arrows = useMemo(() => (hint?.view.arrow ? [{ from: hint.view.arrow.from, to: hint.view.arrow.to, tone: 'green' as const }] : coachArrows(teacher?.setas)), [hint?.view.arrow?.from, hint?.view.arrow?.to, teacher?.setas]);
   const highlights = useMemo(() => (hint?.view.highlight ? [{ square: hint.view.highlight, tone: 'yellow' as const }] : []), [hint?.view.highlight]);
   const dests = game && !thinking && !dailyLocked ? game.dests() : undefined;
 
@@ -576,7 +580,8 @@ export default function Play() {
       <CoachBubble
         text={coachText}
         mood={mood}
-        thinking={thinking && !over}
+        tipo={!over && !hint ? teacher?.tipo : undefined}
+        thinking={(thinking || perguntando) && !over}
         options={!over ? (teacher ? teacher.options : hint?.view.options) : undefined}
         onPick={teacher ? pickTeacher : pickHint}
       />
@@ -606,6 +611,18 @@ export default function Play() {
             {!friend && !dailyLocked && <Button variant="secondary" onClick={() => setPensando((p) => !p)} disabled={!game.isPlayerTurn || thinking}>Pensar alto</Button>}
             <Button variant="ghost" onClick={() => setConfirmResign(true)}>{friend ? `Desistir (${sideName})` : 'Desistir'}</Button>
           </div>
+          {!friend && !dailyLocked && (
+            <PerguntasHans
+              fen={game.fen}
+              aluno={game.player}
+              ultimoAdv={ultimoAdv(game)}
+              desligado={!game.isPlayerTurn || thinking}
+              jaUsouAjuda={game.hints > 0 || game.live}
+              onAjuda={() => { game.hints++; }}
+              onPensando={setPerguntando}
+              onResposta={(m) => { setHint(null); setTeacher({ text: m.fala, setas: m.setas, tipo: m.tipo }); }}
+            />
+          )}
           {pensando && game.isPlayerTurn && !thinking && <PensarAlto fen={game.fen} comFala={falaOk} onComentario={(t) => setTeacher({ text: t })} onFechar={() => setPensando(false)} />}
           {confirmResign && (
             <Card title={friend ? `As ${sideName} desistem?` : 'Desistir da partida?'}>
@@ -647,4 +664,12 @@ function lastMoveText(g: PlayGame): string {
   const san = sanPt(h[h.length - 1]);
   const who = (h.length % 2 === 1 ? 'brancas' : 'pretas');
   return `${who} jogaram ${san}`;
+}
+
+/** Último lance do adversário (posição antes dele e o lance), se for a vez do aluno. */
+function ultimoAdv(g: { isPlayerTurn: boolean; chess: Chess }): { antes: string; uci: string } | null {
+  if (!g.isPlayerTurn) return null;
+  const h = g.chess.history({ verbose: true });
+  const m = h[h.length - 1];
+  return m ? { antes: m.before, uci: m.from + m.to + (m.promotion ?? '') } : null;
 }
