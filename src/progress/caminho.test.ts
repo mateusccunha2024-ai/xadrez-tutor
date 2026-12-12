@@ -30,3 +30,15 @@ describe('caminho', () => {
     expect(proximoPasso(tudo, LESSONS.map((l) => l.id)).contexto).toBe('Você concluiu o caminho');
   });
 });
+
+describe('etapa 4: passo Usar', () => {
+  it('marca uma vez só e sobrevive a lixo no armazenamento', async () => {
+    const { lerUsados, marcarUsado, USADOS_KEY } = await import('./caminho');
+    const s = mem();
+    expect(marcarUsado(s, 'a')).toBe(true);
+    expect(marcarUsado(s, 'a')).toBe(false);
+    expect(lerUsados(s)).toEqual(['a']);
+    s.setItem(USADOS_KEY, '{quebrado');
+    expect(lerUsados(s)).toEqual([]);
+  });
+});

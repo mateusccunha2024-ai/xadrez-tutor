@@ -14,6 +14,8 @@ import { Chess } from 'chess.js';
 import { kv } from './logic';
 import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodoDados';
 import { TrilhaNiveis } from './EscolaInicio';
+import { lerUsados, marcarUsado } from '../../progress/caminho';
+import { contarEvento } from '../../platform/metricas';
 import Exercicios from './EscolaExercicios';
 import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
 import PartidaBot from './EscolaPartida';
@@ -66,12 +68,14 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
         <ul class="escola__grid">
           {nivel.licoes.map((l) => {
             const a = estado.licoes[l.id];
+            const usados = lerUsados(kv());
             return (
               <li key={l.id}>
                 <button type="button" class={`escola__card${a !== undefined ? ' escola__card--done' : ''}`} onClick={() => setV({ t: 'licao', n: nivel.n, id: l.id })}>
                   <span class="escola__card-top"><span class="escola__nivel">{AREAS.find((x) => x.id === l.area)?.nome}</span><span class="escola__lado">{l.exercicios.length} exercícios</span></span>
                   <span class="escola__card-title">{a !== undefined && <span class="escola__check" aria-hidden="true"><Icone de="check" size={16} class="ico-inline" /></span>}{l.titulo}</span>
                   <span class="escola__card-sum">{l.objetivo}</span>
+                  <span class="curr__passos" aria-label={`Aprender ${a !== undefined ? 'feito' : 'a fazer'}, praticar ${a !== undefined ? 'feito' : 'a fazer'}, usar ${usados.includes(l.id) ? 'feito' : 'a fazer'}`}>{a !== undefined ? '✓' : '○'} Aprender · {a !== undefined ? '✓' : '○'} Praticar · {usados.includes(l.id) ? '✓' : '○'} Usar</span>
                   {a !== undefined && <span class="muted">Melhor: {a}/{l.exercicios.length} de primeira</span>}
                 </button>
               </li>
@@ -103,7 +107,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
 const faixa = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
 type Passo = 'aprender' | 'exercicios' | 'partida';
-const PASSOS: { id: Passo; nome: string }[] = [{ id: 'aprender', nome: '1 · Aprender' }, { id: 'exercicios', nome: '2 · Exercícios' }, { id: 'partida', nome: '3 · Partida' }];
+const PASSOS: { id: Passo; nome: string }[] = [{ id: 'aprender', nome: '1 · Aprender' }, { id: 'exercicios', nome: '2 · Praticar' }, { id: 'partida', nome: '3 · Usar' }];
 
 function Licao({ nivel, licao, registrar, salvar, onExit }: { nivel: NivelCurriculo; licao: LicaoNivel; estado: MetodoEstado; registrar: (ex: Exercicio, ok: boolean) => void; salvar: (acertos: number) => void; onExit: () => void }) {
   const [passo, setPasso] = useState<Passo>('aprender');
@@ -125,7 +129,7 @@ function Licao({ nivel, licao, registrar, salvar, onExit }: { nivel: NivelCurric
           <Confete ativo={resultado.acertos > 0} />
           <p>Você acertou {resultado.acertos} de {resultado.total} de primeira. Os que errou voltam na sua revisão em 1, 3, 7 e 21 dias (aba Método).</p>
           <div class="actions">
-            <Button onClick={() => setPasso('partida')}>Jogar a partida do nível</Button>
+            <Button onClick={() => setPasso('partida')}>Usar: jogue a partida do tema</Button>
             <Button variant="secondary" onClick={() => setResultado(null)}>Refazer</Button>
             <Button variant="ghost" onClick={onExit}>Voltar ao nível</Button>
           </div>
@@ -133,7 +137,7 @@ function Licao({ nivel, licao, registrar, salvar, onExit }: { nivel: NivelCurric
       ) : (
         <Exercicios lista={licao.exercicios} onResultado={registrar} onFim={(r) => { salvar(r.acertos); setResultado(r); }} rotuloFim="Ver resultado" />
       ))}
-      {passo === 'partida' && <PartidaBot key="p" nivel={nivel.n} fen={licao.partida.fen} lado={licao.partida.lado} foco={licao.partida.foco} onExit={onExit} />}
+      {passo === 'partida' && <PartidaBot key="p" nivel={nivel.n} fen={licao.partida.fen} lado={licao.partida.lado} foco={licao.partida.foco} onExit={onExit} onUsado={() => { if (marcarUsado(kv(), licao.id)) contarEvento('usar'); }} />}
     </div>
   );
 }

@@ -42,3 +42,17 @@ export function proximoPasso(e: MetodoEstado, licoesFeitas: readonly string[]): 
   if (l) return { titulo: l.title, contexto: 'Trilha de lições', href: `#/train?aba=licoes&id=${encodeURIComponent(l.id)}`, feitas: licoesFeitas.length, total: LESSONS.length };
   return { titulo: 'Revisar e treinar', contexto: 'Você concluiu o caminho', href: '#/train?aba=escola', feitas: 1, total: 1 };
 }
+
+// ---- Etapa 4: passo "Usar" (a partida temática da unidade) ----
+interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void }
+export const USADOS_KEY = 'xt.caminho.usados';
+export function lerUsados(s: KV): string[] {
+  try { const v = JSON.parse(s.getItem(USADOS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+}
+/** Marca o passo Usar da lição. Devolve true só na primeira vez. */
+export function marcarUsado(s: KV, id: string): boolean {
+  const u = lerUsados(s);
+  if (u.includes(id)) return false;
+  s.setItem(USADOS_KEY, JSON.stringify([...u, id]));
+  return true;
+}
