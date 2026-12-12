@@ -1,5 +1,8 @@
 # Changelog
 
+## Estilo "Sólido" (2026-12-11)
+- Novo estilo `solido` (`estilos.ts` + `estilos.css`), par Grafite: telas centralizadas (560px no celular/tablet, 1040px no PC), cantos de 8px, cartões e botões chapados sem sombra/gradiente/brilho, botão principal com borda inferior de 3px mais escura, títulos 800, mais respiro, sem animações decorativas, barra de baixo sólida e colada; no PC em paisagem vira trilho lateral escuro de 72px só com ícones. Aparece sozinho na aba Aparência. Ideia de padrão inspirada em apps grandes de xadrez, nada copiado.
+
 ## 6 temas de fundo sólidos (2026-12-11)
 - Novos em `src/ui/themes.ts`, todos grátis e de cor chapada: Grafite (accent oliva #8a9a5b), Carvão, Ardósia, Musgo, Pergaminho (claro) e Névoa (claro), com tabuleiro combinando. Pergaminho usa accent #5c7a41 (um pouco mais escuro que o pedido) para passar o contraste AA do `themes.test.ts`.
 

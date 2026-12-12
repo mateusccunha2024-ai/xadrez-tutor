@@ -3,8 +3,8 @@ import { ESTILOS, aplicarEstilo, getEstilo, isEstiloId } from './estilos';
 import { getTheme, isThemeId } from './themes';
 
 describe('estilos visuais', () => {
-  it('tem os 4 estilos e o clássico é o padrão', () => {
-    expect(ESTILOS.map((e) => e.id)).toEqual(['classico', 'clube', 'recreio', 'estudio']);
+  it('tem os 5 estilos e o clássico é o padrão', () => {
+    expect(ESTILOS.map((e) => e.id)).toEqual(['classico', 'clube', 'recreio', 'estudio', 'solido']);
     expect(getEstilo(undefined).id).toBe('classico');
     expect(getEstilo('xyz').id).toBe('classico');
   });
@@ -21,6 +21,21 @@ describe('estilos visuais', () => {
       expect(isThemeId(e.temaPar)).toBe(true);
       expect(getTheme(e.temaPar).acesso).toBe('gratis');
     }
+  });
+
+  it('Sólido: par grafite, descrição e regras no CSS (centralizado, 8px, sem sombra)', async () => {
+    const e = getEstilo('solido');
+    expect(e.temaPar).toBe('grafite');
+    expect(e.descricao).toBe('Sóbrio, centralizado e firme');
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('./estilos.css', import.meta.url), 'utf8');
+    const bloco = css.slice(css.indexOf("html[data-estilo='solido'] {"));
+    expect(bloco).toContain('max-width: 560px');
+    expect(bloco).toContain('max-width: 1040px');
+    expect(bloco).toContain('margin-inline: auto');
+    expect(bloco).toContain('--r-md: 8px');
+    expect(bloco).toContain('border-bottom: 3px solid');
+    expect(bloco).not.toMatch(/gradient\(|text-shadow|blur\(\d/);
   });
 
   it('marca o estilo na raiz da página', () => {
