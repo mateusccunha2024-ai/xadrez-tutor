@@ -4,7 +4,7 @@ import { Icone, IconBack, IconClose, type NomeIcone } from '../../ui';
 
 export const SECOES: { id: string; nome: string; desc: string; ic: NomeIcone }[] = [
   { id: 'geral', nome: 'Geral', desc: 'Meta diária e cores do app', ic: 'settings' },
-  { id: 'tabuleiro', nome: 'Tabuleiro e peças', desc: 'Temas, peças e coordenadas', ic: 'knight' },
+  { id: 'tabuleiro', nome: 'Tabuleiro e peças', desc: 'Escolha em Aparência', ic: 'knight' },
   { id: 'som', nome: 'Som e voz', desc: 'Sons e voz do professor', ic: 'mic' },
   { id: 'notif', nome: 'Notificações', desc: 'Avisos e lembrete diário', ic: 'bell' },
   { id: 'premium', nome: 'Premium', desc: 'Recursos extras', ic: 'diamond' },

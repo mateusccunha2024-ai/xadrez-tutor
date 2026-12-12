@@ -157,3 +157,4 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 .pf-estilo[data-previa='clube'] b { font-family: 'Fraunces', Georgia, serif; }
 .pf-estilo[data-previa='recreio'] b { font-family: 'Baloo 2', system-ui, sans-serif; font-weight: 800; }
 .pf-estilo[data-previa='estudio'] b { font-family: 'Inter Tight', system-ui, sans-serif; font-weight: 800; letter-spacing: -.02em; }
+.pf-estilo[data-previa='solido'] b { font-weight: 800; }

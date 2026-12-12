@@ -494,3 +494,37 @@ html[data-estilo='estudio'] .tile__ico { background: var(--accent-soft); border-
 @media (prefers-reduced-motion: no-preference) {
   html[data-estilo='classico']:not(.sem-animacao) .btn { transition: filter .12s ease; }
 }
+
+/* ---------- Sólido: sóbrio, centralizado e firme (cores chapadas do tema, sem sombra difusa, gradiente, brilho ou animação decorativa).
+   Ideia de padrão: fundo escuro e quente, tabuleiro como peça principal, um botão de ação forte com borda inferior, títulos 800, respiro, trilho lateral no PC. Nada copiado. ---------- */
+html[data-estilo='solido'] {
+  --font-display: var(--font); --shadow-card: none; --shadow: none;
+  --r-sm: 8px; --r-md: 8px; --r-lg: 8px; --r-xl: 8px;
+}
+html[data-estilo='solido'] body { background: var(--bg); }
+html[data-estilo='solido'] .shell__main { max-width: 560px; margin-inline: auto; gap: var(--s-6); }
+@media (min-width: 900px) {
+  html[data-estilo='solido'] .shell__main, html[data-estilo='solido'].tablet .shell__main { max-width: 1040px; margin-inline: auto; }
+}
+html[data-estilo='solido'] :is(.screen-title, .topbar__title, .card__title, .modal__title, .empty__title) { font-weight: 800; color: var(--text); letter-spacing: 0; }
+html[data-estilo='solido'] .screen-title { font-size: var(--fs-xl, 1.6rem); }
+html[data-estilo='solido'] :is(.card, .pf-stat, .lesson__item, .modal, .toast) { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: none; background-image: none; }
+html[data-estilo='solido'] .topbar { background: var(--bg); border-bottom: 1px solid var(--border); box-shadow: none; backdrop-filter: none; }
+html[data-estilo='solido'] .btn { border-radius: 8px; box-shadow: none; background-image: none; filter: none; transition: none; }
+html[data-estilo='solido'] .btn--primary { border-color: transparent; border-bottom: 3px solid color-mix(in srgb, var(--accent) 68%, #000); }
+html[data-estilo='solido'] .btn--primary:active { transform: translateY(2px); border-bottom-width: 1px; }
+html[data-estilo='solido'] .btn--secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-bottom: 3px solid var(--border); }
+html[data-estilo='solido'] .btn--secondary:active { transform: translateY(2px); border-bottom-width: 1px; }
+html[data-estilo='solido'] .lesson__num { border-radius: 8px; }
+/* sem animações decorativas */
+html[data-estilo='solido'] :is(.card, .btn, .lesson__item, .modal, .toast, .shell__main > *, .bnav__pill, .mascot-wrap) { animation: none !important; transition: none !important; }
+/* barra de baixo sólida, grudada na base (sem flutuar) */
+html[data-estilo='solido'] .bnav { left: 0; right: 0; bottom: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface); box-shadow: none; backdrop-filter: none; }
+html[data-estilo='solido'] .bnav__item[aria-current='page'] .bnav__pill { background: var(--accent); color: var(--text-on-accent); }
+/* PC/tablet em paisagem: trilho lateral estreito e escuro, só ícones */
+@media (min-width: 900px) and (orientation: landscape) {
+  html[data-estilo='solido'].tablet .bnav { --rail-w: 72px; width: 72px; background: var(--bg); border: 0; border-right: 1px solid var(--border); }
+  html[data-estilo='solido'].tablet .shell { padding-left: 72px; }
+  html[data-estilo='solido'].tablet .bnav__item { min-height: 64px; }
+  html[data-estilo='solido'].tablet .bnav__item > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

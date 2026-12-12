@@ -14,6 +14,7 @@ const Social = lazyTela(() => import('../screens/social'));
 const Assistir = lazyTela(() => import('../screens/social/Assistir'));
 const Profile = lazyTela(() => import('../screens/profile'));
 const Loja = lazyTela(() => import('../screens/loja'));
+const Aparencia = lazyTela(() => import('../screens/aparencia'));
 const Rankings = lazyTela(() => import('../screens/rankings'));
 const Onboarding = lazyTela(() => import('../screens/onboarding'));
 const DesignPage = lazyTela(() => import('../ui/DesignPage').then((m) => ({ default: m.DesignPage })));
@@ -42,6 +43,7 @@ export const routes: Route[] = [
   { path: '/amigos', title: 'Amigos', component: Social, nav: 'profile' },
   { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'profile' },
   { path: '/profile', title: 'Perfil', component: Profile, nav: 'profile' },
+  { path: '/aparencia', title: 'Aparência', component: Aparencia, nav: 'profile' },
   { path: '/loja', title: 'Loja', component: Loja, nav: 'profile' },
   { path: '/welcome', title: 'Boas-vindas', component: Onboarding, nav: null },
   { path: '/design', title: 'Design system', component: DesignPage, nav: null },

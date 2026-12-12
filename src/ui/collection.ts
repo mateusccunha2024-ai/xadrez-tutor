@@ -10,6 +10,15 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'fantasy', nome: 'Fantasia', autor: 'Maurizio Monge', licenca: 'MIT' },
   { id: 'lume', nome: 'Lume', autor: 'Metchess', licenca: 'Original' },
   { id: 'cristal', nome: 'Cristal', autor: 'Metchess', licenca: 'Original' },
+  { id: 'merida', nome: 'Mérida', autor: 'Armando Hernandez Marroquin', licenca: 'GPLv2+' },
+  { id: 'spatial', nome: 'Espacial', autor: 'Maurizio Monge', licenca: 'MIT' },
+  { id: 'celtic', nome: 'Celta', autor: 'Maurizio Monge', licenca: 'MIT' },
+  { id: 'shapes', nome: 'Formas', autor: 'flugsio', licenca: 'CC BY-SA 4.0' },
+  { id: 'kiwen-suwi', nome: 'Kiwen', autor: 'neverRare', licenca: 'CC BY 4.0' },
+  { id: 'firi', nome: 'Firi', autor: 'James Faure', licenca: 'CC BY 4.0' },
+  { id: 'totoy', nome: 'Totoy', autor: 'Kosal Sen', licenca: 'CC BY 4.0' },
+  { id: 'papercut', nome: 'Recorte', autor: 'Nikolay Anzarov', licenca: 'CC BY 4.0' },
+  { id: 'mpchess', nome: 'MP', autor: 'Maxime Chupin', licenca: 'GPLv3+' },
 ];
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
@@ -52,14 +61,20 @@ export const REWARDS: Reward[] = [
   { id: 'maia1100', prize: { kind: 'board', id: 'areia' }, como: 'Vença o Bot humano 1100', ok: win('maia1100') },
   { id: 'maia1500', prize: { kind: 'board', id: 'ardosia' }, como: 'Vença o Bot humano 1500', ok: win('maia1500') },
   { id: 'maia1900', prize: { kind: 'board', id: 'contraste' }, como: 'Vença o Bot humano 1900', ok: win('maia1900') },
+  { id: 'vit10', prize: { kind: 'board', id: 'granito' }, como: 'Some 10 vitórias contra bots', ok: wins(10) },
+  { id: 'vit20', prize: { kind: 'board', id: 'couro' }, como: 'Some 20 vitórias contra bots', ok: wins(20) },
+  { id: 'vit40', prize: { kind: 'board', id: 'pedra-sabao' }, como: 'Some 40 vitórias contra bots', ok: wins(40) },
   { id: 'vit5', prize: { kind: 'pieces', id: 'chessnut' }, como: 'Some 5 vitórias contra bots', ok: wins(5) },
   { id: 'vit15', prize: { kind: 'pieces', id: 'rhosgfx' }, como: 'Some 15 vitórias contra bots', ok: wins(15) },
   { id: 'vit30', prize: { kind: 'pieces', id: 'fantasy' }, como: 'Some 30 vitórias contra bots', ok: wins(30) },
+  { id: 'vit50', prize: { kind: 'pieces', id: 'kiwen-suwi' }, como: 'Some 50 vitórias contra bots', ok: wins(50) },
+  { id: 'vit75', prize: { kind: 'pieces', id: 'papercut' }, como: 'Some 75 vitórias contra bots', ok: wins(75) },
+  { id: 'vit100', prize: { kind: 'pieces', id: 'mpchess' }, como: 'Some 100 vitórias contra bots', ok: wins(100) },
 ];
 
 /** Liberados desde o começo. */
-export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira'];
-export const FREE_PIECES = ['cburnett', 'lume', 'cristal'];
+export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda'];
+export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes'];
 
 /** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
 export function earnedPrizes(games: GameLite[]): string[] {
@@ -67,8 +82,8 @@ export function earnedPrizes(games: GameLite[]): string[] {
   return REWARDS.filter((r) => r.ok(s)).map((r) => `${r.prize.kind}:${r.prize.id}`);
 }
 /** Tabuleiros e peças que também se compram na Loja (atalho para quem não ganhou pela vitória). Id no servidor: `tab-<id>` / `pecas-<id>`. */
-export const LOJA_TABULEIROS = ['marmore', 'oceano', 'areia', 'neon'];
-export const LOJA_PECAS = ['chessnut', 'rhosgfx', 'fantasy'];
+export const LOJA_TABULEIROS = ['marmore', 'oceano', 'areia', 'neon', 'nogueira', 'marmore-verde', 'vidro-azul', 'metal'];
+export const LOJA_PECAS = ['chessnut', 'rhosgfx', 'fantasy', 'spatial', 'celtic', 'firi', 'totoy'];
 export const itemTabuleiro = (id: string): string => `tab-${id}`;
 export const itemPecas = (id: string): string => `pecas-${id}`;
 
