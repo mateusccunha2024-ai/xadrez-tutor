@@ -89,3 +89,18 @@ describe('custo do /online/me', () => {
     expect(s.fila.estado('fila').store.get('f')).toBeUndefined(); // ping de quem não está na fila não escreve
   });
 });
+
+describe('escritas no storage da conta', () => {
+  it('consultar a carteira de novo no mesmo dia não grava nada', async () => {
+    const s = setup();
+    const a = await s.conta('Custo_A');
+    await s.custo('GET', '/online/carteira', a.token); // 1ª do dia: cria as missões de hoje (grava)
+    const st = s.contas.estado(a.id).store;
+    const put = st.set.bind(st);
+    let escritas = 0;
+    st.set = (k: string, v: unknown) => { if (k === 'c') escritas++; return put(k, v); };
+    const r = await s.custo('GET', '/online/carteira', a.token);
+    expect(typeof r.j.moedas).toBe('number');
+    expect(escritas).toBe(0);
+  });
+});

@@ -292,8 +292,9 @@ export class Conta {
       // ---- economia (Fase M): cada operação lê, muda e grava sem `await` no meio => atômica ----
       case '/eco/carteira': {
         const defs = defsDe(b);
+        const antes = JSON.stringify(c);
         const m = absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
-        await this.gravar(c);
+        if (JSON.stringify(c) !== antes) await this.gravar(c); // só consultar a carteira (o comum) não grava nada
         return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia) });
       }
       case '/eco/ajustar': {
