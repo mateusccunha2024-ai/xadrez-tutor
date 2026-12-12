@@ -36,3 +36,8 @@
 .play__desbloqueio { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-weight: 700; }
 /* chips clicáveis: alvo de toque mínimo (o .chip só de leitura continua baixo) */
 button.chip, a.chip { min-height: var(--tap); }
+
+/* Perguntas prontas ao Clever Hans */
+.perguntas-hans { display: flex; flex-wrap: wrap; gap: var(--s-2, 8px); align-items: center; }
+.perguntas-hans .chipbtn { min-height: 44px; }
+.perguntas-hans__aviso { flex-basis: 100%; margin: 0; font-size: var(--fs-xs); }

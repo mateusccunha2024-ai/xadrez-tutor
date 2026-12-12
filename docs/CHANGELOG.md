@@ -1,5 +1,11 @@
 # Changelog
 
+## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
+- Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.
+- Respostas offline em `src/coach/perguntas.ts`, só com regras: mate em 1 ameaçado, peça solta, garfo possível; plano por fase (centro, desenvolvimento, roque, rei ativo no final); o porquê do último lance do bot (captura, xeque, garfo, ataque, desenvolvimento, centro). Setas no tabuleiro.
+- Com o servidor ligado, ameaça e plano tentam o professor com IA (`jogo-contra-bot`) por até 7 s; se falhar, fica a resposta offline.
+- Perguntar conta como dica: a partida deixa de valer rating (aviso abaixo dos botões).
+
 ## Voz robótica desligada no site para PC (2026-12-11)
 - No site, o Clever Hans não usa mais a voz do navegador: só toca falas gravadas (quando houver). O botão de ouvir e o interruptor "Voz do professor" aparecem só no app Android, que continua igual.
 
