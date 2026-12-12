@@ -176,3 +176,61 @@ html.sem-animacao .dia-fechado .ring__bar { transition: none; }
 }
 /* telas muito estreitas: o tabuleirinho decorativo cobriria o texto do herói */
 @media (max-width: 339px) { .hero-tab { display: none; } }
+
+/* ---------- Nova Início (protótipo aprovado 2026-12-11): jogar em 1 toque, puzzle do dia, aula, liga+missões, semana ---------- */
+.hn-h { margin: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 800; line-height: 1.2; color: var(--text); }
+.hn-s { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* topo: avatar | saudação | 🔥 | voz | sino; a frase do Clever Hans vai na 2ª linha */
+.hn-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--s-2); row-gap: 2px; }
+.hn-topo__av { grid-row: 1 / span 2; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); }
+.hn-topo__oi { grid-column: 2; grid-row: 1; margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.hn-topo__frase { grid-column: 2 / -1; grid-row: 2; margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.hn-pilula { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 var(--s-3); border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border); font-weight: 800; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hn-pilula .ico { color: #f0a43a; }
+.hn-pilula--zero .ico { color: var(--text-muted); }
+
+/* cartão Jogar: botão grande + 3 atalhos */
+.hn-jogar { display: grid; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-xl); border: 1px solid var(--accent-strong); background: linear-gradient(135deg, var(--accent-soft), var(--surface)); color: var(--text); }
+.hn-jogar__btn { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 58px; padding: 0 var(--s-4); border-radius: var(--r-lg); background: var(--accent); color: var(--text-on-accent); font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; text-decoration: none; }
+.hn-jogar__btn:active { transform: translateY(1px); }
+.hn-modos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.hn-modo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; height: 100%; padding: var(--s-1); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); color: inherit; font-size: var(--fs-xs); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+.hn-modo .ico { color: var(--accent); }
+
+/* puzzle do dia: tabuleiro pequeno só para ver */
+.card.hn-puzzle { display: flex; align-items: center; gap: var(--s-3); }
+.hn-puzzle__txt { flex: 1; min-width: 0; display: grid; gap: var(--s-1); justify-items: start; }
+.hn-puzzle__txt .btn { margin-top: var(--s-1); }
+.hn-tab { flex: none; width: 124px; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: var(--r-sm); overflow: hidden;
+  background-color: var(--board-light); background-image: var(--board-image); background-size: 100% 100%; background-repeat: no-repeat; }
+.hn-tab__c { display: block; min-width: 0; min-height: 0; }
+.hn-tab__c img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.card.hn-linha { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); color: var(--text); text-decoration: none; }
+.hn-linha .ico { color: var(--accent); }
+
+/* continuar aula */
+.card.hn-aula { display: grid; gap: var(--s-1); color: var(--text); text-decoration: none; min-height: var(--tap); }
+.hn-aula .hn-h .ico { color: var(--accent); }
+.hn-barra { display: block; height: 8px; margin-top: var(--s-1); border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.hn-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* liga e missões lado a lado */
+.hn-dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+.card.hn-mini { display: flex; flex-direction: column; gap: 2px; min-height: 104px; color: var(--text); text-decoration: none; }
+.hn-mini__ico { color: var(--accent); line-height: 1; margin-bottom: 2px; }
+.hn-mini__t { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-md); line-height: 1.2; }
+.hn-mini__s { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.3; }
+.hn-mini__s--alerta { color: var(--danger); font-weight: 700; }
+.hn-mini__barra { display: block; margin-top: auto; }
+
+.card.hn-semana { display: grid; gap: var(--s-2); }
+
+.hn-jogar__btn, .hn-modo, .hn-mini, .hn-aula, .hn-linha { transition: transform .15s var(--ease-spring, cubic-bezier(.3,1.4,.5,1)); }
+.hn-modo:active, .hn-mini:active, .hn-aula:active, .hn-linha:active { transform: scale(.97); }
+html.sem-animacao :is(.hn-jogar__btn, .hn-modo, .hn-mini, .hn-aula, .hn-linha) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.hn-jogar__btn, .hn-modo, .hn-mini, .hn-aula, .hn-linha) { transition: none; } }
+
+@media (max-width: 359px) { .hn-tab { width: 104px; } .hn-modo { font-size: 11px; } }
+/* PC/tablet: tabuleirinho maior; liga e missões continuam lado a lado */
+@media (min-width: 700px) { .hn-tab { width: 168px; } .hn-jogar__btn { min-height: 64px; } .hn-modo { min-height: 64px; font-size: var(--fs-sm); } }

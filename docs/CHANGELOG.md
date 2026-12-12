@@ -1,5 +1,11 @@
 # Changelog
 
+## Nova tela inicial: jogar em um toque (2026-12-11)
+- Início na ordem do protótipo aprovado: topo com o Clever Hans, saudação, uma frase curta dele e a pílula 🔥 dos dias seguidos; cartão "Jogar" (vai para `#/play`) com 3 atalhos: Online 10 min (`#/online?ritmo=10+0`), Contra bot (`#/bots`) e Com amigo (`#/play?opp=amigo`, no mesmo aparelho).
+- Puzzle do dia com tabuleiro pequeno da posição real (casas do tema e peças do conjunto escolhido, sem chessground) e botão "Resolver"; "Continuar aula" com nome da lição, nível da Escola e barra de progresso do nível; Liga e Missões lado a lado em cartões pequenos (dados do servidor; sem conta, só o convite); "Sua semana" com os 7 dias em bolinhas.
+- Nada saiu: meta de minutos, aula de hoje, XP, baú, moedas, ritmos online, níveis do computador e "Mais formas de jogar" ficaram abaixo. "Seu treino" virou os cartões de puzzle e aula; o card grande da liga virou o cartão pequeno (com rival e escudos).
+- Regras por estilo em `estilos.css` (Clube, Recreio, Estúdio, Sólido; Clássico usa o padrão), só com tokens do tema. Lógica pura em `src/screens/home/inicio.ts` com testes. Nada de chat livre nem compra nova na tela.
+
 ## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
 - Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.
 - Respostas offline em `src/coach/perguntas.ts`, só com regras: mate em 1 ameaçado, peça solta, garfo possível; plano por fase (centro, desenvolvimento, roque, rei ativo no final); o porquê do último lance do bot (captura, xeque, garfo, ataque, desenvolvimento, centro). Setas no tabuleiro.
