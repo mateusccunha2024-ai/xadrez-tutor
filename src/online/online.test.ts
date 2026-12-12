@@ -4,7 +4,7 @@ import { FairPlayError, partidaOnlineAtiva, setPartidaOnline } from './fairplay'
 import { apelidoValido, bloquear, destinos, formatarRelogio, lerBloqueados, lerHistorico, minhaCor, pgnParaUci, relogioAgora, resultadoPara, salvarRegistro, MAX_HIST, type Registro } from './state';
 import type { Estado, LanceMsg } from './protocol';
 import { diasDoRitmo, ehDiaria, grupoDoRitmo, parseRitmo, poolDoRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo } from './protocol';
-import { aplicarLanceMsg, aplicarUci, jogarOtimista, otimistaVazio, qualidadeRtt, receberServidor } from './state';
+import { aplicarLanceMsg, aplicarUci, ehMate, jogarOtimista, otimistaVazio, qualidadeRtt, receberServidor } from './state';
 import { abrirJogo, backoffMs, WS_SUBSTITUIDO } from './api';
 import { vi } from 'vitest';
 
@@ -12,6 +12,12 @@ const mem = () => { const m = new Map<string, string>(); return { getItem: (k: s
 const est = (o: Partial<Estado> = {}): Estado => ({ t: 'estado', fen: new Chess().fen(), pgn: '', brancas: 'ana', pretas: 'beto', relogio: { b: 60000, p: 60000 }, vez: 'b', ...o });
 
 describe('online/state', () => {
+  it('ehMate reconhece o motivo que o servidor manda (xeque-mate)', () => {
+    expect(ehMate('xeque-mate')).toBe(true);
+    expect(ehMate('xeque_mate')).toBe(true);
+    expect(ehMate('tempo')).toBe(false);
+  });
+
   it('formata relógio', () => { expect(formatarRelogio(65000)).toBe('1:05'); expect(formatarRelogio(-5)).toBe('0:00'); expect(formatarRelogio(59001)).toBe('1:00'); });
   it('só o lado da vez desconta', () => {
     expect(relogioAgora(est(), 1000, 3000)).toEqual({ b: 58000, p: 60000 });

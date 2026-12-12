@@ -11,7 +11,7 @@ import { api, abrirJogo, ApiError, lerConta, MSG_SUBSTITUIDO, onlineConfigurado,
 import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
-  apelidoValido, bloquear, destinos, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
+  apelidoValido, bloquear, destinos, ehMate, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
   qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro,
 } from '../../online/state';
 import { setReviewInput } from '../review/state';
@@ -398,7 +398,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     const m = motivoTexto(est.fim.motivo);
     const fim = { tipo, motivo: m.charAt(0).toUpperCase() + m.slice(1), rating: r ? { de: r.rating - r.delta, para: r.rating } : undefined };
     // no mate, a câmera do tabuleiro conta o lance final antes do resultado em tela cheia
-    if (est.fim.motivo === 'xeque_mate' && efeitosPermitidos()) {
+    if (ehMate(est.fim.motivo) && efeitosPermitidos()) {
       // timer fora da limpeza do efeito: `est` muda (relógio) antes de 2,1 s e a fase já virou 'pronto'
       esperaMate.current = setTimeout(() => setCena(fim), ESPERA_RESULTADO_MATE);
       return;
