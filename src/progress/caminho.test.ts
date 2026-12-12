@@ -42,3 +42,16 @@ describe('etapa 4: passo Usar', () => {
     expect(lerUsados(s)).toEqual([]);
   });
 });
+
+describe('etapa 6: sessão de 10 minutos', () => {
+  it('3 passos por dia, completa uma vez, zera no dia seguinte', async () => {
+    const { lerSessao, marcarSessao } = await import('./caminho');
+    const s = mem();
+    expect(marcarSessao(s, 'd1', 'revisao').completou).toBe(false);
+    expect(marcarSessao(s, 'd1', 'licao').completou).toBe(false);
+    expect(marcarSessao(s, 'd1', 'licao').completou).toBe(false);
+    expect(marcarSessao(s, 'd1', 'desafio')).toEqual({ feitos: ['revisao', 'licao', 'desafio'], completou: true });
+    expect(marcarSessao(s, 'd1', 'desafio').completou).toBe(false);
+    expect(lerSessao(s, 'd2')).toEqual([]);
+  });
+});

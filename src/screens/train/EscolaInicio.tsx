@@ -94,6 +94,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, onMetodo
         <p class="hoje__txt">{hoje.texto}</p>
         <button type="button" class="hoje__btn" onClick={acaoHoje}>{hoje.botao}</button>
       </section>
+      <X.Sessao10 revisoes={nRev} />
       <Card tone="accent">
         <div class="escola__hero">
           <div class="escola__hero-main">

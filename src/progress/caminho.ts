@@ -56,3 +56,19 @@ export function marcarUsado(s: KV, id: string): boolean {
   s.setItem(USADOS_KEY, JSON.stringify([...u, id]));
   return true;
 }
+
+// ---- Etapa 6: sessão de 10 minutos (revisão, lição nova e desafio; fim claro) ----
+export const SESSAO_KEY = 'xt.caminho.sessao';
+export const PASSOS_SESSAO = ['revisao', 'licao', 'desafio'] as const;
+export type PassoSessao = (typeof PASSOS_SESSAO)[number];
+export function lerSessao(s: KV, dia: string): PassoSessao[] {
+  try { const v = JSON.parse(s.getItem(SESSAO_KEY) ?? '{}'); return v.dia === dia && Array.isArray(v.feitos) ? v.feitos.filter((x: string) => (PASSOS_SESSAO as readonly string[]).includes(x)) : []; } catch { return []; }
+}
+/** Marca um passo da sessão de hoje. `completou` é true só no momento em que o 3º passo fecha a sessão. */
+export function marcarSessao(s: KV, dia: string, p: PassoSessao): { feitos: PassoSessao[]; completou: boolean } {
+  const antes = lerSessao(s, dia);
+  if (antes.includes(p)) return { feitos: antes, completou: false };
+  const feitos = [...antes, p];
+  s.setItem(SESSAO_KEY, JSON.stringify({ dia, feitos }));
+  return { feitos, completou: feitos.length === PASSOS_SESSAO.length };
+}

@@ -215,3 +215,7 @@ html.sem-animacao .confete { display: none; }
 .escola__abas .chip { flex: 1; justify-content: center; min-height: var(--tap, 44px); font-weight: 700; }
 .progresso-sec__h { cursor: pointer; font-weight: 700; min-height: var(--tap, 44px); display: flex; align-items: center; }
 .faixa-pill { display: inline-block; inline-size: 18px; block-size: 8px; border-radius: 4px; vertical-align: middle; background: var(--faixa); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+.sessao10__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.sessao10__item { display: flex; gap: var(--s-2); align-items: baseline; flex-wrap: wrap; min-height: var(--tap, 44px); padding: var(--s-2) var(--s-3); border-radius: var(--r-md, 10px); background: var(--surface-2, transparent); color: var(--text); text-decoration: none; }
+.sessao10__item small { color: var(--text-2, inherit); }
+.sessao10__item--ok { opacity: .7; }

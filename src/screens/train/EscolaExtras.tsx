@@ -4,7 +4,10 @@ import { getProgress } from '../../services';
 import { LICOES, TRILHAS, type Licao } from '../../content/escola';
 import { loadDesafios, loadEscola, maestriaTrilha } from './escola';
 import { textoMeta } from '../../progress/maestria';
-import { kv } from './logic';
+import { kv, loadLessonsDone } from './logic';
+import * as Cam from '../../progress/caminho';
+import { loadMetodo } from './escolaMetodoDados';
+import { contarEvento } from '../../platform/metricas';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { registrarAcao } from '../../progress/jornadaServico';
 import * as C from '../../progress/ciclos';
@@ -196,4 +199,34 @@ export function HoraRevisar() {
   const l = C.paraRevisar(LICOES, loadEscola(kv()), C.lerJSON<Record<string, number>>(kv(), C.DATAS_KEY, {}), Date.now());
   if (!l.length) return null;
   return <a class="escola__link" href={`#/train?aba=escola&sub=biblioteca&id=${encodeURIComponent(l[0].id)}`}>Hora de revisar: {l[0].titulo}{l.length > 1 ? ` (+${l.length - 1})` : ''} →</a>;
+}
+
+/** Estratégia da Escola, etapa 6: sessão de 10 minutos com fim claro. */
+export function Sessao10({ revisoes }: { revisoes: number }) {
+  const dia = hojeDia();
+  const [feitos, setFeitos] = useState(() => Cam.lerSessao(kv(), dia));
+  const passo = Cam.proximoPasso(loadMetodo(kv()), loadLessonsDone(kv()));
+  const itens: { id: Cam.PassoSessao; t: string; s: string; href: string }[] = [
+    { id: 'revisao', t: 'Revisão', s: revisoes > 0 ? `${revisoes} posição(ões) para rever` : 'Lembre uma ideia já estudada', href: revisoes > 0 ? '#/train?aba=escola&sub=metodo' : '#/train?aba=escola&sub=progresso' },
+    { id: 'licao', t: 'Lição nova', s: passo.titulo, href: passo.href },
+    { id: 'desafio', t: 'Desafio', s: 'Um puzzle do seu nível', href: '#/train?aba=puzzles' },
+  ];
+  const marcar = (id: Cam.PassoSessao) => { const r = Cam.marcarSessao(kv(), dia, id); setFeitos(r.feitos); if (r.completou) contarEvento('sessao10'); };
+  const n = feitos.length;
+  return (
+    <section class="card sessao10" aria-labelledby="ex-s10">
+      <h2 id="ex-s10" class="hub-sec__h">Sessão de 10 minutos · {n} de 3</h2>
+      {n >= 3 ? <p class="extras__linha" role="status">Sessão completa! Bom trabalho. Se quiser, descanse e volte amanhã.</p> : (
+        <ol class="sessao10__lista">
+          {itens.map((it) => (
+            <li key={it.id}>
+              <a class={`sessao10__item${feitos.includes(it.id) ? ' sessao10__item--ok' : ''}`} href={it.href} onClick={() => marcar(it.id)}>
+                <span aria-hidden="true">{feitos.includes(it.id) ? '✓' : '○'}</span> <b>{it.t}</b> <small>{it.s}</small>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
