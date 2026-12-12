@@ -97,3 +97,14 @@ export function estadoTema(completo: boolean, r: RegistroTema | undefined, agora
   if (r.ultimo - r.primeiro >= FIRME_APOS && !longe) return { estado: 'firme', revisar: false };
   return { estado: 'aprendido', revisar: longe || (agora - r.ultimo > 7 * DIA) };
 }
+
+// ---- Etapa 8: exame de faixa e diploma ----
+/** Passar no exame do nível n dá a faixa do nível n+1 (no último nível, fecha a faixa Preta). */
+export function faixaDoExame(n: number): Faixa { return faixaDoNivel(Math.min(FAIXAS.length, n + 1)); }
+/** Texto do diploma para compartilhar: só a faixa, a data e os temas. Nada de dados pessoais. */
+export function textoDiploma(n: number, temas: readonly string[], data: Date): string {
+  const f = faixaDoExame(n);
+  const d = `${String(data.getDate()).padStart(2, '0')}/${String(data.getMonth() + 1).padStart(2, '0')}/${data.getFullYear()}`;
+  const fechou = n >= FAIXAS.length ? 'Concluí a faixa Preta' : `Conquistei a faixa ${f.nome}`;
+  return `🥋 ${fechou} no Metchess (${d})!${temas.length ? ` Temas: ${temas.slice(0, 4).join(', ')}.` : ''}`;
+}

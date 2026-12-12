@@ -71,3 +71,16 @@ describe('etapa 7: domínio que esfria', () => {
     expect(estadoTema(true, lerTemas(s).m, 40 * D)).toEqual({ estado: 'aprendido', revisar: true });
   });
 });
+
+describe('etapa 8: exame e diploma', () => {
+  it('exame do nível n dá a faixa n+1; o diploma não tem nome', async () => {
+    const { faixaDoExame, textoDiploma } = await import('./caminho');
+    expect(faixaDoExame(1).nome).toBe('Amarela');
+    expect(faixaDoExame(8).nome).toBe('Preta');
+    const t = textoDiploma(1, ['Garfo', 'Cravada'], new Date(2026, 11, 12));
+    expect(t).toContain('faixa Amarela');
+    expect(t).toContain('12/12/2026');
+    expect(t).toContain('Garfo, Cravada');
+    expect(textoDiploma(8, [], new Date(2026, 0, 1))).toContain('Concluí a faixa Preta');
+  });
+});
