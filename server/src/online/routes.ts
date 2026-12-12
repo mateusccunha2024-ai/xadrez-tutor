@@ -334,11 +334,16 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if ((await env.KV.get(`ativ:${eu.id}`)) !== eu.apelido) await env.KV.put(`ativ:${eu.id}`, eu.apelido); // índice do painel ADM
     // quem espera na fila só consulta /me até aparecer jogoId: isto mantém a entrada viva na fila
     // `?fila=0` (app novo, fora da fila): pula a fila e poupa uma chamada de Durable Object. Sem o parâmetro (app antigo), igual a antes.
-    if (!eu.ativo && url.searchParams.get('fila') !== '0') await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
+    // O ping também pareia (a faixa de rating alarga com a espera) e então devolve o jogoId da partida nova.
+    let jogoNovo: string | undefined;
+    if (!eu.ativo && url.searchParams.get('fila') !== '0') {
+      const r = await env.FILA.get(env.FILA.idFromName('fila')).fetch('https://fila/ping', { method: 'POST', body: JSON.stringify({ id: eu.id }) });
+      jogoNovo = ((await r.json().catch(() => null)) as { jogoId?: string } | null)?.jogoId;
+    }
     return resp(
       {
         id: eu.id, apelido: eu.apelido, rating: Math.round(eu.rating), rd: Math.round(eu.rd), partidas: eu.partidas,
-        historico: eu.historico, bloqueados: eu.bloqueados.map((x) => x.apelido), jogoId: eu.ativo?.jogoId,
+        historico: eu.historico, bloqueados: eu.bloqueados.map((x) => x.apelido), jogoId: eu.ativo?.jogoId ?? jogoNovo,
         suspensao: suspensa(eu, now) ? eu.suspensao : undefined,
         ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
         diarias: eu.diarias ?? [],

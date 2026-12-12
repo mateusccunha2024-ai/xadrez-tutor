@@ -43,9 +43,14 @@ export class Fila {
     if (path === '/ping') {
       const id = String(b.id);
       const e = f.entradas.find((x) => x.jogador.id === id);
-      if (e) e.visto = now;
       const tinhaAviso = id in f.pareados;
       delete f.pareados[id]; // quem já foi avisado pelo /me não precisa do aviso da fila
+      if (e) {
+        e.visto = now;
+        // a faixa de rating alarga com a espera: quem só pinga (o app não repete o /entrar) também tem de ser pareado
+        const jogoId = await this.parear(f, e, now);
+        if (jogoId) return jsonRes({ jogoId });
+      }
       if (e || tinhaAviso) await this.state.storage.put('f', f); // quem não está na fila: nada a gravar (escrita custa)
       return jsonRes({ ok: true });
     }
@@ -60,12 +65,9 @@ export class Fila {
 
     // /entrar: {jogador, bloqueados, ritmo, valendo}
     const jogador = b.jogador as JogadorInfo;
-    const pronto = f.pareados[jogador.id];
-    if (pronto) {
-      delete f.pareados[jogador.id];
-      await this.state.storage.put('f', f);
-      return jsonRes({ jogoId: pronto.jogoId });
-    }
+    // Aviso de pareado que sobrou: quem chega aqui não tem partida ao vivo (a rota já devolve a que está ativa),
+    // então a partida do aviso já acabou. Antes ele era devolvido e o jogador voltava para a partida velha.
+    delete f.pareados[jogador.id];
     let eu = f.entradas.find((e) => e.jogador.id === jogador.id);
     if (!eu || eu.ritmo !== b.ritmo || eu.valendo !== b.valendo) {
       f.entradas = f.entradas.filter((e) => e.jogador.id !== jogador.id);
@@ -75,7 +77,14 @@ export class Fila {
     eu.visto = now;
     eu.jogador = jogador;
     eu.bloqueados = (b.bloqueados as string[]) ?? [];
+    const jogoId = await this.parear(f, eu, now);
+    if (jogoId) return jsonRes({ jogoId });
+    await this.state.storage.put('f', f);
+    return jsonRes({ esperando: true });
+  }
 
+  /** Procura o adversário mais próximo de `eu` dentro da faixa; se achar, cria a partida, grava e devolve o jogoId. */
+  private async parear(f: FilaState, eu: Entrada, now: number): Promise<string | null> {
     let melhor: Entrada | null = null;
     let melhorDist = Infinity;
     for (const o of f.entradas) {
@@ -88,14 +97,12 @@ export class Fila {
         melhorDist = dist;
       }
     }
-    if (!melhor) {
-      await this.state.storage.put('f', f);
-      return jsonRes({ esperando: true });
-    }
-    f.entradas = f.entradas.filter((e) => e !== eu && e !== melhor);
-    const jogoId = await criarJogo(this.env, eu.jogador, melhor.jogador, eu.ritmo, eu.valendo);
-    f.pareados[melhor.jogador.id] = { jogoId, ts: now };
+    if (!melhor) return null;
+    const outro = melhor;
+    f.entradas = f.entradas.filter((e) => e !== eu && e !== outro);
+    const jogoId = await criarJogo(this.env, eu.jogador, outro.jogador, eu.ritmo, eu.valendo);
+    f.pareados[outro.jogador.id] = { jogoId, ts: now };
     await this.state.storage.put('f', f);
-    return jsonRes({ jogoId });
+    return jogoId;
   }
 }
