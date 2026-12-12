@@ -7,19 +7,37 @@ import { fenFinalCalculo } from './escolaVisual';
 import { provaDisponivel } from './escolaHoje';
 import { estrelasNivel } from './EscolaInicio';
 
-/** Brancas (ou quem joga) forçam mate em `n` lances a partir da posição? Busca completa. */
-function mateForcado(g: Chess, n: number, soXeques = false): boolean {
-  if (n === 0) return false;
-  // busca completa (soXeques existe só para acelerar buscas ad hoc)
-  const cands = g.moves().filter((m) => !soXeques || n <= 1 || m.endsWith('+') || m.endsWith('#'));
-  for (const m of cands) {
+/**
+ * Quem joga força mate em `n` lances a partir da posição? Busca completa, sem poda: dá a mesma
+ * resposta da versão ingênua (jogar cada lance e perguntar isCheckmate/isGameOver), só que ~10x
+ * mais rápida, porque não gera os lances três vezes por posição:
+ * - o SAN do chess.js termina em '#' exatamente quando o lance dá mate, então o mate em 1 é lido
+ *   da lista de lances, sem jogar cada um;
+ * - xeques são tentados primeiro (a busca é "existe", a ordem não muda o resultado);
+ * - na vez da defesa a lista de respostas é gerada uma vez: vazia = afogado (o mate já foi visto
+ *   pelo '#'); empates por 50 lances, material e repetição continuam contando como fim de jogo.
+ */
+function mateForcado(g: Chess, n: number): boolean {
+  if (n <= 0) return false;
+  const lances = g.moves();
+  if (lances.some((m) => m.endsWith('#'))) return true;
+  if (n === 1) return false;
+  lances.sort((a, b) => Number(b.endsWith('+')) - Number(a.endsWith('+')));
+  for (const m of lances) {
     g.move(m);
-    let ok = g.isCheckmate();
-    if (!ok && n > 1 && !g.isGameOver()) ok = g.moves().every((r) => { g.move(r); const v = mateForcado(g, n - 1, soXeques); g.undo(); return v; });
+    const ok = defesaPerde(g, n - 1);
     g.undo();
     if (ok) return true;
   }
   return false;
+}
+
+/** Vez da defesa: o jogo segue e toda resposta deixa o atacante com mate em `n`? */
+function defesaPerde(g: Chess, n: number): boolean {
+  const respostas = g.moves();
+  if (respostas.length === 0) return false;
+  if (g.isDrawByFiftyMoves() || g.isInsufficientMaterial() || g.isThreefoldRepetition()) return false;
+  return respostas.every((r) => { g.move(r); const v = mateForcado(g, n); g.undo(); return v; });
 }
 
 describe('currículo: mates são forçados de verdade', () => {
@@ -32,7 +50,7 @@ describe('currículo: mates são forçados de verdade', () => {
       g.move(e.solucao[0]);
       if (n === 1) { expect(g.isCheckmate(), e.id).toBe(true); continue; }
       expect(g.moves().length, `${e.id}: afogado/sem defesa`).toBeGreaterThan(0);
-      const ok = g.moves().every((r) => { g.move(r); const v = mateForcado(g, n - 1, false); g.undo(); return v; });
+      const ok = g.moves().every((r) => { g.move(r); const v = mateForcado(g, n - 1); g.undo(); return v; });
       expect(ok, `${e.id}: mate em ${n} não é forçado`).toBe(true);
     }
   }, 120_000);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Testes lentos mais rápidos (2026-12-11)
+- `npm test` completo no Windows: de ~154 s para ~25 s, com as mesmas verificações.
+- `escolaBateria.test.ts` (mate forçado em cada lição): de 103 s para 8–9 s. A busca continua completa e sem poda; só deixou de gerar os lances três vezes por posição (o mate em 1 é lido do '#' do SAN, xeques primeiro, respostas da defesa geradas uma vez). Comparada com a busca antiga em todos os 15 mates (e em posições de controle): mesmo resultado.
+- `motorSintaxe.test.ts` (Stockfish sem sintaxe além de ES2020): de 40 s para ~7 s, com as duas transformações do esbuild em paralelo; o veredito aprovado fica em cache em `node_modules/.cache/metchess` (chave: conteúdo do arquivo + versão do esbuild + opções), então a segunda vez é instantânea. O CI começa sem cache e confere tudo.
+- Continuam falhando só no Windows, como antes: `maia.test.ts` (o onnxruntime não abre o caminho `/C:/...` com acento) e `puzzles.test.ts` (passa sozinho em 4,8 s, mas estoura os 5 s quando roda junto com os outros).
+
 ## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
 - Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.
 - Respostas offline em `src/coach/perguntas.ts`, só com regras: mate em 1 ameaçado, peça solta, garfo possível; plano por fase (centro, desenvolvimento, roque, rei ativo no final); o porquê do último lance do bot (captura, xeque, garfo, ataque, desenvolvimento, centro). Setas no tabuleiro.
