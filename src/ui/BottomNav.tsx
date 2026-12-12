@@ -2,9 +2,9 @@ import type { ComponentChildren } from 'preact';
 
 export interface NavItem { key: string; label: string; href: string; icon: ComponentChildren; badge?: boolean }
 
-export interface BottomNavProps { items: NavItem[]; activeKey: string | null }
+export interface BottomNavProps { items: NavItem[]; activeKey: string | null; /** Fica no fim da barra (ex.: a seta do painel "Mais"). */ extra?: ComponentChildren }
 
-export function BottomNav({ items, activeKey }: BottomNavProps) {
+export function BottomNav({ items, activeKey, extra }: BottomNavProps) {
   return (
     <nav class="bnav" aria-label="Principal">
       {items.map((it) => (
@@ -13,6 +13,7 @@ export function BottomNav({ items, activeKey }: BottomNavProps) {
           <span>{it.label}{it.badge && <span class="sr-only"> (novidade)</span>}</span>
         </a>
       ))}
+      {extra}
     </nav>
   );
 }

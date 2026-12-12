@@ -15,6 +15,7 @@ import { PausaWatcher } from './PausaWatcher';
 import { RecordeWatcher } from './RecordeWatcher';
 import { AvatarWatcher } from './AvatarWatcher';
 import { PushPrompt } from './PushPrompt';
+import { PainelMais } from './PainelMais';
 import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
 import { migrarVoz } from '../platform/voice';
@@ -76,7 +77,7 @@ export function App() {
       <AvatarWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
-      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} />
+      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais />} />
     </div>
   );
 }

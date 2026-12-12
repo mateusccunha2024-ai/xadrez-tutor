@@ -15,7 +15,8 @@ export const IconChesscom = mk(<path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.
 export const IconProfile = mk(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6" /></>);
 export const IconPeople = mk(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.8 3.2-5.5 6.5-5.5s5.7 1.7 6.5 5.5" /><circle cx="17" cy="9" r="2.7" /><path d="M17 14.3c2.4.2 4 1.6 4.5 4.2" /></>);
 export const IconBack = mk(<path d="M15 5l-7 7 7 7" />);
-export const IconClose = mk(<path d="M6 6l12 12M18 6L6 18" />);
+export const IconChevronUp = mk(<path d="M6 15l6-6 6 6" />);
+export const IconClose =mk(<path d="M6 6l12 12M18 6L6 18" />);
 
 // Geral
 export const IconGlobe = mk(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" /></>);

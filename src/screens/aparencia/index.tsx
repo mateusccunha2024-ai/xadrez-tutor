@@ -9,6 +9,7 @@ import { usePosse } from '../loja/usePosse';
 import { getProgress } from '../../services';
 import { getSettings, loadSnapshot } from '../../platform';
 import { squarePos } from '../../ui/board-logic';
+import { useLocation } from '../../app/router';
 import type { Settings } from '../../platform/settings';
 import '../profile/profile.css';
 import './aparencia.css';
@@ -56,6 +57,18 @@ export default function Aparencia() {
   const { inventario } = usePosse();
   useEffect(() => store.subscribe(() => setS(store.get())), []);
   useEffect(() => { loadSnapshot(getProgress()).then((sn) => setGames(sn.games)).catch(() => {}).finally(() => setPronto(true)); }, []);
+  // #/aparencia?sec=pecas (atalho do painel "Mais" da barra): rola até a seção e põe o foco nela.
+  const { query } = useLocation();
+  useEffect(() => {
+    const el = query.sec ? document.getElementById(`ap-${query.sec}`) : null;
+    if (!el) return;
+    const id = requestAnimationFrame(() => {
+      el.tabIndex = -1;
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      el.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [query.sec, pronto]);
 
   const earned = earnedPrizes(games);
   const boards = unlockedBoards(earned, inventario);
@@ -88,7 +101,7 @@ export default function Aparencia() {
       </div>
       {!pronto && <Skeleton height="24px" label="Carregando seus desbloqueios" />}
 
-      <Card title="Fundo do app">
+      <Card id="ap-fundo" title="Fundo do app">
         <div class="pf-themes" role="radiogroup" aria-label="Fundo e cores do app">
           {THEMES.map((t) => {
             const ok = temaLiberado(t.id, inventario);
@@ -108,7 +121,7 @@ export default function Aparencia() {
         <a class="pf-lojalink" href="#/loja">Ver na Loja</a>
       </Card>
 
-      <Card title="Estilo">
+      <Card id="ap-estilo" title="Estilo">
         <div class="pf-estilos" role="radiogroup" aria-label="Estilo visual do app">
           {ESTILOS.map((e) => (
             <button key={e.id} type="button" role="radio" aria-checked={s.estilo === e.id} class="pf-estilo" data-previa={e.id} onClick={() => store.update(mudancaDeEstilo(e))}>
@@ -119,7 +132,7 @@ export default function Aparencia() {
         </div>
       </Card>
 
-      <Card title={`Tabuleiro · ${boards.length}/${BOARDS.length}`}>
+      <Card id="ap-tabuleiro" title={`Tabuleiro · ${boards.length}/${BOARDS.length}`}>
         <div class="pf-themes" role="radiogroup" aria-label="Tabuleiro">
           {BOARDS.map((b) => {
             const ok = boards.includes(b.id);
@@ -134,7 +147,7 @@ export default function Aparencia() {
         </div>
       </Card>
 
-      <Card title={`Peças · ${pieces.length}/${PIECE_SETS.length}`}>
+      <Card id="ap-pecas" title={`Peças · ${pieces.length}/${PIECE_SETS.length}`}>
         <div class="pf-themes" role="radiogroup" aria-label="Peças">
           {PIECE_SETS.map((p) => {
             const ok = pieces.includes(p.id);
@@ -152,7 +165,7 @@ export default function Aparencia() {
         <a class="pf-lojalink" href="#/loja">Ver tabuleiros e peças na Loja</a>
       </Card>
 
-      <Card title="Opções do tabuleiro">
+      <Card id="ap-opcoes" title="Opções do tabuleiro">
         <div class="stack" style={{ gap: 'var(--s-2)' }}>
           <Switch label="Som dos lances" dica="Som de madeira ao mover as peças" checked={s.somLance !== 'off'} onChange={(v) => store.update({ somLance: v ? 'madeira' : 'off' })} />
           <Switch label="Animações" dica="Movimentos suaves nas telas e no tabuleiro" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
