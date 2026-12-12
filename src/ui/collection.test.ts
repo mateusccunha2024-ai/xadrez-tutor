@@ -22,9 +22,9 @@ describe('tabuleiros', () => {
 });
 
 describe('desbloqueios', () => {
-  it('começa com 6 tabuleiros e 3 conjuntos (os originais já vêm liberados)', () => {
-    expect(unlockedBoards([])).toEqual(['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira']);
-    expect(unlockedPieces([])).toEqual(['cburnett', 'lume', 'cristal']);
+  it('começa com 9 tabuleiros e 6 conjuntos (os originais já vêm liberados)', () => {
+    expect(unlockedBoards([])).toEqual(['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda']);
+    expect(unlockedPieces([])).toEqual(['cburnett', 'lume', 'cristal', 'merida', 'shapes']);
   });
   it('vitória libera por chave; derrota, empate, amigo e sem rating não contam', () => {
     const g: GameLite[] = [win(500, { opponentKey: 'sf1' }), { result: 0, opponentRating: 800 }, { result: 0.5, opponentRating: 1300 }, win(0), win(800, { rated: false })];
@@ -40,7 +40,7 @@ describe('desbloqueios', () => {
   });
   it('conjuntos de peças liberam por total de vitórias', () => {
     const g = Array.from({ length: 5 }, () => win(500, { opponentKey: 'sf1' }));
-    expect(unlockedPieces(earnedPrizes(g))).toEqual(['cburnett', 'chessnut', 'lume', 'cristal']);
+    expect(unlockedPieces(earnedPrizes(g))).toEqual(['cburnett', 'chessnut', 'lume', 'cristal', 'merida', 'shapes']);
   });
   it('newRewards ignora o que já foi visto', () => {
     const g = [win(500, { opponentKey: 'sf1' }), win(800, { opponentKey: 'sf2' })];

@@ -8,6 +8,30 @@
 
 ## Voz robótica desligada no site para PC (2026-12-11)
 - No site, o Clever Hans não usa mais a voz do navegador: só toca falas gravadas (quando houver). O botão de ouvir e o interruptor "Voz do professor" aparecem só no app Android, que continua igual.
+## Estilo "Sólido" (2026-12-11)
+- Novo estilo `solido` (`estilos.ts` + `estilos.css`), par Grafite: telas centralizadas (560px no celular/tablet, 1040px no PC), cantos de 8px, cartões e botões chapados sem sombra/gradiente/brilho, botão principal com borda inferior de 3px mais escura, títulos 800, mais respiro, sem animações decorativas, barra de baixo sólida e colada; no PC em paisagem vira trilho lateral escuro de 72px só com ícones. Aparece sozinho na aba Aparência. Ideia de padrão inspirada em apps grandes de xadrez, nada copiado.
+
+## 6 temas de fundo sólidos (2026-12-11)
+- Novos em `src/ui/themes.ts`, todos grátis e de cor chapada: Grafite (accent oliva #8a9a5b), Carvão, Ardósia, Musgo, Pergaminho (claro) e Névoa (claro), com tabuleiro combinando. Pergaminho usa accent #5c7a41 (um pouco mais escuro que o pedido) para passar o contraste AA do `themes.test.ts`.
+
+## Tabuleiro e peças só em Aparência (2026-12-11)
+- Perfil > Configurações > "Tabuleiro e peças" deixou de ter seletores: agora só mostra o link "Escolher tabuleiro e peças em Aparência" (`#/aparencia`), para existir um lugar só. `Collection.tsx` saiu (ninguém mais usava); o som dos lances continua em Aparência.
+
+## 10 tabuleiros novos (2026-12-11)
+- Originais, em SVG desenhado em código (`src/ui/boards.ts`): nogueira, bordo, mármore verde, granito, vidro fosco azul, metal escovado, couro, linho, pedra-sabão e noite profunda (a "noite" já existia, então a nova é a Noite profunda, mais escura).
+- Liberação: grátis = bordo, linho e noite profunda; vitórias = granito (10), couro (20), pedra-sabão (40); Loja = nogueira 450, mármore verde 500, vidro azul 500, metal 450 (também em `server/src/economia/catalogo.ts`). Nada aleatório pago.
+
+## Nova tela Aparência, `#/aparencia` (2026-12-11)
+- Prévia grande e fixa no topo; abaixo: Fundo do app, Estilo, Tabuleiro, Peças e Opções do tabuleiro (som dos lances, animações, peças em 3D). Tocar aplica na hora; bloqueados mostram cadeado e como liberar (Loja ou vitórias).
+- Atalho "Aparência" no topo do Perfil e em Configurações > Geral, no lugar dos seletores de cores e estilo (que saíram de lá).
+- Faltam como configuração (não existem em `settings.ts`): coordenadas, destaque do último lance e pontos de lances possíveis.
+
+## Temas Clube, Recreio e Estúdio mais suaves (2026-12-11)
+- Cores menos fortes nos três temas de `src/ui/themes.ts` (pedido do Mateus). `estilos.css` não tinha mais as cores fixas fortes (#ffcf33, #d9b96a, #1f4dff, #2a62cc, #58b36a, #b08a12); nada a trocar. Contraste do `themes.test.ts` continua passando.
+
+## Peças: 9 conjuntos livres do Lichess (2026-12-11)
+- Novos em `public/pieces/`: merida, spatial, celtic, shapes, kiwen-suwi, firi, totoy, papercut e mpchess (todos com licença de uso comercial; créditos em `LICENSES.md`).
+- Grátis: Mérida, Formas. Loja: Espacial e Celta (400), Firi e Totoy (500). Recompensa por vitórias contra bots: Kiwen (50), Recorte (75), MP (100).
 
 ## Correção: "Não consegui carregar o motor de xadrez" na aba Jogar (2026-12-11)
 - Causa: os arquivos do Stockfish em `public/engine` (WASM e asm.js) usam sintaxe ES2021/ES2022 (`??=`, `||=`, `&&=`, campos de classe). O app é compilado para es2020, então abre num WebView antigo, mas o worker do motor dá erro de sintaxe e os dois motores falham.

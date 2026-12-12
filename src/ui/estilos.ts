@@ -2,7 +2,7 @@
 // As cores continuam vindo do tema (themes.ts). Escolher um estilo sugere o tema que combina com ele.
 import type { ThemeId } from './themes';
 
-export type EstiloId = 'classico' | 'clube' | 'recreio' | 'estudio';
+export type EstiloId = 'classico' | 'clube' | 'recreio' | 'estudio' | 'solido';
 
 export interface Estilo {
   id: EstiloId;
@@ -17,6 +17,7 @@ export const ESTILOS: Estilo[] = [
   { id: 'clube', nome: 'Clube', descricao: 'Escuro e elegante, com detalhes dourados', temaPar: 'clube' },
   { id: 'recreio', nome: 'Recreio', descricao: 'Colorido e divertido, para aprender brincando', temaPar: 'recreio' },
   { id: 'estudio', nome: 'Estúdio', descricao: 'Claro, limpo e moderno', temaPar: 'estudio' },
+  { id: 'solido', nome: 'Sólido', descricao: 'Sóbrio, centralizado e firme', temaPar: 'grafite' },
 ];
 
 export const DEFAULT_ESTILO: EstiloId = 'classico';
