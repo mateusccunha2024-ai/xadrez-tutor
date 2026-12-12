@@ -62,7 +62,8 @@ export const api = {
   progresso: (token: string) => chamar<{ dados: string | null; em?: number | null }>('GET', '/online/progresso', undefined, token),
   /** `base` = `em` do último progresso que este aparelho conhece; a conta com um mais novo responde 409 `progresso_desatualizado`. Sem `base`: substitui sem conferir. */
   salvarProgresso: (token: string, dados: Record<string, string>, base?: number) => chamar<{ ok: true; em: number }>('POST', `/online/progresso${base === undefined ? '' : `?base=${Math.max(0, Math.floor(base))}`}`, dados, token),
-  me: (token: string) => chamar<MeResp>('GET', '/online/me', undefined, token),
+  /** `naFila`: só a espera na fila precisa manter a entrada viva (fora dela o servidor pula a fila e economiza). */
+  me: (token: string, naFila = false) => chamar<MeResp>('GET', naFila ? '/online/me' : '/online/me?fila=0', undefined, token),
   entrarFila: (token: string, ritmo: Ritmo, valendo: boolean) => chamar<FilaResp>('POST', '/online/fila', { ritmo, valendo }, token),
   sairFila: (token: string) => chamar<unknown>('DELETE', '/online/fila', undefined, token),
   criarDesafio: (token: string, ritmo: Ritmo, valendo = false) => chamar<DesafioResp>('POST', '/online/desafio', { ritmo, valendo }, token),

@@ -151,7 +151,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
     const t = setInterval(() => {
       const achou = (id?: string) => { if (vivo.current && id) { esperando.current = false; onJogo({ id, valendo: fila && valendo, ritmo }); } };
       if (meuCodigo) api.statusDesafio(conta.token, meuCodigo).then((d) => achou(d.pronto ? d.jogoId : undefined)).catch(() => {});
-      else api.me(conta.token).then((m) => achou(m.jogoId)).catch(() => {});
+      else api.me(conta.token, true).then((m) => achou(m.jogoId)).catch(() => {});
     }, 1500);
     return () => clearInterval(t);
   }, [fila, meuCodigo]);

@@ -79,3 +79,13 @@ describe('custo em chamadas de Durable Object', () => {
     expect(r.j.estado.amigos[0].apelido).toBeTruthy();
   });
 });
+
+describe('custo do /online/me', () => {
+  it('fora da fila: ?fila=0 não chama a fila; sem o parâmetro (app antigo) chama, mas não grava nada', async () => {
+    const s = setup();
+    const a = await s.conta('Custo_A');
+    expect((await s.custo('GET', '/online/me?fila=0', a.token)).chamadas).toBe(1);
+    expect((await s.custo('GET', '/online/me', a.token)).chamadas).toBe(2);
+    expect(s.fila.estado('fila').store.get('f')).toBeUndefined(); // ping de quem não está na fila não escreve
+  });
+});

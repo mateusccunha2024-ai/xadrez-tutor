@@ -44,8 +44,9 @@ export class Fila {
       const id = String(b.id);
       const e = f.entradas.find((x) => x.jogador.id === id);
       if (e) e.visto = now;
+      const tinhaAviso = id in f.pareados;
       delete f.pareados[id]; // quem já foi avisado pelo /me não precisa do aviso da fila
-      await this.state.storage.put('f', f);
+      if (e || tinhaAviso) await this.state.storage.put('f', f); // quem não está na fila: nada a gravar (escrita custa)
       return jsonRes({ ok: true });
     }
     if (path === '/sair') {
