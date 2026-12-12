@@ -44,8 +44,30 @@ export function tk(): string {
 }
 const c = (id: string) => `${S}/conversa/${encodeURIComponent(id)}`;
 
+/** Estado leve (`?leve=1`): só ids e apelidos. O servidor não abre a conta de cada amigo. Servidor antigo manda o completo (serve igual). */
+export interface EstadoLeve { maior13: boolean | null; amigos: { id: string; apelido: string }[]; recebidos: { id: string; apelido: string }[] }
+
+// A lista de conversas é o pedido mais caro do servidor (abre um objeto por conversa).
+// Os vigias (mensagem nova, desafio) e a tela Amigos dividem a mesma resposta recente em vez de pedir cada um a sua.
+let ultConversas: { em: number; r: ConversasResp } | null = null;
+let conversasNoAr: Promise<ConversasResp> | null = null;
+let donoCache: string | undefined; // token da conta dona do cache (trocou de conta: pede de novo)
+function buscarConversas(): Promise<ConversasResp> {
+  return (conversasNoAr ??= req<ConversasResp>('GET', `${S}/conversas`, tk)
+    .then((r) => { ultConversas = { em: Date.now(), r }; return r; })
+    .finally(() => { conversasNoAr = null; }));
+}
+/** Conversas com no máximo `maxIdadeMs` de idade (reaproveita a última resposta ou o pedido em andamento). */
+export function conversasRecentes(maxIdadeMs: number): Promise<ConversasResp> {
+  const conta = lerConta()?.token;
+  if (ultConversas && conta === donoCache && Date.now() - ultConversas.em <= maxIdadeMs) return Promise.resolve(ultConversas.r);
+  if (conta !== donoCache) { ultConversas = null; donoCache = conta; }
+  return buscarConversas();
+}
+
 export const social = {
   estado: () => req<EstadoSocial>('GET', `${S}/estado`, tk),
+  estadoLeve: () => req<EstadoLeve>('GET', `${S}/estado?leve=1`, tk),
   idade: (maior13: boolean, confirmar?: boolean) => req<IdadeResp>('POST', `${S}/idade`, tk, { maior13, confirmar } satisfies IdadeReq),
   codigo: () => req<CodigoResp>('POST', `${S}/codigo`, tk, {}),
   pedir: (codigo: string) => req<PedirResp>('POST', `${S}/amigos/pedir`, tk, { codigo }),
@@ -55,7 +77,8 @@ export const social = {
   desafiar: (id: string, ritmo: string, valendo = false) => req<{ codigo: string }>('POST', `${S}/amigos/desafiar`, tk, { id, ritmo, valendo } satisfies DesafiarReq),
   bloquear: (id: string) => req<unknown>('POST', `${S}/bloquear`, tk, { id } satisfies BloquearSocialReq),
   desbloquear: (id: string) => req<unknown>('POST', `${S}/desbloquear`, tk, { id } satisfies BloquearSocialReq),
-  conversas: () => req<ConversasResp>('GET', `${S}/conversas`, tk),
+  /** Sempre pede de novo (e atualiza o que os vigias leem). */
+  conversas: () => { donoCache = lerConta()?.token; return buscarConversas(); },
   abrirDm: (id: string) => req<DmResp>('POST', `${S}/conversas/dm`, tk, { id } satisfies DmReq),
   criarGrupo: (nome: string, membros: string[]) => req<DmResp>('POST', `${S}/grupos`, tk, { nome, membros } satisfies GrupoReq),
   mensagens: (conv: string, antes?: number, limite = 30) =>

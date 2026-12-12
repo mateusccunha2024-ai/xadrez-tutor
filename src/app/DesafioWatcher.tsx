@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
 import { api, lerConta, onlineConfigurado } from '../online/api';
-import { social } from '../social/api';
+import { conversasRecentes, social } from '../social/api';
+import { repetirVisivel } from '../platform/intervalo';
+import { VIGIA_MS } from '../screens/social/Watcher';
 import { lerIdade, lerPendentes, removerPendente } from '../social/state';
 // a tela Online só baixa quando uma partida abre de fato
 const abrirPartidaOnline = (id: string, ritmo: string, valendo?: boolean) => void import('../screens/online').then((m) => m.abrirPartidaOnline(id, ritmo, valendo));
@@ -41,7 +43,7 @@ export function DesafioWatcher() {
       const conta = lerConta();
       if (!conta || lerIdade() === null || aberto.current) return;
       try {
-        const { conversas } = await social.conversas();
+        const { conversas } = await conversasRecentes(VIGIA_MS - 1000); // mesma resposta do vigia de mensagens
         if (!vivo) return;
         const ja = vistos();
         const agora = Date.now();
@@ -58,10 +60,11 @@ export function DesafioWatcher() {
     window.addEventListener(EVENTO_DESAFIO_PUSH, onPush);
     const onVez = (e: Event) => { const d = (e as CustomEvent<{ jogoId: string; ritmo: string }>).detail; if (d?.jogoId) abrirPartidaOnline(d.jogoId, d.ritmo); };
     window.addEventListener(EVENTO_VEZ_PUSH, onVez);
-    const t1 = setInterval(() => void enviados(), 3000);
-    const t2 = setInterval(() => void recebidos(), 8000);
+    // desafio que eu mandei: 3 s na tela, 15 s fora. Desafio recebido: só na tela (fora dela o vigia de mensagens avisa).
+    const p1 = repetirVisivel(() => void enviados(), 3000, 15_000);
+    const p2 = repetirVisivel(() => void recebidos(), VIGIA_MS, 0);
     void recebidos();
-    return () => { vivo = false; window.removeEventListener(EVENTO_DESAFIO_PUSH, onPush); window.removeEventListener(EVENTO_VEZ_PUSH, onVez); clearInterval(t1); clearInterval(t2); };
+    return () => { vivo = false; window.removeEventListener(EVENTO_DESAFIO_PUSH, onPush); window.removeEventListener(EVENTO_VEZ_PUSH, onVez); p1(); p2(); };
   }, []);
 
   if (!convite) return null;

@@ -3,7 +3,8 @@ import { Toast } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
 import { somRecebido } from '../../platform/sound';
 import { avisar } from '../../platform/avisos';
-import { social } from '../../social/api';
+import { conversasRecentes, social } from '../../social/api';
+import { repetirVisivel } from '../../platform/intervalo';
 import type { ResumoConversa } from '../../social/protocol';
 import { lerIdade, resumoMsg } from '../../social/state';
 import { contarNaoLidas, publicarPendentes } from '../../social/pendentes';
@@ -22,6 +23,9 @@ export function idsNovos(prev: Set<string>, agora: string[]): string[] {
  * Na tela: toast + som. Fora da tela (app em segundo plano): notificação do Android.
  * Com o app fechado quem avisa é o push do servidor.
  */
+/** Intervalo dos vigias de conversa com o app na tela. */
+export const VIGIA_MS = 10_000;
+
 export function SocialWatcher() {
   const [aviso, setAviso] = useState('');
   const antes = useRef<Map<string, number> | null>(null);
@@ -39,7 +43,7 @@ export function SocialWatcher() {
       const conta = lerConta();
       if (!conta || lerIdade() === null) return;
       try {
-        const { conversas } = await social.conversas();
+        const { conversas } = await conversasRecentes(VIGIA_MS - 1000);
         if (!vivo) return;
         const prev = antes.current;
         antes.current = new Map(conversas.map((c) => [c.id, c.naoLidas]));
@@ -63,7 +67,7 @@ export function SocialWatcher() {
     const checarAmizades = async () => {
       if (!lerConta() || lerIdade() === null) return;
       try {
-        const e = await social.estado();
+        const e = await social.estadoLeve();
         if (!vivo) return;
         const rec = e.recebidos.map((p) => p.id);
         publicarPendentes({ pedidos: rec.length });
@@ -80,11 +84,12 @@ export function SocialWatcher() {
         amigos.current = new Set(ami);
       } catch { /* sem rede: tenta depois */ }
     };
-    const t1 = setInterval(() => void checarConversas(), 15000);
-    const t2 = setInterval(() => void checarAmizades(), 30000);
+    // na tela: a cada 10 s (o vigia de desafio usa a mesma resposta); em segundo plano: 1 min (o push e o serviço de avisos cobrem)
+    const p1 = repetirVisivel(() => void checarConversas(), VIGIA_MS, 60_000);
+    const p2 = repetirVisivel(() => void checarAmizades(), 30_000, 120_000);
     void checarConversas();
     void checarAmizades();
-    return () => { vivo = false; clearInterval(t1); clearInterval(t2); };
+    return () => { vivo = false; p1(); p2(); };
   }, []);
   if (!aviso) return null;
   return <Toast message={aviso} autoCloseMs={6000} onClose={() => setAviso('')} />;

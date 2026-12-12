@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Card, EmptyState, Modal, Toast } from '../../ui';
 import { lerConta, onlineConfigurado, type ContaLocal } from '../../online/api';
 import { useLocation } from '../../app/router';
-import { social, SocialError } from '../../social/api';
+import { social, SocialError, conversasRecentes } from '../../social/api';
+import { repetirVisivel } from '../../platform/intervalo';
 import type { AmigoInfo, EstadoSocial, ResumoConversa } from '../../social/protocol';
 import { MAX_GRUPO, MAX_NOME_GRUPO } from '../../social/protocol';
 import { MAX_VALENDO_PAR_DIA, RITMOS } from '../../online/protocol';
@@ -58,9 +59,10 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
     try { await social.idade(v); salvarIdade(v); setPrecisaIdade(false); setCarregando(true); await recarregar(); } catch (x) { setErro(msgErro(x)); }
   }
 
-  async function recarregar(tentouIdade = false): Promise<void> {
+  async function recarregar(tentouIdade = false, periodico = false): Promise<void> {
     try {
-      const [e, c] = await Promise.all([social.estado(), social.conversas()]);
+      // na repetição periódica aproveita a lista de conversas que o vigia acabou de buscar
+      const [e, c] = await Promise.all([social.estado(), periodico ? conversasRecentes(9000) : social.conversas()]);
       if (!vivo.current) return;
       setEst(e); setConvs(ordenarConversas(c.conversas)); setErro('');
       if (e.maior13 !== null) salvarIdade(e.maior13);
@@ -80,8 +82,8 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   useEffect(() => {
     vivo.current = true;
     void recarregar();
-    const t = setInterval(() => { if (!query.c) void recarregar(); }, 15000);
-    return () => { vivo.current = false; clearInterval(t); };
+    const parar = repetirVisivel(() => { if (!query.c) void recarregar(false, true); }, 15000, 0); // fora da tela: pausa
+    return () => { vivo.current = false; parar(); };
   }, [query.c]);
 
   if (carregando) return <div class="so"><h1 class="so__h1">Amigos</h1><p class="so__note" aria-busy="true">Carregando…</p></div>;
