@@ -1,18 +1,12 @@
-import { NIVEIS, TRILHAS, type NivelCurriculo } from '../../content/escola';
+import { NIVEIS, type NivelCurriculo } from '../../content/escola';
 import { Card, Icone } from '../../ui';
 import { contarDominadas, nivelAtual, nivelLiberado, planoDiario, proximaLicao, provaPassou, revisoesDeHoje, type MetodoEstado } from './escolaMetodoDados';
 import { tarefaHoje } from './escolaHoje';
 import { MapaTrilha } from './EscolaMapa';
-import { loadFinaisEsc, progressoFinais } from './escolaFinaisDados';
 import { kv } from './logic';
-import { CALCULO } from '../../content/escola';
-import { BauDiario, PainelMissoes } from '../jornada';
 import { lerCurados } from '../../progress/erroPuzzles';
-import { bauDisponivel, lerAlbum } from '../../progress/album';
-import { diaDe, lerAula } from '../../progress/aulaHoje';
-import { CARTAS_MESTRE } from '../../content/cartasMestre';
-import EscolaEvolucao from './EscolaEvolucao';
 import * as X from './EscolaExtras';
+import { faixaDoNivel } from '../../progress/caminho';
 
 export const faixaNivel = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
@@ -60,7 +54,6 @@ export function TrilhaNiveis({ estado, onPick, href, detalhe }: { estado: Metodo
   );
 }
 
-const ICONE_TRILHA: Record<string, string> = { fundamentos: 'bricks', 'aberturas-brancas': 'king', 'aberturas-pretas': 'queen', gambitos: 'swords', estrategia: 'compass', armadilhas: 'trap' };
 
 interface Props {
   estado: MetodoEstado;
@@ -76,7 +69,7 @@ interface Props {
   onAlbum?(): void;
 }
 
-export default function EscolaInicio({ estado, feitas, total, estrelas, contagem, onBiblioteca, onMetodo, onCurriculo, onFinais, onCalculo, onAlbum }: Props) {
+export default function EscolaInicio({ estado, feitas, total, estrelas, onMetodo, onCurriculo }: Props) {
   const atual = nivelAtual(estado);
   const nivel = NIVEIS.find((n) => n.n === atual) ?? NIVEIS[0];
   const prox = proximaLicao(estado);
@@ -88,7 +81,6 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
   const agora = Date.now();
   const hoje = tarefaHoje(estado, agora);
   const nRev = revisoesDeHoje(estado, agora);
-  const fin = progressoFinais(loadFinaisEsc(kv()));
   const acaoHoje = () => {
     if (hoje.acao === 'revisao') onMetodo('revisao');
     else if (hoje.acao === 'prova') window.location.hash = `#/train?aba=escola&sub=curriculo&nivel=${hoje.nivel}&prova=1`;
@@ -106,7 +98,7 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         <div class="escola__hero">
           <div class="escola__hero-main">
             <div class="module__title">Escola do Clever Hans</div>
-            <div class="escola__nivel-atual">Você está no nível {nivel.n} · {nivel.nome} <Icone de={nivel.peca} size={18} class="ico-inline" /></div>
+            <div class="escola__nivel-atual"><span class="faixa-pill" style={{ '--faixa': faixaDoNivel(nivel.n).cor }} aria-hidden="true" /> Faixa {faixaDoNivel(nivel.n).nome} · nível {nivel.n} ({nivel.nome}) <Icone de={nivel.peca} size={18} class="ico-inline" /></div>
             <div class="escola__progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`Progresso no nível ${nivel.n}: ${feitasNivel} de ${nivel.licoes.length} lições`}><i style={{ width: `${pct}%` }} /></div>
             <div class="module__sub">{feitasNivel}/{nivel.licoes.length} lições{seguinte ? ` · depois, a prova abre o nível ${seguinte.n} (${seguinte.nome})` : ' · último nível'}</div>
           </div>
@@ -115,16 +107,10 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
             <span class="escola__stars-total"><Icone de="star-fill" size={14} class="ico-inline" /> {estrelas}</span>
           </div>
         </div>
-        <X.Conquistas />
         <X.Rapidinha />
         <X.HoraRevisar />
-        <X.Estilo />
-        <X.MeuMotivo />
         <a class="escola__continuar" href={hrefContinuar}>Continuar{prox ? <small>{prox.titulo}</small> : null}</a>
       </Card>
-
-      <BauDiario />
-      <PainelMissoes />
 
       <section class="hub-sec" aria-labelledby="es-plano">
         <h2 id="es-plano" class="hub-sec__h">Plano de hoje</h2>
@@ -137,76 +123,13 @@ export default function EscolaInicio({ estado, feitas, total, estrelas, contagem
         </div>
       </section>
 
-      <X.ResumoSemana />
-      <X.FocoSemana />
-      <X.MetaSemana />
-      <X.FlashAbertura />
-      <X.LembraIdeia />
-      <EscolaEvolucao />
-      <X.Caderno />
-      <X.Calendario />
-
       <section class="hub-sec" aria-labelledby="es-curr">
-        <h2 id="es-curr" class="hub-sec__h">Currículo (8 níveis)</h2>
-        <p class="hub-sec__sub">Do primeiro lance a grande mestre. Passe cada prova para abrir o próximo nível.</p>
+        <h2 id="es-curr" class="hub-sec__h">Faixas (8 níveis)</h2>
+        <p class="hub-sec__sub">Da faixa Branca à Preta. Passe no exame de cada faixa para abrir a próxima.</p>
         <MapaTrilha estado={estado} href={(n) => `#/train?aba=escola&sub=curriculo&nivel=${n}`} />
         <button type="button" class="escola__link" onClick={onCurriculo}>Ver currículo completo →</button>
       </section>
 
-      <section class="hub-sec" aria-labelledby="es-bib">
-        <h2 id="es-bib" class="hub-sec__h">Biblioteca</h2>
-        <ul class="hub-grid">
-          {TRILHAS.map((t) => {
-            const c = contagem[t.id] ?? { ok: 0, total: 0 };
-            return (
-              <li key={t.id}>
-                <button type="button" class="tile" onClick={() => onBiblioteca(t.id)}>
-                  <span class="tile__ico" aria-hidden="true"><Icone de={ICONE_TRILHA[t.id] ?? 'pawn'} /></span>
-                  <span class="tile__t">{t.nome}{c.selo && c.selo !== 'nenhum' && <span class={`selo selo--${c.selo}`} aria-label={`selo ${c.selo}`}><Icone de="medal" size={12} /></span>}</span>
-                  <span class="tile__s">{c.ok}/{c.total} lições{c.meta ? ` · ${c.meta}` : ''}</span>
-                </button>
-              </li>
-            );
-          })}
-          <li>
-            <button type="button" class="tile" onClick={() => onBiblioteca()}>
-              <span class="tile__ico" aria-hidden="true"><Icone de="books" /></span>
-              <span class="tile__t">Biblioteca</span>
-              <span class="tile__s">Todas as lições e busca</span>
-            </button>
-          </li>
-        </ul>
-      </section>
-
-      <section class="hub-sec" aria-labelledby="es-met">
-        <h2 id="es-met" class="hub-sec__h">Método e treinos</h2>
-        <ul class="hub-grid">
-          {[['repeat', 'Revisão', `Revisão de hoje: ${nRev}`], ['eye', 'Visualização', 'Veja e lembre'], ['trophy', 'Jogue como o mestre', 'Partidas famosas'], ['trend', 'Radar', 'Seus pontos fortes']].map(([ic, t, s]) => (
-            <li key={t}>
-              <button type="button" class="tile" onClick={() => onMetodo(t === 'Revisão' ? 'revisao' : undefined)}>
-                <span class="tile__ico" aria-hidden="true"><Icone de={ic} /></span><span class="tile__t">{t}</span><span class="tile__s">{s}</span>
-              </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" class="tile" onClick={onFinais}>
-              <span class="tile__ico" aria-hidden="true"><Icone de="king" /></span><span class="tile__t">Finais essenciais</span><span class="tile__s">{fin.dominados}/{fin.total} dominados</span>
-            </button>
-          </li>
-          {onAlbum && (
-            <li>
-              <button type="button" class="tile" onClick={onAlbum}>
-                <span class="tile__ico" aria-hidden="true"><Icone de="gift" /></span><span class="tile__t">Álbum e baú</span><span class="tile__s">{bauDisponivel(lerAlbum(kv()), diaDe(new Date()), lerAula(kv(), new Date()).comemorou) ? 'Baú de hoje pronto!' : `${lerAlbum(kv()).mestre.length}/${CARTAS_MESTRE.length} cartas de mestre`}</span>
-              </button>
-            </li>
-          )}
-          <li>
-            <button type="button" class="tile" onClick={onCalculo}>
-              <span class="tile__ico" aria-hidden="true"><Icone de="eye" /></span><span class="tile__t">Cálculo</span><span class="tile__s">{CALCULO.length} lições de visualização</span>
-            </button>
-          </li>
-        </ul>
-      </section>
     </>
   );
 }
