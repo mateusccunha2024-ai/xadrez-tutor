@@ -1,5 +1,8 @@
 # Changelog
 
+## 6 temas de fundo sólidos (2026-12-11)
+- Novos em `src/ui/themes.ts`, todos grátis e de cor chapada: Grafite (accent oliva #8a9a5b), Carvão, Ardósia, Musgo, Pergaminho (claro) e Névoa (claro), com tabuleiro combinando. Pergaminho usa accent #5c7a41 (um pouco mais escuro que o pedido) para passar o contraste AA do `themes.test.ts`.
+
 ## Tabuleiro e peças só em Aparência (2026-12-11)
 - Perfil > Configurações > "Tabuleiro e peças" deixou de ter seletores: agora só mostra o link "Escolher tabuleiro e peças em Aparência" (`#/aparencia`), para existir um lugar só. `Collection.tsx` saiu (ninguém mais usava); o som dos lances continua em Aparência.
 

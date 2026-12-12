@@ -4,7 +4,8 @@
 export type ThemeId =
   | 'escuro' | 'claro' | 'madeira' | 'azul' | 'contraste'
   | 'aurora' | 'floresta' | 'poente' | 'neon' | 'menta' | 'areia' | 'sakura'
-  | 'clube' | 'recreio' | 'estudio';
+  | 'clube' | 'recreio' | 'estudio'
+  | 'grafite' | 'carvao' | 'ardosia' | 'musgo' | 'pergaminho' | 'nevoa';
 
 export interface Palette {
   bg: string; surface: string; 'surface-2': string; 'surface-3': string; border: string;
@@ -180,6 +181,67 @@ export const THEMES: Theme[] = [
       accent: '#44598c', 'accent-strong': '#384a76', 'accent-soft': '#e7eaf2',
       danger: '#c42b24', focus: '#1238cc', ...MV_LIGHT,
       'board-light': '#eceff4', 'board-dark': '#8a94a8',
+    },
+  },
+  // Temas sólidos (cores chapadas, sem brilho), pares do estilo "Sólido".
+  {
+    id: 'grafite', acesso: 'gratis', nome: 'Grafite', scheme: 'dark',
+    palette: {
+      bg: '#262522', surface: '#302e2b', 'surface-2': '#3a3835', 'surface-3': '#45423f', border: '#4d4a46',
+      text: '#eeeeec', 'text-muted': '#b3b1ac', 'text-on-accent': '#11160a',
+      accent: '#8a9a5b', 'accent-strong': '#76864a', 'accent-soft': '#323723',
+      danger: '#f2645a', focus: '#8ec5ff', ...MV_DARK,
+      'board-light': '#dcd8cc', 'board-dark': '#7d8f6a',
+    },
+  },
+  {
+    id: 'carvao', acesso: 'gratis', nome: 'Carvão', scheme: 'dark',
+    palette: {
+      bg: '#1e1f22', surface: '#2a2b2f', 'surface-2': '#34363b', 'surface-3': '#3f4147', border: '#4a4c53',
+      text: '#ececef', 'text-muted': '#aeb1b8', 'text-on-accent': '#0c121b',
+      accent: '#6c8ebf', 'accent-strong': '#5a7bab', 'accent-soft': '#26303f',
+      danger: '#f2645a', focus: '#8ec5ff', ...MV_DARK,
+      'board-light': '#d5d9e0', 'board-dark': '#6c7f9c',
+    },
+  },
+  {
+    id: 'ardosia', acesso: 'gratis', nome: 'Ardósia', scheme: 'dark',
+    palette: {
+      bg: '#2b3138', surface: '#353c44', 'surface-2': '#3f474f', 'surface-3': '#4a535c', border: '#566069',
+      text: '#ecefef', 'text-muted': '#b2bbbd', 'text-on-accent': '#0d1a15',
+      accent: '#8fb3a3', 'accent-strong': '#7aa090', 'accent-soft': '#2f4039',
+      danger: '#f2645a', focus: '#8ec5ff', ...MV_DARK,
+      'board-light': '#d3dcd8', 'board-dark': '#70897f',
+    },
+  },
+  {
+    id: 'musgo', acesso: 'gratis', nome: 'Musgo', scheme: 'dark',
+    palette: {
+      bg: '#26302a', surface: '#2f3b33', 'surface-2': '#39463d', 'surface-3': '#445248', border: '#506055',
+      text: '#eeeee6', 'text-muted': '#b5bcae', 'text-on-accent': '#1a1405',
+      accent: '#b9a36b', 'accent-strong': '#a48f58', 'accent-soft': '#3b3826',
+      danger: '#f2645a', focus: '#8ec5ff', ...MV_DARK,
+      'board-light': '#dcd6bd', 'board-dark': '#7a8b6a',
+    },
+  },
+  {
+    id: 'pergaminho', acesso: 'gratis', nome: 'Pergaminho', scheme: 'light',
+    palette: {
+      bg: '#efe9dd', surface: '#f8f4ec', 'surface-2': '#e7dfd0', 'surface-3': '#ddd3c0', border: '#c9bea8',
+      text: '#2b2a26', 'text-muted': '#5e5a50', 'text-on-accent': '#ffffff',
+      accent: '#5c7a41', 'accent-strong': '#4b6535', 'accent-soft': '#e1e8d6',
+      danger: '#c42b24', focus: '#1f4fa8', ...MV_LIGHT,
+      'board-light': '#f1e7cf', 'board-dark': '#8f9f78',
+    },
+  },
+  {
+    id: 'nevoa', acesso: 'gratis', nome: 'Névoa', scheme: 'light',
+    palette: {
+      bg: '#e8eaed', surface: '#f6f7f8', 'surface-2': '#dfe2e6', 'surface-3': '#d3d7dc', border: '#c3c8cf',
+      text: '#22262b', 'text-muted': '#565d66', 'text-on-accent': '#ffffff',
+      accent: '#4d6b8a', 'accent-strong': '#3d5a78', 'accent-soft': '#dde5ee',
+      danger: '#c42b24', focus: '#1f4fa8', ...MV_LIGHT,
+      'board-light': '#e4e8ee', 'board-dark': '#8497ad',
     },
   },
 ];
