@@ -22,6 +22,8 @@ import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
 import '../profile/profile.css';
 import ChatPartida from './ChatPartida';
+import { OFERTA_BOT_MS } from '../../bots/espera';
+import BotEspera from './BotEspera';
 import { addChat, lerChat, textoErroJogo, type MsgChat } from '../../online/chatJogo';
 import { chatDesconhecidos, modoChat } from '../../online/prefsChat';
 import { IDADE_EVENT, lerIdade, salvarIdade } from '../../social/state';
@@ -130,6 +132,15 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
   const [hist] = useState<Registro[]>(() => lerHistorico());
   const vivo = useRef(true);
   const esperando = useRef(false);
+  // bot de espera: oferecido se ninguém for pareado em ~15 s; o jogador continua na fila enquanto joga
+  const [ofertaBot, setOfertaBot] = useState(false);
+  const [botAtivo, setBotAtivo] = useState(false);
+  const botRef = useRef(false);
+  botRef.current = botAtivo;
+  const [humano, setHumano] = useState<string | null>(null);
+  const voltaFila = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(voltaFila.current), []);
+  const ignorados = useRef(new Set<string>()); // partida com humano que passou do prazo (vai ser abortada)
 
   useEffect(() => {
     vivo.current = true;
@@ -149,12 +160,41 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
     if (!fila && !meuCodigo) return;
     esperando.current = true;
     const t = setInterval(() => {
-      const achou = (id?: string) => { if (vivo.current && id) { esperando.current = false; onJogo({ id, valendo: fila && valendo, ritmo }); } };
+      const achou = (id?: string) => {
+        if (!vivo.current || !id || ignorados.current.has(id)) return;
+        if (botRef.current && !meuCodigo) { setHumano(id); return; } // jogando com o bot: avisa e deixa o jogador escolher
+        esperando.current = false; onJogo({ id, valendo: fila && valendo, ritmo });
+      };
       if (meuCodigo) api.statusDesafio(conta.token, meuCodigo).then((d) => achou(d.pronto ? d.jogoId : undefined)).catch(() => {});
       else api.me(conta.token, true).then((m) => achou(m.jogoId)).catch(() => {});
     }, 1500);
     return () => clearInterval(t);
   }, [fila, meuCodigo]);
+
+  // ninguém em ~15 s: oferece o bot (só ritmos ao vivo)
+  useEffect(() => {
+    if (!fila || diasDoRitmo(ritmo) > 0) { setOfertaBot(false); return; }
+    const t = setTimeout(() => { if (vivo.current) setOfertaBot(true); }, OFERTA_BOT_MS);
+    return () => clearTimeout(t);
+  }, [fila]);
+
+  // humano achado durante a partida com o bot: a partida com ele espera 1 min; sem troca, volta para a fila
+  useEffect(() => {
+    if (!humano) return;
+    const id = humano;
+    const t = setTimeout(() => {
+      if (!vivo.current) return;
+      ignorados.current.add(id);
+      setHumano(null);
+      // o servidor aborta a partida não aberta em 60 s; depois disso, volta para a fila
+      voltaFila.current = setTimeout(() => { if (vivo.current) void api.entrarFila(conta.token, ritmo, valendo).catch(() => {}); }, 6_000);
+    }, 56_000);
+    return () => clearTimeout(t);
+  }, [humano]);
+  const trocarParaHumano = () => {
+    if (!humano) return;
+    esperando.current = false; setBotAtivo(false); onJogo({ id: humano, valendo, ritmo });
+  };
 
   async function entrarFila() {
     setErro('');
@@ -165,6 +205,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
     } catch (x) { setErro(msgErro(x)); }
   }
   async function cancelar() {
+    setOfertaBot(false); setBotAtivo(false); setHumano(null); clearTimeout(voltaFila.current);
     setFila(false); setMeuCodigo(''); esperando.current = false;
     try { await api.sairFila(conta.token); } catch { /* já saiu */ }
   }
@@ -181,6 +222,12 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
   }
 
   const ocupado = fila || meuCodigo !== '';
+  if (botAtivo && fila) {
+    return (
+      <BotEspera conta={{ ...conta, rating }} ritmo={ritmo} humano={!!humano} onTrocar={trocarParaHumano}
+        onSair={() => { if (humano) trocarParaHumano(); else setBotAtivo(false); }} />
+    );
+  }
   return (
     <div class="on">
       <h1 class="on__h1">Jogar online</h1>
@@ -222,6 +269,13 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
         {fila ? (
           <>
             <p role="status" class="on__wait">Procurando adversário…</p>
+            {ofertaBot && (
+              <div class="on__oferta" role="status">
+                <p><Icone de="bot" size={18} /> Ninguém online agora. Jogar com um bot do seu nível enquanto espera?</p>
+                <p class="on__note">Você continua na fila. Se aparecer uma pessoa, avisamos e você pode trocar. A partida com o bot vale XP e missões, não rating.</p>
+                <Button full onClick={() => { setOfertaBot(false); setBotAtivo(true); }}>Jogar com o bot</Button>
+              </div>
+            )}
             <Button variant="secondary" full onClick={() => void cancelar()}>Cancelar busca</Button>
           </>
         ) : (

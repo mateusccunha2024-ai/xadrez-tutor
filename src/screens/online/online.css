@@ -94,3 +94,11 @@ html.tam-maior .on__acoes { flex-wrap: wrap; }
 .on__chatlista { max-height: 200px; }
 .on__chatform { align-items: center; }
 .on__chatform > .btn { flex: 0 0 auto; }
+
+/* bot de espera: oferta, selo "Bot" e aviso de humano encontrado */
+.on__oferta { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--line, #3334); border-radius: 12px; background: var(--surface-2, #0000000d); }
+.on__oferta p { margin: 0; display: flex; align-items: center; gap: .4rem; }
+.on__oferta p.on__note { display: block; }
+.on__botav { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2, #0000001a); color: var(--accent, currentColor); flex: none; }
+.on__selobot { font-size: .7rem; padding: .05rem .45rem; vertical-align: middle; }
+.on__humano { grid-column: 1 / -1; display: grid; gap: .4rem; padding: .75rem; margin-bottom: .5rem; border-radius: 12px; border: 2px solid var(--accent, #2b8a3e); background: var(--surface-2, #0000000d); }
