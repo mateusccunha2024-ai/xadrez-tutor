@@ -5,6 +5,10 @@
 - `escolaBateria.test.ts` (mate forçado em cada lição): de 103 s para 8–9 s. A busca continua completa e sem poda; só deixou de gerar os lances três vezes por posição (o mate em 1 é lido do '#' do SAN, xeques primeiro, respostas da defesa geradas uma vez). Comparada com a busca antiga em todos os 15 mates (e em posições de controle): mesmo resultado.
 - `motorSintaxe.test.ts` (Stockfish sem sintaxe além de ES2020): de 40 s para ~7 s, com as duas transformações do esbuild em paralelo; o veredito aprovado fica em cache em `node_modules/.cache/metchess` (chave: conteúdo do arquivo + versão do esbuild + opções), então a segunda vez é instantânea. O CI começa sem cache e confere tudo.
 - Continuam falhando só no Windows, como antes: `maia.test.ts` (o onnxruntime não abre o caminho `/C:/...` com acento) e `puzzles.test.ts` (passa sozinho em 4,8 s, mas estoura os 5 s quando roda junto com os outros).
+## Coordenadas, último lance e lances possíveis (2026-12-11)
+- 3 opções novas em `settings.ts` (`coordenadas`, `ultimoLance`, `lancesPossiveis`), ligadas por padrão; só `false` desliga (dados antigos ou lixo voltam a ligado).
+- `Board.tsx` (o único tabuleiro chessground do app) usa as 3 ao montar e troca na hora quando mudam (`coordinates` + `redrawAll`, `highlight.lastMove`, `movable.showDests`).
+- Aparência > "Opções do tabuleiro": 3 interruptores novos (`role="switch"` + `aria-checked`, alvo de toque de 44px em todos os da seção) e a prévia mostra letras/números, o último lance (Cb1–c3) e os pontos dos lances possíveis.
 
 ## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
 - Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.

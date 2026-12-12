@@ -56,6 +56,30 @@ describe('settings', () => {
   });
 });
 
+describe('settings opções do tabuleiro', () => {
+  const campos = ['coordenadas', 'ultimoLance', 'lancesPossiveis'] as const;
+  it('vêm ligadas por padrão e em dados antigos', () => {
+    for (const c of campos) {
+      expect(parseSettings(null)[c]).toBe(true);
+      expect(parseSettings(JSON.stringify({ onboarded: true }))[c]).toBe(true);
+    }
+  });
+  it('respeitam false e ignoram lixo', () => {
+    for (const c of campos) {
+      expect(parseSettings(JSON.stringify({ [c]: false }))[c]).toBe(false);
+      expect(parseSettings(JSON.stringify({ [c]: 'nao' }))[c]).toBe(true);
+      expect(parseSettings(JSON.stringify({ [c]: 0 }))[c]).toBe(true);
+    }
+  });
+  it('persistem no aparelho', () => {
+    const m = new Map<string, string>();
+    const kv: KV = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
+    new SettingsStore(kv).update({ coordenadas: false, ultimoLance: false, lancesPossiveis: false });
+    const s = new SettingsStore(kv).get();
+    expect([s.coordenadas, s.ultimoLance, s.lancesPossiveis]).toEqual([false, false, false]);
+  });
+});
+
 describe('billing', () => {
   it('estados sem tocar na loja', () => {
     expect(baseAvailability(false, true)).toEqual({ kind: 'soon' });
