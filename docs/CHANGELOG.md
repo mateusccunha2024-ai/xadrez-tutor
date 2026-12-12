@@ -1,5 +1,9 @@
 # Changelog
 
+## Clever Hans noturno (2026-12-12)
+- Novo e único visual do mascote: mordomo-detetive noturno, sombrio e calculista. Pelagem grafite com meia-sombra, sobretudo de gola alta, olho âmbar estreito, sobrancelha pesada, sorriso de canto e monóculo âmbar (some quando um acessório de rosto é equipado). Paleta grafite, preto azulado, cinza-aço e âmbar. Desenho original, sem traços de personagens existentes.
+- Mesmas animações leves (piscar, orelha, boca ao falar) e mesmo respeito a "reduzir movimento".
+
 ## Novo visual do Clever Hans: mordomo de fraque (2026-12-12)
 - O mascote deixou de ser PNG: agora é SVG original (`src/ui/HansSvg.tsx`), um cavalo castanho de fraque, com focinho claro, crina e sobrancelha.
 - Animações: pisca a cada 3–6 s e mexe a orelha de vez em quando (por timer, com transição curta; nada roda por quadro entre um e outro), boca abre e fecha ao falar, e expressão por estado (sobrancelha, orelha baixa na preocupação, olhar de lado ao pensar, olho arregalado na surpresa, olho fechado dormindo). Tudo para com "reduzir movimento" ou animações desligadas.
