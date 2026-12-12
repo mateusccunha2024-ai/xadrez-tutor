@@ -1,5 +1,10 @@
 # Changelog
 
+## Coordenadas, último lance e lances possíveis (2026-12-11)
+- 3 opções novas em `settings.ts` (`coordenadas`, `ultimoLance`, `lancesPossiveis`), ligadas por padrão; só `false` desliga (dados antigos ou lixo voltam a ligado).
+- `Board.tsx` (o único tabuleiro chessground do app) usa as 3 ao montar e troca na hora quando mudam (`coordinates` + `redrawAll`, `highlight.lastMove`, `movable.showDests`).
+- Aparência > "Opções do tabuleiro": 3 interruptores novos (`role="switch"` + `aria-checked`, alvo de toque de 44px em todos os da seção) e a prévia mostra letras/números, o último lance (Cb1–c3) e os pontos dos lances possíveis.
+
 ## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
 - Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.
 - Respostas offline em `src/coach/perguntas.ts`, só com regras: mate em 1 ameaçado, peça solta, garfo possível; plano por fase (centro, desenvolvimento, roque, rei ativo no final); o porquê do último lance do bot (captura, xeque, garfo, ataque, desenvolvimento, centro). Setas no tabuleiro.

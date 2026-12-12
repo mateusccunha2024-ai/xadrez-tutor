@@ -85,13 +85,14 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const [mira, setMira] = useState<{ de: string; alvos: string[] } | null>(null);
 
   useEffect(() => {
+    const ini = getSettings().get();
     cg.current = Chessground(host.current!, {
       fen,
       orientation,
       turnColor: turnOf(fen),
-      coordinates: true,
+      coordinates: ini.coordenadas,
       animation: { enabled: animacoesAtivas(getSettings().get().animacoes), duration: animacoesAtivas(getSettings().get().animacoes) ? 230 : 0 },
-      highlight: { lastMove: true, check: true },
+      highlight: { lastMove: ini.ultimoLance, check: true },
       draggable: { enabled: true },
       // o pré-lance do próprio chessground só guarda UM lance; a fila é nossa (ver premoveQueue.ts)
       premovable: { enabled: false },
@@ -107,7 +108,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       },
       movable: {
         free: false,
-        showDests: true,
+        showDests: ini.lancesPossiveis,
         events: {
           after: (from: Key, to: Key) => {
             if (modoPre.current) {
@@ -122,9 +123,13 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
         },
       },
     });
+    let coords = ini.coordenadas;
     const un = getSettings().subscribe(() => {
-      const on = animacoesAtivas(getSettings().get().animacoes);
-      cg.current?.set({ animation: { enabled: on, duration: on ? 230 : 0 } });
+      const st = getSettings().get();
+      const on = animacoesAtivas(st.animacoes);
+      cg.current?.set({ animation: { enabled: on, duration: on ? 230 : 0 }, coordinates: st.coordenadas, highlight: { lastMove: st.ultimoLance }, movable: { showDests: st.lancesPossiveis } });
+      // o chessground só desenha as coordenadas ao montar o tabuleiro de novo
+      if (st.coordenadas !== coords) { coords = st.coordenadas; cg.current?.redrawAll(); }
     });
     const un2 = getSettings().subscribe(() => setFx3d(getSettings().get().paralaxe));
     return () => { un(); un2(); cg.current?.destroy(); cg.current = null; };

@@ -35,6 +35,12 @@ export interface Settings {
   animacoes: boolean;
   /** Peças com sombra e leve 3D que acompanham a inclinação do celular (padrão: ligado). */
   paralaxe: boolean;
+  /** Letras e números nas bordas do tabuleiro (padrão: ligado). */
+  coordenadas: boolean;
+  /** Destacar as casas do último lance (padrão: ligado). */
+  ultimoLance: boolean;
+  /** Pontos nas casas para onde a peça tocada pode ir (padrão: ligado). */
+  lancesPossiveis: boolean;
   /** Tamanho da letra em % (80–140, padrão 100). */
   fonte: number;
   /** Tamanho do layout (botões, espaços, área de toque) em % (85–130, padrão 100). */
@@ -82,7 +88,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, fonte: 100, layout: 100 };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100 };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -113,6 +119,9 @@ export function parseSettings(raw: string | null): Settings {
       lembrete: parseLembrete(j.lembrete),
       animacoes: j.animacoes !== false,
       paralaxe: j.paralaxe !== false,
+      coordenadas: j.coordenadas !== false,
+      ultimoLance: j.ultimoLance !== false,
+      lancesPossiveis: j.lancesPossiveis !== false,
       fonte: j.fonte === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.fonte, FONTE),
       layout: j.layout === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.layout, LAYOUT),
       compra:
