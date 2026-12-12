@@ -72,3 +72,28 @@ export function marcarSessao(s: KV, dia: string, p: PassoSessao): { feitos: Pass
   s.setItem(SESSAO_KEY, JSON.stringify({ dia, feitos }));
   return { feitos, completou: feitos.length === PASSOS_SESSAO.length };
 }
+
+// ---- Etapa 7: domínio que esfria (novo, aprendido, firme) e mapa de temas ----
+export const TEMAS_KEY = 'xt.caminho.temas';
+const DIA = 86_400_000;
+export const FIRME_APOS = 3 * DIA; // revisar o tema 3+ dias depois de aprender
+export const ESFRIA_APOS = 30 * DIA; // sem contato por 30 dias, "firme" volta a "aprendido"
+export interface RegistroTema { primeiro: number; ultimo: number }
+export type EstadoTema = 'novo' | 'aprendido' | 'firme';
+export function lerTemas(s: KV): Record<string, RegistroTema> {
+  try { const v = JSON.parse(s.getItem(TEMAS_KEY) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+/** Registra contato com o tema (lição do módulo concluída ou refeita). */
+export function registrarTema(s: KV, tema: string, agora: number): void {
+  const t = lerTemas(s);
+  t[tema] = { primeiro: t[tema]?.primeiro ?? agora, ultimo: agora };
+  s.setItem(TEMAS_KEY, JSON.stringify(t));
+}
+/** Estado do tema. Lições antigas sem data contam como "aprendido": nada se perde na migração. */
+export function estadoTema(completo: boolean, r: RegistroTema | undefined, agora: number): { estado: EstadoTema; revisar: boolean } {
+  if (!completo) return { estado: 'novo', revisar: false };
+  if (!r) return { estado: 'aprendido', revisar: false };
+  const longe = agora - r.ultimo > ESFRIA_APOS;
+  if (r.ultimo - r.primeiro >= FIRME_APOS && !longe) return { estado: 'firme', revisar: false };
+  return { estado: 'aprendido', revisar: longe || (agora - r.ultimo > 7 * DIA) };
+}

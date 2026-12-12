@@ -16,7 +16,10 @@ function Secao({ titulo, aberta, children }: { titulo: string; aberta?: boolean;
 export default function EscolaProgresso() {
   return (
     <div class="stack">
-      <Secao titulo="Esta semana" aberta>
+      <Secao titulo="Mapa de temas" aberta>
+        <X.MapaTemas />
+      </Secao>
+      <Secao titulo="Esta semana">
         <X.ResumoSemana />
         <X.FocoSemana />
         <X.MetaSemana />

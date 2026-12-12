@@ -6,6 +6,7 @@ import { loadDesafios, loadEscola, maestriaTrilha } from './escola';
 import { textoMeta } from '../../progress/maestria';
 import { kv, loadLessonsDone } from './logic';
 import * as Cam from '../../progress/caminho';
+import { TRAIL } from '../../content/lessons';
 import { loadMetodo } from './escolaMetodoDados';
 import { contarEvento } from '../../platform/metricas';
 import { TabuleiroEscola } from './EscolaTabuleiro';
@@ -228,5 +229,32 @@ export function Sessao10({ revisoes }: { revisoes: number }) {
         </ol>
       )}
     </section>
+  );
+}
+
+const ROTULO_TEMA: Record<Cam.EstadoTema, string> = { novo: 'novo', aprendido: 'aprendido', firme: 'firme' };
+/** Estratégia da Escola, etapa 7: mapa dos temas (módulos de Lições) com novo, aprendido e firme. */
+export function MapaTemas() {
+  const feitas = loadLessonsDone(kv());
+  const reg = Cam.lerTemas(kv());
+  const agora = Date.now();
+  return (
+    <div>
+      <p class="extras__linha">Firme = você revisou o tema dias depois de aprender. Se ficar muito tempo sem ver, ele volta para "aprendido": vale revisar.</p>
+      <ul class="mapa-temas">
+        {TRAIL.map((m) => {
+          const completo = m.lessons.every((l) => feitas.includes(l.id));
+          const e = Cam.estadoTema(completo, reg[m.id], agora);
+          const prox = m.lessons.find((l) => !feitas.includes(l.id)) ?? m.lessons[0];
+          return (
+            <li key={m.id}>
+              <a class={`mapa-temas__t mapa-temas__t--${e.estado}`} href={`#/train?aba=licoes&id=${encodeURIComponent(prox.id)}`} onClick={() => { if (e.revisar) contarEvento('revisar_tema'); }}>
+                <b>{m.title}</b><small>{ROTULO_TEMA[e.estado]}{e.revisar ? ' · vale revisar' : ''}</small>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

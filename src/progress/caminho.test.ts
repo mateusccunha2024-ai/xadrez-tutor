@@ -55,3 +55,19 @@ describe('etapa 6: sessão de 10 minutos', () => {
     expect(lerSessao(s, 'd2')).toEqual([]);
   });
 });
+
+describe('etapa 7: domínio que esfria', () => {
+  it('novo, aprendido, firme e esfriar', async () => {
+    const { estadoTema, registrarTema, lerTemas } = await import('./caminho');
+    const D = 86_400_000;
+    expect(estadoTema(false, undefined, 0).estado).toBe('novo');
+    expect(estadoTema(true, undefined, 0)).toEqual({ estado: 'aprendido', revisar: false });
+    const s = mem();
+    registrarTema(s, 'm', 0);
+    expect(estadoTema(true, lerTemas(s).m, D).estado).toBe('aprendido');
+    registrarTema(s, 'm', 4 * D);
+    expect(lerTemas(s).m).toEqual({ primeiro: 0, ultimo: 4 * D });
+    expect(estadoTema(true, lerTemas(s).m, 5 * D)).toEqual({ estado: 'firme', revisar: false });
+    expect(estadoTema(true, lerTemas(s).m, 40 * D)).toEqual({ estado: 'aprendido', revisar: true });
+  });
+});

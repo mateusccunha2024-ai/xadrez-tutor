@@ -1,5 +1,5 @@
 import { marcarAula } from '../../progress/aulaHoje';
-import { faixaAtual } from '../../progress/caminho';
+import { faixaAtual, registrarTema } from '../../progress/caminho';
 import { loadMetodo } from './escolaMetodoDados';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -20,7 +20,7 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
         key={open.id}
         lesson={open}
         onExit={() => setOpen(null)}
-        onFinish={(id) => { marcarAula('licao'); setDone(markLessonDone(kv(), id)); }}
+        onFinish={(id) => { marcarAula('licao'); setDone(markLessonDone(kv(), id)); const m = getModuleOf(id); if (m) registrarTema(kv(), m.id, Date.now()); }}
         onNext={(l) => setOpen(l)}
       />
     );

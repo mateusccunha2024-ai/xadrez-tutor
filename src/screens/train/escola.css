@@ -219,3 +219,8 @@ html.sem-animacao .confete { display: none; }
 .sessao10__item { display: flex; gap: var(--s-2); align-items: baseline; flex-wrap: wrap; min-height: var(--tap, 44px); padding: var(--s-2) var(--s-3); border-radius: var(--r-md, 10px); background: var(--surface-2, transparent); color: var(--text); text-decoration: none; }
 .sessao10__item small { color: var(--text-2, inherit); }
 .sessao10__item--ok { opacity: .7; }
+.mapa-temas { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
+.mapa-temas__t { display: grid; gap: 2px; min-height: var(--tap, 44px); padding: var(--s-2); border-radius: var(--r-md, 10px); text-decoration: none; color: var(--text); border: 2px solid var(--border, #555); }
+.mapa-temas__t small { color: var(--text-2, inherit); }
+.mapa-temas__t--aprendido { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.mapa-temas__t--firme { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
