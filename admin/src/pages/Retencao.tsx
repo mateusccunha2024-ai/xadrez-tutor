@@ -90,6 +90,7 @@ export function Retencao() {
                 <li>Dias com meta cumprida: <strong>{pct(u.metaPorAtivo)}</strong> dos dias ativos</li>
                 <li>Sequências: {u.mantidas} mantidas, {u.congeladas} salvas pelo congelamento{u.reparadas ? `, ${u.reparadas} reparadas` : ''}, {u.quebradas} quebradas</li>
                 {u.progressao && <li>Progressão: {u.progressao.selo ?? 0} selos, {u.progressao.desafio ?? 0} desafios vencidos, {u.progressao.bau ?? 0} baús abertos; pausa sugerida: {u.progressao.pausa_sim ?? 0} aceitas, {u.progressao.pausa_nao ?? 0} adiadas</li>}
+                {u.progressao && <li>Escola: {u.progressao.continuar ?? 0} toques em Continuar, {u.progressao.sessao10 ?? 0} sessões de 10 min, {u.progressao.usar ?? 0} passos Usar, {u.progressao.exame ?? 0} exames de faixa, {u.progressao.diploma ?? 0} diplomas, {u.progressao.objetivo ?? 0} objetivos, {u.progressao.revisar_tema ?? 0} revisões de tema</li>}
               </ul>
             </Cartao>
           )}

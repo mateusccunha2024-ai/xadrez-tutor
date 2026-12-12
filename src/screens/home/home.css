@@ -234,3 +234,12 @@ html.sem-animacao :is(.hn-jogar__btn, .hn-modo, .hn-mini, .hn-aula, .hn-linha) {
 @media (max-width: 359px) { .hn-tab { width: 104px; } .hn-modo { font-size: 11px; } }
 /* PC/tablet: tabuleirinho maior; liga e missões continuam lado a lado */
 @media (min-width: 700px) { .hn-tab { width: 168px; } .hn-jogar__btn { min-height: 64px; } .hn-modo { min-height: 64px; font-size: var(--fs-sm); } }
+/* Etapa 1 da estratégia da Escola: o próximo passo em um toque. */
+.hn-continuar { display: flex; align-items: center; gap: var(--s-3); min-height: 64px; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--surface-2, var(--surface)); border: 2px solid var(--accent); color: var(--text); text-decoration: none; transition: transform .15s var(--ease-spring, cubic-bezier(.3,1.4,.5,1)); }
+.hn-continuar:active { transform: scale(.97); }
+.hn-continuar__faixa { flex: none; inline-size: 10px; align-self: stretch; border-radius: 5px; background: var(--faixa); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+.hn-continuar__txt { flex: 1; display: grid; gap: var(--s-1); min-width: 0; }
+.hn-continuar__h { font-weight: 800; }
+.hn-continuar > .ico { color: var(--accent); }
+html.sem-animacao .hn-continuar { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hn-continuar { transition: none; } }

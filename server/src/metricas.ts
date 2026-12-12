@@ -11,6 +11,7 @@ export const EVENTOS = new Set([
   'vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais',
   'quebra_1', 'quebra_3', 'quebra_7', 'quebra_30',
   'selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao',
+  'continuar', 'sessao10', 'usar', 'exame', 'diploma', 'objetivo', 'revisar_tema',
 ]);
 export const FAIXAS_VITORIA = ['vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais'] as const;
 /** Limite de segundos de cada faixa (para a mediana). */
@@ -149,7 +150,7 @@ export function resumir(linhas: readonly Linha[], hoje: string, semanas = 8): Re
       congeladas: soma('seq_congelada'),
       reparadas: soma('seq_reparada'),
       quebradas: soma('seq_quebrada'),
-      progressao: Object.fromEntries(['selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao'].map((e) => [e, soma(e)])),
+      progressao: Object.fromEntries(['selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao', 'continuar', 'sessao10', 'usar', 'exame', 'diploma', 'objetivo', 'revisar_tema'].map((e) => [e, soma(e)])),
     },
     vitoria: { faixas, medianaAte },
     porDia: serieDiaria(linhas, hoje),
