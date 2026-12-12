@@ -31,12 +31,12 @@ export function TrilhaNiveis({ estado, onPick, href, detalhe }: { estado: Metodo
         const feito = provaPassou(estado, n.n);
         const feitas = n.licoes.filter((l) => estado.licoes[l.id] !== undefined).length;
         const cls = `trail__node${feito ? ' trail__node--done' : liberado ? ' trail__node--open' : ' trail__node--locked'}${atual === n.n ? ' trail__node--now' : ''}`;
-        const estadoTxt = feito ? 'concluído' : atual === n.n ? 'seu nível' : liberado ? 'aberto' : 'bloqueado';
-        const label = `Nível ${n.n}, ${n.nome}, ${faixaNivel(n)}, ${estadoTxt}`;
+        const estadoTxt = feito ? 'concluído' : atual === n.n ? 'sua faixa' : liberado ? 'aberto' : 'bloqueado';
+        const label = `Faixa ${faixaDoNivel(n.n).nome}, nível ${n.n}, ${n.nome}, ${faixaNivel(n)}, ${estadoTxt}`;
         const body = (
           <>
             <span class="trail__disc" aria-hidden="true"><Icone de={feito ? 'check' : liberado ? n.peca : 'lock'} /></span>
-            <span class="trail__n">Nível {n.n}</span>
+            <span class="trail__n"><span class="faixa-pill" style={{ '--faixa': faixaDoNivel(n.n).cor }} aria-hidden="true" /> Faixa {faixaDoNivel(n.n).nome}</span>
             <span class="trail__nome">{n.nome}</span>
             <Estrelas n={estrelasNivel(estado, n)} />
             {detalhe && <span class="trail__det">{faixaNivel(n)} · {feitas}/{n.licoes.length} lições{prova !== undefined ? ` · prova ${Math.round(prova)}%` : ''}</span>}

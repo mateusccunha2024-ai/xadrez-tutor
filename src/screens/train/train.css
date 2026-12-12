@@ -63,3 +63,4 @@
 .nivel-titulo--3::before { box-shadow: 12px 0 0 var(--accent), 24px 0 0 var(--accent); margin-inline-end: 24px; }
 .nivel-titulo::after { content: ''; flex: 1; block-size: 1px; background: var(--border, currentColor); opacity: 0.4; }
 .caminho-atual { margin: var(--s-2, 8px) 0 0; }
+.faixa-pill { display: inline-block; inline-size: 18px; block-size: 8px; border-radius: 4px; vertical-align: middle; background: var(--faixa); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }

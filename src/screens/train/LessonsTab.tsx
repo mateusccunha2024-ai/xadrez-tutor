@@ -1,4 +1,6 @@
 import { marcarAula } from '../../progress/aulaHoje';
+import { faixaAtual } from '../../progress/caminho';
+import { loadMetodo } from './escolaMetodoDados';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, TextMoves, Button, Card, CoachBubble, ProgressRing, Icone } from '../../ui';
@@ -71,10 +73,11 @@ export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
 /** Nível atual no caminho e quanto falta para o próximo. */
 function CaminhoAtual({ done }: { done: string[] }) {
   const p = posicaoNoCaminho(done);
+  const f = faixaAtual(loadMetodo(kv()));
   if (!p) return <p class="caminho-atual">Você concluiu o caminho inteiro, do Iniciante ao Avançado. Parabéns!</p>;
   return (
     <p class="caminho-atual">
-      Seu nível: <strong>{p.nivel}</strong>.{' '}
+      Sua faixa: <span class="faixa-pill" style={{ '--faixa': f.cor }} aria-hidden="true" /> <strong>{f.nome}</strong>. Nesta trilha: <strong>{p.nivel}</strong>.{' '}
       {p.proximo ? <>Faltam {p.faltam} {p.faltam === 1 ? 'lição' : 'lições'} para o nível {p.proximo}.</> : <>Faltam {p.faltam} {p.faltam === 1 ? 'lição' : 'lições'} para concluir o caminho.</>}
     </p>
   );
