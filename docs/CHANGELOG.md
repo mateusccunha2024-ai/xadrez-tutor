@@ -1,5 +1,8 @@
 # Changelog
 
+## Estratégia da Escola e da progressão (2026-12-12)
+- Proposta em `docs/ESTRATEGIA-ESCOLA.md`: diagnóstico, faixas, nova navegação e etapas. Ainda sem implementação, aguardando aprovação.
+
 ## Testes lentos mais rápidos (2026-12-11)
 - `npm test` completo no Windows: de ~154 s para ~25 s, com as mesmas verificações.
 - `escolaBateria.test.ts` (mate forçado em cada lição): de 103 s para 8–9 s. A busca continua completa e sem poda; só deixou de gerar os lances três vezes por posição (o mate em 1 é lido do '#' do SAN, xeques primeiro, respostas da defesa geradas uma vez). Comparada com a busca antiga em todos os 15 mates (e em posições de controle): mesmo resultado.
