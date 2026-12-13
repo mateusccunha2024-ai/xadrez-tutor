@@ -33,3 +33,6 @@
 .stack > .coach:has(+ .hub-hero) { gap: var(--s-2); }
 .stack > .coach:has(+ .hub-hero) .coach__body { padding: var(--s-2) var(--s-3); }
 .stack > .coach:has(+ .hub-hero) .coach__text { font-size: var(--fs-sm); }
+
+/* MDB 27: a ação principal de jogar é a maior da tela. */
+.hub-hero__actions .hub-hero__btn:not(.hub-hero__btn--alt) { min-height: 60px; font-size: var(--fs-lg, 1.2rem); font-weight: 800; box-shadow: 0 4px 0 var(--accent-soft); }
