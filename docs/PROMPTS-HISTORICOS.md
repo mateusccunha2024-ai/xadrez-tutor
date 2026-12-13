@@ -64,3 +64,14 @@ Salve cada resultado como `public/hans-hist/<arquivo>` e inclua o nome (sem `.we
 | `es-pioneiro.webp` | Lenço vermelho de pescoço amarrado com nó, sem símbolos. |
 | `es-casaco.webp` | Casaco pesado de lã verde-escuro com gola de pele, ombros e peito. |
 | `es-medalha.webp` | Medalha dourada com fita vermelha e um rei de xadrez, sem texto nem símbolos políticos. |
+
+## Guerra Fria 1972
+
+| Arquivo | Peça |
+|---|---|
+| `gf-gorro.webp` | Gorro de lã islandesa claro com padrão marrom. |
+| `gf-gravata.webp` | Gravata fina marrom e mostarda dos anos 1970. |
+| `gf-oculos.webp` | Óculos grandes dos anos 1970, armação marrom translúcida. |
+| `gf-fone.webp` | Fone de ouvido de estúdio dos anos 1970, preto e prata, sem logotipo. |
+| `gf-blusa.webp` | Blusa de gola alta azul-marinho, só o tronco. |
+| `gf-terno.webp` | Terno cinza de três botões do início dos anos 1970, camisa branca e gravata escura, somente a roupa, sem cabeça. |

@@ -7,6 +7,7 @@
 - Lote 3/8: Escola Clássica.
 - Lote 4/8: Hipermodernos.
 - Lote 5/8: Escola Soviética.
+- Lote 6/8: Guerra Fria 1972.
 
 
 ## ADM: baús, banimento e exclusão de conta; Coleção com bloqueados (2026-12-13)
