@@ -31,3 +31,14 @@ Salve cada resultado como `public/hans-hist/<arquivo>` e inclua o nome (sem `.we
 | `er-bigode.webp` | Bigode vitoriano farto, castanho, só o bigode. |
 | `er-fraque.webp` | Fraque azul-marinho quase preto com lapela de cetim, ombros e peito. |
 | `er-imortal.webp` | Faixa com medalha dourada e fita vermelha gravada com um rei de xadrez, sem texto. |
+
+## Escola Clássica
+
+| Arquivo | Peça |
+|---|---|
+| `ec-chapeu.webp` | Chapéu de palha claro dos anos 1920 com fita marrom. |
+| `ec-gravata.webp` | Gravata azul-marinho com listras douradas, nó e colarinho. |
+| `ec-oculos.webp` | Óculos redondos de aro fino dourado. |
+| `ec-colete.webp` | Colete marrom de terno com botões e corrente de relógio, só o tronco. |
+| `ec-simultanea.webp` | Faixa com medalha prateada e fita azul, sem texto. |
+| `ec-terno.webp` | Terno claro cor de linho dos anos 1920, com camisa branca e gravata escura, ombros e peito. |
