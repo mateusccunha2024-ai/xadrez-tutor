@@ -114,13 +114,14 @@ export function TelaLigacao(p: TelaLigacaoProps) {
   const [camOff, setCamOff] = useState(false);
   const [alto, setAlto] = useState(false);
   useEffect(() => { if (p.estado !== 'ativa') return; const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, [p.estado]);
-  const h = matizDoNome(p.nome);
+  const foto = useFoto(p.contaId, p.avatar);
   const status = p.estado === 'tocando' ? (p.video ? 'Chamada de vídeo recebida' : 'Ligação recebida')
     : p.estado === 'chamando' ? 'chamando…' : p.estado === 'conectando' ? 'conectando…' : duracaoTexto((Date.now() - p.inicio) / 1000);
   const comVideo = p.video && p.estado === 'ativa';
   return (
     <div class="so__tela" role="dialog" aria-label={p.estado === 'tocando' ? 'Ligação recebida' : 'Ligação em andamento'}>
-      <div class="so__tela-bg" style={{ background: `radial-gradient(circle at 30% 20%, hsl(${h} 70% 45%), transparent 60%), radial-gradient(circle at 80% 80%, hsl(${(h + 70) % 360} 70% 40%), transparent 55%), #14101f` }} />
+      <div class={`so__tela-bg${foto ? ' so__tela-bg--foto' : ''}`} style={{ background: foto ? `center / cover no-repeat url("${foto}")`
+        : 'radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 65%), color-mix(in srgb, var(--bg) 45%, #000)' }} />
       <video ref={p.remotoRef} class={`so__vremoto${comVideo ? '' : ' so__vremoto--off'}`} autoPlay playsInline />
       <video ref={p.localRef} class={`so__vlocal${p.video && p.estado !== 'tocando' ? '' : ' so__vremoto--off'}`} autoPlay playsInline muted />
       {!comVideo && (

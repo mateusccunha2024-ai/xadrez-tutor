@@ -504,7 +504,7 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
           <img class="so__img" src={url} alt="Imagem enviada" loading="lazy" />
         </button>
         {cheia && (
-          <div class="so__tela" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" onClick={() => setCheia(false)}>
+          <div class="so__fotocheia" role="dialog" aria-modal="true" aria-label="Foto em tela cheia" onClick={() => setCheia(false)}>
             <img src={url} alt="Imagem enviada" />
             <button type="button" class="so__telax" aria-label="Fechar" onClick={() => setCheia(false)}><Icone de="close" size={22} /></button>
             <button type="button" class="so__telab" onClick={(e) => { e.stopPropagation(); void baixar(); }}><Icone de="download" size={18} /> Baixar</button>

@@ -1,5 +1,8 @@
 # Changelog
 
+## Tela de ligação no Android (2026-12-13)
+- Corrigido: a ligação aparecia deslocada para a direita (a tela de foto cheia usava o mesmo nome de classe). Botões sempre numa fileira centralizada, fundo na cor do tema (ou foto do amigo desfocada) e margens seguras.
+
 ## Início compacto no computador (2026-12-13)
 - Usa a largura toda da tela (a partir de 1500 px, uma coluna a mais), botões baixos, ritmo em pílulas com "Começar partida", cartões menores e resumo à direita. Celular não muda.
 

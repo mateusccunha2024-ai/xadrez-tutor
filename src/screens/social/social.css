@@ -131,17 +131,22 @@ html.kb:not(.tablet) .so__compose { bottom: 0; padding-bottom: var(--safe-bottom
 .so__rec-hint--x { color: var(--danger); font-weight: 700; }
 
 /* ligação em tela cheia */
-.so__tela { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: var(--s-4); padding-bottom: calc(var(--s-6) + var(--safe-bottom)); color: #fff; overflow: hidden; }
+/* Ligação: sempre escura (texto branco em qualquer tema), com as margens seguras do Android. */
+.so__tela { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: calc(var(--s-4) + var(--safe-top)) calc(var(--s-4) + env(safe-area-inset-right, 0px)) calc(var(--s-6) + var(--safe-bottom)) calc(var(--s-4) + env(safe-area-inset-left, 0px)); color: #fff; background: #14101f; overflow: hidden; }
 .so__tela-bg { position: absolute; inset: -40px; filter: blur(36px); }
+.so__tela-bg--foto { filter: blur(36px) brightness(.45); }
 .so__tela .so__vremoto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .so__tela .so__vremoto--off { opacity: 0; pointer-events: none; width: 1px; height: 1px; inset: auto; }
 .so__tela .so__vlocal { position: absolute; top: calc(var(--s-4) + var(--safe-top)); right: var(--s-4); width: 100px; border-radius: 16px; border: 2px solid rgba(255,255,255,.4); background: #111; object-fit: cover; z-index: 2; }
 .so__tela .so__vlocal.so__vremoto--off { width: 1px; height: 1px; }
-.so__tela-id { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); }
-.so__tela-nome { margin: 0; font-size: 1.7rem; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+.so__tela-id { position: relative; flex: 1; min-height: 0; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); }
+.so__tela-nome { margin: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 1.7rem; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
 .so__tela-st { position: relative; margin: 0; font-size: var(--fs-md); opacity: .9; font-variant-numeric: tabular-nums; }
 .so__tela-st--topo { position: absolute; top: calc(var(--s-4) + var(--safe-top)); left: var(--s-4); z-index: 2; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
-.so__tela-btns { position: relative; display: flex; gap: var(--s-5, 24px); justify-content: center; flex-wrap: wrap; z-index: 2; }
+.so__tela-btns { position: relative; display: flex; justify-content: center; width: 100%; max-width: 420px; z-index: 2; }
+.so__tela-btns .so__rbwrap { flex: 1 1 0; min-width: 0; text-align: center; }
+.so__tela-btns .so__rb { flex: none; max-width: 100%; }
+@media (max-height: 460px) { .so__tela { padding-bottom: calc(var(--s-3) + var(--safe-bottom)); } .so__tela-id { gap: var(--s-1); } .so__tela-id .so__av { zoom: .65; } }
 .so__rbwrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .so__rbwrap small { font-size: var(--fs-xs); opacity: .85; }
 .so__rb { width: 62px; height: 62px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.2); backdrop-filter: blur(6px); cursor: pointer; }
@@ -185,8 +190,8 @@ html.kb:not(.tablet) .so__compose { bottom: 0; padding-bottom: var(--safe-bottom
 /* foto: toque abre em tela cheia */
 .so__imgbtn { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 20px; overflow: hidden; }
 .so__imgbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.so__tela { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(0,0,0,.94); padding: var(--safe-top, 0) 0 var(--safe-bottom, 0); animation: so-fade .15s ease-out; cursor: zoom-out; }
-.so__tela img { max-width: 100vw; max-height: 100dvh; object-fit: contain; touch-action: pinch-zoom; }
+.so__fotocheia { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(0,0,0,.94); padding: var(--safe-top, 0) 0 var(--safe-bottom, 0); animation: so-fade .15s ease-out; cursor: zoom-out; }
+.so__fotocheia img { max-width: 100vw; max-height: 100dvh; object-fit: contain; touch-action: pinch-zoom; }
 .so__telax { position: absolute; top: calc(var(--safe-top, 0px) + 10px); right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
 .so__telab { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: rgba(255,255,255,.14); color: #fff; font: inherit; cursor: pointer; }
 @keyframes so-fade { from { opacity: 0; } to { opacity: 1; } }
