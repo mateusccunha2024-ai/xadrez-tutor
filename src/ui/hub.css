@@ -27,3 +27,9 @@
 @media (min-width: 700px) { .hub-hero__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); } }
 .hub-hero__actions { display: flex; flex-direction: column; gap: var(--s-2); }
 .hub-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+
+/* MDB 26: balão do professor compacto na tela Jogar, para as opções subirem. */
+.hub-hero { margin-top: 0; }
+.stack > .coach:has(+ .hub-hero) { gap: var(--s-2); }
+.stack > .coach:has(+ .hub-hero) .coach__body { padding: var(--s-2) var(--s-3); }
+.stack > .coach:has(+ .hub-hero) .coach__text { font-size: var(--fs-sm); }
