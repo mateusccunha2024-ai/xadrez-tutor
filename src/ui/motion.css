@@ -124,3 +124,8 @@ html.tam-maior { --rail-w: 112px; --board-sub: 200px; }
 /* Plano de fundo do app: a cor do tema por baixo faz o véu. */
 html[data-fundo] body { background: transparent; }
 html[data-fundo] body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fundo-img) center / cover no-repeat; opacity: var(--fundo-forca, 0.3); pointer-events: none; }
+
+/* MDB 28: resposta ao toque em cartões, opções e chips. */
+:is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item) { transition: transform var(--dur-fast) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+:is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item):active:not(:disabled) { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { :is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item):active { transform: none; } }
