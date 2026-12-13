@@ -20,6 +20,8 @@ export interface Settings {
   tela: Tela;
   /** Desenho de fundo do app (ui/fundos.ts); '' = só a cor do tema. */
   papel: string;
+  /** Caixas quase transparentes, deixando o desenho de fundo aparecer. */
+  caixasVidro: boolean;
   /** Tema de cores escolhido no Perfil. */
   tema: ThemeId;
   /** Cor da interface (o destaque de um tema). `tema` é o fundo do app. */
@@ -96,7 +98,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, papel: '', tela: telaPadrao() };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, papel: '', caixasVidro: false, tela: telaPadrao() };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -121,6 +123,7 @@ export function parseSettings(raw: string | null): Settings {
       // Antes era uma escolha só: quem não tem `destaque` fica com a cor do próprio tema.
       tela: parseTela(j.tela),
       papel: isFundoId(j.papel) ? j.papel : '',
+      caixasVidro: j.caixasVidro === true,
       destaque: isThemeId(j.destaque) ? j.destaque : isThemeId(j.tema) ? j.tema : d.destaque,
       estilo: isEstiloId(j.estilo) ? j.estilo : d.estilo,
       tabuleiro: isBoardId(j.tabuleiro) ? j.tabuleiro : d.tabuleiro,

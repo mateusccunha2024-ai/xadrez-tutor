@@ -137,6 +137,7 @@ export default function Aparencia() {
             </button>
           ))}
         </div>
+        <Switch label="Caixas transparentes" dica="Os painéis ficam quase transparentes e o fundo aparece por trás" checked={s.caixasVidro} onChange={(v) => store.update({ caixasVidro: v })} />
       </Card>
 
       <Card title="Cor da interface">

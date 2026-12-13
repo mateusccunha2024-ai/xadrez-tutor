@@ -3,7 +3,7 @@ import { getProgress } from '../services';
 import { getSettings, parseSettings } from './settings';
 
 const LOCAL_KEYS = ['xt.puzzles', 'xt.lessons', 'xt.finais', 'xt.repertorio', 'xt.estudos', 'xt.diarias', 'xt.corrida', 'xt.visao', 'xt.medalhas', 'xt.chesscom.user', 'xt.escola', 'xt.escola.metodo'] as const;
-const PREFS = ['metaMin', 'som', 'voz', 'tema', 'destaque', 'tabuleiro', 'pecas', 'somLance', 'vistos', 'tela', 'papel'] as const;
+const PREFS = ['metaMin', 'som', 'voz', 'tema', 'destaque', 'tabuleiro', 'pecas', 'somLance', 'vistos', 'tela', 'papel', 'caixasVidro'] as const;
 
 export function withLocalData(json: string): string {
   const j = JSON.parse(json) as Record<string, unknown>;
@@ -27,7 +27,7 @@ export function restoreLocalData(txt: string): void {
       // passa pelo mesmo saneamento das configurações salvas
       const cur = getSettings().get();
       const clean = parseSettings(JSON.stringify({ ...cur, ...(prefs as object), installId: cur.installId, compra: cur.compra }));
-      getSettings().update({ metaMin: clean.metaMin, som: clean.som, voz: clean.voz, tema: clean.tema, destaque: clean.destaque, tabuleiro: clean.tabuleiro, pecas: clean.pecas, somLance: clean.somLance, vistos: clean.vistos, tela: clean.tela, papel: clean.papel });
+      getSettings().update({ caixasVidro: clean.caixasVidro, metaMin: clean.metaMin, som: clean.som, voz: clean.voz, tema: clean.tema, destaque: clean.destaque, tabuleiro: clean.tabuleiro, pecas: clean.pecas, somLance: clean.somLance, vistos: clean.vistos, tela: clean.tela, papel: clean.papel });
     }
   } catch { /* backup antigo ou parte ruim: mantém o que já está no aparelho */ }
 }
