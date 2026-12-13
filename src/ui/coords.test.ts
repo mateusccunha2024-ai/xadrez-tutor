@@ -35,9 +35,9 @@ describe('lista de temas e peças', () => {
     for (const id of ['classica', 'torneio', 'gelo', 'noite', 'marmore']) expect(ids).toContain(id);
     for (const id of ['classica', 'torneio', 'gelo', 'noite']) expect(FREE_BOARDS).toContain(id);
   });
-  it('tem 2 conjuntos de peças originais liberados', () => {
+  it('conjuntos de peças originais vêm liberados', () => {
     const orig = PIECE_SETS.filter((p) => p.licenca === 'Original').map((p) => p.id);
-    expect(orig).toEqual(['lume', 'cristal']);
+    expect(orig).toEqual(['lume', 'cristal', 'rubi', 'ouro', 'neon', 'pixel']);
     for (const id of orig) expect(FREE_PIECES).toContain(id);
   });
 });
