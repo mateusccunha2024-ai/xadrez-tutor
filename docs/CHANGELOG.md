@@ -5,6 +5,7 @@
 - Lote 1/8: Cafés de Paris.
 - Lote 2/8: Era Romântica.
 - Lote 3/8: Escola Clássica.
+- Lote 4/8: Hipermodernos.
 
 
 ## ADM: baús, banimento e exclusão de conta; Coleção com bloqueados (2026-12-13)

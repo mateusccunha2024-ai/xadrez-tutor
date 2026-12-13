@@ -42,3 +42,14 @@ Salve cada resultado como `public/hans-hist/<arquivo>` e inclua o nome (sem `.we
 | `ec-colete.webp` | Colete marrom de terno com botões e corrente de relógio, só o tronco. |
 | `ec-simultanea.webp` | Faixa com medalha prateada e fita azul, sem texto. |
 | `ec-terno.webp` | Terno claro cor de linho dos anos 1920, com camisa branca e gravata escura, ombros e peito. |
+
+## Hipermodernos
+
+| Arquivo | Peça |
+|---|---|
+| `hm-boina.webp` | Boina azul-escura de artista dos anos 1920. |
+| `hm-laco.webp` | Gravata-borboleta verde-petróleo com detalhe dourado. |
+| `hm-fedora.webp` | Chapéu fedora marrom com fita escura. |
+| `hm-oculos.webp` | Óculos de armação grossa cor de tartaruga. |
+| `hm-colete.webp` | Colete vinho com padrão geométrico art déco dourado, só o tronco. |
+| `hm-sobretudo.webp` | Sobretudo cinza-azulado dos anos 1920 com gola larga, ombros e peito. |
