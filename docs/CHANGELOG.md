@@ -2,7 +2,7 @@
 
 ## Clever Hans com a ilustração oficial (2026-12-13)
 - O mascote agora é a ilustração escolhida pelo Mateus (`public/brand/clever-hans.webp`, 48 KB), no lugar do desenho em SVG. Continua piscando e abrindo a boca ao falar (camadas leves por cima), e as poses por estado seguem iguais.
-- Acessórios reposicionados na ilustração. Os itens de cabelo e roupa saíram da Loja (não dá para trocar cabelo/roupa numa ilustração pronta); no servidor ficaram desativados.
+- Acessórios reposicionados na ilustração. Os itens de cabelo e roupa saíram da Loja (não dá para trocar cabelo/roupa numa ilustração pronta); também saíram do catálogo do servidor.
 
 ## Novo Clever Hans: professor de jaqueta (2026-12-13)
 - O Clever Hans deixou de ser cavalo: agora é um professor de cabelo castanho, barba e cavanhaque, jaqueta de couro preta (SVG em `src/ui/HansSvg.tsx`, feito a partir da imagem de referência do Mateus). Pisca, mexe a boca ao falar e muda a expressão por estado; tudo para com "reduzir movimento".
