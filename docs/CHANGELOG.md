@@ -1,5 +1,8 @@
 # Changelog
 
+## Caixas transparentes (2026-12-13)
+- Aparência → Desenho de fundo: chave "Caixas transparentes" (desligada por padrão). Os painéis ficam quase transparentes; janelas e a prévia continuam sólidas.
+
 ## Site no computador: Mesa de jogo (2026-12-13)
 - Só com mouse e a partir de 1024 px: menu no topo, atalhos de teclado (1–8; O, B, A, P no Início; desligados em partida).
 - Início em 3 colunas com o puzzle do dia grande no centro e amigos online à direita.

@@ -83,3 +83,16 @@
 
 /* Fonte grande: rótulos dos atalhos do Perfil sem quebrar no meio da palavra. */
 .shell .pf-atalho .tile__t { font-size: min(var(--fs-md), 4vw); white-space: nowrap; }
+
+/* Caixas transparentes (Aparência). Janelas e avisos continuam sólidos para dar leitura. */
+html { --surface-solida: var(--surface); --surface-2-solida: var(--surface-2); --surface-3-solida: var(--surface-3); }
+html[data-vidro] .shell__main { --surface: color-mix(in srgb, var(--bg) 34%, transparent); --surface-2: color-mix(in srgb, var(--text) 9%, transparent); --surface-3: color-mix(in srgb, var(--text) 13%, transparent); --border: color-mix(in srgb, var(--text) 16%, transparent); }
+html[data-vidro] .shell__main :is(.card, .hn-jogar, .hn-continuar, .hub-hero, .hoje, .tile, .lesson__item, .so__item) { background: var(--surface); color: var(--text); }
+html[data-vidro] .shell__main .sopc > *, html[data-vidro] .shell__main .sopc .so--chat { background: var(--surface); }
+html[data-vidro] .modal { --surface: var(--surface-solida); --surface-2: var(--surface-2-solida); --surface-3: var(--surface-3-solida); }
+html[data-vidro] .topo-pc { background: color-mix(in srgb, var(--bg) 60%, transparent); }
+html[data-vidro] .shell__main :is(.hn-modo, .hn-modo *, .hn-jogar .hn-s) { color: var(--text); }
+html[data-vidro] .shell__main :is(.hn-modo) { background: var(--surface-2); border-color: var(--border); }
+html[data-vidro] .shell__main .hn-topo { background: var(--surface); }
+/* a prévia da Aparência fica por cima ao rolar: precisa ser sólida */
+html[data-vidro] .shell__main .ap .ap-previa { --surface: var(--surface-solida); --surface-2: var(--surface-2-solida); }
