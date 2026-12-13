@@ -14,6 +14,7 @@ export const EVENTOS = [
   'vit_1m', 'vit_2m', 'vit_5m', 'vit_15m', 'vit_60m', 'vit_mais', // tempo até a primeira vitória
   'quebra_1', 'quebra_3', 'quebra_7', 'quebra_30', // tamanho da sequência que quebrou (1–2, 3–6, 7–29, 30+ dias)
   'selo', 'desafio', 'bau', 'pausa_sim', 'pausa_nao', // Fase P10: mecanismos de progressão
+  'continuar', 'sessao10', 'usar', 'exame', 'diploma', 'objetivo', 'revisar_tema', // estratégia da Escola
 ] as const;
 export type Evento = (typeof EVENTOS)[number];
 export type Fila = Record<string, Partial<Record<Evento, number>>>;

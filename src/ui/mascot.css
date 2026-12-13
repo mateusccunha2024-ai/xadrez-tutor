@@ -83,3 +83,41 @@ html.sem-animacao .coach__body { animation: none; }
 
 /* espera a imagem e a entrada da tela (ver Mascot.tsx) */
 .mascot2:not(.mascot2--pronto) :is(.mascot2__pose, .mascot2__corpo, svg) { animation-play-state: paused; }
+
+/* Hans em SVG (mordomo de fraque). Piscar e orelha vêm do timer do Mascot (data-pisca/data-orelha):
+   só transições curtas. A boca só anima enquanto ele fala. */
+.hans { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.hans__palpebra { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); transition: transform .08s ease-in; }
+.mascot2[data-pisca] .hans__palpebra { transform: scaleY(1); }
+.hans__orelha { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .2s ease-out; }
+.mascot2[data-orelha] .hans__orelha { transform: rotate(-14deg); }
+.hans__boca-aberta { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.mascot2[data-estado='falando'] .hans__boca-aberta { animation: hans-fala .26s ease-in-out infinite alternate; }
+.mascot2[data-estado='falando'] .hans__boca-fechada { opacity: 0; }
+@keyframes hans-fala { from { opacity: .2; transform: scaleY(.35); } to { opacity: 1; transform: scaleY(1); } }
+.hans__sobrancelha, .hans__pupila, .hans__olho { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .3s ease; }
+/* expressões por estado (pose fixa, sem animação contínua) */
+.mascot2[data-estado='comemorando'] .hans__sobrancelha { transform: translateY(-3px) rotate(-6deg); }
+.mascot2[data-estado='comemorando'] .hans__boca-fechada { transform: translateY(1px) scaleY(1.6); transform-box: fill-box; }
+.mascot2[data-estado='preocupado'] .hans__sobrancelha,
+.mascot2[data-estado='triste'] .hans__sobrancelha { transform: rotate(14deg) translateY(1px); }
+.mascot2[data-estado='preocupado'] .hans__orelha,
+.mascot2[data-estado='triste'] .hans__orelha { transform: rotate(-24deg); }
+.mascot2[data-estado='pensando'] .hans__pupila { transform: translate(2px, -2px); }
+.mascot2[data-estado='pensando'] .hans__sobrancelha { transform: translateY(-2px) rotate(-8deg); }
+.mascot2[data-estado='apontando'] .hans__pupila { transform: translateX(-2px); }
+.mascot2[data-estado='surpreso'] .hans__olho { transform: scale(1.2); }
+.mascot2[data-estado='surpreso'] .hans__sobrancelha { transform: translateY(-5px); }
+.mascot2[data-estado='dormindo'] .hans__palpebra { transform: scaleY(1); transition: transform .6s ease; }
+html.sem-animacao .hans *, html.sem-animacao .mascot__acc * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .hans *, .mascot__acc * { animation: none !important; transition: none !important; } }
+
+/* Acessórios animados: só ao comemorar ou falar, e por poucas repetições (nada infinito). */
+.mascot__acc .acc-balanca, .mascot__acc .acc-onda { transform-box: view-box; }
+.mascot2[data-estado='comemorando'] .acc-balanca { animation: acc-balanca .7s ease-in-out 3; }
+.mascot2[data-estado='falando'] .acc-balanca { animation: acc-balanca 1.1s ease-in-out 2; }
+.mascot2[data-estado='comemorando'] .acc-brilho { animation: acc-brilho .6s ease-in-out 4; }
+.mascot2[data-estado='comemorando'] .acc-onda, .mascot2[data-estado='falando'] .acc-onda { animation: acc-onda 1.4s ease-in-out 2; }
+@keyframes acc-balanca { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(8deg); } 70% { transform: rotate(-6deg); } }
+@keyframes acc-brilho { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+@keyframes acc-onda { 0%, 100% { transform: skewX(0) scaleY(1); } 50% { transform: skewX(-4deg) scaleY(1.03); } }

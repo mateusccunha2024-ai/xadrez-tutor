@@ -1,8 +1,16 @@
 .ap-previa { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); }
 .ap-previa__tab { position: relative; flex: 0 0 auto; width: min(52vw, 280px); aspect-ratio: 1 / 1; border-radius: var(--r-sm); background-size: 100% 100%; background-color: var(--board-light); overflow: hidden; }
 .ap-previa__tab img { position: absolute; width: 12.5%; height: 12.5%; }
+.ap-previa__ultimo, .ap-previa__ponto { position: absolute; width: 12.5%; height: 12.5%; }
+.ap-previa__ultimo { background: rgba(255,214,79,.4); }
+.ap-previa__ponto { background: radial-gradient(circle, rgba(20,24,30,.32) 0 16%, transparent 17%); }
+.ap-previa__coord { position: absolute; width: 12.5%; height: 12.5%; display: flex; padding: 2px 3px; font-size: clamp(8px, 2.2vw, 11px); font-weight: 800; line-height: 1; color: var(--text); opacity: .75; pointer-events: none; }
+.ap-previa__coord--col { align-items: flex-end; justify-content: flex-end; }
+.ap-previa__coord--lin { align-items: flex-start; justify-content: flex-start; }
 .ap-previa__app { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .ap-previa__app b { color: var(--text); }
 .ap-sw { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--tap); }
 .ap-sw small, .ap-nota { display: block; font-size: var(--fs-xs); color: var(--text-muted); }
 @media (max-width: 420px) { .ap-previa { flex-direction: column; } .ap-previa__tab { width: min(100%, 300px); } }
+/* alvo de toque de 44px no interruptor (visual continua 52×30) */
+.ap-sw .pf-switch::before { content: ''; position: absolute; inset: -9px -4px; }

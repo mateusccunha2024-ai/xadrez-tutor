@@ -9,6 +9,7 @@ import { usePosse } from '../loja/usePosse';
 import { getProgress } from '../../services';
 import { getSettings, loadSnapshot } from '../../platform';
 import { squarePos } from '../../ui/board-logic';
+import type { Settings } from '../../platform/settings';
 import '../profile/profile.css';
 import './aparencia.css';
 
@@ -16,6 +17,19 @@ const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '
 
 /** Posição de exemplo da prévia (casa → arquivo da peça). */
 export const PREVIA: Record<string, string> = { e1: 'wK', d1: 'wQ', c3: 'wN', f2: 'wP', a1: 'wR', g4: 'wB', e8: 'bK', d8: 'bQ', f6: 'bN', e7: 'bP', h8: 'bR', c5: 'bB' };
+
+/** Último lance de exemplo (cavalo b1→c3) e casas para onde ele pode ir na prévia. */
+export const PREVIA_ULTIMO = ['b1', 'c3'] as const;
+export const PREVIA_PONTOS = ['a2', 'a4', 'b1', 'b5', 'd5', 'e2', 'e4'] as const;
+
+/** O que a prévia desenha por cima do tabuleiro, conforme as 3 opções do tabuleiro. */
+export function marcasDaPrevia(s: Pick<Settings, 'coordenadas' | 'ultimoLance' | 'lancesPossiveis'>) {
+  return {
+    coordenadas: s.coordenadas,
+    ultimo: s.ultimoLance ? [...PREVIA_ULTIMO] : [],
+    pontos: s.lancesPossiveis ? [...PREVIA_PONTOS] : [],
+  };
+}
 
 export function comoLiberar(kind: 'board' | 'pieces', id: string, naLoja: boolean): string {
   const r = REWARDS.find((x) => x.prize.kind === kind && x.prize.id === id)?.como;
@@ -48,16 +62,23 @@ export default function Aparencia() {
   const pieces = unlockedPieces(earned, inventario);
   const th = getTheme(s.tema).palette;
   const fundo = (id: string) => boardCss(id) ?? boardImage(th['board-light'], th['board-dark']);
+  const marcas = marcasDaPrevia(s);
+  const casa = (sq: string) => { const p = squarePos(sq, 'white'); return { left: `${p.left}%`, top: `${p.top}%` }; };
 
   return (
     <div class="stack ap">
       <h1 class="screen-title">Aparência</h1>
       <div class="ap-previa" aria-label="Prévia do tabuleiro e das peças">
         <div class="ap-previa__tab" aria-hidden="true" style={{ backgroundImage: fundo(s.tabuleiro) }}>
-          {Object.entries(PREVIA).map(([sq, f]) => {
-            const p = squarePos(sq, 'white');
-            return <img key={sq} src={`${base}pieces/${s.pecas}/${f}.svg`} alt="" style={{ left: `${p.left}%`, top: `${p.top}%` }} />;
-          })}
+          {marcas.ultimo.map((sq) => <i key={`u${sq}`} class="ap-previa__ultimo" style={casa(sq)} />)}
+          {Object.entries(PREVIA).map(([sq, f]) => <img key={sq} src={`${base}pieces/${s.pecas}/${f}.svg`} alt="" style={casa(sq)} />)}
+          {marcas.pontos.map((sq) => <i key={`p${sq}`} class="ap-previa__ponto" style={casa(sq)} />)}
+          {marcas.coordenadas && (
+            <>
+              {'abcdefgh'.split('').map((f) => <span key={f} class="ap-previa__coord ap-previa__coord--col" style={casa(`${f}1`)}>{f}</span>)}
+              {'12345678'.split('').map((r) => <span key={r} class="ap-previa__coord ap-previa__coord--lin" style={casa(`a${r}`)}>{r}</span>)}
+            </>
+          )}
         </div>
         <div class="ap-previa__app" aria-hidden="true">
           <b>{getTheme(s.tema).nome} · {ESTILOS.find((e) => e.id === s.estilo)?.nome}</b>
@@ -136,6 +157,9 @@ export default function Aparencia() {
           <Switch label="Som dos lances" dica="Som de madeira ao mover as peças" checked={s.somLance !== 'off'} onChange={(v) => store.update({ somLance: v ? 'madeira' : 'off' })} />
           <Switch label="Animações" dica="Movimentos suaves nas telas e no tabuleiro" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
           <Switch label="Peças em 3D" dica="Sombra nas peças e leve movimento ao inclinar o celular" checked={s.paralaxe} onChange={(v) => store.update({ paralaxe: v })} />
+          <Switch label="Coordenadas" dica="Letras e números nas bordas do tabuleiro" checked={s.coordenadas} onChange={(v) => store.update({ coordenadas: v })} />
+          <Switch label="Destacar o último lance" dica="Pinta as casas de saída e de chegada" checked={s.ultimoLance} onChange={(v) => store.update({ ultimoLance: v })} />
+          <Switch label="Mostrar lances possíveis" dica="Pontos nas casas para onde a peça pode ir" checked={s.lancesPossiveis} onChange={(v) => store.update({ lancesPossiveis: v })} />
           {!s.som && s.somLance !== 'off' && <small class="ap-nota">O som geral está desligado em Perfil &gt; Configurações &gt; Som e voz.</small>}
         </div>
       </Card>

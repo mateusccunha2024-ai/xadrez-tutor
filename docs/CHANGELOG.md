@@ -13,6 +13,44 @@ Bot de espera (`src/bots/espera.ts`, `src/screens/online/BotEspera.tsx`):
 - Nível guardado por conta no aparelho (começa no rating online): o jogador vence = bot sobe; perde = desce; passo 100 que encolhe até 25, limites 200–2400.
 - Lances com `lanceComForca` no motor do aparelho (com o fallback asm.js); o servidor não calcula nada. Tempo de pensar humano: rápido na abertura e em lance forçado, mais em posição complicada, variação e às vezes uma pensada longa; com pouco tempo joga mais rápido e um pouco mais fraco.
 - Vale XP (6+ meios-lances) e missões/Rankings de partida contra bot (20+), como o Jogar; fora do rating online e das Ligas.
+## Clever Hans noturno (2026-12-12)
+- Novo e único visual do mascote: mordomo-detetive noturno, sombrio e calculista. Pelagem grafite com meia-sombra, sobretudo de gola alta, olho âmbar estreito, sobrancelha pesada, sorriso de canto e monóculo âmbar (some quando um acessório de rosto é equipado). Paleta grafite, preto azulado, cinza-aço e âmbar. Desenho original, sem traços de personagens existentes.
+- Mesmas animações leves (piscar, orelha, boca ao falar) e mesmo respeito a "reduzir movimento".
+
+## Novo visual do Clever Hans: mordomo de fraque (2026-12-12)
+- O mascote deixou de ser PNG: agora é SVG original (`src/ui/HansSvg.tsx`), um cavalo castanho de fraque, com focinho claro, crina e sobrancelha.
+- Animações: pisca a cada 3–6 s e mexe a orelha de vez em quando (por timer, com transição curta; nada roda por quadro entre um e outro), boca abre e fecha ao falar, e expressão por estado (sobrancelha, orelha baixa na preocupação, olhar de lado ao pensar, olho arregalado na surpresa, olho fechado dormindo). Tudo para com "reduzir movimento" ou animações desligadas.
+- Acessórios redesenhados com luz e sombra (os 11) e 6 novos: boina de enxadrista (5 lições), chapéu de mago (100 puzzles), gravata de tabuleiro (1ª partida), medalha de ouro (30 dias seguidos), fone (Loja, 300 moedas) e laço na crina (Loja, 150 moedas). Itens novos da Loja também no catálogo do servidor.
+- Acessórios animados: cachecol, laço, monóculo e capa balançam, coroa e mago brilham, só ao comemorar ou falar e por poucas repetições.
+- Página /design mostra todos os estados e acessórios.
+
+## Estratégia da Escola e da progressão (2026-12-12)
+- Proposta em `docs/ESTRATEGIA-ESCOLA.md`: diagnóstico, faixas, nova navegação e etapas. Aprovada e implementada:
+  1. Início: botão "Continuar" para a próxima lição, com a cor da faixa (`src/progress/caminho.ts`).
+  2. Escola em 3 abas (Caminho, Temas, Meu progresso). Os cartões soltos foram agrupados em Meu progresso.
+  3. Faixas Branca → Preta como nível único: Caminho, Faixas e Lições.
+  4. Cada lição tem Aprender, Praticar e Usar. O passo Usar fica registrado ao fim da partida temática.
+  5. Treinar com 6 abas: os três tipos de erro viraram "Meus erros"; Lições, Aberturas e Finais x motor foram para Temas.
+  6. Sessão de 10 minutos (revisão, lição nova e desafio), com "x de 3" e fim claro.
+  7. Domínio que esfria (novo, aprendido, firme) e mapa de temas.
+  8. Exame de faixa (as provas, que dá para refazer) e diploma para compartilhar, sem dados pessoais.
+  9. Caminho por objetivo: 3 objetivos com módulos recomendados, sem esconder nada.
+  - Métricas novas: continuar, usar, sessao10, revisar_tema, exame, diploma, objetivo.
+
+## Testes lentos mais rápidos (2026-12-11)
+- `npm test` completo no Windows: de ~154 s para ~25 s, com as mesmas verificações.
+- `escolaBateria.test.ts` (mate forçado em cada lição): de 103 s para 8–9 s. A busca continua completa e sem poda; só deixou de gerar os lances três vezes por posição (o mate em 1 é lido do '#' do SAN, xeques primeiro, respostas da defesa geradas uma vez). Comparada com a busca antiga em todos os 15 mates (e em posições de controle): mesmo resultado.
+- `motorSintaxe.test.ts` (Stockfish sem sintaxe além de ES2020): de 40 s para ~7 s, com as duas transformações do esbuild em paralelo; o veredito aprovado fica em cache em `node_modules/.cache/metchess` (chave: conteúdo do arquivo + versão do esbuild + opções), então a segunda vez é instantânea. O CI começa sem cache e confere tudo.
+- Continuam falhando só no Windows, como antes: `maia.test.ts` (o onnxruntime não abre o caminho `/C:/...` com acento) e `puzzles.test.ts` (passa sozinho em 4,8 s, mas estoura os 5 s quando roda junto com os outros).
+## Coordenadas, último lance e lances possíveis (2026-12-11)
+- 3 opções novas em `settings.ts` (`coordenadas`, `ultimoLance`, `lancesPossiveis`), ligadas por padrão; só `false` desliga (dados antigos ou lixo voltam a ligado).
+- `Board.tsx` (o único tabuleiro chessground do app) usa as 3 ao montar e troca na hora quando mudam (`coordinates` + `redrawAll`, `highlight.lastMove`, `movable.showDests`).
+- Aparência > "Opções do tabuleiro": 3 interruptores novos (`role="switch"` + `aria-checked`, alvo de toque de 44px em todos os da seção) e a prévia mostra letras/números, o último lance (Cb1–c3) e os pontos dos lances possíveis.
+## Nova tela inicial: jogar em um toque (2026-12-11)
+- Início na ordem do protótipo aprovado: topo com o Clever Hans, saudação, uma frase curta dele e a pílula 🔥 dos dias seguidos; cartão "Jogar" (vai para `#/play`) com 3 atalhos: Online 10 min (`#/online?ritmo=10+0`), Contra bot (`#/bots`) e Com amigo (`#/play?opp=amigo`, no mesmo aparelho).
+- Puzzle do dia com tabuleiro pequeno da posição real (casas do tema e peças do conjunto escolhido, sem chessground) e botão "Resolver"; "Continuar aula" com nome da lição, nível da Escola e barra de progresso do nível; Liga e Missões lado a lado em cartões pequenos (dados do servidor; sem conta, só o convite); "Sua semana" com os 7 dias em bolinhas.
+- Nada saiu: meta de minutos, aula de hoje, XP, baú, moedas, ritmos online, níveis do computador e "Mais formas de jogar" ficaram abaixo. "Seu treino" virou os cartões de puzzle e aula; o card grande da liga virou o cartão pequeno (com rival e escudos).
+- Regras por estilo em `estilos.css` (Clube, Recreio, Estúdio, Sólido; Clássico usa o padrão), só com tokens do tema. Lógica pura em `src/screens/home/inicio.ts` com testes. Nada de chat livre nem compra nova na tela.
 
 ## Perguntas prontas ao Clever Hans na partida contra o bot (2026-12-11)
 - Botões "Qual a ameaça?", "Qual o plano?" e "Por que ele jogou isso?" abaixo dos controles (só contra o bot; nunca contra pessoas nem entre amigos). Sem texto livre, então vale para menores.

@@ -9,3 +9,4 @@
 .curr__radar-area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
 .curr__radar-rot { fill: var(--text-muted); font-size: 0.625rem; font-family: var(--font); }
 .escola__subnav { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.curr__passos { font-size: var(--fs-sm, .85rem); color: var(--text-2, inherit); }

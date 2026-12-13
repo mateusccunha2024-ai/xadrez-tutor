@@ -14,6 +14,9 @@ import { Chess } from 'chess.js';
 import { kv } from './logic';
 import { exerciciosDoTema, loadMetodo, nomeTema, PROVA_MIN, provaPassou, registrarProva, registrarResultado, saveMetodo, type MetodoEstado } from './escolaMetodoDados';
 import { TrilhaNiveis } from './EscolaInicio';
+import { faixaDoExame, faixaDoNivel, lerUsados, marcarUsado, textoDiploma } from '../../progress/caminho';
+import { shareText } from '../../platform/share';
+import { contarEvento } from '../../platform/metricas';
 import Exercicios from './EscolaExercicios';
 import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
 import PartidaBot from './EscolaPartida';
@@ -46,7 +49,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
   if (v.t === 'prova') {
     const nivel = NIVEIS.find((x) => x.n === v.n)!;
     return <Prova key={nivel.n} nivel={nivel} registrar={registrar}
-      salvar={(pct) => { registrarAcao('prova', pct >= PROVA_MIN * 100 - 1e-9); atualiza((e) => registrarProva(e, nivel.n, pct)); }}
+      salvar={(pct) => { contarEvento('exame'); registrarAcao('prova', pct >= PROVA_MIN * 100 - 1e-9); atualiza((e) => registrarProva(e, nivel.n, pct)); }}
       onExit={() => setV({ t: 'nivel', n: nivel.n })} />;
   }
   if (v.t === 'nivel') {
@@ -66,12 +69,14 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
         <ul class="escola__grid">
           {nivel.licoes.map((l) => {
             const a = estado.licoes[l.id];
+            const usados = lerUsados(kv());
             return (
               <li key={l.id}>
                 <button type="button" class={`escola__card${a !== undefined ? ' escola__card--done' : ''}`} onClick={() => setV({ t: 'licao', n: nivel.n, id: l.id })}>
                   <span class="escola__card-top"><span class="escola__nivel">{AREAS.find((x) => x.id === l.area)?.nome}</span><span class="escola__lado">{l.exercicios.length} exercícios</span></span>
                   <span class="escola__card-title">{a !== undefined && <span class="escola__check" aria-hidden="true"><Icone de="check" size={16} class="ico-inline" /></span>}{l.titulo}</span>
                   <span class="escola__card-sum">{l.objetivo}</span>
+                  <span class="curr__passos" aria-label={`Aprender ${a !== undefined ? 'feito' : 'a fazer'}, praticar ${a !== undefined ? 'feito' : 'a fazer'}, usar ${usados.includes(l.id) ? 'feito' : 'a fazer'}`}>{a !== undefined ? '✓' : '○'} Aprender · {a !== undefined ? '✓' : '○'} Praticar · {usados.includes(l.id) ? '✓' : '○'} Usar</span>
                   {a !== undefined && <span class="muted">Melhor: {a}/{l.exercicios.length} de primeira</span>}
                 </button>
               </li>
@@ -84,10 +89,10 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
             {calculoDoNivel(nivel.n).map((c) => <Calculo key={c.id} licao={c} onFeito={(ok) => registrar(calculoComoExercicio(c), ok)} />)}
           </Card>
         )}
-        <Card title="Prova de passagem" tone={provaPassou(estado, nivel.n) ? 'accent' : undefined}>
-          <p>{Math.min(PROVA_N, selecionarProva(nivel).length)} posições com relógio ({lerTempoProva(kv())} s cada). Acerte {Math.round(PROVA_MIN * 100)}% de primeira para passar ao nível {nivel.n + 1 <= NIVEIS.length ? nivel.n + 1 : 'final'}.</p>
+        <Card title={nivel.n < NIVEIS.length ? `Exame da faixa ${faixaDoExame(nivel.n).nome}` : 'Exame final da faixa Preta'} tone={provaPassou(estado, nivel.n) ? 'accent' : undefined}>
+          <p>{Math.min(PROVA_N, selecionarProva(nivel).length)} posições com relógio ({lerTempoProva(kv())} s cada). Acerte {Math.round(PROVA_MIN * 100)}% de primeira para ganhar a faixa {faixaDoExame(nivel.n).nome}. Pode refazer quantas vezes quiser: errar não tira nada.</p>
           {prova !== undefined && <p class="muted">Melhor resultado: {Math.round(prova)}%{provaPassou(estado, nivel.n) ? <> · aprovado <Icone de="check" size={16} class="ico-inline" /></> : ''}</p>}
-          <Button onClick={() => setV({ t: 'prova', n: nivel.n })}>Fazer a prova</Button>
+          <div class="actions"><Button onClick={() => setV({ t: 'prova', n: nivel.n })}>Fazer o exame</Button>{provaPassou(estado, nivel.n) && <Diploma n={nivel.n} />}</div>
         </Card>
       </div>
     );
@@ -103,7 +108,7 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
 const faixa = (n: NivelCurriculo): string => (n.ate === null ? `rating ${n.de}+` : `rating ${n.de}–${n.ate}`);
 
 type Passo = 'aprender' | 'exercicios' | 'partida';
-const PASSOS: { id: Passo; nome: string }[] = [{ id: 'aprender', nome: '1 · Aprender' }, { id: 'exercicios', nome: '2 · Exercícios' }, { id: 'partida', nome: '3 · Partida' }];
+const PASSOS: { id: Passo; nome: string }[] = [{ id: 'aprender', nome: '1 · Aprender' }, { id: 'exercicios', nome: '2 · Praticar' }, { id: 'partida', nome: '3 · Usar' }];
 
 function Licao({ nivel, licao, registrar, salvar, onExit }: { nivel: NivelCurriculo; licao: LicaoNivel; estado: MetodoEstado; registrar: (ex: Exercicio, ok: boolean) => void; salvar: (acertos: number) => void; onExit: () => void }) {
   const [passo, setPasso] = useState<Passo>('aprender');
@@ -125,7 +130,7 @@ function Licao({ nivel, licao, registrar, salvar, onExit }: { nivel: NivelCurric
           <Confete ativo={resultado.acertos > 0} />
           <p>Você acertou {resultado.acertos} de {resultado.total} de primeira. Os que errou voltam na sua revisão em 1, 3, 7 e 21 dias (aba Método).</p>
           <div class="actions">
-            <Button onClick={() => setPasso('partida')}>Jogar a partida do nível</Button>
+            <Button onClick={() => setPasso('partida')}>Usar: jogue a partida do tema</Button>
             <Button variant="secondary" onClick={() => setResultado(null)}>Refazer</Button>
             <Button variant="ghost" onClick={onExit}>Voltar ao nível</Button>
           </div>
@@ -133,7 +138,7 @@ function Licao({ nivel, licao, registrar, salvar, onExit }: { nivel: NivelCurric
       ) : (
         <Exercicios lista={licao.exercicios} onResultado={registrar} onFim={(r) => { salvar(r.acertos); setResultado(r); }} rotuloFim="Ver resultado" />
       ))}
-      {passo === 'partida' && <PartidaBot key="p" nivel={nivel.n} fen={licao.partida.fen} lado={licao.partida.lado} foco={licao.partida.foco} onExit={onExit} />}
+      {passo === 'partida' && <PartidaBot key="p" nivel={nivel.n} fen={licao.partida.fen} lado={licao.partida.lado} foco={licao.partida.foco} onExit={onExit} onUsado={() => { if (marcarUsado(kv(), licao.id)) contarEvento('usar'); }} />}
     </div>
   );
 }
@@ -189,7 +194,7 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
     return (
       <Card title={ok ? 'Aprovado!' : 'Quase lá'} tone={ok ? 'accent' : undefined}>
         <Confete ativo={ok} />
-        <p>Você acertou {res.acertos} de {res.total} de primeira ({Math.round(nota.pct)}%){res.tempo ? `, com ${res.tempo} por tempo esgotado` : ''}. {ok ? (prox ? `Nível ${prox.n} (${prox.nome}) liberado!` : 'Nível final concluído!') : `Precisa de ${Math.round(PROVA_MIN * 100)}%. Revise as lições e tente de novo.`}</p>
+        <p>Você acertou {res.acertos} de {res.total} de primeira ({Math.round(nota.pct)}%){res.tempo ? `, com ${res.tempo} por tempo esgotado` : ''}. {ok ? (prox ? `Faixa ${faixaDoNivel(prox.n).nome} conquistada! Nível ${prox.n} (${prox.nome}) liberado.` : 'Faixa Preta concluída!') : `Precisa de ${Math.round(PROVA_MIN * 100)}%. Revise as lições e tente de novo.`}</p>
         {!ok && temasErrados(respostas.current).length > 0 && (
           <div class="stack" style={{ gap: 'var(--s-2)' }}>
             <p><b>Onde você errou:</b> treine estes temas antes de tentar de novo.</p>
@@ -200,6 +205,7 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
         )}
         <div class="actions">
           {!ok && <Button onClick={() => { respostas.current = []; setRes(null); setComecou(false); setRodada((r) => r + 1); }}>Tentar de novo</Button>}
+          {ok && <Diploma n={nivel.n} />}
           <Button variant={ok ? 'primary' : 'ghost'} onClick={onExit}>Voltar ao nível</Button>
         </div>
       </Card>
@@ -224,5 +230,18 @@ function Prova({ nivel, registrar, salvar, onExit }: { nivel: NivelCurriculo; re
       <div class="escola-lesson__head"><button type="button" class="escola__back" onClick={onExit}>← Nível {nivel.n}</button><h2 class="escola-lesson__title">Prova do nível {nivel.n} · {nivel.nome}</h2></div>
       <Exercicios key={rodada} lista={lista} tempoSeg={seg} onResultado={anotar} onFim={(r) => { salvar((r.acertos / r.total) * 100); setRes(r); }} rotuloFim="Ver resultado" />
     </div>
+  );
+}
+
+/** Diploma da faixa: compartilha só a faixa, a data e os temas do nível. */
+function Diploma({ n }: { n: number }) {
+  const [msg, setMsg] = useState('');
+  const nv = NIVEIS.find((x) => x.n === n);
+  const temas = [...new Set((nv?.licoes ?? []).map((l) => l.titulo))];
+  return (
+    <>
+      <Button variant="secondary" onClick={async () => { contarEvento('diploma'); const r = await shareText(textoDiploma(n, temas, new Date())); setMsg(r === 'copied' ? 'Diploma copiado. Cole onde quiser.' : ''); }}>Compartilhar diploma</Button>
+      {msg && <span role="status" class="muted">{msg}</span>}
+    </>
   );
 }

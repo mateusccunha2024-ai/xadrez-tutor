@@ -4,7 +4,11 @@ import { getProgress } from '../../services';
 import { LICOES, TRILHAS, type Licao } from '../../content/escola';
 import { loadDesafios, loadEscola, maestriaTrilha } from './escola';
 import { textoMeta } from '../../progress/maestria';
-import { kv } from './logic';
+import { kv, loadLessonsDone } from './logic';
+import * as Cam from '../../progress/caminho';
+import { TRAIL } from '../../content/lessons';
+import { loadMetodo } from './escolaMetodoDados';
+import { contarEvento } from '../../platform/metricas';
 import { TabuleiroEscola } from './EscolaTabuleiro';
 import { registrarAcao } from '../../progress/jornadaServico';
 import * as C from '../../progress/ciclos';
@@ -196,4 +200,80 @@ export function HoraRevisar() {
   const l = C.paraRevisar(LICOES, loadEscola(kv()), C.lerJSON<Record<string, number>>(kv(), C.DATAS_KEY, {}), Date.now());
   if (!l.length) return null;
   return <a class="escola__link" href={`#/train?aba=escola&sub=biblioteca&id=${encodeURIComponent(l[0].id)}`}>Hora de revisar: {l[0].titulo}{l.length > 1 ? ` (+${l.length - 1})` : ''} →</a>;
+}
+
+/** Estratégia da Escola, etapa 6: sessão de 10 minutos com fim claro. */
+export function Sessao10({ revisoes }: { revisoes: number }) {
+  const dia = hojeDia();
+  const [feitos, setFeitos] = useState(() => Cam.lerSessao(kv(), dia));
+  const passo = Cam.proximoPasso(loadMetodo(kv()), loadLessonsDone(kv()));
+  const itens: { id: Cam.PassoSessao; t: string; s: string; href: string }[] = [
+    { id: 'revisao', t: 'Revisão', s: revisoes > 0 ? `${revisoes} posição(ões) para rever` : 'Lembre uma ideia já estudada', href: revisoes > 0 ? '#/train?aba=escola&sub=metodo' : '#/train?aba=escola&sub=progresso' },
+    { id: 'licao', t: 'Lição nova', s: passo.titulo, href: passo.href },
+    { id: 'desafio', t: 'Desafio', s: 'Um puzzle do seu nível', href: '#/train?aba=puzzles' },
+  ];
+  const marcar = (id: Cam.PassoSessao) => { const r = Cam.marcarSessao(kv(), dia, id); setFeitos(r.feitos); if (r.completou) contarEvento('sessao10'); };
+  const n = feitos.length;
+  return (
+    <section class="card sessao10" aria-labelledby="ex-s10">
+      <h2 id="ex-s10" class="hub-sec__h">Sessão de 10 minutos · {n} de 3</h2>
+      {n >= 3 ? <p class="extras__linha" role="status">Sessão completa! Bom trabalho. Se quiser, descanse e volte amanhã.</p> : (
+        <ol class="sessao10__lista">
+          {itens.map((it) => (
+            <li key={it.id}>
+              <a class={`sessao10__item${feitos.includes(it.id) ? ' sessao10__item--ok' : ''}`} href={it.href} onClick={() => marcar(it.id)}>
+                <span aria-hidden="true">{feitos.includes(it.id) ? '✓' : '○'}</span> <b>{it.t}</b> <small>{it.s}</small>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+const ROTULO_TEMA: Record<Cam.EstadoTema, string> = { novo: 'novo', aprendido: 'aprendido', firme: 'firme' };
+/** Estratégia da Escola, etapa 7: mapa dos temas (módulos de Lições) com novo, aprendido e firme. */
+export function MapaTemas() {
+  const feitas = loadLessonsDone(kv());
+  const reg = Cam.lerTemas(kv());
+  const agora = Date.now();
+  return (
+    <div>
+      <p class="extras__linha">Firme = você revisou o tema dias depois de aprender. Se ficar muito tempo sem ver, ele volta para "aprendido": vale revisar.</p>
+      <ul class="mapa-temas">
+        {TRAIL.map((m) => {
+          const completo = m.lessons.every((l) => feitas.includes(l.id));
+          const e = Cam.estadoTema(completo, reg[m.id], agora);
+          const prox = m.lessons.find((l) => !feitas.includes(l.id)) ?? m.lessons[0];
+          return (
+            <li key={m.id}>
+              <a class={`mapa-temas__t mapa-temas__t--${e.estado}`} href={`#/train?aba=licoes&id=${encodeURIComponent(prox.id)}`} onClick={() => { if (e.revisar) contarEvento('revisar_tema'); }}>
+                <b>{m.title}</b><small>{ROTULO_TEMA[e.estado]}{e.revisar ? ' · vale revisar' : ''}</small>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Estratégia da Escola, etapa 9: o aluno escolhe um objetivo e vê os módulos mais úteis para ele. */
+export function Objetivo() {
+  const [o, setO] = useState(() => Cam.lerObjetivo(kv()));
+  const rec = o ? Cam.recomendados(o, loadLessonsDone(kv())) : [];
+  return (
+    <section class="card" aria-labelledby="ex-obj">
+      <h2 id="ex-obj" class="hub-sec__h">Seu objetivo</h2>
+      <div class="extras__chips" role="group" aria-label="Seu objetivo">
+        {Cam.OBJETIVOS.map((x) => <button key={x.id} type="button" class="chip" aria-pressed={o === x.id} onClick={() => { Cam.escolherObjetivo(kv(), x.id); setO(x.id); contarEvento('objetivo'); }}>{x.nome}</button>)}
+      </div>
+      {o ? (
+        <ul class="extras__lista">
+          {rec.map((r) => <li key={r.modulo}><a class="escola__link" href={`#/train?aba=licoes&id=${encodeURIComponent(r.licao)}`}>Recomendado: {r.titulo} →</a></li>)}
+        </ul>
+      ) : <p class="extras__linha">Escolha um objetivo para ver os módulos mais úteis. Dá para trocar quando quiser, e nada fica escondido.</p>}
+    </section>
+  );
 }

@@ -8,10 +8,10 @@ import { kv, legalDests, UCI_RE } from './logic';
 import { adicionarAoSrs, analisarPartida, exerciciosDaPartida, loadMetodo, resumoPartida, saveMetodo } from './escolaMetodoDados';
 import { avaliarRapido, lanceDoBotTreino } from './escolaBot';
 
-interface Props { nivel: number; fen: string; lado: 'w' | 'b'; foco: string; onExit?: () => void }
+interface Props { nivel: number; fen: string; lado: 'w' | 'b'; foco: string; onExit?: () => void; /** Chamado quando a partida termina (passo Usar). */ onUsado?: () => void }
 
 /** Partida temática contra o bot do nível, com explicação depois da partida (e exercícios dos seus erros). */
-export default function PartidaBot({ nivel, fen: inicio, lado, foco, onExit }: Props) {
+export default function PartidaBot({ nivel, fen: inicio, lado, foco, onExit, onUsado }: Props) {
   const bot = botDoNivel(nivel);
   const game = useRef(new Chess(inicio));
   const run = useRef({ gen: 0, over: false });
@@ -32,7 +32,7 @@ export default function PartidaBot({ nivel, fen: inicio, lado, foco, onExit }: P
   function verificar(): boolean {
     const g = game.current;
     if (!g.isGameOver()) return false;
-    if (!run.current.over) registrarAcao('partida', true); // XP local; o servidor conta a partida online por conta própria
+    if (!run.current.over) { registrarAcao('partida', true); onUsado?.(); } // XP local; o servidor conta a partida online por conta própria
     run.current.over = true;
     setFim(g.isCheckmate() ? (g.turn() !== lado ? 'Xeque-mate! Você venceu.' : 'Xeque-mate. O bot venceu desta vez.') : g.isStalemate() ? 'Empate por afogamento.' : 'Empate.');
     return true;

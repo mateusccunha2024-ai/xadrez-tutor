@@ -12,6 +12,10 @@ export const ACESSORIOS: readonly Acessorio[] = [
   { id: 'cachecol', nome: 'Cachecol', slot: 'pescoco', medalha: 'seq-7', dica: 'Estude 7 dias seguidos.' },
   { id: 'borboleta', nome: 'Gravata-borboleta', slot: 'pescoco', medalha: 'jog-10', dica: 'Jogue 10 partidas.' },
   { id: 'faixa', nome: 'Faixa de campeão', slot: 'pescoco', medalha: 'vit-1', dica: 'Vença o computador pela primeira vez.' },
+  { id: 'boina', nome: 'Boina de enxadrista', slot: 'cabeca', medalha: 'lic-5', dica: 'Conclua 5 lições.' },
+  { id: 'mago', nome: 'Chapéu de mago', slot: 'cabeca', medalha: 'puz-100', dica: 'Resolva 100 puzzles.' },
+  { id: 'gravata-xadrez', nome: 'Gravata de tabuleiro', slot: 'pescoco', medalha: 'jog-1', dica: 'Jogue sua primeira partida.' },
+  { id: 'medalha', nome: 'Medalha de ouro', slot: 'pescoco', medalha: 'seq-30', dica: 'Estude 30 dias seguidos.' },
 ];
 
 /** Roupas/acessórios vendidos na Loja (comprados com moedas; id do item no servidor = `acc-<id>`). Separados dos de conquista. */
@@ -20,6 +24,8 @@ export const ACESSORIOS_LOJA: readonly AcessorioLoja[] = [
   { id: 'gorro', nome: 'Gorro', slot: 'cabeca', preco: 250 },
   { id: 'monoculo', nome: 'Monóculo', slot: 'rosto', preco: 200 },
   { id: 'capa', nome: 'Capa', slot: 'pescoco', preco: 350 },
+  { id: 'fone', nome: 'Fone de ouvido', slot: 'cabeca', preco: 300 },
+  { id: 'laco', nome: 'Laço na crina', slot: 'cabeca', preco: 150 },
 ];
 export const itemAcessorioLoja = (id: string): string => `acc-${id}`;
 
