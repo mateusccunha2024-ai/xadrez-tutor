@@ -1,5 +1,6 @@
 // L3: acessórios do Clever Hans desbloqueados por conquistas. Lógica pura + escolha guardada em localStorage.
-export type Slot = 'cabeca' | 'rosto' | 'pescoco';
+export type Slot = 'cabeca' | 'rosto' | 'pescoco' | 'cabelo' | 'roupa';
+export const SLOTS: readonly Slot[] = ['cabeca', 'rosto', 'pescoco', 'cabelo', 'roupa'];
 
 export interface Acessorio { id: string; nome: string; slot: Slot; medalha: string; dica: string }
 
@@ -25,7 +26,21 @@ export const ACESSORIOS_LOJA: readonly AcessorioLoja[] = [
   { id: 'monoculo', nome: 'Monóculo', slot: 'rosto', preco: 200 },
   { id: 'capa', nome: 'Capa', slot: 'pescoco', preco: 350 },
   { id: 'fone', nome: 'Fone de ouvido', slot: 'cabeca', preco: 300 },
-  { id: 'laco', nome: 'Laço na crina', slot: 'cabeca', preco: 150 },
+  { id: 'laco', nome: 'Bandana', slot: 'cabeca', preco: 150 },
+  // cabelos (sem nenhum = topete castanho)
+  { id: 'cabelo-raspado', nome: 'Cabelo raspado', slot: 'cabelo', preco: 150 },
+  { id: 'cabelo-cacheado', nome: 'Cabelo cacheado', slot: 'cabelo', preco: 200 },
+  { id: 'cabelo-coque', nome: 'Coque', slot: 'cabelo', preco: 200 },
+  { id: 'cabelo-moicano', nome: 'Moicano vermelho', slot: 'cabelo', preco: 250 },
+  { id: 'cabelo-longo', nome: 'Cabelo longo', slot: 'cabelo', preco: 250 },
+  { id: 'cabelo-grisalho', nome: 'Grisalho elegante', slot: 'cabelo', preco: 300 },
+  // roupas (sem nenhuma = jaqueta de couro preta)
+  { id: 'roupa-esporte', nome: 'Agasalho esportivo', slot: 'roupa', preco: 200 },
+  { id: 'roupa-moletom', nome: 'Moletom azul', slot: 'roupa', preco: 250 },
+  { id: 'roupa-jeans', nome: 'Jaqueta jeans', slot: 'roupa', preco: 250 },
+  { id: 'roupa-xadrez', nome: 'Camisa de tabuleiro', slot: 'roupa', preco: 300 },
+  { id: 'roupa-colete', nome: 'Colete social', slot: 'roupa', preco: 300 },
+  { id: 'roupa-terno', nome: 'Terno e gravata', slot: 'roupa', preco: 350 },
 ];
 export const itemAcessorioLoja = (id: string): string => `acc-${id}`;
 
@@ -53,7 +68,7 @@ export function alternar(atual: Equipados, id: string, liberados: readonly strin
 export function sanear(e: unknown, liberados: readonly string[]): Equipados {
   const out: Equipados = {};
   if (!e || typeof e !== 'object') return out;
-  for (const slot of ['cabeca', 'rosto', 'pescoco'] as const) {
+  for (const slot of SLOTS) {
     const id = (e as Record<string, unknown>)[slot];
     const a = typeof id === 'string' ? acessorioPorId(id) : undefined;
     if (a && a.slot === slot && liberados.includes(a.id)) out[slot] = a.id;

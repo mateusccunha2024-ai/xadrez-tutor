@@ -9,11 +9,6 @@ export type { Expression, EstadoMascote };
 export const EXPRESSIONS: Expression[] = ['neutro', 'feliz', 'pensando', 'alerta'];
 export { ESTADOS };
 
-export function mascotSrc(expression: Expression, base: string = import.meta.env.BASE_URL): string {
-  void expression;
-  return `${base}brand/clever-hans.png`;
-}
-
 export interface MascotProps {
   expression?: Expression;
   /** Estado animado (parado, falando, pensando, comemorando, preocupado, apontando). Vence `expression`. */
@@ -84,20 +79,19 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
     const t = setTimeout(() => { r = requestAnimationFrame(() => setPronto(true)); }, 300);
     return () => { clearTimeout(t); cancelAnimationFrame(r); };
   }, []);
-  const { pisca, orelha } = useVida(st);
+  const pisca = useVida(st);
   return (
     <span
       class={`mascot-wrap mascot2${pronto ? ' mascot2--pronto' : ''}`}
       data-estado={st}
       data-pisca={pisca ? '' : undefined}
-      data-orelha={orelha ? '' : undefined}
       style={{ width: size, height: size }}
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : `Clever Hans, ${st}`}
     >
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg monoculo={!eq.rosto} />
+          <HansSvg cabelo={eq.cabelo} roupa={eq.roupa} />
           {(eq.cabeca || eq.rosto || eq.pescoco) && <Acessorios equipados={eq} />}
         </span>
       </span>
@@ -113,13 +107,9 @@ function semMovimento(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/**
- * Piscar (a cada 3–6 s) e mexer a orelha (de vez em quando), por timer: a classe fica ligada só ~0,2 s
- * e a transição é curta, então entre um piscar e outro o SVG fica parado (nada roda por quadro).
- */
-function useVida(estado: EstadoMascote): { pisca: boolean; orelha: boolean } {
+/** Piscar a cada 3–6 s, por timer: o atributo fica ligado só ~0,2 s e a transição é curta, então entre um piscar e outro o SVG fica parado. */
+function useVida(estado: EstadoMascote): boolean {
   const [pisca, setPisca] = useState(false);
-  const [orelha, setOrelha] = useState(false);
   useEffect(() => {
     if (semMovimento() || (estado as string) === 'dormindo') return;
     let vivo = true;
@@ -129,12 +119,11 @@ function useVida(estado: EstadoMascote): { pisca: boolean; orelha: boolean } {
       depois(3000 + Math.random() * 3000, () => {
         setPisca(true);
         depois(180, () => setPisca(false));
-        if (Math.random() < 0.3) { setOrelha(true); depois(420, () => setOrelha(false)); }
         ciclo();
       });
     };
     ciclo();
     return () => { vivo = false; ts.forEach(clearTimeout); };
   }, [estado]);
-  return { pisca, orelha };
+  return pisca;
 }
