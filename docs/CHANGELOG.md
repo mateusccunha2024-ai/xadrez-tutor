@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Progresso salvo e juntado na conta (sem perder nada)
+- Causa da perda: "Já tenho conta" **substituía** o progresso do aparelho pelo da conta; a conta só recebia o progresso a cada 6 h (e nunca, se a conta foi criada sem "passar" ou estava vazia no login: envio pausado); rating, partidas, erros e dias de estudo (IndexedDB) nunca subiam.
+- Agora: login, criar senha e "Sincronizar agora" **juntam** os dois lados (`src/platform/sincMerge.ts`): números → maior, listas → união, preferências → a mais recente (horário por chave em `xt.sync.ts`). O IndexedDB vai junto (`xt.idb`). Fila de compras, posse da loja e moedas continuam só do servidor/aparelho.
+- Salvamento automático (`src/platform/autoSalvar.ts`): 30 s após mudar, 5 s após lição/partida, ao pausar o app; no máx. 1 envio a cada 3 min, nada se a foto é igual, e sem rede fica marcado até voltar.
+- Servidor: `/prog/set` só regrava os pedaços que mudaram. API igual (APKs antigos seguem funcionando).
+
 ## 2026-12-13 — Temas, peças, tabuleiros, fundos e Configurações
 - Fundo do app e cor da interface separados, com contraste automático; temas vermelhos e bordô.
 - Peças próprias redesenhadas e 10 conjuntos novos; 10 tabuleiros novos; 13 planos de fundo.
