@@ -1,0 +1,54 @@
+/* Site no computador (html.pc, ver app/pc.ts). Nada aqui vale no celular nem no APK. */
+.topo-pc { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s-8); padding: 0 var(--s-8); height: 60px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topo-pc__marca { font-family: Georgia, serif; font-size: 1.4rem; font-weight: 700; color: var(--text); text-decoration: none; white-space: nowrap; }
+.topo-pc ul { display: flex; flex: 1; align-items: stretch; gap: var(--s-5); height: 100%; margin: 0; padding: 0; list-style: none; }
+.topo-pc li:last-child { margin-left: auto; }
+.topo-pc li a { display: flex; align-items: center; gap: 6px; height: 100%; border-bottom: 3px solid transparent; border-top: 3px solid transparent; color: var(--text-muted); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.topo-pc li a:hover { color: var(--text); }
+.topo-pc li a[aria-current] { color: var(--text); border-bottom-color: var(--accent); }
+.topo-pc__ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+html.pc .shell { padding-left: 0 !important; }
+html.pc .shell__main, html.pc[data-estilo] .shell__main { max-width: 1440px; margin-inline: auto; padding: var(--s-6) var(--s-8); }
+html.pc .toast-wrap { padding-left: 0; bottom: var(--s-4); }
+
+/* Início: modos à esquerda, puzzle grande no centro, Hans, liga e amigos à direita. */
+html.pc .shell__main .stack.home-vivo { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) minmax(250px, 320px); grid-template-rows: auto auto 1fr; gap: var(--s-4) var(--s-6); align-items: start; }
+html.pc .shell__main .stack.home-vivo > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+html.pc .shell__main .stack.home-vivo > .home-fundo { position: absolute; }
+html.pc .shell__main .stack.home-vivo > .hn-jogar { grid-column: 1; grid-row: 1; }
+html.pc .shell__main .stack.home-vivo > .hn-continuar { grid-column: 1; grid-row: 2; }
+html.pc .shell__main .stack.home-vivo > .hn-puzzle { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; }
+html.pc .shell__main .stack.home-vivo > .hn-topo { grid-column: 3; grid-row: 1; flex-wrap: wrap; }
+html.pc .shell__main .stack.home-vivo > .hn-dupla { grid-column: 3; grid-row: 2; grid-template-columns: 1fr; }
+html.pc .shell__main .stack.home-vivo > .amigos-pc { grid-column: 3; grid-row: 3; }
+html.pc .hn-modos { flex-direction: column; grid-template-columns: 1fr; display: grid; }
+html.pc .hn-modo { flex-direction: row; justify-content: flex-start; gap: var(--s-3); padding-inline: var(--s-4); }
+html.pc .hn-puzzle .hn-tab { width: min(100%, calc(100dvh - 260px)); height: auto; aspect-ratio: 1 / 1; max-width: 640px; flex: none; }
+html.pc .hn-puzzle__txt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; max-width: 640px; }
+html.pc .hn-puzzle__txt p { flex: 1; margin: 0; }
+
+.amigos-pc ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.amigos-pc a { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-md); color: var(--text); text-decoration: none; }
+.amigos-pc a:hover { background: var(--surface-2); }
+.amigos-pc small { margin-left: auto; color: var(--text-muted); }
+
+/* Chat: conversas | conversa | perfil, em superfícies sólidas sobre o fundo. */
+.sopc { display: grid; grid-template-columns: 300px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: var(--s-4); height: calc(100dvh - 60px - 2 * var(--s-6)); }
+html.pc .sopc > * { min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg, 14px); }
+html.pc .sopc__lista, html.pc .sopc__perfil { overflow-y: auto; padding: var(--s-4); }
+html.pc .sopc__lista a[aria-current] { background: var(--surface-2); }
+html.pc .sopc .so--chat { min-height: 0; height: 100%; padding: 0 var(--s-4) var(--s-3); overflow: hidden; background: var(--surface); }
+html.pc .sopc .so--chat > [aria-label="Voltar"], html.pc .sopc .so__chead [aria-label="Voltar"] { display: none; }
+html.pc .sopc .so__msgs { min-height: 0; overflow-y: auto; background: none; scrollbar-width: thin; }
+html.pc .sopc .so__msgs > :first-child { margin-top: auto; }
+html.pc .sopc .so__colb { max-width: 460px; }
+html.pc .sopc .so__bub { border-radius: 16px; box-shadow: none; }
+html.pc .sopc .so__bub:hover { filter: brightness(1.12); }
+html.pc .sopc .so__bub--me { background: color-mix(in srgb, var(--accent) 24%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); }
+html.pc .sopc .so__bub--me .so__sub { color: var(--text-muted); }
+html.pc .sopc .so__sep { flex: none; }
+html.pc .sopc .so__desafio { min-width: 280px; gap: var(--s-2); padding: var(--s-2); border-left: 4px solid var(--accent); }
+html.pc .sopc .so__desafio b { font-size: var(--fs-lg); }
+.sopc__perfil { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; }
+.sopc__perfil .btn { align-self: stretch; }
+@media (max-width: 1199px) { html.pc .shell__main .stack.home-vivo { grid-template-columns: 220px minmax(0, 1fr) 240px; column-gap: var(--s-4); } html.pc .shell__main, html.pc[data-estilo] .shell__main { padding-inline: var(--s-4); } .sopc { grid-template-columns: 240px minmax(0, 1fr) 220px; } }

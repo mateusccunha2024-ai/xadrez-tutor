@@ -1,3 +1,5 @@
+import { usePC } from '../../app/pc';
+import { AmigosPC } from './AmigosPC';
 import { useEffect, useState } from 'preact/hooks';
 import { buildTodayPlan, COACH_NAME, type TodayPlan } from '../../coach';
 import { LESSONS } from '../../content/lessons';
@@ -86,6 +88,7 @@ const FUNDO: [string, number, number, number][] = [
 ];
 
 function HomeScreen() {
+  const pc = usePC();
   const [data, setData] = useState<Data | null>(null);
   const [erro, setErro] = useState(false);
   const [aula, setAula] = useState<AulaEstado>(() => lerAula(kv(), new Date()));
@@ -197,6 +200,7 @@ function HomeScreen() {
         {ve('liga') && <LigaMini mini />}
         {ve('missoes') && <MissoesMini />}
       </div>
+      {pc && <AmigosPC />}
 
       {/* 6. sua semana */}
       {ve('semana') && semana.length === 7 && (

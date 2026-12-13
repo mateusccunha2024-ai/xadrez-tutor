@@ -1,5 +1,10 @@
 # Changelog
 
+## Site no computador: Mesa de jogo (2026-12-13)
+- Só com mouse e a partir de 1024 px: menu no topo, atalhos de teclado (1–8; O, B, A, P no Início; desligados em partida).
+- Início em 3 colunas com o puzzle do dia grande no centro e amigos online à direita.
+- Chat de amigos em 3 colunas (conversas, conversa, perfil com Desafiar). Celular e APK não mudam.
+
 ## MDB 34–48: organização e clareza (2026-12-13)
 - PC: Início e Jogar em duas colunas, destaque ao passar o mouse, barra de rolagem fina.
 - Botão principal com relevo que afunda, "Mais ritmos" discreto, abas de Treinar fixas, filtros que mostram haver mais.

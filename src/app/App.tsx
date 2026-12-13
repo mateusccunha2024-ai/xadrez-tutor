@@ -17,6 +17,8 @@ import { RecordeWatcher } from './RecordeWatcher';
 import { AvatarWatcher } from './AvatarWatcher';
 import { PushPrompt } from './PushPrompt';
 import { PainelMais } from './PainelMais';
+import { TopoPC } from './TopoPC';
+import { ligarAtalhos, usePC } from './pc';
 import { useBarra } from './useBarra';
 import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
@@ -32,13 +34,18 @@ const ICONS: Record<NavKey, preact.ComponentChildren> = {
 };
 
 export function App() {
-  const { path } = useLocation();
+  const { path, query } = useLocation();
   const route = matchRoute(routes, path);
   const barra = useBarra(navItems);
   const Screen = route.component;
 
   useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
   useEffect(() => initDevice(), []);
+  const pc = usePC();
+  useEffect(() => {
+    document.documentElement.classList.toggle('pc', pc);
+    return pc ? ligarAtalhos(() => location.hash.slice(1).split('?')[0] || '/') : undefined;
+  }, [pc]);
   // Com o app parado, baixa as abas da barra (a troca de aba fica instantânea sem pesar na abertura).
   useEffect(() => {
     const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -72,6 +79,7 @@ export function App() {
 
   return (
     <div class="shell">
+      {pc && route.nav && <TopoPC path={route.path} aba={query.aba} pontos={{ '#/rankings': novidadeLiga, '#/amigos': socialPendente }} />}
       <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Pular para o conteúdo</a>
       <main key={route.path} id="main" class="shell__main xt-tela" tabIndex={-1} style={{ outline: 'none' }}>
         <Screen />
@@ -86,7 +94,7 @@ export function App() {
       <AvatarWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
-      <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} />} />
+      {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} />} />}
     </div>
   );
 }

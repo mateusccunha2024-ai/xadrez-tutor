@@ -12,6 +12,8 @@ import {
 } from '../../social/state';
 import { podeAssistir, salvarOpcaoAtividade, textoAtividade } from '../../social/atividade';
 import Chat from './Chat';
+import { usePC } from '../../app/pc';
+import '../../app/pc.css';
 import Duelos from './Duelos';
 import { Avatar } from './ui';
 import './social.css';
@@ -45,6 +47,8 @@ export default function Social() {
 
 function SocialAtivo({ conta }: { conta: ContaLocal }) {
   const { query } = useLocation();
+  const pc = usePC();
+  const [desafiar, setDesafiar] = useState<AmigoInfo | null>(null);
   const [est, setEst] = useState<EstadoSocial | null>(null);
   const [convs, setConvs] = useState<ResumoConversa[]>([]);
   const [aba, setAba] = useState<Aba>(query.aba === 'duelos' ? 'duelos' : 'amigos');
@@ -82,7 +86,7 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   useEffect(() => {
     vivo.current = true;
     void recarregar();
-    const parar = repetirVisivel(() => { if (!query.c) void recarregar(false, true); }, 15000, 0); // fora da tela: pausa
+    const parar = repetirVisivel(() => { if (!query.c || pc) void recarregar(false, true); }, 15000, 0); // fora da tela: pausa
     return () => { vivo.current = false; parar(); };
   }, [query.c]);
 
@@ -96,7 +100,31 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   const maior13 = est.maior13 ?? lerIdade() ?? false;
 
   if (query.c) {
-    return <Chat key={query.c} conta={conta} convId={query.c} maior13={maior13} amigos={est.amigos} onVoltar={() => { location.hash = '#/amigos'; void recarregar(); }} />;
+    const chat = <Chat key={query.c} conta={conta} convId={query.c} maior13={maior13} amigos={est.amigos} onVoltar={() => { location.hash = '#/amigos'; void recarregar(); }} />;
+    if (!pc) return chat;
+    const conv = convs.find((c) => c.id === query.c);
+    const outro = conv?.tipo === 'dm' ? est.amigos.find((a) => conv.membros.some((m) => m.id === a.id)) : undefined;
+    return (
+      <div class="sopc">
+        <aside class="sopc__lista so" aria-label="Conversas">
+          <Conversas convs={convs} conta={conta} amigos={est.amigos} maior13={maior13} onMudou={recarregar} onErro={setErro} />
+        </aside>
+        {chat}
+        <aside class="sopc__perfil" aria-label="Perfil">
+          {outro ? (
+            <>
+              <Avatar nome={outro.apelido} tam={84} online={outro.online} avatar={outro.avatar} contaId={outro.id} />
+              <h2>{outro.apelido}</h2>
+              <p class="so__sub">{outro.emPartida || outro.jogoId ? 'em partida' : outro.online ? 'online agora' : 'offline'} · rating {outro.rating}</p>
+              <Button onClick={() => setDesafiar(outro)}>Desafiar</Button>
+            </>
+          ) : <p class="so__sub">{conv?.tipo === 'grupo' ? `Grupo com ${conv.membros.length} pessoas` : 'Conversa'}</p>}
+          <Button variant="secondary" href="#/amigos">Todos os amigos</Button>
+        </aside>
+        {desafiar && <OpcoesAmigo amigo={desafiar} maior13={maior13} onClose={() => setDesafiar(null)} onMudou={recarregar} onAviso={setAviso} onErro={setErro} onConversar={() => setDesafiar(null)} />}
+        {(erro || aviso) && <Toast tone={erro ? 'error' : undefined} message={erro || aviso} onClose={() => { setErro(''); setAviso(''); }} />}
+      </div>
+    );
   }
 
   const pendentes = est.recebidos.length;
