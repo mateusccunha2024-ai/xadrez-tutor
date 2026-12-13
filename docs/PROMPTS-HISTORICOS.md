@@ -53,3 +53,14 @@ Salve cada resultado como `public/hans-hist/<arquivo>` e inclua o nome (sem `.we
 | `hm-oculos.webp` | Óculos de armação grossa cor de tartaruga. |
 | `hm-colete.webp` | Colete vinho com padrão geométrico art déco dourado, só o tronco. |
 | `hm-sobretudo.webp` | Sobretudo cinza-azulado dos anos 1920 com gola larga, ombros e peito. |
+
+## Escola Soviética
+
+| Arquivo | Peça |
+|---|---|
+| `es-gorro.webp` | Gorro de pele com abas, marrom. |
+| `es-cachecol.webp` | Cachecol de lã vermelho com franjas creme. |
+| `es-oculos.webp` | Óculos quadrados de armação escura dos anos 1950. |
+| `es-pioneiro.webp` | Lenço vermelho de pescoço amarrado com nó, sem símbolos. |
+| `es-casaco.webp` | Casaco pesado de lã verde-escuro com gola de pele, ombros e peito. |
+| `es-medalha.webp` | Medalha dourada com fita vermelha e um rei de xadrez, sem texto nem símbolos políticos. |

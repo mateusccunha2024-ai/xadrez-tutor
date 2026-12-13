@@ -21,7 +21,7 @@ export const hm: ColecaoHist = {
     ['leques', 'c', 'Leques déco', 'escuro', '#14293a', '#07121c', 'escamas', '#d9b45c', 'Leques sobrepostos são um dos desenhos mais usados no art déco.'],
     ['cartaz', 'c', 'Cartaz de torneio', 'claro', '#f4e4c0', '#e8b074', 'riscas', '#a83a22', 'Cartazes de torneios e exposições usavam tipografia grande e cores chapadas.'],
     ['viena', 'r', 'Café de Viena', 'escuro', '#3a1f2a', '#160a10', 'ladrilho', '#e0b870', 'Cafés de Viena eram ponto de encontro de mestres nos anos 1920.'],
-    ['nova-york', 'r', 'Arranha-céu 1924', 'escuro', '#1c2250', '#090b1e', 'colunas', '#f0c46a', 'O torneio de Nova York de 1924 reuniu a elite mundial. Richard Réti venceu ali o campeão da época, Capablanca.'],
+    ['nova-york', 'r', 'Arranha-céu 1924', 'escuro', '#1c2250', '#090b1e', 'colunas', '#f0c46a', 'O torneio de Nova York de 1924 reuniu a elite mundial. Richard Réti venceu ali uma partida famosa contra o campeão Capablanca.'],
     ['carlsbad', 'e', 'Águas de Carlsbad', 'claro', '#dff3ee', '#a9d6cc', 'ondas', '#2a6a60', 'A estância de Carlsbad sediou torneios famosos, como o de 1929, vencido por Nimzowitsch.'],
   ],
   molduras: [
@@ -36,6 +36,6 @@ export const hm: ColecaoHist = {
     ['fedora', 'r', 'Chapéu fedora', 'cabeca', 'fedora', '#4a4038', '#1c1712', 'O fedora virou símbolo da década.'],
     ['oculos', 'e', 'Óculos de tartaruga', 'rosto', 'oculos', '#6b3a14', '#cfe8f5', 'Armações grossas de casco de tartaruga eram moda no período.'],
     ['colete', 'm', 'Colete geométrico', 'pescoco', 'colete', '#7a2a44', '#e8c14a', 'Padrões geométricos saíram da arte e foram parar nas roupas.'],
-    ['sobretudo', 'l', 'Sobretudo de 1924', 'pescoco', 'casaco', '#3a3f4a', '#d9b45c', 'Em Nova York, 1924, o Gambito Réti derrubou Capablanca, que não perdia havia oito anos. Foi o grande triunfo das novas ideias.'],
+    ['sobretudo', 'l', 'Sobretudo de 1924', 'pescoco', 'casaco', '#3a3f4a', '#d9b45c', 'Em Nova York, 1924, a Abertura Réti derrubou Capablanca, que não perdia havia oito anos. Foi o grande triunfo das novas ideias.'],
   ],
 };

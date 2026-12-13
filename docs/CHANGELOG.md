@@ -6,6 +6,7 @@
 - Lote 2/8: Era Romântica.
 - Lote 3/8: Escola Clássica.
 - Lote 4/8: Hipermodernos.
+- Lote 5/8: Escola Soviética.
 
 
 ## ADM: baús, banimento e exclusão de conta; Coleção com bloqueados (2026-12-13)
