@@ -37,3 +37,10 @@
 .ap .pf-themes .pf-theme { padding: var(--s-2) 4px; }
 .ap .pf-themes:has(.ap-cor) { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .ap .pf-theme__sw.ap-cor { display: block; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+
+/* MDB 23: tabuleiros, peças e desenhos em 3 colunas no celular. */
+@media (max-width: 420px) {
+  .ap .pf-themes:has(.pf-opt) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ap .pf-prev { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+  .ap .pf-prev.ap-papel { aspect-ratio: 3 / 4; }
+}
