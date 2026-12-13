@@ -6,6 +6,9 @@
 - Ganha-se jogando (baú diário, vitórias, missões, Liga), no máximo 3 grátis por dia, ou com moedas ganhas no jogo. Moedas compradas não abrem baú.
 - Aba nova "Coleção" (celular e PC); atalhos do PC passam a 1–9.
 
+## Início compacto no computador (2026-12-13)
+- Usa a largura toda da tela (a partir de 1500 px, uma coluna a mais), botões baixos, ritmo em pílulas com "Começar partida", cartões menores e resumo à direita. Celular não muda.
+
 ## Caixas transparentes (2026-12-13)
 - Aparência → Desenho de fundo: chave "Caixas transparentes" (desligada por padrão). Os painéis ficam quase transparentes; janelas e a prévia continuam sólidas.
 

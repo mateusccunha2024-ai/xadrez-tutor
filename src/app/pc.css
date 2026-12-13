@@ -11,21 +11,42 @@ html.pc .shell { padding-left: 0 !important; }
 html.pc .shell__main, html.pc[data-estilo] .shell__main { max-width: 1440px; margin-inline: auto; padding: var(--s-6) var(--s-8); }
 html.pc .toast-wrap { padding-left: 0; bottom: var(--s-4); }
 
-/* Início: modos à esquerda, puzzle grande no centro, Hans, liga e amigos à direita. */
-html.pc .shell__main .stack.home-vivo { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) minmax(250px, 320px); grid-template-rows: auto auto 1fr; gap: var(--s-4) var(--s-6); align-items: start; }
-html.pc .shell__main .stack.home-vivo > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
-html.pc .shell__main .stack.home-vivo > .home-fundo { position: absolute; }
-html.pc .shell__main .stack.home-vivo > .hn-jogar { grid-column: 1; grid-row: 1; }
-html.pc .shell__main .stack.home-vivo > .hn-continuar { grid-column: 1; grid-row: 2; }
-html.pc .shell__main .stack.home-vivo > .hn-puzzle { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; }
-html.pc .shell__main .stack.home-vivo > .hn-topo { grid-column: 3; grid-row: 1; flex-wrap: wrap; }
-html.pc .shell__main .stack.home-vivo > .hn-dupla { grid-column: 3; grid-row: 2; grid-template-columns: 1fr; }
-html.pc .shell__main .stack.home-vivo > .amigos-pc { grid-column: 3; grid-row: 3; }
-html.pc .hn-modos { flex-direction: column; grid-template-columns: 1fr; display: grid; }
-html.pc .hn-modo { flex-direction: row; justify-content: flex-start; gap: var(--s-3); padding-inline: var(--s-4); }
-html.pc .hn-puzzle .hn-tab { width: min(100%, calc(100dvh - 260px)); height: auto; aspect-ratio: 1 / 1; max-width: 640px; flex: none; }
-html.pc .hn-puzzle__txt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; max-width: 640px; }
-html.pc .hn-puzzle__txt p { flex: 1; margin: 0; }
+/* Início compacto (densidade de painel): ações à esquerda, cartões no meio, resumo à direita. */
+html.pc .shell__main .stack.home-vivo { display: grid; grid-template-columns: 216px minmax(0, 1fr) minmax(0, 1fr) 272px; grid-auto-rows: 4px; grid-auto-flow: row dense; column-gap: 12px; row-gap: 0; align-items: start; max-width: 1080px; width: 100%; margin-inline: auto; font-size: 0.875rem; }
+html.pc .shell__main .stack.home-vivo > * { grid-column: 2 / span 2; min-width: 0; margin: 0; }
+html.pc .shell__main .stack.home-vivo > :is(.home-fundo, .sr-only) { position: absolute; }
+html.pc .shell__main .stack.home-vivo > .hn-jogar { grid-column: 1; }
+html.pc .shell__main .stack.home-vivo > .hn-puzzle { grid-column: 2; display: flex; flex-direction: column; align-items: stretch; }
+html.pc .shell__main .stack.home-vivo > .hn-continuar { grid-column: 3; }
+html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .hn-semana) { grid-column: 4; }
+html.pc .shell__main .stack.home-vivo > .hn-dupla { grid-template-columns: 1fr; }
+html.pc .shell__main .stack.home-vivo > .hub-hero { display: none; } /* repete a coluna da esquerda */
+html.pc .home-vivo :is(.card, .hn-jogar, .hn-continuar) { padding: 12px; }
+html.pc .home-vivo :is(h2, .hn-h, .lesson__h, .hub-sec__h) { font-size: 0.875rem; margin: 0; }
+html.pc .home-vivo .hn-topo { gap: 8px; }
+html.pc .home-vivo .hn-topo__av > * { zoom: 0.65; }
+html.pc .home-vivo .hn-jogar__btn { display: none; }
+.ritmos-pc { display: grid; gap: 8px; }
+.ritmos-pc > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ritmos-pc button { min-height: 32px; padding: 0; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: 600 0.8125rem var(--font, inherit); cursor: pointer; }
+.ritmos-pc button[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ritmos-pc__ir { display: flex; align-items: center; justify-content: center; min-height: 36px; border-radius: 8px; background: var(--accent); color: var(--text-on-accent); font-weight: 800; text-decoration: none; }
+html.pc .hn-modos { display: grid; grid-template-columns: 1fr; gap: 6px; }
+html.pc .home-vivo .hn-modo { flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 34px; padding: 0 10px; font-size: 0.8125rem; }
+html.pc .hn-modo svg { width: 16px; height: 16px; }
+html.pc .hn-puzzle .hn-tab { width: 100%; height: auto; aspect-ratio: 1 / 1; flex: none; }
+html.pc .hn-puzzle__txt { display: flex; flex-direction: column; gap: 6px; }
+html.pc .hn-puzzle__txt p { margin: 0; }
+html.pc .home-vivo :is(.btn, .btn--lg) { min-height: 34px; padding-block: 4px; font-size: 0.8125rem; }
+html.pc .hoje .lesson { gap: 8px; }
+html.pc .hoje__top { zoom: 0.55; justify-content: flex-start; }
+html.pc .home-vivo .lesson__list { gap: 4px; }
+html.pc .home-vivo .lesson__item { min-height: 32px; padding: 2px 8px; }
+html.pc .home-vivo .hub-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+html.pc .home-vivo .tile { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; min-height: 0; padding: 8px; }
+html.pc .home-vivo .tile__ico { grid-row: span 2; zoom: 0.7; }
+html.pc .home-vivo .tile__t { font-size: 0.8125rem; }
+html.pc .home-vivo .tile__s { font-size: 0.75rem; }
 
 .amigos-pc ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
 .amigos-pc a { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-md); color: var(--text); text-decoration: none; }
@@ -51,8 +72,29 @@ html.pc .sopc .so__desafio { min-width: 280px; gap: var(--s-2); padding: var(--s
 html.pc .sopc .so__desafio b { font-size: var(--fs-lg); }
 .sopc__perfil { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; }
 .sopc__perfil .btn { align-self: stretch; }
-@media (max-width: 1199px) { html.pc .shell__main .stack.home-vivo { grid-template-columns: 220px minmax(0, 1fr) 240px; column-gap: var(--s-4); } html.pc .shell__main, html.pc[data-estilo] .shell__main { padding-inline: var(--s-4); } .sopc { grid-template-columns: 240px minmax(0, 1fr) 220px; } }
-/* Saudação na coluna estreita: avatar e nome em cima, frase inteira embaixo, botões por último. */
-html.pc .shell__main .stack.home-vivo > .hn-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+@media (max-width: 1199px) { html.pc .shell__main .stack.home-vivo { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr) 230px; } html.pc .shell__main, html.pc[data-estilo] .shell__main { padding-inline: var(--s-4); } .sopc { grid-template-columns: 240px minmax(0, 1fr) 220px; } }
+html.pc .shell__main .stack.home-vivo > .hn-topo { display: flex; flex-wrap: wrap; align-items: center; }
 html.pc .hn-topo .hn-topo__oi { flex: 1 1 7em; margin: 0; }
 html.pc .hn-topo .hn-topo__frase { flex: 1 1 100%; margin: 0; }
+html.pc .shell__main .stack.home-vivo > :is(.hoje, .home-extras) { grid-column: 3; }
+html.pc .shell__main .stack.home-vivo > .hub-sec { grid-column: 1 / span 3; }
+html.pc .hn-modos li:first-child { display: none; } /* o ritmo já está nas pílulas */
+/* Tela cheia (horizontal): ocupa a largura; a partir de 1500px ganha mais uma coluna em vez de esticar os botões. */
+html.pc .shell__main:has(> .home-vivo), html.pc[data-estilo] .shell__main:has(> .home-vivo) { max-width: none; }
+html.pc .shell__main .stack.home-vivo { max-width: 1840px; }
+@media (min-width: 1500px) {
+  html.pc .shell__main .stack.home-vivo { grid-template-columns: 250px repeat(3, minmax(0, 1fr)) 320px; column-gap: 16px; font-size: 0.9375rem; }
+  html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .hn-semana) { grid-column: 5; }
+  html.pc .shell__main .stack.home-vivo > :is(.home-extras, .hub-sec) { grid-column: 4; }
+  html.pc .home-vivo .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html.pc .home-vivo .niveis { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); overflow: visible; margin: 0; padding: 0; gap: 8px; }
+/* Laterais com largura fixa; o meio cresce. */
+@media (min-width: 1200px) and (max-width: 1499px) { html.pc .shell__main .stack.home-vivo { grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr) 280px; } }
+@media (min-width: 1500px) {
+  html.pc .shell__main .stack.home-vivo { max-width: none; grid-template-columns: 280px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) 300px; }
+  html.pc .shell__main .stack.home-vivo > .hn-semana { grid-column: 4; }
+  html.pc .shell__main .stack.home-vivo > .hub-sec:has(.niveis) { grid-column: 2 / span 2; }
+}
+@media (min-width: 1500px) { html.pc .shell__main .stack.home-vivo > .hn-dupla { grid-column: 1; } /* liga e missões enchem a coluna de jogar */ }
+html.pc .home-vivo .lesson__name { flex: 1 1 0; }
