@@ -1,3 +1,4 @@
+import { lerTela } from '../../platform/tela';
 import { compartilharCartao, fraseDoCartao } from '../../platform/cartao';
 import { primeiraVitoria } from '../../platform/metricas';
 import { registrarErro } from '../../ui/mapaCalor';
@@ -222,7 +223,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
   return (
     <>
       <div class="stats">
-        <span>Seu rating: <strong>{state.rating}</strong>{delta !== null && delta !== 0 && <> <span class={`rating-delta ${delta > 0 ? 'rating-delta--up' : 'rating-delta--down'}`}>{delta > 0 ? `+${delta}` : delta}</span></>}</span>
+        {lerTela().pontosPuzzle && <span>Seu rating: <strong>{state.rating}</strong>{delta !== null && delta !== 0 && <> <span class={`rating-delta ${delta > 0 ? 'rating-delta--up' : 'rating-delta--down'}`}>{delta > 0 ? `+${delta}` : delta}</span></>}</span>}
         <span>Hoje: <strong>{state.day.solved}</strong>/{state.day.count} resolvidos</span>
       </div>
       <div class="chips" role="group" aria-label="Tema">
@@ -237,7 +238,7 @@ export default function PuzzlesTab({ initialTheme, puzzleId, challenge, meusErro
         <EmptyState title={meusErros ? 'Sem erros para treinar' : 'Acabaram os puzzles'} text={meusErros ? 'Jogue e analise partidas: os lances em que você errou viram puzzles aqui.' : theme ? 'Você já fez todos deste tema. Escolha outro tema.' : 'Você já fez todos os puzzles disponíveis. Volte amanhã!'} mood="feliz" />
       ) : (
         <>
-          <div class="turn">Puzzle {puzzle.rating}{phase === 'done' && ` · ${puzzle.themes.slice(0, 3).map(themeName).join(' · ')}`}<ComboMedidor n={combo.n} quase={combo.quase} /></div>
+          <div class="turn">Puzzle{lerTela().pontosPuzzle ? ` ${puzzle.rating}` : ''}{phase === 'done' && ` · ${puzzle.themes.slice(0, 3).map(themeName).join(' · ')}`}<ComboMedidor n={combo.n} quase={combo.quase} /></div>
           <Board
             fen={fen}
             orientation={puzzle.color}

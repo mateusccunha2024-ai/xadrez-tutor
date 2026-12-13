@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import type { NomeIcone } from '../../ui';
+import { CARTOES_INICIO, mudarTela, type Tela } from '../../platform/tela';
+import { lerFundo, salvarFundo, tirarFundo } from '../../platform/fundo';
+import { DEFAULT_THEME, getTheme } from '../../ui/themes';
 import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
 import { UpdateDialog } from '../../app/UpdateNotice';
 import { openExternal } from '../../platform/inappbrowser';
@@ -120,7 +125,8 @@ export default function Profile() {
             : sec === 'premium' ? <PremiumCard setAviso={setAviso} />
             : sec === 'backup' ? <Backup setAviso={setAviso} onImported={reload} />
             : sec === 'atualizacao' ? <Updates />
-            : <Settings onChange={reload} secao={sec === 'som' || sec === 'notif' ? sec : 'geral'} />}
+            : sec === 'conta' ? <ContaCard />
+            : <Settings onChange={reload} secao={sec} />}
         </ConfigPanel>
       )}
 
@@ -389,7 +395,7 @@ function Notificacoes() {
   );
 }
 
-function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 'som' | 'notif' }) {
+function Settings({ onChange, secao }: { onChange: () => void; secao: string }) {
   const store = getSettings();
   const [s, setS] = useState(store.get());
   const [chatDesc, setChatDesc] = useState(() => chatDesconhecidos());
@@ -407,60 +413,127 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: 'geral' | 
     }
   }
 
-  if (secao === 'som') return (
-    <Card title="Som e voz">
-      <div class="stack" style={{ gap: 'var(--s-2)' }}>
-        <Switch label="Som das peças e mensagens" checked={s.som} onChange={(v) => store.update({ som: v })} />
-        {voiceSupported() && <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />}
-      </div>
-    </Card>
+  const t = s.tela;
+  const chave = (label: string, k: Exclude<keyof Tela, 'ocultos'>, dica?: string) => (
+    <>
+      <Switch label={label} checked={t[k]} onChange={(v) => mudarTela({ [k]: v })} />
+      {dica && <Dica>{dica}</Dica>}
+    </>
   );
-  if (secao === 'notif') return (
-    <Card title="Notificações">
-      <div class="stack" style={{ gap: 'var(--s-2)' }}>
-        <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
-        <Notificacoes />
-        <SwitchMetricas />
-      </div>
-    </Card>
+  const opcao = (label: string, k: 'coordenadas' | 'ultimoLance' | 'lancesPossiveis' | 'paralaxe' | 'animacoes', dica?: string) => (
+    <>
+      <Switch label={label} checked={s[k]} onChange={(v) => store.update({ [k]: v })} />
+      {dica && <Dica>{dica}</Dica>}
+    </>
   );
+  const card = (titulo: string, filhos: ComponentChildren) => <Card title={titulo}><div class="stack" style={{ gap: 'var(--s-2)' }}>{filhos}</div></Card>;
+  const link = (href: string, icone: NomeIcone, titulo: string, sub: string) => (
+    <a class="tile pf-atalho" href={href}>
+      <span class="tile__ico" aria-hidden="true"><Icone de={icone} size={22} /></span>
+      <span class="tile__t">{titulo}</span>
+      <span class="tile__s">{sub}</span>
+    </a>
+  );
+
+  if (secao === 'tabuleiro') return card('Tabuleiro e peças', <>
+    {link('#/aparencia', 'knight', 'Escolher tabuleiro e peças', 'Com prévia em Aparência')}
+    {opcao('Coordenadas', 'coordenadas')}
+    {opcao('Destacar o último lance', 'ultimoLance')}
+    {opcao('Mostrar lances possíveis', 'lancesPossiveis')}
+    {opcao('Peças em 3D', 'paralaxe', 'Sombra nas peças e leve movimento ao inclinar o celular')}
+    {chave('Figuras das peças na notação', 'figuras', 'Mostra ♘f3 no lugar de Cf3 nas listas de lances')}
+  </>);
+  if (secao === 'jogo') return card('Estilo de jogo', <>
+    <Switch label="Som das peças e mensagens" checked={s.som} onChange={(v) => store.update({ som: v })} />
+    {chave('Mostrar ratings durante a partida', 'rating')}
+    {chave('Títulos e distintivos ao lado dos nomes', 'selos')}
+    {chave('Pontos de puzzle', 'pontosPuzzle', 'Desligado: modo clássico, sem número de rating nos puzzles')}
+  </>);
+  if (secao === 'perfil') return card('Perfil', <>
+    <span id="meta-l">Meta diária</span>
+    <div class="ob__chips" role="group" aria-labelledby="meta-l">
+      {METAS.map((m) => (
+        <button key={m} type="button" class="chip" style={{ minHeight: '44px' }} aria-pressed={s.metaMin === m} onClick={() => setMeta(m)}>{m} min</button>
+      ))}
+    </div>
+    {link('#/profile', 'people', 'Seu perfil', 'Nome, avatar, títulos e estatísticas')}
+  </>);
+  if (secao === 'inicio') return card('Página inicial', <>
+    <Dica>Escolha o que aparece no Início.</Dica>
+    {CARTOES_INICIO.map((c) => (
+      <Switch key={c.id} label={c.nome} checked={!t.ocultos.includes(c.id)} onChange={(v) => mudarTela({ ocultos: v ? t.ocultos.filter((x) => x !== c.id) : [...t.ocultos, c.id] })} />
+    ))}
+  </>);
+  if (secao === 'social') return card('Social', <>
+    {link('#/amigos', 'people', 'Amigos', 'Conversas, desafios e pedidos')}
+    <Switch label="Chat com desconhecidos nas partidas" checked={chatDesc} onChange={(v) => { setChatDesc(v); salvarChatDesconhecidos(v); }} />
+    <Dica>Desligado: você não vê mensagens de quem não é seu amigo nem escreve para essa pessoa. Menores de 13 anos só usam frases prontas, sempre.</Dica>
+    <button type="button" class="btn btn--secondary btn--sm" onClick={() => setFiguras(!figuras)}>{figuras ? 'Fechar figurinhas' : 'Minhas figurinhas'}</button>
+    {figuras && <PickerFigurinhas onFechar={() => setFiguras(false)} />}
+  </>);
+  if (secao === 'professor') return card(`Professor (${COACH_NAME})`, <>
+    {voiceSupported() && <Switch label="Voz do professor" checked={s.voz} onChange={(v) => store.update({ voz: v })} />}
+    {chave('Comentários depois da partida', 'comentario')}
+  </>);
+  if (secao === 'notif') return card('Notificações', <>
+    <Switch label="Mostrar alertas" checked={t.avisos} onChange={(v) => {
+      mudarTela({ avisos: v });
+      if (!v) { const l = { ...s.lembrete, ativo: false }; store.update({ lembrete: l }); void aplicarLembrete(l); }
+      void sincronizarAvisos(v && !(FCM_CONFIGURADO && lerEstado().ativo) ? lerConta() : null, baseUrl());
+    }} />
+    {t.avisos && <>
+      {chave('Meus lances', 'avisoLances')}
+      {chave('Amigos: pedidos, mensagens e desafios', 'avisoAmigos')}
+      <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
+      <Notificacoes />
+    </>}
+    <SwitchMetricas />
+  </>);
+  if (secao === 'acesso') return card('Acessibilidade', <>
+    <Escala titulo="Tamanho da letra" valor={s.fonte} faixa={FONTE} onChange={(v) => store.update({ fonte: v })} />
+    <Escala titulo="Tamanho do layout" dica="Botões, espaços e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
+    <div class="pf-escala__previa" aria-hidden="true">
+      <b>Prévia</b>
+      <span>Clever Hans: “Boa! Esse lance controla o centro.”</span>
+      <span class="chip">Botão</span>
+    </div>
+    {(s.fonte !== 100 || s.layout !== 100) && (
+      <button type="button" class="btn btn--ghost btn--sm" onClick={() => store.update({ fonte: 100, layout: 100 })}>Voltar ao padrão</button>
+    )}
+    {opcao('Animações', 'animacoes', 'Movimentos suaves nas telas e no tabuleiro')}
+    <Switch label="Alto contraste" checked={s.tema === 'contraste'} onChange={(v) => { const id = v ? 'contraste' : DEFAULT_THEME; store.update({ tema: id, destaque: id }); }} />
+  </>);
+  return card('Interface', <>
+    <Switch label="Modo escuro" checked={getTheme(s.tema).scheme === 'dark'} onChange={(v) => store.update({ tema: v ? 'escuro' : 'claro' })} />
+    {link('#/aparencia', 'knight', 'Aparência', 'Fundo do app, cor da interface e estilo')}
+    {chave('Mostrar sequência de dias', 'sequencia')}
+    <FundoProprio />
+  </>);
+}
+
+const Dica = ({ children }: { children: ComponentChildren }) => <small style={{ color: 'var(--text-muted)', marginTop: '-4px' }}>{children}</small>;
+
+/** Imagem de fundo da própria pessoa: fica só no aparelho. */
+function FundoProprio() {
+  const [tem, setTem] = useState(() => !!lerFundo());
+  const [msg, setMsg] = useState('');
+  async function escolher(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try { await salvarFundo(f); setTem(true); setMsg('Fundo trocado.'); } catch (err) { setMsg((err as Error).message); }
+  }
   return (
-    <Card title="Geral">
-      <div class="stack" style={{ gap: 'var(--s-2)' }}>
-        <div class="stack" style={{ gap: 'var(--s-2)' }}>
-          <span id="meta-l">Meta diária</span>
-          <div class="ob__chips" role="group" aria-labelledby="meta-l">
-            {METAS.map((m) => (
-              <button key={m} type="button" class="chip" style={{ minHeight: '44px' }} aria-pressed={s.metaMin === m} onClick={() => setMeta(m)}>{m} min</button>
-            ))}
-          </div>
-        </div>
-        <a class="tile pf-atalho" href="#/aparencia">
-          <span class="tile__ico" aria-hidden="true"><Icone de="knight" size={22} /></span>
-          <span class="tile__t">Aparência</span>
-          <span class="tile__s">Cores, estilo, tabuleiro e peças</span>
-        </a>
-        <Escala titulo="Tamanho da letra" valor={s.fonte} faixa={FONTE} onChange={(v) => store.update({ fonte: v })} />
-        <Escala titulo="Tamanho do layout" dica="Botões, espaços e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
-        <div class="pf-escala__previa" aria-hidden="true">
-          <b>Prévia</b>
-          <span>Clever Hans: “Boa! Esse lance controla o centro.”</span>
-          <span class="chip">Botão</span>
-        </div>
-        {(s.fonte !== 100 || s.layout !== 100) && (
-          <button type="button" class="btn btn--ghost btn--sm" onClick={() => store.update({ fonte: 100, layout: 100 })}>Voltar ao padrão</button>
-        )}
-        <Switch label="Animações" checked={s.animacoes} onChange={(v) => store.update({ animacoes: v })} />
-        <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Movimentos suaves nas telas e no tabuleiro</small>
-        <Switch label="Peças em 3D" checked={s.paralaxe} onChange={(v) => store.update({ paralaxe: v })} />
-        <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Sombra nas peças e leve movimento ao inclinar o celular</small>
-        <Switch label="Chat com desconhecidos nas partidas" checked={chatDesc} onChange={(v) => { setChatDesc(v); salvarChatDesconhecidos(v); }} />
-        <small style={{ color: "var(--text-muted)", marginTop: "-4px" }}>Desligado: você não vê mensagens de quem não é seu amigo nem escreve para essa pessoa. Menores de 13 anos só usam frases prontas, sempre.</small>
-        <button type="button" class="btn btn--secondary btn--sm" onClick={() => setFiguras(!figuras)}>{figuras ? 'Fechar figurinhas' : 'Minhas figurinhas'}</button>
-        {figuras && <PickerFigurinhas onFechar={() => setFiguras(false)} />}
-        <div class="pf-row"><span>Professor</span><b>{COACH_NAME}</b></div>
-      </div>
-    </Card>
+    <div class="stack" style={{ gap: 'var(--s-2)' }}>
+      <label class="btn btn--secondary btn--sm">
+        Escolher imagem de fundo
+        <input type="file" class="sr-only" accept="image/png,image/jpeg,image/webp" onChange={escolher} />
+      </label>
+      <Dica>Até 2 MB. A imagem fica só neste aparelho e não é enviada para ninguém.</Dica>
+      {tem && <button type="button" class="btn btn--ghost btn--sm" onClick={() => { tirarFundo(); setTem(false); setMsg(''); }}>Voltar ao padrão</button>}
+      {msg && <div class="pf-note" role="status">{msg}</div>}
+    </div>
   );
 }
 

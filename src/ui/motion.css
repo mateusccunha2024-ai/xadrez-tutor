@@ -120,3 +120,7 @@ html.tam-grande .bnav__item, html.tam-maior .bnav__item { font-size: 11px; white
 html.tablet.tam-grande .bnav__item, html.tablet.tam-maior .bnav__item { font-size: 13px; }
 html.tam-grande { --rail-w: 100px; --board-sub: 160px; }
 html.tam-maior { --rail-w: 112px; --board-sub: 200px; }
+
+/* Plano de fundo escolhido em Configurações: fraco, para o texto continuar legível. */
+html[data-fundo] body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fundo-img) center / cover no-repeat; opacity: 0.25; pointer-events: none; }
+html[data-fundo] body { background: transparent; }

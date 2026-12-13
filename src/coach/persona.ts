@@ -136,6 +136,13 @@ export function listar(itens: string[]): string {
 const SAN_PT: Record<string, string> = { K: 'R', Q: 'D', R: 'T', N: 'C', B: 'B' };
 
 /** Notação portuguesa só para EXIBIÇÃO: N→C, R→T, Q→D, K→R, B fica; promoção =Q→=D etc.; roque igual. */
+/** Notação na tela: letras em português ou, se a pessoa escolher, figuras das peças. */
+export function sanTela(san: string, figuras: boolean): string {
+  if (!figuras) return sanPt(san);
+  const F: Record<string, string> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
+  return san.replace(/^[KQRNB]/, (c) => F[c]).replace(/=([QRNB])/, (_, c: string) => `=${F[c]}`);
+}
+
 export function sanPt(san: string): string {
   return san.replace(/^[KQRNB]/, (c) => SAN_PT[c]).replace(/=([QRNB])/, (_, c: string) => `=${SAN_PT[c]}`);
 }

@@ -12,6 +12,7 @@ import { kv, loadLessonsDone } from '../train/logic';
 import { LEVELS } from '../../chess/levels';
 import { atualizarWidgetPuzzle } from '../../platform/widget';
 import { Sino } from '../../ui/Sino';
+import { lerTela } from '../../platform/tela';
 import { dailyPuzzle, getSettings, greeting, loadSnapshot, planHref, SpeakButton, type Snapshot } from '../../platform';
 import Onboarding from '../onboarding';
 import { BarraXp, BauDiario, JornadaFx } from '../jornada';
@@ -123,6 +124,8 @@ function HomeScreen() {
 
   const { snap, plan, desafio, meta, passo, faixa, vencimentos, semana } = data;
   const feitos = feitosDe(aula, pedidos);
+  const tela = lerTela();
+  const ve = (id: string) => !tela.ocultos.includes(id);
   const proximo = plan?.itens.find((i) => !aula.feitos.includes(i.tipo)) ?? plan?.itens[0];
   const g = greeting(new Date().getHours(), snap.streak, snap.profile.nome);
   const { oi, frase } = partesSaudacao(g.text);
@@ -145,15 +148,15 @@ function HomeScreen() {
         <span class="hn-topo__av"><Mascot size={44} expression={g.mood} decorative /></span>
         <p class="hn-topo__oi">{oi}</p>
         {frase && <p class="hn-topo__frase">{COACH_NAME}: “{frase}”</p>}
-        <span class={`hn-pilula${snap.streak > 0 ? '' : ' hn-pilula--zero'}`} role="img" aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`}>
+        {tela.sequencia && <span class={`hn-pilula${snap.streak > 0 ? '' : ' hn-pilula--zero'}`} role="img" aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`}>
           <Icone de="flame" size={16} /> <span aria-hidden="true">{snap.streak}</span>
-        </span>
+        </span>}
         <SpeakButton text={g.text} />
         <Sino />
       </div>
 
       {/* 2. continuar o estudo em um toque (docs/ESTRATEGIA-ESCOLA.md, etapa 1) */}
-      <a class="hn-continuar entra" style={{ '--i': 0 }} href={passo.href} onClick={() => contarEvento('continuar')}>
+      {ve('continuar') && <a class="hn-continuar entra" style={{ '--i': 0 }} href={passo.href} onClick={() => contarEvento('continuar')}>
         <span class="hn-continuar__faixa" style={{ '--faixa': faixa.cor }} aria-hidden="true" />
         <span class="hn-continuar__txt">
           <span class="hn-continuar__h"><Icone de="graduation" size={18} class="ico-inline" /> Continuar: {passo.titulo}</span>
@@ -161,20 +164,20 @@ function HomeScreen() {
           <span class="hn-barra" aria-hidden="true"><span style={{ width: `${Math.round((passo.feitas / Math.max(1, passo.total)) * 100)}%` }} /></span>
         </span>
         <Icone de="play" size={22} />
-      </a>
+      </a>}
 
       {/* 3. jogar em um toque */}
-      <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
+      {ve('jogar') && <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
         <a class="hn-jogar__btn" href="#/play"><Icone de="play" size={24} /> Jogar</a>
         <ul class="hn-modos" aria-label="Atalhos de partida">
           <li><a class="hn-modo" href={`#/online?ritmo=${encodeURIComponent('10+0')}`} aria-label="Partida online de 10 minutos"><Icone de="bolt" size={20} /><span>Online 10 min</span></a></li>
           <li><a class="hn-modo" href="#/bots"><Icone de="bot" size={20} /><span>Contra bot</span></a></li>
           <li><a class="hn-modo" href="#/play?opp=amigo" aria-label="Com amigo, dois jogadores no mesmo aparelho"><Icone de="handshake" size={20} /><span>Com amigo</span></a></li>
         </ul>
-      </section>
+      </section>}
 
       {/* 3. puzzle do dia com a posição real */}
-      {desafio ? (
+      {!ve('puzzle') ? null : desafio ? (
         <section class="card hn-puzzle entra" style={{ '--i': 1 }} aria-labelledby="h-puz">
           <TabuleiroMini fen={desafio.fen} lado={desafio.color} label={`Posição do puzzle do dia. ${desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam.`} />
           <div class="hn-puzzle__txt">
@@ -191,12 +194,12 @@ function HomeScreen() {
 
       {/* 5. liga e missões lado a lado */}
       <div class="hn-dupla entra" style={{ '--i': 3 }}>
-        <LigaMini mini />
-        <MissoesMini />
+        {ve('liga') && <LigaMini mini />}
+        {ve('missoes') && <MissoesMini />}
       </div>
 
       {/* 6. sua semana */}
-      {semana.length === 7 && (
+      {ve('semana') && semana.length === 7 && (
         <section class="card hn-semana entra" style={{ '--i': 4 }} aria-labelledby="h-semana">
           <h2 id="h-semana" class="hn-h">Sua semana</h2>
           <SemanaSequencia dias={semana} />
@@ -204,18 +207,18 @@ function HomeScreen() {
       )}
 
       {/* o que a tela já tinha: meta de minutos e aula de hoje, XP, baú, moedas, ritmos online e computador */}
-      <section class="card card--accent hoje entra" style={{ '--i': 5 }} aria-labelledby="h-hoje">
+      {ve('aula') && <section class="card card--accent hoje entra" style={{ '--i': 5 }} aria-labelledby="h-hoje">
         <div class="lesson">
           <div class="hoje__top">
             <ProgressRing value={pct} size={120} stroke={12} label={`Meta diária: ${Math.min(snap.hojeMin, meta)} de ${meta} minutos`}>
               <span class="hoje__ring-n">{Math.floor(Math.min(snap.hojeMin, meta))}/{meta}</span>
               <small class="hoje__ring-u">min hoje</small>
             </ProgressRing>
-            <div class={`hoje__chama${snap.streak > 0 ? '' : ' hoje__chama--zero'}`} aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`} role="img">
+            {tela.sequencia && <div class={`hoje__chama${snap.streak > 0 ? '' : ' hoje__chama--zero'}`} aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`} role="img">
               <span class="hoje__chama-ico" aria-hidden="true">{snap.streak > 0 && [0, 1, 2, 3].map((i) => <i key={i} class="hoje__brasa" />)}<Icone de="flame" size={36} /></span>
               <span class="hoje__chama-n" aria-hidden="true">{snap.streak}</span>
               <span class="hoje__chama-t" aria-hidden="true">{snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
-            </div>
+            </div>}
           </div>
           <div>
             <h2 id="h-hoje" class="lesson__h">Aula de hoje</h2>
@@ -252,7 +255,7 @@ function HomeScreen() {
             <Button href="#/train" size="lg" full>Ir treinar</Button>
           )}
         </div>
-      </section>
+      </section>}
 
       <div class="home-extras entra" style={{ '--i': 6 }}>
         <BarraXp compacta />

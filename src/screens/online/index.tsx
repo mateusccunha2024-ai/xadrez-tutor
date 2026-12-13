@@ -1,4 +1,5 @@
 import { SeloTitulo, sincronizarTitulo } from '../profile/Titulos';
+import { lerTela } from '../../platform/tela';
 import { lerEquipado } from '../../progress/titulos';
 import '../profile/titulos.css';
 import { ativarPush } from '../../platform/push';
@@ -514,7 +515,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   return (
     <div class="on on--jogo">
       {cena === 'vs' && (
-        <VsPalco voce={{ nome: conta.apelido, rating: est.ratings?.[cor] }} adversario={{ nome: op, rating: est.ratings?.[outra] }}
+        <VsPalco voce={{ nome: conta.apelido, rating: lerTela().rating ? est.ratings?.[cor] : undefined }} adversario={{ nome: op, rating: lerTela().rating ? est.ratings?.[outra] : undefined }}
           ritmo={`${rotuloRitmo(jogo.ritmo)}${diaria ? ' por lance' : ''} · ${valendoAgora ? 'valendo rating' : 'amistosa'}`} onFechar={() => setCena(null)} />
       )}
       {cena && cena !== 'vs' && <ResultadoPalco tipo={cena.tipo} motivo={cena.motivo} rating={cena.rating} onFechar={() => setCena(null)} />}
@@ -635,8 +636,8 @@ function Cartao({ nome, voce, cor, rating, ms, naVez, nivel, mat, diaria, avatar
       <Avatar nome={nome} tam={40} avatar={avatar} contaId={contaId} />
       <div class="on__quem">
         <span class="on__nome">{nome}{voce && <small> (você)</small>}</span>
-        {titulo && <SeloTitulo id={titulo} />}
-        <span class="on__sub">{rating ? `Rating ${rating}` : cor === 'b' ? 'Brancas' : 'Pretas'}</span>
+        {titulo && lerTela().selos && <SeloTitulo id={titulo} />}
+        <span class="on__sub">{rating && lerTela().rating ? `Rating ${rating}` : cor === 'b' ? 'Brancas' : 'Pretas'}</span>
         <span class="on__cap" aria-label={cap.length ? `Capturou ${cap.length} peças${saldo > 0 ? `, ${saldo} pontos à frente` : ''}` : 'Nenhuma peça capturada'}>
           {cap.map((t, i) => <span key={i} aria-hidden="true">{SIMBOLO[lado][t]}</span>)}
           {saldo > 0 && <b>+{saldo}</b>}

@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { aoTocar, FCM_CONFIGURADO, lerEstado, type DadosPush } from './push';
 import { avisosNativosLigados, ouvirToquesAvisos, sincronizarAvisos } from './sistema';
 import { baseUrl, lerConta } from '../online/api';
+import { avisoLiberado, lerTela } from './tela';
 
 interface LN {
   schedule(o: { notifications: unknown[] }): Promise<unknown>;
@@ -23,6 +24,7 @@ export function idAviso(): number { proximoId = proximoId >= 7999 ? 7000 : proxi
 
 /** Mostra um aviso agora. Nunca lança; sem permissão, não faz nada. */
 export async function avisar(titulo: string, corpo: string, dados: DadosPush = {}): Promise<void> {
+  if (!avisoLiberado(dados.tipo)) return;
   if (avisosNativosLigados()) return; // o serviço nativo já avisa (sem repetir)
   const api = await ln();
   if (!api) {
@@ -40,7 +42,7 @@ export async function iniciarAvisos(): Promise<void> {
   void ouvirToquesAvisos((d) => aoTocar(d));
   // push do Firebase ligado neste aparelho: ele avisa. Senão (sem Firebase, token não registrou), o serviço nativo
   // consulta o servidor (como no StomperBTC): assim sempre tem quem avise.
-  const sync = () => { if (!document.hidden) void sincronizarAvisos(FCM_CONFIGURADO && lerEstado().ativo ? null : lerConta(), baseUrl()); };
+  const sync = () => { if (!document.hidden) void sincronizarAvisos(!lerTela().avisos || (FCM_CONFIGURADO && lerEstado().ativo) ? null : lerConta(), baseUrl()); };
   sync();
   document.addEventListener('visibilitychange', sync);
   const api = await ln();

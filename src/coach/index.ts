@@ -1,5 +1,5 @@
 /** Contrato público do professor offline ("cérebro" sem internet). */
-export { COACH_NAME, FRASES, ROTEIRO, REGRAS, PORQUES, CHECAGENS, frase, pick, descPeca, PECAS, corNome, sanPt } from './persona';
+export { COACH_NAME, FRASES, ROTEIRO, REGRAS, PORQUES, CHECAGENS, frase, pick, descPeca, PECAS, corNome, sanPt, sanTela } from './persona';
 export type { Situacao, Dono, Tema } from './persona';
 export { explainFact, explainReview, explainPosition, temaDoReview, fechoDidatico } from './explain';
 export type { FactCtx } from './explain';

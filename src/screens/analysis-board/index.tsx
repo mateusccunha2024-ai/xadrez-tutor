@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { sanPt } from '../../coach';
+import { sanTela } from '../../coach';
+import { lerTela } from '../../platform/tela';
 import { evalBarPercent, formatEval } from '../../chess/eval';
 import { legalDests } from '../../analysis/moments';
 import { Board, Button, Card, EvalBar, Toast, Icone, ModoAula } from '../../ui';
@@ -157,7 +158,7 @@ export default function AnalysisBoard() {
           {sans.map((s, i) => (
             <li key={i}>
               {i % 2 === 0 && <span class="mlist__n">{i / 2 + 1}.</span>}
-              <button type="button" class="mlist__mv" aria-pressed={i + 1 === idx} onClick={() => setIdx(i + 1)}><span class="mlist__san">{sanPt(s)}</span></button>
+              <button type="button" class="mlist__mv" aria-pressed={i + 1 === idx} onClick={() => setIdx(i + 1)}><span class="mlist__san">{sanTela(s, lerTela().figuras)}</span></button>
             </li>
           ))}
         </ol>

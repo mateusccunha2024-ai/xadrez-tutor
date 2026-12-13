@@ -1,7 +1,8 @@
 import type { Square } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { analyzeGame, type GameReview, type MoveReview } from '../../analysis';
-import { CoachDialog, sanPt, type CoachMessage } from '../../coach';
+import { CoachDialog, sanPt, sanTela, type CoachMessage } from '../../coach';
+import { lerTela } from '../../platform/tela';
 import { Board, Button, Card, CoachBubble, EmptyState, Icone, MOVE_CLASS_ORDER, MoveBadge, Skeleton } from '../../ui';
 import { MOVE_CLASS } from '../../ui/moves';
 import { getEngine, getProgress } from '../../services';
@@ -212,7 +213,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
                 onClick={() => setSel(i)}
                 style={{ '--mv': MOVE_CLASS[l.classificacao].color }}
               >
-                <span class="mlist__san">{sanPt(l.san)}</span>
+                <span class="mlist__san">{sanTela(l.san, lerTela().figuras)}</span>
                 <MoveBadge kind={l.classificacao} compact />
               </button>
             </li>
@@ -221,7 +222,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
       </section>
 
       <div class="stack">
-        {mistakes.length > 0 ? (
+        {!lerTela().comentario ? null : mistakes.length > 0 ? (
           <Button size="lg" full onClick={() => setTutor(true)}>Revisar meus erros com o professor ({mistakes.length})</Button>
         ) : (
           <CoachBubble mood="feliz" text="Você não cometeu nenhum erro nesta partida. Parabéns!" />
