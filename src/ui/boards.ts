@@ -41,6 +41,9 @@ function noise(id: string, freq: string, octaves: number, matrix: string, type: 
 }
 const layer = (id: string, op = 1) => `<rect width="8" height="8" filter="url(#${id})" opacity="${op}"/>`;
 
+/** Cores lisas, sem textura. */
+const liso = (id: string, nome: string, light: string, dark: string): BoardDef => ({ id, nome, light, dark, svg: () => build({ light, dark }) });
+
 export const BOARDS: BoardDef[] = [
   { id: 'tema', nome: 'Cores do tema', light: '#f0d9b5', dark: '#b58863', svg: null },
   {
@@ -244,6 +247,30 @@ export const BOARDS: BoardDef[] = [
       defs: `<radialGradient id="nv" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#0b1020" stop-opacity="0"/><stop offset="1" stop-color="#0b1020" stop-opacity="0.28"/></radialGradient>`
         + noise('e', '1.1', 2, '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.45', 'fractalNoise', 27),
       over: `<rect width="8" height="8" fill="url(#nv)"/>` + layer('e', 0.5),
+    }),
+  },
+  liso('limao', 'Limão', '#f4f8d8', '#8bc53f'),
+  liso('tangerina', 'Tangerina', '#fff0d6', '#e8873a'),
+  liso('relva', 'Relva', '#ececd4', '#4f8a4a'),
+  liso('uva', 'Uva', '#efe8fa', '#7e57b8'),
+  liso('chiclete', 'Chiclete', '#fdeaf2', '#e06c9f'),
+  liso('mel', 'Mel', '#fff3c4', '#d49a17'),
+  liso('anil', 'Anil', '#e3edff', '#2f62d6'),
+  liso('rubro-negro', 'Rubro-negro', '#c8202e', '#1c1a1d'),
+  {
+    id: 'mogno', nome: 'Mogno', light: '#e8b98f', dark: '#7e2f1f',
+    svg: () => build({
+      light: '#e8b98f', dark: '#7e2f1f',
+      defs: noise('g', '0.09 2.2', 3, '0 0 0 0 0.2  0 0 0 0 0.04  0 0 0 0 0.02  0 0 0 1.6 -0.55', 'fractalNoise', 13),
+      over: layer('g', 0.5),
+    }),
+  },
+  {
+    id: 'listrado', nome: 'Listrado', light: '#e9edf2', dark: '#5c6f8c',
+    svg: () => build({
+      light: '#e9edf2', dark: '#5c6f8c',
+      defs: `<pattern id="ls" width="0.2" height="0.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.08" height="0.2" fill="#24304a" opacity="0.14"/></pattern>`,
+      over: `<rect width="8" height="8" fill="url(#ls)"/>`,
     }),
   },
 ];

@@ -1,4 +1,6 @@
 // Plano de fundo escolhido pela pessoa. Fica SÓ no aparelho (localStorage): não vai para o servidor nem para o backup.
+import { getSettings } from './settings';
+
 export const FUNDO_KEY = 'xt.fundo';
 export const FUNDO_MAX = 2 * 1024 * 1024;
 
@@ -11,11 +13,14 @@ export function lerFundo(): string {
   try { const v = localStorage.getItem(FUNDO_KEY) ?? ''; return v.startsWith('data:image/jpeg;base64,') ? v : ''; } catch { return ''; }
 }
 
+/** A imagem da própria pessoa vale por cima do desenho escolhido no app. Sem imagem, não mexe em nada. */
 export function aplicarFundo(doc: Document = document): void {
   const v = lerFundo();
+  if (!v) return;
   const root = doc.documentElement;
-  if (v) root.style.setProperty('--fundo-img', `url("${v}")`); else root.style.removeProperty('--fundo-img');
-  root.toggleAttribute('data-fundo', !!v);
+  root.style.setProperty('--fundo-img', `url("${v}")`);
+  root.style.setProperty('--fundo-forca', '0.25');
+  root.toggleAttribute('data-fundo', true);
 }
 
 /** Reduz a imagem (lado maior 1280) para caber no aparelho e não pesar em celular fraco, e aplica. */
@@ -40,5 +45,5 @@ export async function salvarFundo(f: File): Promise<void> {
 
 export function tirarFundo(): void {
   try { localStorage.removeItem(FUNDO_KEY); } catch { /* sem storage */ }
-  aplicarFundo();
+  getSettings().update({}); // reaplica o desenho de fundo escolhido
 }

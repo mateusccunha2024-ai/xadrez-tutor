@@ -2,6 +2,7 @@
 import type { CompraPlay } from '../coachclient';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/themes';
 import { parseTela, telaPadrao, type Tela } from './tela';
+import { isFundoId } from '../ui/fundos';
 import { DEFAULT_ESTILO, isEstiloId, type EstiloId } from '../ui/estilos';
 import { DEFAULT_BOARD, isBoardId } from '../ui/boards';
 import { DEFAULT_PIECES, isPieceSetId, somLanceDe, REWARDS, type SomLance } from '../ui/collection';
@@ -17,6 +18,8 @@ export interface Settings {
   voz: boolean;
   /** Chaves da tela de Configurações (ver platform/tela.ts). */
   tela: Tela;
+  /** Desenho de fundo do app (ui/fundos.ts); '' = só a cor do tema. */
+  papel: string;
   /** Tema de cores escolhido no Perfil. */
   tema: ThemeId;
   /** Cor da interface (o destaque de um tema). `tema` é o fundo do app. */
@@ -94,6 +97,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 
 export function defaultSettings(): Settings {
   return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, tela: telaPadrao() };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, papel: '' };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -117,6 +121,7 @@ export function parseSettings(raw: string | null): Settings {
       tema: isThemeId(j.tema) ? j.tema : d.tema,
       // Antes era uma escolha só: quem não tem `destaque` fica com a cor do próprio tema.
       tela: parseTela(j.tela),
+      papel: isFundoId(j.papel) ? j.papel : '',
       destaque: isThemeId(j.destaque) ? j.destaque : isThemeId(j.tema) ? j.tema : d.destaque,
       estilo: isEstiloId(j.estilo) ? j.estilo : d.estilo,
       tabuleiro: isBoardId(j.tabuleiro) ? j.tabuleiro : d.tabuleiro,
