@@ -44,3 +44,7 @@
   .ap .pf-prev { width: 100%; height: auto; aspect-ratio: 1 / 1; }
   .ap .pf-prev.ap-papel { aspect-ratio: 3 / 4; }
 }
+
+/* MDB 23b: as quatro peças da miniatura cabem na coluna. */
+.ap .pf-pieces { display: flex; justify-content: center; gap: 0; width: 100%; }
+.ap .pf-pieces img { width: 25%; height: auto; max-width: 30px; }
