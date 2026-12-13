@@ -29,3 +29,9 @@ html.sem-animacao .board--3d piece { translate: 0 0; }
   .aula { grid-template-columns: minmax(0, calc(100dvh - 32px - var(--safe-top, 0px) - var(--safe-bottom, 0px))) 1fr; align-content: center; overflow: hidden; }
   .aula__tab { width: 100%; }
 }
+
+/* Lendários dos baús: um reflexo que acende e apaga devagar (só opacity; parado com "reduzir movimento"). */
+html[data-lendario] .cg-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 236, 160, .26) 50%, transparent 70%); animation: brilho-lendario 7s ease-in-out infinite; }
+@keyframes brilho-lendario { 0%, 70%, 100% { opacity: 0; } 85% { opacity: 1; } }
+html.sem-animacao[data-lendario] .cg-wrap::after { display: none; }
+@media (prefers-reduced-motion: reduce) { html[data-lendario] .cg-wrap::after { display: none; } }

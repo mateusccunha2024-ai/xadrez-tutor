@@ -60,6 +60,29 @@ export const FUNDOS: FundoDef[] = [
     const nuvem = (x: number, y: number) => `<path fill="#fff" d="M${x} ${y}h24v-24h48v24h24v24h-96z"/>`;
     return svg(`${cheio('#7ec8ff')}${nuvem(24, 96)}${nuvem(216, 192)}${nuvem(96, 336)}<path fill="#ffd93d" d="M288 48h48v48h-48z"/>${morro}`);
   } },
+  // ---------- fundos dos baús (ids bx-*, liberados pelo inventário) ----------
+  { id: 'bx-colinas', nome: 'Colinas', tom: 'claro', svg: () => svg(`${cheio('#cfeeff')}${circ(280, 130, 46, '#ffe27a')}`
+    + [['#a9dc8c', 470], ['#7cc26a', 560], ['#559e4f', 640]].map(([c, y]) => `<path fill="${c}" d="M0 ${y}q90 -90 180 0t180 0V720H0z"/>`).join('')) },
+  { id: 'bx-pastilhas', nome: 'Pastilhas', tom: 'claro', svg: () => svg(cheio('#f4efe6') + vezes(180, 43, (r, i) => `<rect x="${(i % 9) * 40 + 3}" y="${Math.floor(i / 9) * 36 + 3}" width="34" height="30" rx="7" fill="${['#e8b4a0', '#a9c9c0', '#f0d48a', '#c7b6dd'][Math.floor(r() * 4)]}" opacity="0.6"/>`)) },
+  { id: 'bx-ziguezague', nome: 'Zigue-zague', tom: 'escuro', svg: () => svg(cheio('#1d2b45') + vezes(16, 2, (_, i) => `<path d="M-20 ${i * 50}${'l40 -26l40 26'.repeat(5)}" fill="none" stroke="${i % 2 ? '#f2a65a' : '#5fb0c9'}" stroke-width="9" opacity="0.55"/>`)) },
+  { id: 'bx-dunas', nome: 'Dunas', tom: 'claro', svg: () => svg(`<defs>${grad('g', '#ffd9a0', '#ffecc8', '#f6c97c')}</defs>${cheio('url(#g)')}${circ(90, 140, 40, '#fff3d6')}`
+    + [['#e8ae62', 500], ['#d6944a', 580], ['#b97833', 660]].map(([c, y], i) => `<path fill="${c}" d="M0 ${y}q${100 + i * 40} -110 ${220 + i * 30} 0t160 -20V720H0z"/>`).join('')) },
+  { id: 'bx-confete', nome: 'Confete', tom: 'claro', svg: () => svg(cheio('#fffaf2') + vezes(130, 53, (r, i) => `<rect x="${n(r() * W)}" y="${n(r() * H)}" width="11" height="5" rx="2" transform="rotate(${n(r() * 180)} ${n(r() * W)} ${n(r() * H)})" fill="${['#ef5da8', '#4aa8ff', '#ffc233', '#47c98b'][i % 4]}" opacity="0.75"/>`)) },
+  { id: 'bx-chuva', nome: 'Noite de chuva', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#232d3f', '#161d2b', '#0b0f18')}</defs>${cheio('url(#g)')}`
+    + vezes(110, 61, (r) => { const x = r() * W, y = r() * H; return `<path d="M${n(x)} ${n(y)}l-7 24" stroke="#9fc6ee" stroke-width="1.5" opacity="${n(0.25 + r() * 0.4)}"/>`; })
+    + vezes(20, 67, (r) => circ(r() * W, 620 + r() * 90, 4 + r() * 9, '#ffcf6b', 0.25))) },
+  { id: 'bx-coral', nome: 'Recife', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#1797a8', '#0b5c78', '#062c45')}</defs>${cheio('url(#g)')}`
+    + vezes(18, 71, (r, i) => { const x = i * 21 + r() * 10, h = 50 + r() * 100, c = ['#ff7a68', '#ffb04d', '#d869c9'][i % 3]; return `<path d="M${n(x)} 720v${n(-h)}m0 ${n(h * 0.5)}l-16 -26m16 6l15 -30" stroke="${c}" stroke-width="9" stroke-linecap="round" fill="none"/>`; })
+    + vezes(9, 73, (r) => { const x = r() * W, y = 80 + r() * 420; return `<path d="M${n(x)} ${n(y)}q14 -12 28 0q-14 12 -28 0l-10 -8v16z" fill="#ffe08a" opacity="0.7"/>`; })) },
+  { id: 'bx-montanhas', nome: 'Montanhas', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#31286b', '#8a4a7d', '#ef8f62')}</defs>${cheio('url(#g)')}${circ(180, 400, 60, '#ffd38a', 0.9)}`
+    + `<path fill="#4a3266" d="M0 520L90 380l60 90 80 -130 130 190V720H0z"/><path fill="#2b1d45" d="M0 620L120 480l80 100 70 -70 90 90V720H0z"/><path fill="#f4ecff" d="M230 340l26 38-18 -6-14 12-18 -8z"/>`) },
+  { id: 'bx-nebulosa', nome: 'Nebulosa', tom: 'escuro', svg: () => svg(`<defs>${['#ff4fa3', '#35d0ff', '#8b5cff'].map((c, i) => `<radialGradient id="n${i}"><stop offset="0" stop-color="${c}" stop-opacity="0.65"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>${cheio('#070512')}`
+    + circ(90, 160, 190, 'url(#n0)') + circ(290, 360, 210, 'url(#n1)') + circ(120, 600, 200, 'url(#n2)')
+    + vezes(130, 79, (r) => circ(r() * W, r() * H, 0.4 + r() * 1.3, '#fff', 0.5 + r() * 0.5))) },
+  { id: 'bx-auroras', nome: 'Céu de auroras', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#04101f', '#0b2338', '#061019')}${grad('a', '#3dffb0', '#2fb6ff', '#8b5cff')}</defs>${cheio('url(#g)')}`
+    + [0, 1, 2, 3].map((i) => `<path d="M-30 ${170 + i * 70}C80 ${60 + i * 90} 210 ${330 + i * 40} 390 ${120 + i * 80}" fill="none" stroke="url(#a)" stroke-width="${46 - i * 7}" opacity="${0.2 + i * 0.05}" stroke-linecap="round"/>`).join('')
+    + vezes(80, 83, (r) => circ(r() * W, r() * H, 0.4 + r(), '#fff', 0.7))
+    + `<path fill="#02070d" d="M0 720V640l40 -44 30 30 50 -66 50 70 40 -36 60 50 50 -54 40 40V720z"/>`) },
 ];
 
 export const isFundoId = (v: unknown): v is string => typeof v === 'string' && FUNDOS.some((f) => f.id === v);

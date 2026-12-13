@@ -203,6 +203,97 @@ export function Peca({ id }: { id: string }) {
           <circle cx="150" cy="190" r="5" fill="#f5c542" stroke="#a87b10" stroke-width="2" />
         </g>
       );
+    /* ---------- baús: acessórios ---------- */
+    case 'bone':
+      return (
+        <g>
+          <path d="M86 76 C86 32 170 32 170 76 Z" fill="#2f6fd0" />
+          <path d="M86 76 C86 44 112 36 128 36 C108 46 102 60 102 76 Z" fill="#4a8ae8" />
+          <path d="M84 70 q44 -10 88 0 q10 6 34 10 q-20 10 -46 2 q-40 -6 -76 -4 z" fill="#1f4f9c" />
+          <circle cx="128" cy="36" r="5" fill="#1f4f9c" />
+        </g>
+      );
+    case 'redondos':
+      return (
+        <g fill="rgba(180,220,255,.18)" stroke="#6b4a1e" stroke-width="3.5">
+          <circle cx="111" cy="106" r="14" /><circle cx="147" cy="106" r="14" />
+          <path d="M125 104 q4 -5 8 0 M97 103 l-13 -4 M161 103 l13 -4" fill="none" />
+        </g>
+      );
+    case 'lenco':
+      return (
+        <g>
+          <path d="M96 172 q32 20 66 0 l-6 14 -28 42 -26 -42 z" fill="#2a9d8f" />
+          <path d="M96 172 q32 20 66 0 l-4 9 q-28 18 -58 0 z" fill="#38c2b1" />
+          <circle cx="129" cy="200" r="3" fill="#fff" opacity=".7" /><circle cx="118" cy="190" r="3" fill="#fff" opacity=".7" /><circle cx="140" cy="190" r="3" fill="#fff" opacity=".7" />
+        </g>
+      );
+    case 'bigode':
+      return <path class="acc-balanca" style={{ transformOrigin: '129px 130px' }} d="M128 127 c-8 -7 -18 -4 -22 2 c-4 6 -12 5 -15 -1 c0 14 16 17 26 11 c5 -3 9 -5 11 -5 c2 0 6 2 11 5 c10 6 26 3 26 -11 c-3 6 -11 7 -15 1 c-4 -6 -14 -9 -22 -2 z" fill="#3a2414" />;
+    case 'louros':
+      return (
+        <g class="acc-brilho" fill="#e8b830" stroke="#8a6508" stroke-width="1.2">
+          {[0, 1].map((lado) => (
+            <g key={lado} transform={lado ? 'translate(256 0) scale(-1 1)' : undefined}>
+              {[[88, 92, -10], [90, 76, 10], [96, 62, 30], [106, 51, 50], [118, 45, 72]].map(([x, y, a]) => <ellipse key={y} cx={x} cy={y} rx="6" ry="13" transform={`rotate(${a} ${x} ${y})`} />)}
+            </g>
+          ))}
+        </g>
+      );
+    case 'viseira':
+      return (
+        <g>
+          <path d="M86 96 q42 -12 84 0 l-5 20 q-18 8 -30 -4 q-7 -7 -14 0 q-12 12 -30 4 z" fill="#19e3ff" opacity=".55" />
+          <path d="M86 96 q42 -12 84 0" fill="none" stroke="#10131c" stroke-width="6" stroke-linecap="round" />
+          <path d="M94 103 l18 -4" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+        </g>
+      );
+    case 'manto':
+      return (
+        <g>
+          <path d="M26 256 C32 206 66 186 104 178 L128 200 152 178 C190 186 224 206 230 256 L188 256 C184 222 168 204 150 198 L128 216 106 198 C88 204 72 222 68 256 Z" fill="#5a2a9e" />
+          <path d="M96 180 q32 30 64 0 l6 8 q-38 40 -76 0 z" fill="#f7f3ea" />
+          {[108, 128, 148].map((x) => <circle key={x} cx={x} cy={x === 128 ? 205 : 198} r="3" fill="#241c2e" />)}
+          <path d="M26 256 C32 206 66 186 104 178 M230 256 C224 206 190 186 152 178" fill="none" stroke="#f5c542" stroke-width="5" />
+        </g>
+      );
+    /* ---------- baús: molduras ---------- */
+    case 'mold-madeira':
+      return <g fill="none"><circle cx="128" cy="128" r="120" stroke="#8a5a32" stroke-width="10" /><circle cx="128" cy="128" r="115" stroke="#c48a52" stroke-width="3" /></g>;
+    case 'mold-xadrez':
+      return <g fill="none"><circle cx="128" cy="128" r="120" stroke="#1d1d22" stroke-width="10" /><circle cx="128" cy="128" r="120" stroke="#f4f1e8" stroke-width="10" stroke-dasharray="31.4 31.4" /></g>;
+    case 'mold-prata':
+      return <g fill="none"><circle cx="128" cy="128" r="120" stroke="#c6ccd6" stroke-width="10" /><circle cx="128" cy="128" r="124" stroke="#7e8796" stroke-width="2.5" /><circle cx="128" cy="128" r="116" stroke="#fff" stroke-width="2" /></g>;
+    case 'mold-chamas':
+      return (
+        <g>
+          {Array.from({ length: 24 }, (_, i) => <path key={i} transform={`rotate(${i * 15} 128 128)`} d="M128 -2 q11 14 4 22 q-4 4 -10 0 q-8 -6 6 -22z" fill={i % 2 ? '#ff5a1f' : '#ffb01f'} />)}
+          <circle cx="128" cy="128" r="112" fill="none" stroke="#c02a10" stroke-width="6" />
+        </g>
+      );
+    case 'mold-real':
+      return (
+        <g>
+          <circle cx="128" cy="128" r="118" fill="none" stroke="#f5c542" stroke-width="12" />
+          <circle cx="128" cy="128" r="111" fill="none" stroke="#5a2a9e" stroke-width="3" />
+          <path d="M100 22 L104 -2 116 10 128 -6 140 10 152 -2 156 22 Z" fill="#ffd95a" stroke="#8a6508" stroke-width="2" />
+          {[45, 90, 135, 180, 225, 270, 315].map((g) => <circle key={g} cx="128" cy="10" r="6" transform={`rotate(${g} 128 128)`} fill={g % 2 ? '#e0314b' : '#2f86c9'} />)}
+        </g>
+      );
+    /* ---------- baús: efeitos ---------- */
+    case 'fx-estrelas':
+      return <g class="acc-brilho" fill="#ffd93d">{[[30, 50], [224, 40], [234, 150], [22, 160], [60, 16], [198, 92]].map(([x, y]) => <path key={x} transform={`translate(${x} ${y})`} d="M0 -13 L4 -4 13 0 4 4 0 13 -4 4 -13 0 -4 -4Z" />)}</g>;
+    case 'fx-folhas':
+      return <g class="acc-balanca" style={{ transformOrigin: '128px 128px' }}>{[[28, 56, 30], [226, 74, -40], [36, 178, 110], [218, 188, 200], [196, 28, 70]].map(([x, y, a], i) => <path key={x} transform={`translate(${x} ${y}) rotate(${a})`} d="M0-16C11-9 11 8 0 16C-11 8-11-9 0-16z" fill={i % 2 ? '#e8873a' : '#4caf5f'} />)}</g>;
+    case 'fx-raios':
+      return <g class="acc-brilho" fill="#ffe14a" stroke="#c98a00" stroke-width="2">{[[34, 66], [220, 56], [28, 176], [228, 168]].map(([x, y]) => <path key={x} transform={`translate(${x} ${y})`} d="M4 -22 L-10 4 H0 L-4 22 L12 -6 H2 Z" />)}</g>;
+    case 'fx-galaxia':
+      return (
+        <g class="acc-brilho" fill="none">
+          <ellipse cx="128" cy="128" rx="122" ry="44" transform="rotate(-22 128 128)" stroke="#8b5cff" stroke-width="3" opacity=".75" stroke-dasharray="70 14" />
+          {[[24, 176, 9, '#35d0ff'], [232, 82, 11, '#ff4fa3'], [60, 34, 4, '#fff'], [204, 214, 4, '#fff']].map(([x, y, r, c]) => <circle key={x} cx={x} cy={y} r={r} fill={c as string} />)}
+        </g>
+      );
     default:
       return null;
   }
@@ -210,11 +301,20 @@ export function Peca({ id }: { id: string }) {
 
 export function Acessorios({ equipados }: { equipados: Equipados }) {
   return (
+    <>
     <svg class="mascot__acc" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+      {equipados.efeito && <Peca id={equipados.efeito} />}
       {equipados.pescoco && <g transform="translate(129 178) scale(.93) translate(-128 -182)"><Peca id={equipados.pescoco} /></g>}
       {[equipados.cabeca, equipados.rosto].filter((x): x is string => !!x).map((id) => (
         <g key={id} transform="translate(129 107) scale(.93) translate(-128 -106)"><Peca id={id} /></g>
       ))}
+      {equipados.moldura && <Peca id={equipados.moldura} />}
     </svg>
+    {equipados.moldura === 'mold-real' && (
+      <svg class="mascot__acc acc-cintila" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+        {[[40, 40], [216, 52], [230, 176], [34, 190]].map(([x, y]) => <path key={x} transform={`translate(${x} ${y})`} d="M0 -12 L3 -3 12 0 3 3 0 12 -3 3 -12 0 -3 -3Z" fill="#fff6c7" />)}
+      </svg>
+    )}
+    </>
   );
 }

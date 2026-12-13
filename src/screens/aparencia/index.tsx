@@ -35,7 +35,7 @@ export function marcasDaPrevia(s: Pick<Settings, 'coordenadas' | 'ultimoLance' |
 
 export function comoLiberar(kind: 'board' | 'pieces', id: string, naLoja: boolean): string {
   const r = REWARDS.find((x) => x.prize.kind === kind && x.prize.id === id)?.como;
-  return r ?? (naLoja ? 'Compre na Loja' : '');
+  return r ?? (naLoja ? 'Compre na Loja' : id.startsWith('bx-') ? 'Sai nos baús' : '');
 }
 
 /** Escolher um estilo aplica junto o tema que combina com ele (dá para trocar as cores depois). */
@@ -130,7 +130,7 @@ export default function Aparencia() {
 
       <Card title="Desenho de fundo">
         <div class="pf-themes" role="radiogroup" aria-label="Desenho de fundo">
-          {[{ id: '', nome: 'Sem desenho', svg: null }, ...FUNDOS].map((f) => (
+          {[{ id: '', nome: 'Sem desenho', svg: null }, ...FUNDOS.filter((f) => !f.id.startsWith('bx-') || inventario.includes(`fundo-${f.id}`))].map((f) => (
             <button key={f.id} type="button" role="radio" aria-checked={s.papel === f.id} class="pf-opt" onClick={() => store.update({ papel: f.id })}>
               <span class="pf-prev ap-papel" aria-hidden="true" style={f.svg ? { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(f.svg())}")` } : undefined} />
               <span class="pf-opt__n">{f.nome}</span>

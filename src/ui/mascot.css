@@ -99,6 +99,11 @@ html.sem-animacao .coach__body { animation: none; }
 html.sem-animacao .hans *, html.sem-animacao .mascot__acc * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .hans *, .mascot__acc * { animation: none !important; transition: none !important; } }
 
+/* Lendário: brilho lento no elemento inteiro (composto na GPU); parado com "reduzir movimento". */
+.mascot__acc.acc-cintila { animation: acc-brilho 3.2s ease-in-out infinite; }
+html.sem-animacao .mascot__acc.acc-cintila { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mascot__acc.acc-cintila { animation: none; } }
+
 /* Acessórios animados: só ao comemorar ou falar, e por poucas repetições (nada infinito). */
 .mascot__acc .acc-balanca, .mascot__acc .acc-onda { transform-box: view-box; }
 .mascot2[data-estado='comemorando'] .acc-balanca { animation: acc-balanca .7s ease-in-out 3; }
