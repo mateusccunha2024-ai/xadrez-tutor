@@ -96,8 +96,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, tela: telaPadrao() };
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, papel: '' };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100, papel: '', tela: telaPadrao() };
 }
 
 function parseLembrete(v: unknown): Lembrete {

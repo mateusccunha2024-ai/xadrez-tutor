@@ -30,6 +30,7 @@ import {
 import { importBackup, saveBackupFile } from '../../platform/backup';
 import { FONTE, LAYOUT } from '../../platform/settings';
 import EditarPerfil from './EditarPerfil';
+import BarraNav from './BarraNav';
 import PickerFigurinhas from '../../figurinhas/Picker';
 import { chatDesconhecidos, salvarChatDesconhecidos } from '../../online/prefsChat';
 import { Avatar } from '../social/ui';
@@ -414,7 +415,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: string }) 
   }
 
   const t = s.tela;
-  const chave = (label: string, k: Exclude<keyof Tela, 'ocultos'>, dica?: string) => (
+  const chave = (label: string, k: Exclude<keyof Tela, 'ocultos' | 'barra'>, dica?: string) => (
     <>
       <Switch label={label} checked={t[k]} onChange={(v) => mudarTela({ [k]: v })} />
       {dica && <Dica>{dica}</Dica>}
@@ -458,6 +459,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: string }) 
     </div>
     {link('#/profile', 'people', 'Seu perfil', 'Nome, avatar, títulos e estatísticas')}
   </>);
+  if (secao === 'barra') return card('Barra de navegação', <BarraNav />);
   if (secao === 'inicio') return card('Página inicial', <>
     <Dica>Escolha o que aparece no Início.</Dica>
     {CARTOES_INICIO.map((c) => (

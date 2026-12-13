@@ -11,14 +11,41 @@ export interface Tela {
   avisos: boolean; avisoLances: boolean; avisoAmigos: boolean;
   /** Ids dos cartões do Início que a pessoa escondeu. */
   ocultos: string[];
+  /** Barra de navegação: ordem dos itens e quais ficam no painel "Mais". */
+  barra: Barra;
 }
 
-export const telaPadrao = (): Tela => ({ rating: true, selos: true, sequencia: true, pontosPuzzle: true, comentario: true, figuras: false, avisos: true, avisoLances: true, avisoAmigos: true, ocultos: [] });
+export interface Barra { ordem: string[]; fora: string[] }
+export const ITENS_BARRA = ['home', 'train', 'play', 'rankings', 'profile'];
+export const barraPadrao = (): Barra => ({ ordem: [...ITENS_BARRA], fora: [] });
+
+/** Ids desconhecidos saem, itens que faltam voltam ao fim e o Início nunca é escondido. */
+export function parseBarra(v: unknown): Barra {
+  const j = (v && typeof v === 'object' ? v : {}) as Partial<Barra>;
+  const lista = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((i): i is string => ITENS_BARRA.includes(i as string)))] : []);
+  const ordem = lista(j.ordem);
+  return { ordem: [...ordem, ...ITENS_BARRA.filter((i) => !ordem.includes(i))], fora: lista(j.fora).filter((i) => i !== 'home') };
+}
+
+export function separarBarra<T extends { key: string }>(itens: T[], b: Barra): { naBarra: T[]; noMais: T[] } {
+  const ordenados = b.ordem.map((k) => itens.find((i) => i.key === k)).filter((i): i is T => !!i);
+  return { naBarra: ordenados.filter((i) => !b.fora.includes(i.key)), noMais: ordenados.filter((i) => b.fora.includes(i.key)) };
+}
+
+export function mover<T>(lista: T[], de: number, para: number): T[] {
+  const n = [...lista];
+  const [x] = n.splice(de, 1);
+  n.splice(Math.max(0, Math.min(n.length, para)), 0, x);
+  return n;
+}
+
+export const telaPadrao = (): Tela => ({ rating: true, selos: true, sequencia: true, pontosPuzzle: true, comentario: true, figuras: false, avisos: true, avisoLances: true, avisoAmigos: true, ocultos: [], barra: barraPadrao() });
 
 export function parseTela(v: unknown): Tela {
   const d = telaPadrao();
   const j = (v && typeof v === 'object' ? v : {}) as Partial<Record<keyof Tela, unknown>>;
-  for (const k of Object.keys(d) as (keyof Tela)[]) if (k !== 'ocultos' && typeof j[k] === 'boolean') (d[k] as boolean) = j[k] as boolean;
+  for (const k of Object.keys(d) as (keyof Tela)[]) if (typeof d[k] === 'boolean' && typeof j[k] === 'boolean') (d[k] as boolean) = j[k] as boolean;
+  d.barra = parseBarra(j.barra);
   if (Array.isArray(j.ocultos)) d.ocultos = CARTOES_INICIO.map((c) => c.id).filter((id) => (j.ocultos as unknown[]).includes(id));
   return d;
 }

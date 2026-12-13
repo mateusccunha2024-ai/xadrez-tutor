@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 
 export interface NavItem { key: string; label: string; href: string; icon: ComponentChildren; badge?: boolean }
 
-export interface BottomNavProps { items: NavItem[]; activeKey: string | null }
+export interface BottomNavProps { items: NavItem[]; activeKey: string | null; /** Fica no fim da barra (ex.: a seta do painel "Mais"). */ extra?: ComponentChildren }
 
 /** Altura real ocupada pela barra (cresce com a fonte do sistema): vira --nav-real no <html>, usado no respiro do conteúdo. */
 function useAlturaReal() {
@@ -24,7 +24,7 @@ function useAlturaReal() {
   return ref;
 }
 
-export function BottomNav({ items, activeKey }: BottomNavProps) {
+export function BottomNav({ items, activeKey, extra }: BottomNavProps) {
   const ref = useAlturaReal();
   return (
     <nav ref={ref} class="bnav" aria-label="Principal">
@@ -34,6 +34,7 @@ export function BottomNav({ items, activeKey }: BottomNavProps) {
           <span>{it.label}{it.badge && <span class="sr-only"> (novidade)</span>}</span>
         </a>
       ))}
+      {extra}
     </nav>
   );
 }

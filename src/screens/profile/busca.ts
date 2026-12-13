@@ -7,6 +7,7 @@ export const SECOES: { id: string; nome: string; desc: string; ic: NomeIcone; ch
   { id: 'perfil', nome: 'Perfil', desc: 'Meta diária e seu nome', ic: 'people', chaves: 'meta diária minutos nome avatar apelido' },
   { id: 'interface', nome: 'Interface', desc: 'Cores, modo escuro e fundo', ic: 'settings', chaves: 'modo escuro claro tema cor fundo do app imagem sequência de dias' },
   { id: 'inicio', nome: 'Página inicial', desc: 'Quais cartões aparecem', ic: 'graduation', chaves: 'início cartões puzzle do dia aula liga missões semana jogar continuar' },
+  { id: 'barra', nome: 'Barra de navegação', desc: 'Ordem e itens do Mais', ic: 'repeat', chaves: 'barra menu reordenar arrastar esconder mais abas' },
   { id: 'social', nome: 'Social', desc: 'Amigos, chat e figurinhas', ic: 'handshake', chaves: 'amigos chat desconhecidos figurinhas mensagens' },
   { id: 'professor', nome: 'Professor (Hans)', desc: 'Voz e comentários', ic: 'mic', chaves: 'clever hans voz comentários depois da partida' },
   { id: 'notif', nome: 'Notificações', desc: 'Avisos e lembrete diário', ic: 'bell', chaves: 'alertas avisos lances amizade lembrete estatísticas' },

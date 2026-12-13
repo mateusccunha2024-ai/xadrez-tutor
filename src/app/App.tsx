@@ -15,6 +15,8 @@ import { PausaWatcher } from './PausaWatcher';
 import { RecordeWatcher } from './RecordeWatcher';
 import { AvatarWatcher } from './AvatarWatcher';
 import { PushPrompt } from './PushPrompt';
+import { PainelMais } from './PainelMais';
+import { useBarra } from './useBarra';
 import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
 import { migrarVoz } from '../platform/voice';
@@ -31,6 +33,7 @@ const ICONS: Record<NavKey, preact.ComponentChildren> = {
 export function App() {
   const { path } = useLocation();
   const route = matchRoute(routes, path);
+  const barra = useBarra(navItems);
   const Screen = route.component;
 
   useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
@@ -76,7 +79,7 @@ export function App() {
       <AvatarWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
-      <BottomNav items={navItems.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} />
+      <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} />} />
     </div>
   );
 }
