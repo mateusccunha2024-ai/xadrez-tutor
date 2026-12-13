@@ -5,7 +5,8 @@ export type ThemeId =
   | 'escuro' | 'claro' | 'madeira' | 'azul' | 'contraste'
   | 'aurora' | 'floresta' | 'poente' | 'neon' | 'menta' | 'areia' | 'sakura'
   | 'clube' | 'recreio' | 'estudio'
-  | 'grafite' | 'carvao' | 'ardosia' | 'musgo' | 'pergaminho' | 'nevoa';
+  | 'grafite' | 'carvao' | 'ardosia' | 'musgo' | 'pergaminho' | 'nevoa'
+  | 'rubi' | 'escarlate' | 'cereja' | 'bordo' | 'vinho' | 'marsala';
 
 export interface Palette {
   bg: string; surface: string; 'surface-2': string; 'surface-3': string; border: string;
@@ -244,6 +245,67 @@ export const THEMES: Theme[] = [
       accent: '#4d6b8a', 'accent-strong': '#3d5a78', 'accent-soft': '#dde5ee',
       danger: '#c42b24', focus: '#1f4fa8', ...MV_LIGHT,
       'board-light': '#e4e8ee', 'board-dark': '#8497ad',
+    },
+  },
+  // Vermelhos e bordôs.
+  {
+    id: 'rubi', acesso: 'gratis', nome: 'Rubi', scheme: 'dark',
+    palette: {
+      bg: '#1a0a0c', surface: '#261013', 'surface-2': '#32161a', 'surface-3': '#3f1c22', border: '#5e2a33',
+      text: '#fbeaec', 'text-muted': '#d4abb0', 'text-on-accent': '#1c0004',
+      accent: '#ff4a5c', 'accent-strong': '#f2364a', 'accent-soft': '#401219',
+      danger: '#ff9d8a', focus: '#ffd166', ...MV_DARK,
+      'board-light': '#f4d9da', 'board-dark': '#a63a46',
+    },
+  },
+  {
+    id: 'escarlate', acesso: 'gratis', nome: 'Vermelho vivo', scheme: 'dark', destaque: '#e5001f',
+    palette: {
+      bg: '#a30014', surface: '#2b0509', 'surface-2': '#3a090f', 'surface-3': '#4a0d15', border: '#e0455a',
+      text: '#ffffff', 'text-muted': '#ffd5d8', 'text-on-accent': '#2a0a00',
+      accent: '#ffd166', 'accent-strong': '#f0bc45', 'accent-soft': '#4a1c0e',
+      danger: '#ffc2bb', focus: '#ffffff', ...MV_DARK,
+      'board-light': '#ffe0de', 'board-dark': '#c22a35',
+    },
+  },
+  {
+    id: 'cereja', acesso: 'loja', preco: 300, nome: 'Cereja', scheme: 'light',
+    palette: {
+      bg: '#fff0f1', surface: '#ffffff', 'surface-2': '#fde0e3', 'surface-3': '#f9cbd0', border: '#e39aa3',
+      text: '#2e0b10', 'text-muted': '#74343d', 'text-on-accent': '#ffffff',
+      accent: '#cc0d2c', 'accent-strong': '#a80b25', 'accent-soft': '#fcdde2',
+      danger: '#a8180f', focus: '#1559b3', ...MV_LIGHT,
+      'board-light': '#fce9ea', 'board-dark': '#c9545f',
+    },
+  },
+  {
+    id: 'bordo', acesso: 'gratis', nome: 'Bordô', scheme: 'dark', destaque: '#8e1b3c',
+    palette: {
+      bg: '#2a0712', surface: '#3a0c1b', 'surface-2': '#481225', 'surface-3': '#561830', border: '#7a2a45',
+      text: '#fbeaf0', 'text-muted': '#dcb2c0', 'text-on-accent': '#2a0712',
+      accent: '#f08ca6', 'accent-strong': '#e07591', 'accent-soft': '#561a30',
+      danger: '#ff9d8a', focus: '#ffd166', ...MV_DARK,
+      'board-light': '#f2dde2', 'board-dark': '#8e3a52',
+    },
+  },
+  {
+    id: 'vinho', acesso: 'loja', preco: 300, nome: 'Vinho', scheme: 'dark', destaque: '#7b1f45',
+    palette: {
+      bg: '#17070d', surface: '#230b14', 'surface-2': '#2e101c', 'surface-3': '#3a1524', border: '#5a2438',
+      text: '#f7e9ee', 'text-muted': '#cba9b4', 'text-on-accent': '#1f1405',
+      accent: '#d9b36c', 'accent-strong': '#c49d55', 'accent-soft': '#3a2618',
+      danger: '#ff8a7a', focus: '#9cc9ff', ...MV_DARK,
+      'board-light': '#e9d8c4', 'board-dark': '#7b3a55',
+    },
+  },
+  {
+    id: 'marsala', acesso: 'loja', preco: 400, nome: 'Marsala', scheme: 'light', destaque: '#7d1f2e',
+    palette: {
+      bg: '#f7eeee', surface: '#fffafa', 'surface-2': '#efdfe0', 'surface-3': '#e5ced0', border: '#c79a9f',
+      text: '#2c1014', 'text-muted': '#66393f', 'text-on-accent': '#ffffff',
+      accent: '#7d1f2e', 'accent-strong': '#641724', 'accent-soft': '#f0d8db',
+      danger: '#b3261e', focus: '#1f4fa8', ...MV_LIGHT,
+      'board-light': '#f3e4dc', 'board-dark': '#a4606a',
     },
   },
 ];
