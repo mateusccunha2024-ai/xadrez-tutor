@@ -66,6 +66,54 @@ const SETS = {
     sw: 1.8,
     over: false,
   },
+  // contorno: traço grosso, miolo liso
+  contorno: {
+    defs: () => '',
+    fill: (c) => (c === 'w' ? '#ffffff' : '#222428'),
+    stroke: (c) => (c === 'w' ? '#111111' : '#ffffff'),
+    sw: 2,
+    over: false,
+  },
+  // plano: chapado sem contorno marcado
+  plano: {
+    defs: () => '',
+    fill: (c) => (c === 'w' ? '#fbfaf5' : '#4b4f58'),
+    stroke: (c) => (c === 'w' ? '#5f5c54' : '#1f2228'),
+    sw: 1,
+    over: false,
+  },
+  // geada: azul-gelo
+  geada: {
+    defs: (c) => (c === 'w' ? '<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fd6f2"/></linearGradient>' : '<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8fc4"/><stop offset="1" stop-color="#163a63"/></linearGradient>'),
+    fill: () => 'url(#f)',
+    stroke: (c) => (c === 'w' ? '#2f6e99' : '#0b223d'),
+    sw: 1.1,
+    over: false,
+  },
+  // brilho: volume de bolinha, com reflexo no alto
+  brilho: {
+    defs: (c) => (c === 'w' ? '<radialGradient id="f" cx="0.35" cy="0.25" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#e7e9ee"/><stop offset="1" stop-color="#9aa1ad"/></radialGradient>' : '<radialGradient id="f" cx="0.35" cy="0.25" r="0.85"><stop offset="0" stop-color="#aeb6c8"/><stop offset="0.45" stop-color="#39404f"/><stop offset="1" stop-color="#07080b"/></radialGradient>'),
+    fill: () => 'url(#f)',
+    stroke: (c) => (c === 'w' ? '#4c525e' : '#000000'),
+    sw: 0.8,
+    over: false,
+  },
+  // bronze: ouro claro contra bronze escuro
+  bronze: {
+    defs: (c) => (c === 'w' ? '<linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#c1882b"/></linearGradient>' : '<linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b87a48"/><stop offset="1" stop-color="#4a240f"/></linearGradient>'),
+    fill: () => 'url(#f)',
+    stroke: (c) => (c === 'w' ? '#5a3a08' : '#1f0d04'),
+    sw: 1.1,
+    over: false,
+  },
+  // entalhe: madeira clara contra madeira escura
+  entalhe: {
+    defs: (c) => (c === 'w' ? '<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d9a8"/><stop offset="1" stop-color="#c99255"/></linearGradient>' : '<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c5530"/><stop offset="1" stop-color="#3d200f"/></linearGradient>'),
+    fill: () => 'url(#f)',
+    stroke: (c) => (c === 'w' ? '#5b3514' : '#1c0c03'),
+    sw: 1.3,
+    over: false,
+  },
 };
 
 // pixel: peças de 8 bits desenhadas numa grade; o contorno é calculado.

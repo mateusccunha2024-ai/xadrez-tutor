@@ -19,3 +19,4 @@
 .ap .pf-theme__sw.ap-cor { border: 1px solid var(--text-muted); }
 .ap-previa__app .chip { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .ap .pf-theme__n { overflow-wrap: anywhere; }
+.ap .ap-papel { background-size: cover; background-position: center; border: 1px solid var(--border); }

@@ -48,6 +48,13 @@ export const NIVEL_MAX = 100;
 export const PADRAO: Economia = {
   // ids = os do app: tab-<id do tabuleiro>, pecas-<id do conjunto>, tema-<id do tema>, acc-<id do acessório>, titulo-<id do título de loja>
   itens: [
+    { id: 'tab-tangerina', tipo: 'tabuleiro', nome: 'Tabuleiro tangerina', preco: 300, ativo: true },
+    { id: 'tab-rubro-negro', tipo: 'tabuleiro', nome: 'Tabuleiro rubro-negro', preco: 400, ativo: true },
+    { id: 'tab-mogno', tipo: 'tabuleiro', nome: 'Tabuleiro de mogno', preco: 450, ativo: true },
+    { id: 'tab-listrado', tipo: 'tabuleiro', nome: 'Tabuleiro listrado', preco: 400, ativo: true },
+    { id: 'pecas-brilho', tipo: 'pecas', nome: 'Peças Brilho 3D', preco: 500, ativo: true },
+    { id: 'pecas-bronze', tipo: 'pecas', nome: 'Peças Ouro velho', preco: 500, ativo: true },
+    { id: 'pecas-entalhe', tipo: 'pecas', nome: 'Peças Entalhe', preco: 400, ativo: true },
     { id: 'tab-marmore', tipo: 'tabuleiro', nome: 'Tabuleiro de mármore', preco: 500, ativo: true },
     { id: 'tab-oceano', tipo: 'tabuleiro', nome: 'Tabuleiro oceano', preco: 400, ativo: true },
     { id: 'tab-areia', tipo: 'tabuleiro', nome: 'Tabuleiro areia do deserto', preco: 400, ativo: true },

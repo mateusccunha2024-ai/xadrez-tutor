@@ -23,6 +23,12 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'ouro', nome: 'Ouro', autor: 'Metchess', licenca: 'Original' },
   { id: 'neon', nome: 'Néon', autor: 'Metchess', licenca: 'Original' },
   { id: 'pixel', nome: 'Pixel', autor: 'Metchess', licenca: 'Original' },
+  { id: 'contorno', nome: 'Contorno', autor: 'Metchess', licenca: 'Original' },
+  { id: 'plano', nome: 'Plano', autor: 'Metchess', licenca: 'Original' },
+  { id: 'geada', nome: 'Geada', autor: 'Metchess', licenca: 'Original' },
+  { id: 'brilho', nome: 'Brilho 3D', autor: 'Metchess', licenca: 'Original' },
+  { id: 'bronze', nome: 'Ouro velho', autor: 'Metchess', licenca: 'Original' },
+  { id: 'entalhe', nome: 'Entalhe', autor: 'Metchess', licenca: 'Original' },
 ];
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
@@ -77,8 +83,8 @@ export const REWARDS: Reward[] = [
 ];
 
 /** Liberados desde o começo. */
-export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda'];
-export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes', 'rubi', 'ouro', 'neon', 'pixel'];
+export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda', 'limao', 'relva', 'uva', 'chiclete', 'mel', 'anil'];
+export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes', 'rubi', 'ouro', 'neon', 'pixel', 'contorno', 'plano', 'geada'];
 
 /** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
 export function earnedPrizes(games: GameLite[]): string[] {
@@ -86,8 +92,8 @@ export function earnedPrizes(games: GameLite[]): string[] {
   return REWARDS.filter((r) => r.ok(s)).map((r) => `${r.prize.kind}:${r.prize.id}`);
 }
 /** Tabuleiros e peças que também se compram na Loja (atalho para quem não ganhou pela vitória). Id no servidor: `tab-<id>` / `pecas-<id>`. */
-export const LOJA_TABULEIROS = ['marmore', 'oceano', 'areia', 'neon', 'nogueira', 'marmore-verde', 'vidro-azul', 'metal'];
-export const LOJA_PECAS = ['chessnut', 'rhosgfx', 'fantasy', 'spatial', 'celtic', 'firi', 'totoy'];
+export const LOJA_TABULEIROS = ['marmore', 'oceano', 'areia', 'neon', 'nogueira', 'marmore-verde', 'vidro-azul', 'metal', 'tangerina', 'rubro-negro', 'mogno', 'listrado'];
+export const LOJA_PECAS = ['chessnut', 'rhosgfx', 'fantasy', 'spatial', 'celtic', 'firi', 'totoy', 'brilho', 'bronze', 'entalhe'];
 export const itemTabuleiro = (id: string): string => `tab-${id}`;
 export const itemPecas = (id: string): string => `pecas-${id}`;
 

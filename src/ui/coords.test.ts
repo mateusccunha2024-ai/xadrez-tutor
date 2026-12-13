@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coordLabel, isLightSquare } from './board-logic';
 import { BOARDS } from './boards';
-import { FREE_BOARDS, FREE_PIECES, PIECE_SETS } from './collection';
+import { FREE_BOARDS, FREE_PIECES, LOJA_PECAS, PIECE_SETS } from './collection';
 
 describe('coordenadas nas casas', () => {
   it('a1 é escura e a8 é clara', () => {
@@ -37,7 +37,7 @@ describe('lista de temas e peças', () => {
   });
   it('conjuntos de peças originais vêm liberados', () => {
     const orig = PIECE_SETS.filter((p) => p.licenca === 'Original').map((p) => p.id);
-    expect(orig).toEqual(['lume', 'cristal', 'rubi', 'ouro', 'neon', 'pixel']);
-    for (const id of orig) expect(FREE_PIECES).toContain(id);
+    expect(orig).toEqual(['lume', 'cristal', 'rubi', 'ouro', 'neon', 'pixel', 'contorno', 'plano', 'geada', 'brilho', 'bronze', 'entalhe']);
+    for (const id of orig) expect([...FREE_PIECES, ...LOJA_PECAS]).toContain(id);
   });
 });

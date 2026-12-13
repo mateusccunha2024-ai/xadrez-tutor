@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card, Icone, Skeleton } from '../../ui';
 import { BOARDS, boardCss } from '../../ui/boards';
+import { FUNDOS } from '../../ui/fundos';
 import { THEMES, boardImage, corDeDestaque, getTheme, type Theme } from '../../ui/themes';
 import { ESTILOS, type Estilo } from '../../ui/estilos';
 import { LOJA_PECAS, LOJA_TABULEIROS, PIECE_SETS, REWARDS, earnedPrizes, unlockedBoards, unlockedPieces } from '../../ui/collection';
@@ -106,6 +107,17 @@ export default function Aparencia() {
 
       <Card title="Fundo do app">
         {amostras('tema', 'Fundo do app', (t) => t.palette.bg)}
+      </Card>
+
+      <Card title="Desenho de fundo">
+        <div class="pf-themes" role="radiogroup" aria-label="Desenho de fundo">
+          {[{ id: '', nome: 'Sem desenho', svg: null }, ...FUNDOS].map((f) => (
+            <button key={f.id} type="button" role="radio" aria-checked={s.papel === f.id} class="pf-opt" onClick={() => store.update({ papel: f.id })}>
+              <span class="pf-prev ap-papel" aria-hidden="true" style={f.svg ? { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(f.svg())}")` } : undefined} />
+              <span class="pf-opt__n">{f.nome}</span>
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card title="Cor da interface">
