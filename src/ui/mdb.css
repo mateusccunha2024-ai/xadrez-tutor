@@ -80,3 +80,6 @@
 @media (hover: hover) and (min-width: 900px) {
   html { scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
 }
+
+/* Fonte grande: rótulos dos atalhos do Perfil sem quebrar no meio da palavra. */
+.shell .pf-atalho .tile__t { font-size: min(var(--fs-md), 4vw); white-space: nowrap; }

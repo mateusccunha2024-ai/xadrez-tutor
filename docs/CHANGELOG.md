@@ -1,5 +1,10 @@
 # Changelog
 
+## MDB 34–48: organização e clareza (2026-12-13)
+- PC: Início e Jogar em duas colunas, destaque ao passar o mouse, barra de rolagem fina.
+- Botão principal com relevo que afunda, "Mais ritmos" discreto, abas de Treinar fixas, filtros que mostram haver mais.
+- Perfil com números numa faixa, setas nos cartões, faixa fixa e adversário em destaque nos Bots.
+
 ## Temas no PC (2026-12-13)
 - O desenho de fundo volta a aparecer nos estilos Sólido e Clube, e no PC se repete em vez de ampliar um pedaço liso.
 - Aparência no PC: a prévia fica numa coluna ao lado e não cobre mais as opções.
