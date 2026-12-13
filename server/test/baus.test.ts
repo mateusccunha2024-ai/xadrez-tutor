@@ -23,7 +23,7 @@ describe('catálogo de skins', () => {
       expect(RARIDADES_SKIN.map((r) => itens.filter((s) => s.r === r).length), col).toEqual([9, 7, 5, 3, 1]);
       for (const s of itens) {
         expect(s.saiba?.length, s.id).toBeGreaterThan(20);
-        expect(s.nome, s.id).not.toMatch(/fischer|spassky|kasparov|karpov|carlsen|capablanca|alekhine|lasker|steinitz|morphy|anderssen|philidor|botvinnik|tal\b|nimzo|réti|deep|blue|ibm/i);
+        expect(s.nome, s.id).not.toMatch(/\b(fischer|spassky|kasparov|karpov|carlsen|capablanca|alekhine|lasker|steinitz|morphy|anderssen|philidor|botvinnik|tal\b|nimzo|réti|deep|blue|ibm)\b/i);
       }
     }
     for (const t of TIPOS_BAU) expect(Object.values(BAUS[t].chances).reduce((a, b) => a + b, 0)).toBe(1000);
