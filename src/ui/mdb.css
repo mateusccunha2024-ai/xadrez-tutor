@@ -23,3 +23,7 @@
 }
 .shell :is(.hn-continuar, .hn-modo, .hn-dupla a, .pf-atalho) { transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast); }
 @media (prefers-reduced-motion: reduce) { .shell :is(.hn-continuar, .hn-dupla a, .pf-atalho):hover { transform: none; } }
+
+/* MDB 37: botão principal com relevo que afunda ao tocar. */
+.shell :is(.hn-jogar__btn, .btn--primary, .liga__jogar) { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, #000); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+.shell :is(.hn-jogar__btn, .btn--primary, .liga__jogar):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 55%, #000); }
