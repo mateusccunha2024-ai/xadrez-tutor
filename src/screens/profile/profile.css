@@ -173,3 +173,6 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 .pf-atalhos .pf-atalho { align-items: center; text-align: center; height: 100%; padding: var(--s-3) var(--s-2); }
 .pf-atalhos .tile__s { display: none; }
 .pf-atalhos .pf-atalho__novo { display: block; }
+
+/* MDB 30: linhas das Configurações separadas, para ler de relance. */
+.cfg__secao .pf-row { border-bottom: 1px solid var(--border); padding: var(--s-1) 0; min-height: 52px; }
