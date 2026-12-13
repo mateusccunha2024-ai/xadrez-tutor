@@ -92,7 +92,7 @@ html.pc .home-vivo .niveis { grid-auto-flow: row; grid-auto-columns: auto; grid-
 /* Laterais com largura fixa; o meio cresce. */
 @media (min-width: 1200px) and (max-width: 1499px) { html.pc .shell__main .stack.home-vivo { grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr) 280px; } }
 @media (min-width: 1500px) {
-  html.pc .shell__main .stack.home-vivo { max-width: none; grid-template-columns: 280px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 300px; }
+  html.pc .shell__main .stack.home-vivo { max-width: none; grid-template-columns: 280px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) 300px; }
   html.pc .shell__main .stack.home-vivo > .hn-semana { grid-column: 4; }
   html.pc .shell__main .stack.home-vivo > .hub-sec:has(.niveis) { grid-column: 2 / span 2; }
 }
