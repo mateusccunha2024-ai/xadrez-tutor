@@ -35,3 +35,8 @@
 @media (max-width: 899px) {
   .shell .train .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: var(--s-8); }
 }
+
+/* MDB 40: Treinar: abas fixas no topo ao rolar. */
+@media (max-width: 899px) and (min-height: 521px) {
+  .shell .train > .tabs { position: sticky; top: var(--safe-top, 0px); z-index: 6; flex: none; box-shadow: var(--shadow); }
+}
