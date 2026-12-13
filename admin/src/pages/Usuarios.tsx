@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { req, msgErro } from '../api';
-import { Aviso, Botao, Campo, quando } from '../ui';
+import { Aviso, Botao, Campo, Cartao, quando } from '../ui';
+import { DarBaus } from './Acoes';
 
 export interface ResumoUsuario {
   id: string; apelido: string; visto: number | null; online: boolean; jogoId: string | null; atividade: { nivel: number; licao: string } | null;
@@ -17,6 +18,7 @@ export function Usuarios() {
   const [soOnline, setSoOnline] = useState(false);
   const [soSusp, setSoSusp] = useState(false);
   const [rodada, setRodada] = useState(0);
+  const [sel, setSel] = useState<string[]>([]);
   const ultimo = useRef(0);
 
   async function buscar(cursor?: string) {
@@ -44,18 +46,27 @@ export function Usuarios() {
       </form>
       <div class="linha">
         <label class="check"><input type="checkbox" checked={soOnline} onChange={(e) => setSoOnline((e.target as HTMLInputElement).checked)} /> Só online agora</label>
-        <label class="check"><input type="checkbox" checked={soSusp} onChange={(e) => setSoSusp((e.target as HTMLInputElement).checked)} /> Só suspensos</label>
+        <label class="check"><input type="checkbox" checked={soSusp} onChange={(e) => setSoSusp((e.target as HTMLInputElement).checked)} /> Só banidos</label>
       </div>
       <Aviso erro={erro} />
+      {sel.length > 0 && (
+        <Cartao titulo={`Dar baús a ${sel.length} selecionado(s)`} id="dar-baus">
+          <DarBaus ids={sel} />
+          <Botao variante="sec" onClick={() => setSel([])}>Limpar seleção</Botao>
+        </Cartao>
+      )}
       <div class="rolagem">
         <table>
           <caption class="sr-only">Usuários</caption>
-          <thead><tr><th scope="col">Apelido</th><th scope="col">Estado</th><th scope="col">Rating</th><th scope="col">Partidas</th><th scope="col">Moedas</th><th scope="col">XP</th><th scope="col">Denúncias</th></tr></thead>
+          <thead><tr>
+            <th scope="col"><input type="checkbox" aria-label="Selecionar todos da lista" checked={vistos.length > 0 && vistos.every((u) => sel.includes(u.id))} onChange={(e) => setSel((e.target as HTMLInputElement).checked ? [...new Set([...sel, ...vistos.map((u) => u.id)])] : sel.filter((x) => !vistos.some((u) => u.id === x)))} /></th>
+            <th scope="col">Apelido</th><th scope="col">Estado</th><th scope="col">Rating</th><th scope="col">Partidas</th><th scope="col">Moedas</th><th scope="col">XP</th><th scope="col">Denúncias</th></tr></thead>
           <tbody>
             {vistos.map((u) => (
               <tr key={u.id}>
+                <td><input type="checkbox" aria-label={`Selecionar ${u.apelido}`} checked={sel.includes(u.id)} onChange={() => setSel((s) => (s.includes(u.id) ? s.filter((x) => x !== u.id) : [...s, u.id]))} /></td>
                 <th scope="row"><a href={`#/usuarios/${u.id}`}>{u.apelido}</a></th>
-                <td>{u.suspensao ? <span class="selo selo--perigo">suspenso</span> : u.online ? <span class="selo selo--ok">online</span> : quando(u.visto)}{u.jogoId ? ' · em partida' : ''}{u.atividade ? ` · Escola: ${u.atividade.licao}` : ''}</td>
+                <td>{u.suspensao ? <span class="selo selo--perigo">banido</span> : u.online ? <span class="selo selo--ok">online</span> : quando(u.visto)}{u.jogoId ? ' · em partida' : ''}{u.atividade ? ` · Escola: ${u.atividade.licao}` : ''}</td>
                 <td>{u.rating}</td><td>{u.partidas}</td><td>{u.moedas}</td><td>{u.xp}</td><td>{u.denuncias}</td>
               </tr>
             ))}

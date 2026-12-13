@@ -4,7 +4,7 @@ import { req, reqBlob, msgErro } from '../api';
 import { Aviso, Botao, Campo, Cartao, Confirmacao, dataHora, useCarga, type PedidoConfirmacao } from '../ui';
 
 type Lista = DenunciaSocialRec & { totalMensagens?: number };
-const NOME_DUR: Record<DuracaoSuspensao, string> = { '1d': '1 dia', '7d': '7 dias', permanente: 'permanente' };
+const NOME_DUR: Record<DuracaoSuspensao, string> = { '1d': '1 dia', '7d': '7 dias', '30d': '30 dias', permanente: 'permanente' };
 
 function resumo(m: Mensagem): string {
   if (m.apagada) return '(mensagem apagada)';
@@ -35,7 +35,7 @@ export function Moderacao() {
   }
   async function suspender(apelido: string, duracao: DuracaoSuspensao, motivo: string) {
     setErro(''); setOk('');
-    try { await req('POST', '/moderacao/suspender', { apelido, duracao, motivo: motivo || undefined }); setOk(`${apelido} suspenso (${NOME_DUR[duracao]}).`); } catch (x) { setErro(msgErro(x)); }
+    try { await req('POST', '/moderacao/suspender', { apelido, duracao, motivo: motivo || undefined }); setOk(`${apelido} banido (${NOME_DUR[duracao]}).`); } catch (x) { setErro(msgErro(x)); }
   }
   async function tirar(apelido: string) {
     setErro(''); setOk('');
@@ -61,7 +61,7 @@ export function Moderacao() {
         ))}
       </ul>
       {det && <Detalhe d={det} onFechar={() => setDet(null)} onResolver={resolver} onTirar={tirar}
-        onSuspender={(ap, dur, motivo) => setConf({ titulo: 'Suspender conta', texto: `Suspender ${ap} (${NOME_DUR[dur]})? Ele sai de partidas, conversas e ligações abertas.`, confirmar: 'Suspender', acao: () => suspender(ap, dur, motivo) })} />}
+        onSuspender={(ap, dur, motivo) => setConf({ titulo: 'Banir conta', texto: `Banir ${ap} (${NOME_DUR[dur]})? Ele sai de partidas, conversas e ligações abertas.`, confirmar: 'Banir', acao: () => suspender(ap, dur, motivo) })} />}
       <ConsultaConta />
       <Confirmacao pedido={conf} onFechar={() => setConf(null)} />
     </div>
@@ -88,10 +88,10 @@ function Detalhe({ d, onFechar, onResolver, onSuspender, onTirar }: {
       {d.contra && (
         <fieldset>
           <legend>Ação contra {d.contra}</legend>
-          <Campo rotulo="Duração"><select value={dur} onChange={(e) => setDur((e.target as HTMLSelectElement).value as DuracaoSuspensao)}><option value="1d">1 dia</option><option value="7d">7 dias</option><option value="permanente">Permanente</option></select></Campo>
-          <Campo rotulo="Motivo (opcional)"><input type="text" maxLength={200} value={motivo} onInput={(e) => setMotivo((e.target as HTMLInputElement).value)} /></Campo>
+          <Campo rotulo="Duração"><select value={dur} onChange={(e) => setDur((e.target as HTMLSelectElement).value as DuracaoSuspensao)}><option value="1d">1 dia</option><option value="7d">7 dias</option><option value="30d">30 dias</option><option value="permanente">Permanente</option></select></Campo>
+          <Campo rotulo="Motivo (obrigatório para banir)"><input type="text" maxLength={200} value={motivo} onInput={(e) => setMotivo((e.target as HTMLInputElement).value)} /></Campo>
           <div class="linha">
-            <Botao variante="perigo" onClick={() => onSuspender(d.contra!, dur, motivo.trim())}>Suspender {d.contra}…</Botao>
+            <Botao variante="perigo" desabilitado={motivo.trim().length < 3} onClick={() => onSuspender(d.contra!, dur, motivo.trim())}>Banir {d.contra}…</Botao>
             <Botao variante="sec" onClick={() => onTirar(d.contra!)}>Remover suspensão</Botao>
           </div>
         </fieldset>

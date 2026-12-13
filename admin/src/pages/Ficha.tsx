@@ -3,6 +3,7 @@ import { req, msgErro } from '../api';
 import { TITULOS, TITULOS_ADM, tituloPorId } from '../../../src/progress/titulos';
 import { MEDALS } from '../../../src/platform/achievements';
 import { Aviso, Botao, Campo, Cartao, Confirmacao, dataHora, deInputData, paraInputData, useCarga, type PedidoConfirmacao } from '../ui';
+import { DarBaus, ExcluirConta } from './Acoes';
 
 interface Ficha {
   id: string; apelido: string; email: string | null; maior13: boolean | null; aparelhosPush: number; criadoEm: number; visto?: number | null; rating: number; partidas: number;
@@ -39,7 +40,7 @@ export function Ficha({ id }: { id: string }) {
   return (
     <div>
       <p><a href="#/usuarios">← Usuários</a></p>
-      <h1>{u.apelido} {u.suspensa && <span class="selo selo--perigo">suspenso</span>}</h1>
+      <h1>{u.apelido} {u.suspensa && <span class="selo selo--perigo">banido</span>}</h1>
       <Aviso erro={erro || f.erro} ok={ok} />
       <div class="grade">
         <Cartao titulo="Resumo" id="resumo">
@@ -72,7 +73,7 @@ export function Ficha({ id }: { id: string }) {
             <dt>Aparelhos com aviso (push)</dt><dd>{u.aparelhosPush}</dd>
             <dt>Título equipado</dt><dd>{u.titulo ? (tituloPorId(u.titulo)?.nome ?? u.titulo) : 'nenhum'}</dd>
             <dt>Premium</dt><dd>{u.permissoesEfetivas.premium ? `até ${dataHora(u.permissoesEfetivas.premiumAte)}` : 'não'}{u.permissoesEfetivas.ilimitado ? ' · ilimitado' : ''}{u.permissoesEfetivas.flags.length ? ` · flags: ${u.permissoesEfetivas.flags.join(', ')}` : ''}</dd>
-            {u.suspensa && <><dt>Suspensão</dt><dd>{u.suspensao?.ate ? `até ${dataHora(u.suspensao.ate)}` : 'permanente'}{u.suspensao?.motivo ? ` · ${u.suspensao.motivo}` : ''}</dd></>}
+            {u.suspensa && <><dt>Banimento</dt><dd>{u.suspensao?.ate ? `até ${dataHora(u.suspensao.ate)}` : 'permanente'}{u.suspensao?.motivo ? ` · ${u.suspensao.motivo}` : ''}</dd></>}
           </dl>
         </Cartao>
 
@@ -103,11 +104,22 @@ export function Ficha({ id }: { id: string }) {
           <Permissoes atuais={u.permissoes ?? {}} onSalvar={(p) => void fazer('permissoes', { permissoes: p }, 'Permissões salvas.')} />
         </Cartao>
 
-        <Cartao titulo="Suspensão" id="susp">
+        <Cartao titulo="Baús" id="baus">
+          <DarBaus ids={[u.id]} onFeito={f.recarregar} />
+        </Cartao>
+
+        <Cartao titulo="Banimento" id="susp">
           <Suspensao suspensa={u.suspensa} onEnviar={(duracao, motivo) => {
-            if (duracao === 'remover') { void fazer('suspensao', { duracao }, 'Suspensão removida.'); return; }
-            pedir({ titulo: 'Suspender conta', texto: `Suspender ${u.apelido} (${duracao === 'permanente' ? 'permanente' : duracao === '1d' ? '1 dia' : '7 dias'})? Ele sai de partidas, conversas e ligações abertas.`, confirmar: 'Suspender', acao: async () => { await fazer('suspensao', { duracao, motivo: motivo || undefined }, 'Conta suspensa.'); } });
+            if (duracao === 'remover') { void fazer('suspensao', { duracao }, 'Conta desbanida.'); return; }
+            pedir({ titulo: 'Banir conta', texto: `Banir ${u.apelido} (${NOME_DUR[duracao]}), motivo “${motivo}”? Ele sai da fila, das conversas, das ligações e dos rankings.`, confirmar: 'Banir', acao: async () => { await fazer('suspensao', { duracao, motivo }, 'Conta banida.'); } });
           }} />
+        </Cartao>
+
+        <Cartao titulo="Excluir conta" id="excluir">
+          <ExcluirConta apelido={u.apelido} onPedir={(motivo) => pedir({
+            titulo: 'Excluir conta para sempre', texto: `Última confirmação: apagar ${u.apelido} e todos os dados dele? Não dá para desfazer.`, confirmar: 'Excluir para sempre',
+            acao: async () => { if (await fazer('excluir', { confirmar: u.apelido, motivo }, 'Conta excluída.')) location.hash = '#/usuarios'; },
+          })} />
         </Cartao>
 
         <Cartao titulo="Liga semanal" id="liga"><Liga id={id} onAjustar={(corpo, msg, conf) => {
@@ -242,20 +254,23 @@ function Permissoes({ atuais, onSalvar }: { atuais: Record<string, boolean | num
   );
 }
 
-function Suspensao({ suspensa, onEnviar }: { suspensa: boolean; onEnviar(d: '1d' | '7d' | 'permanente' | 'remover', motivo: string): void }) {
-  const [d, setD] = useState<'1d' | '7d' | 'permanente'>('1d');
+const NOME_DUR = { '1d': '1 dia', '7d': '7 dias', '30d': '30 dias', permanente: 'permanente' } as const;
+type Dur = keyof typeof NOME_DUR;
+
+function Suspensao({ suspensa, onEnviar }: { suspensa: boolean; onEnviar(d: Dur | 'remover', motivo: string): void }) {
+  const [d, setD] = useState<Dur>('1d');
   const [m, setM] = useState('');
   return (
     <>
       <Campo rotulo="Duração">
-        <select value={d} onChange={(e) => setD((e.target as HTMLSelectElement).value as typeof d)}>
-          <option value="1d">1 dia</option><option value="7d">7 dias</option><option value="permanente">Permanente</option>
+        <select value={d} onChange={(e) => setD((e.target as HTMLSelectElement).value as Dur)}>
+          <option value="1d">1 dia</option><option value="7d">7 dias</option><option value="30d">30 dias</option><option value="permanente">Permanente</option>
         </select>
       </Campo>
-      <Campo rotulo="Motivo (opcional)"><input type="text" maxLength={200} value={m} onInput={(e) => setM((e.target as HTMLInputElement).value)} /></Campo>
+      <Campo rotulo="Motivo (obrigatório; o jogador vê)"><input type="text" maxLength={200} value={m} onInput={(e) => setM((e.target as HTMLInputElement).value)} /></Campo>
       <div class="linha">
-        <Botao variante="perigo" onClick={() => onEnviar(d, m.trim())}>Suspender…</Botao>
-        {suspensa && <Botao variante="sec" onClick={() => onEnviar('remover', '')}>Remover suspensão</Botao>}
+        <Botao variante="perigo" desabilitado={m.trim().length < 3} onClick={() => onEnviar(d, m.trim())}>Banir…</Botao>
+        {suspensa && <Botao variante="sec" onClick={() => onEnviar('remover', '')}>Desbanir</Botao>}
       </div>
     </>
   );
