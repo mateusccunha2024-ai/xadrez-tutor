@@ -91,7 +91,7 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
     >
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg />
+          <HansSvg estado={st} />
           {(eq.cabeca || eq.rosto || eq.pescoco) && <Acessorios equipados={eq} />}
         </span>
       </span>

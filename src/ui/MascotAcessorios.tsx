@@ -211,9 +211,9 @@ export function Peca({ id }: { id: string }) {
 export function Acessorios({ equipados }: { equipados: Equipados }) {
   return (
     <svg class="mascot__acc" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
-      {equipados.pescoco && <g transform="translate(127 166) scale(.9) translate(-128 -182)"><Peca id={equipados.pescoco} /></g>}
+      {equipados.pescoco && <g transform="translate(129 178) scale(.93) translate(-128 -182)"><Peca id={equipados.pescoco} /></g>}
       {[equipados.cabeca, equipados.rosto].filter((x): x is string => !!x).map((id) => (
-        <g key={id} transform="translate(127 95) scale(.9) translate(-128 -106)"><Peca id={id} /></g>
+        <g key={id} transform="translate(129 107) scale(.93) translate(-128 -106)"><Peca id={id} /></g>
       ))}
     </svg>
   );

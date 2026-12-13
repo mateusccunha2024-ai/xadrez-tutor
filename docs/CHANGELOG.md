@@ -1,5 +1,9 @@
 # Changelog
 
+## Expressões do Clever Hans (2026-12-13)
+- 5 ilustrações novas de expressão (`public/brand/hans-*.webp`, ~85 KB cada): falando, pensando, feliz (comemorando), preocupado (e triste) e surpreso. A imagem do estado entra por cima da base com fade curto em `<img>` (leve no J6); só a do estado atual é carregada. Parado/apontando usam a base, que continua piscando.
+- Acessórios reencaixados no novo enquadramento.
+
 ## Clever Hans com a ilustração oficial (2026-12-13)
 - O mascote agora é a ilustração escolhida pelo Mateus (`public/brand/clever-hans.webp`, 48 KB), no lugar do desenho em SVG. Continua piscando e abrindo a boca ao falar (camadas leves por cima), e as poses por estado seguem iguais.
 - Acessórios reposicionados na ilustração. Os itens de cabelo e roupa saíram da Loja (não dá para trocar cabelo/roupa numa ilustração pronta); também saíram do catálogo do servidor.
