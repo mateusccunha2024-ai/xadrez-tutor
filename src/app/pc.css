@@ -79,3 +79,13 @@ html.pc .hn-topo .hn-topo__frase { flex: 1 1 100%; margin: 0; }
 html.pc .shell__main .stack.home-vivo > :is(.hoje, .home-extras) { grid-column: 3; }
 html.pc .shell__main .stack.home-vivo > .hub-sec { grid-column: 1 / span 3; }
 html.pc .hn-modos li:first-child { display: none; } /* o ritmo já está nas pílulas */
+/* Tela cheia (horizontal): ocupa a largura; a partir de 1500px ganha mais uma coluna em vez de esticar os botões. */
+html.pc .shell__main:has(> .home-vivo), html.pc[data-estilo] .shell__main:has(> .home-vivo) { max-width: none; }
+html.pc .shell__main .stack.home-vivo { max-width: 1840px; }
+@media (min-width: 1500px) {
+  html.pc .shell__main .stack.home-vivo { grid-template-columns: 250px repeat(3, minmax(0, 1fr)) 320px; column-gap: 16px; font-size: 0.9375rem; }
+  html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .hn-semana) { grid-column: 5; }
+  html.pc .shell__main .stack.home-vivo > :is(.home-extras, .hub-sec) { grid-column: 4; }
+  html.pc .home-vivo .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html.pc .home-vivo .niveis { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); overflow: visible; margin: 0; padding: 0; gap: 8px; }
