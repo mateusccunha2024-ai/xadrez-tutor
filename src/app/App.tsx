@@ -1,7 +1,7 @@
 import { registrar } from '../platform/sino';
 import { useEffect, useState } from 'preact/hooks';
 import { iniciarAvisos } from '../platform/avisos';
-import { BottomNav, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
+import { BottomNav, IconColecao, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
 import { totalPendentes, usePendentesSociais } from '../social/pendentes';
 import { matchRoute, useLocation } from './router';
 import { navItems, precarregarAbas, routes, type NavKey } from './routes';
@@ -30,7 +30,7 @@ import { atualizarCarteira } from '../online/carteiraSync';
 if (typeof window !== 'undefined') applyDeviceClass(); // antes do 1º desenho, sem piscar
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
-  home: <IconHome />, train: <IconTrain />, play: <IconPlay />, rankings: <IconTrophy />, profile: <IconProfile />,
+  home: <IconHome />, train: <IconTrain />, play: <IconPlay />, rankings: <IconTrophy />, colecao: <IconColecao />, profile: <IconProfile />,
 };
 
 export function App() {

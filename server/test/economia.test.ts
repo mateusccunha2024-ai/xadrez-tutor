@@ -180,6 +180,28 @@ async function setup(googleCompra: (url: string) => Response = () => jsonRes({ p
   return { ...m, req, deps, calls, compras, consumos, ctl, conta, eco };
 }
 
+describe('baús de skins: rotas', () => {
+  it('sem login 401; baú diário dá um Baú de Madeira; abrir entrega item; sem estoque 409; comprar só com moedas ganhas', async () => {
+    const s = await setup();
+    expect((await s.req('POST', '/online/baus/abrir', { bau: 'madeira' })).status).toBe(401);
+    const a = await s.conta('Bia_B');
+    expect((await s.req('POST', '/online/baus/abrir', { bau: 'madeira' }, a.token)).j.codigo).toBe('sem_bau');
+    expect((await s.req('POST', '/online/baus/abrir', { bau: 'ouro' }, a.token)).status).toBe(400);
+    expect((await s.req('POST', '/online/bau', undefined, a.token)).status).toBe(200);
+    const c = (await s.req('GET', '/online/carteira', undefined, a.token)).j;
+    expect(c.baus).toMatchObject({ madeira: 1, real: 0, gratisHoje: 1 });
+    const r = await s.req('POST', '/online/baus/abrir', { bau: 'madeira' }, a.token);
+    expect(r.status).toBe(200);
+    expect(r.j.baus.madeira).toBe(0);
+    expect(r.j.inventario).toContain(r.j.item);
+    expect((await s.req('POST', '/online/baus/comprar', { bau: 'real' }, a.token)).status).toBe(402);
+    await s.eco(a.id, 'creditar', { n: 500, motivo: 'teste' });
+    const k = await s.req('POST', '/online/baus/comprar', { bau: 'real' }, a.token);
+    expect(k.status).toBe(200);
+    expect(k.j.baus.real).toBe(1);
+  });
+});
+
 describe('economia: rotas do jogador', () => {
   it('exigem login; carteira de conta nova vem zerada com missões de hoje', async () => {
     const s = await setup();

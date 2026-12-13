@@ -12,7 +12,12 @@ export interface MissaoServidor {
 }
 export interface Missoes { dia: string; semana: string; diarias: MissaoServidor[]; semanais: MissaoServidor[] }
 export interface EventoGlobalSrv { nome: string; multiplicador: number; de?: number; ate: number }
+export interface BausSrv { madeira: number; real: number; semEpico: number; vitorias: number; gratisHoje: number }
+export interface RespBauSkin { ok: boolean; saldo: number; moedasGanhas: number; baus: BausSrv; inventario: string[]; item?: string; raridade?: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; repetido?: boolean; moedas?: number; garantido?: boolean }
 export interface Carteira {
+  baus?: BausSrv;
+  /** Saldo que veio do jogo (só ele compra baú). */
+  moedasGanhas?: number;
   moedas: number;
   inventario: string[];
   xp: number;
@@ -48,6 +53,7 @@ export const economia = {
   carteira: (token: string) => chamar<Carteira>('GET', '/online/carteira', undefined, token),
   progresso: (token: string, tipo: TipoMissaoCliente, n: number) => chamar<RespProgresso>('POST', '/online/missoes/progresso', { tipo, n }, token),
   bau: (token: string) => chamar<RespBau>('POST', '/online/bau', undefined, token),
+  bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: 'madeira' | 'real') => chamar<RespBauSkin>('POST', `/online/baus/${acao}`, { bau }, token),
   resgatar: (token: string, missaoId: string) => chamar<RespResgate>('POST', '/online/missoes/resgatar', { missaoId }, token),
 };
 
@@ -78,6 +84,8 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
     nivel: { nivel: Math.max(1, numero(n.nivel, 1)), xp: numero(n.xp), xpNoNivel: numero(n.xpNoNivel), xpDoNivel: numero(n.xpDoNivel), xpProximo: n.xpProximo ?? null, faltam: n.faltam ?? null },
     permissoes: c.permissoes, missoes: normalizarMissoes(c.missoes), evento: c.evento && typeof c.evento === 'object' ? c.evento : null,
     historicoMoedas: Array.isArray(c.historicoMoedas) ? c.historicoMoedas : [],
+    baus: c.baus && typeof c.baus === 'object' ? { madeira: numero(c.baus.madeira), real: numero(c.baus.real), semEpico: numero(c.baus.semEpico), vitorias: numero(c.baus.vitorias), gratisHoje: numero(c.baus.gratisHoje) } : undefined,
+    moedasGanhas: Math.max(0, numero(c.moedasGanhas)),
     bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
   };
 }

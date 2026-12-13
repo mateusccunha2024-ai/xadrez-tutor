@@ -17,7 +17,7 @@ export interface Tela {
 }
 
 export interface Barra { ordem: string[]; fora: string[] }
-export const ITENS_BARRA = ['home', 'train', 'play', 'rankings', 'profile'];
+export const ITENS_BARRA = ['home', 'train', 'play', 'rankings', 'colecao', 'profile'];
 export const barraPadrao = (): Barra => ({ ordem: [...ITENS_BARRA], fora: [] });
 
 /** Ids desconhecidos saem, itens que faltam voltam ao fim e o Início nunca é escondido. */
@@ -25,6 +25,8 @@ export function parseBarra(v: unknown): Barra {
   const j = (v && typeof v === 'object' ? v : {}) as Partial<Barra>;
   const lista = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((i): i is string => ITENS_BARRA.includes(i as string)))] : []);
   const ordem = lista(j.ordem);
+  // quem já tinha salvo a barra antes da Coleção: ela entra antes do Perfil, não no fim
+  if (ordem.length && !ordem.includes('colecao') && ordem.includes('profile')) ordem.splice(ordem.indexOf('profile'), 0, 'colecao');
   return { ordem: [...ordem, ...ITENS_BARRA.filter((i) => !ordem.includes(i))], fora: lista(j.fora).filter((i) => i !== 'home') };
 }
 
