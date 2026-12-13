@@ -33,6 +33,9 @@ const MSGS: Record<string, string> = {
   menor_de_13: 'Menores de 13 anos não podem comprar moedas. Você pode ganhar moedas jogando!',
   idade_nao_informada: 'Informe sua idade no perfil para comprar moedas.',
   ja_aberto: 'O baú de hoje já foi aberto. Volte amanhã!',
+  sem_bau: 'Você não tem esse baú.',
+  so_moedas_ganhas: 'Baús só podem ser comprados com moedas ganhas jogando.',
+  estoque_cheio: 'Abra alguns baús antes de comprar mais.',
   muitas_requisicoes: 'Calma! Muitas tentativas, espere um pouco.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
@@ -72,6 +75,8 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
     missoes: { dia: diaBR(now), semana: semanaBR(now), diarias: d.missoes.diarias, semanais: d.missoes.semanais },
     evento: eventoPublico(e, now),
     // o jogador não vê o detalhe dos ajustes do ADM (fica na auditoria)
+    baus: d.baus as { madeira: number; real: number; semEpico: number; vitorias: number; gratisHoje: number },
+    moedasGanhas: d.moedasGanhas as number,
     bau: { abertoHoje: d.bauAberto === true, proximoEm: proximoDiaBR(now) },
     historicoMoedas: paraJogador ? (d.historicoMoedas as { motivo: string }[]).map((h) => (h.motivo.startsWith('adm:') ? { ...h, motivo: 'Ajuste da administração' } : h)) : d.historicoMoedas,
   };
@@ -93,7 +98,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -143,6 +148,14 @@ export async function handleEconomia(
     if (r.status === 409) return resp({ erro: MSGS.ja_aberto, codigo: 'ja_aberto', proximoEm }, 409, cors);
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
     return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
+  }
+
+  if ((path === '/online/baus/abrir' || path === '/online/baus/comprar') && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || (b.bau !== 'madeira' && b.bau !== 'real')) return falha('corpo_invalido', 400, cors);
+    const r = await doConta(env, eu.id, path.slice('/online/'.length), { bau: b.bau, dia: diaBR(now) });
+    if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
+    return resp(r.j, 200, cors);
   }
 
   if (path === '/online/moedas/compra' && metodo === 'POST') {

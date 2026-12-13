@@ -187,7 +187,7 @@ export function BauDiario() {
     if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: document.querySelector('.lj-moedas--home') ?? `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
     if (btn.current && r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: btn.current, para: `#${ID_BARRA_XP}`, tom: 'xp' });
   };
-  const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia. Abra quando quiser.');
+  const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia: moedas, XP e um baú de skins (até 3 grátis por dia).');
   return (
     <section class="jx-bau" aria-labelledby="jx-bau-t">
       <button ref={btn} type="button" class={`jx-bau__btn${abrindo ? ' jx-bau__btn--abrindo' : ''}${aberto ? ' jx-bau__btn--aberto' : ''}${rar ? ` jx-bau__btn--${rar}` : ''}`} onClick={abrir} disabled={!conta || aberto || abrindo || !carregado}
@@ -197,6 +197,7 @@ export function BauDiario() {
       <div>
         <h3 id="jx-bau-t" class="jx-bau__t">Baú de hoje</h3>
         <p class="jx-bau__s" role="status">{texto}</p>
+        {conta && aberto && <a class="jx-bau__s" href="#/colecao">Ver seus baús na Coleção</a>}
       </div>
       {premio && <BauPalco raridade={premio.ganhou.raridade} moedas={premio.ganhou.moedas} xp={premio.ganhou.xp} onFechar={fecharPremio} />}
       {saldo !== null && <span class="jx-moedas" id={ID_MOEDAS_BAU} aria-label={`${saldo} moedas`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={saldo} /></span>}

@@ -24,8 +24,9 @@ export const MENU_PC: { href: string; label: string; tecla: string }[] = [
   { href: '#/train?aba=escola', label: 'Escola', tecla: '4' },
   { href: '#/rankings', label: 'Liga', tecla: '5' },
   { href: '#/amigos', label: 'Amigos', tecla: '6' },
-  { href: '#/loja', label: 'Loja', tecla: '7' },
-  { href: '#/profile', label: 'Perfil', tecla: '8' },
+  { href: '#/colecao', label: 'Coleção', tecla: '7' },
+  { href: '#/loja', label: 'Loja', tecla: '8' },
+  { href: '#/profile', label: 'Perfil', tecla: '9' },
 ];
 
 /** Para onde a tecla leva, ou null. Em partida os atalhos ficam desligados (sair sem querer perde o jogo). */

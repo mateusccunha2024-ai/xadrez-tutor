@@ -3,6 +3,7 @@
  * O Durable Object `Conta` chama estas funções e grava o resultado de uma vez: como o DO é serial e as funções não
  * têm `await`, cada operação é atômica (nunca saldo negativo, nunca compra em dobro, nunca resgate em dobro).
  */
+import { contarDiario, contarVitoriaBau, darGratis, darPremio, type BausRec } from './baus';
 import type { LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
 
 export interface Permissoes {
@@ -39,6 +40,10 @@ export interface EcoCampos {
   pendentes?: { partida?: number; vitoria?: number };
   /** Dia (Brasília, AAAA-MM-DD) em que o baú diário foi aberto pela última vez. */
   bauDia?: string;
+  /** Baús de skins (estoque, garantia e registro). */
+  baus?: BausRec;
+  /** Parte de `moedas` que veio de compra na Play (não abre baú). */
+  moedasPagas?: number;
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;
@@ -50,6 +55,9 @@ export type Falha = { ok: false; codigo: string; status: number };
 const falha = (codigo: string, status = 409): Falha => ({ ok: false, codigo, status });
 
 export const saldoDe = (c: EcoCampos) => c.moedas ?? 0;
+/** Moedas compradas ainda no saldo. Conta antiga com compra e sem o campo: tudo conta como comprado. */
+export const pagasDe = (c: EcoCampos) => Math.min(saldoDe(c), c.moedasPagas ?? (c.compras?.length ? saldoDe(c) : 0));
+const fixarPagas = (c: EcoCampos) => { if (c.moedasPagas === undefined && c.compras?.length) c.moedasPagas = saldoDe(c); };
 const motivoLimpo = (m: string) => m.replace(/\s+/g, ' ').trim().slice(0, 200);
 
 function registrar(c: EcoCampos, delta: number, motivo: string, now: number) {
@@ -58,6 +66,7 @@ function registrar(c: EcoCampos, delta: number, motivo: string, now: number) {
 
 export function creditar(c: EcoCampos, n: number, motivo: string, now: number): { ok: true; saldo: number } | Falha {
   if (!Number.isInteger(n) || n <= 0 || n > MAX_MOEDAS) return falha('quantia_invalida', 400);
+  fixarPagas(c);
   c.moedas = Math.min(MAX_MOEDAS, saldoDe(c) + n);
   registrar(c, n, motivo, now);
   return { ok: true, saldo: c.moedas };
@@ -67,6 +76,8 @@ export function creditar(c: EcoCampos, n: number, motivo: string, now: number): 
 export function debitar(c: EcoCampos, n: number, motivo: string, now: number): { ok: true; saldo: number } | Falha {
   if (!Number.isInteger(n) || n <= 0 || n > MAX_MOEDAS) return falha('quantia_invalida', 400);
   if (saldoDe(c) < n) return falha('saldo_insuficiente', 402);
+  fixarPagas(c);
+  if (c.moedasPagas) c.moedasPagas = Math.max(0, c.moedasPagas - n); // gasta primeiro as compradas: as ganhas ficam para os baús
   c.moedas = saldoDe(c) - n;
   registrar(c, -n, motivo, now);
   return { ok: true, saldo: c.moedas };
@@ -209,6 +220,7 @@ export function aplicarProgresso(
   if (aplicado === 0) return { ok: true, aplicado: 0, limiteDia: true };
   m.ultimoEvento = { ...m.ultimoEvento, [tipo]: now };
   somar(m, defs, tipo, aplicado);
+  if (tipo === 'botv') contarVitoriaBau(c, aplicado, dia);
   return { ok: true, aplicado, limiteDia: false };
 }
 
@@ -229,7 +241,10 @@ export function absorverPendentes(c: EcoCampos, defs: MissoesDoDia, limites: Rec
       const n = p[tipo] ?? 0;
       const lim = limites[tipo]?.porDia ?? 0;
       const aplicado = Math.max(0, Math.min(n, lim - (m.eventosDia[tipo] ?? 0)));
-      if (aplicado > 0) somar(m, defs, tipo, aplicado);
+      if (aplicado > 0) {
+        somar(m, defs, tipo, aplicado);
+        if (tipo === 'vitoria') contarVitoriaBau(c, aplicado, dia);
+      }
     }
     delete c.pendentes;
   }
@@ -250,6 +265,9 @@ export function resgatarMissao(
   m.moedasDia = (m.moedasDia ?? 0) + moedas;
   a.est.resgatada = true;
   if (moedas > 0) creditar(c, moedas, `missao:${id}`, now);
+  // baú: cada missão da semana dá um Real; completar todas as do dia dá um de Madeira
+  if (defs.semanais.some((d) => d.id === id)) darPremio(c, 'real');
+  else if (defs.diarias.every((d) => m.diarias.find((x) => x.id === d.id)?.resgatada)) darGratis(c, dia);
   const xpTotal = (c.xp = (c.xp ?? 0) + a.def.xp);
   return { ok: true, moedas, xp: a.def.xp, saldo: saldoDe(c), xpTotal, limitado: moedas < devido };
 }
@@ -261,6 +279,7 @@ export function creditarCompra(c: EcoCampos, hash: string, qtd: number, productI
   if ((c.compras ?? []).includes(hash)) return { ok: true, creditado: false, saldo: saldoDe(c) };
   const r = creditar(c, qtd, `compra:${productId}`, now);
   if (!r.ok) return r;
+  c.moedasPagas = (c.moedasPagas ?? 0) + qtd;
   c.compras = [hash, ...(c.compras ?? [])].slice(0, MAX_COMPRAS);
   return { ok: true, creditado: true, saldo: r.saldo };
 }
@@ -274,6 +293,7 @@ export function abrirBau(c: EcoCampos, dia: string, moedas: number, xp: number, 
   const r = creditar(c, moedas, 'Baú diário', now);
   if (!r.ok) return r;
   c.bauDia = dia;
+  contarDiario(c, dia);
   c.xp = (c.xp ?? 0) + xp;
   return { ok: true, saldo: r.saldo, xpTotal: c.xp };
 }

@@ -1,6 +1,7 @@
 // Coleção desbloqueável: tabuleiros (boards.ts), conjuntos de peças e prêmios por vitória.
 import { BOARDS, boardCss, getBoard } from './boards';
 
+import { SKINS } from '../../server/src/economia/skins';
 export interface PieceSetDef { id: string; nome: string; autor: string; licenca: string }
 /** `cburnett` é o conjunto padrão do chessground (já embutido); os demais ficam em public/pieces/<id>/. */
 export const PIECE_SETS: PieceSetDef[] = [
@@ -29,6 +30,8 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'brilho', nome: 'Brilho 3D', autor: 'Metchess', licenca: 'Original' },
   { id: 'bronze', nome: 'Ouro velho', autor: 'Metchess', licenca: 'Original' },
   { id: 'entalhe', nome: 'Entalhe', autor: 'Metchess', licenca: 'Original' },
+  // conjuntos dos baús (scripts/baus-pecas.mjs)
+  ...SKINS.filter((s) => s.tipo === 'pecas').map((s) => ({ id: s.ref, nome: s.nome, autor: 'Metchess', licenca: 'Original' })),
 ];
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
@@ -99,10 +102,10 @@ export const itemPecas = (id: string): string => `pecas-${id}`;
 
 /** `inventario` = itens comprados (vem do servidor); soma-se ao que é grátis ou ganho por mérito. */
 export function unlockedBoards(earned: string[], inventario: readonly string[] = []): string[] {
-  return BOARDS.filter((b) => FREE_BOARDS.includes(b.id) || earned.includes(`board:${b.id}`) || (LOJA_TABULEIROS.includes(b.id) && inventario.includes(itemTabuleiro(b.id)))).map((b) => b.id);
+  return BOARDS.filter((b) => FREE_BOARDS.includes(b.id) || earned.includes(`board:${b.id}`) || ((LOJA_TABULEIROS.includes(b.id) || b.id.startsWith('bx-')) && inventario.includes(itemTabuleiro(b.id)))).map((b) => b.id);
 }
 export function unlockedPieces(earned: string[], inventario: readonly string[] = []): string[] {
-  return PIECE_SETS.filter((p) => FREE_PIECES.includes(p.id) || earned.includes(`pieces:${p.id}`) || (LOJA_PECAS.includes(p.id) && inventario.includes(itemPecas(p.id)))).map((p) => p.id);
+  return PIECE_SETS.filter((p) => FREE_PIECES.includes(p.id) || earned.includes(`pieces:${p.id}`) || ((LOJA_PECAS.includes(p.id) || p.id.startsWith('bx-')) && inventario.includes(itemPecas(p.id)))).map((p) => p.id);
 }
 /** Prêmios ganhos que o aluno ainda não viu (`vistos` guarda ids de recompensa já anunciados). */
 export function newRewards(games: GameLite[], vistos: string[]): Reward[] {
@@ -127,6 +130,8 @@ export function piecesCss(id: string, base = './'): string {
 export function applyCollection(opts: { tabuleiro: string; pecas: string }, doc: Document = document): void {
   const root = doc.documentElement;
   const css = boardCss(opts.tabuleiro);
+  // lendários: brilho lento sobre o tabuleiro (boardfx.css)
+  root.toggleAttribute('data-lendario', opts.tabuleiro === 'bx-ouro-vivo' || opts.pecas === 'bx-solar');
   if (css) root.style.setProperty('--board-image', css); // "tema" mantém o que applyTheme definiu
   // cores das coordenadas: oposta da casa (claro sobre casa escura e vice-versa)
   if (css) { const b = getBoard(opts.tabuleiro); root.style.setProperty('--coord-light', b.light); root.style.setProperty('--coord-dark', b.dark); }

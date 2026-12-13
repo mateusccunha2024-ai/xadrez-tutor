@@ -1,0 +1,46 @@
+/**
+ * Baús de skins: catálogo, chances e preços. PURO e sem imports: o servidor sorteia com estes dados e o app
+ * mostra os mesmos números (botão "Chances"). O id é o do inventário da conta.
+ */
+export const RARIDADES_SKIN = ['comum', 'raro', 'epico', 'mitico', 'lendario'] as const;
+export type RaridadeSkin = (typeof RARIDADES_SKIN)[number];
+export const NOME_RARIDADE: Record<RaridadeSkin, string> = { comum: 'Comum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário' };
+/** Moedas quando o item sorteado já é da conta. */
+export const MOEDAS_REPETIDO: Record<RaridadeSkin, number> = { comum: 20, raro: 50, epico: 120, mitico: 300, lendario: 800 };
+
+export const TIPOS_BAU = ['madeira', 'real'] as const;
+export type TipoBau = (typeof TIPOS_BAU)[number];
+/** Chances em décimos de por cento (somam 1000). `preco` só se paga com moedas GANHAS no jogo. */
+export const BAUS: Record<TipoBau, { nome: string; preco: number; chances: Record<RaridadeSkin, number> }> = {
+  madeira: { nome: 'Baú de Madeira', preco: 150, chances: { comum: 700, raro: 220, epico: 65, mitico: 12, lendario: 3 } },
+  real: { nome: 'Baú Real', preco: 400, chances: { comum: 400, raro: 350, epico: 180, mitico: 55, lendario: 15 } },
+};
+/** Depois de tantos baús seguidos sem Épico ou melhor, o próximo garante um. */
+export const GARANTIA_EPICO = 10;
+/** Baús grátis por dia (baú diário, vitórias e missões do dia). Semanais e Liga não contam. */
+export const LIMITE_GRATIS_DIA = 3;
+export const VITORIAS_POR_BAU = 3;
+/** A cada tantos baús diários abertos (não precisa ser seguido) vem um Baú Real. */
+export const DIAS_POR_BAU_REAL = 7;
+
+export type TipoSkin = 'tabuleiro' | 'pecas' | 'fundo' | 'hans';
+export interface Skin { id: string; tipo: TipoSkin; ref: string; nome: string; r: RaridadeSkin }
+
+const R: Record<string, RaridadeSkin> = { c: 'comum', r: 'raro', e: 'epico', m: 'mitico', l: 'lendario' };
+const grupo = (tipo: TipoSkin, prefixo: string, itens: string): Skin[] =>
+  itens.split(';').map((s) => s.trim().split(':')).map(([ref, r, nome]) => ({ id: `${prefixo}${ref}`, tipo, ref, nome, r: R[r] }));
+
+export const SKINS: Skin[] = [
+  ...grupo('tabuleiro', 'tab-', `bx-menta:c:Menta; bx-pessego:c:Pêssego; bx-oliva:c:Oliveira; bx-jeans:c:Jeans; bx-cafe:c:Café com leite; bx-lavanda:c:Lavanda;
+    bx-xadrez:r:Toalha xadrez; bx-ondas:r:Ondas; bx-pontilhado:r:Pontilhado; bx-circuito:r:Circuito;
+    bx-vitral:e:Vitral; bx-favo:e:Favo de mel; bx-aurora:m:Aurora boreal; bx-ouro-vivo:l:Ouro vivo`),
+  ...grupo('pecas', 'pecas-', `bx-argila:c:Argila; bx-oceano:c:Maré; bx-bosque:c:Bosque; bx-ameixa:c:Ameixa;
+    bx-cobre:r:Cobre; bx-gelo:r:Gelo polar; bx-doce:r:Algodão-doce;
+    bx-lava:e:Lava; bx-ametista:e:Ametista; bx-esmeralda:e:Esmeralda; bx-prisma:m:Prisma; bx-solar:l:Solar`),
+  ...grupo('fundo', 'fundo-', `bx-colinas:c:Colinas; bx-pastilhas:c:Pastilhas; bx-ziguezague:c:Zigue-zague; bx-dunas:c:Dunas; bx-confete:c:Confete;
+    bx-chuva:r:Noite de chuva; bx-coral:r:Recife; bx-montanhas:r:Montanhas; bx-nebulosa:e:Nebulosa; bx-auroras:m:Céu de auroras`),
+  ...grupo('hans', 'acc-', `bone:c:Boné; redondos:c:Óculos redondos; lenco:c:Lenço; bigode:r:Bigode; louros:e:Coroa de louros; viseira:e:Viseira futurista; manto:m:Manto real`),
+  ...grupo('hans', 'skin-', `mold-madeira:c:Moldura de madeira; mold-xadrez:c:Moldura xadrez; mold-prata:r:Moldura de prata; mold-chamas:e:Moldura de chamas; mold-real:l:Moldura do Rei;
+    fx-estrelas:r:Efeito estrelas; fx-folhas:r:Efeito folhas; fx-raios:e:Efeito faíscas; fx-galaxia:m:Efeito galáxia`),
+];
+export const skinPorId = (id: string): Skin | undefined => SKINS.find((s) => s.id === id);

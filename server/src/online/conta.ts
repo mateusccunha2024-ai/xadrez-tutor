@@ -7,6 +7,8 @@ import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
+import { abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
+import { TIPOS_BAU, type TipoBau } from '../economia/skins';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
@@ -126,6 +128,12 @@ function limitesDe(b: Record<string, any>): Record<string, { porChamada: number;
   const l = b.limites && typeof b.limites === 'object' ? b.limites : {};
   return Object.fromEntries(Object.entries(l).filter(([, v]: [string, any]) => v && Number.isFinite(v.porDia)).map(([k, v]: [string, any]) => [k, { porChamada: Number(v.porChamada) || 1, porDia: Number(v.porDia) }]));
 }
+/** O que o app vê do estoque de baús (o registro fica só no servidor). */
+function resumoBaus(c: ContaRec, dia: string) {
+  const b = c.baus ?? bausDe({});
+  return { madeira: b.madeira, real: b.real, semEpico: b.semEpico, vitorias: b.vitorias, gratisHoje: b.dia === dia ? b.gratisDia : 0 };
+}
+
 function defsDe(b: Record<string, any>): MissoesDoDia {
   const ler = (v: unknown) => (Array.isArray(v) ? v : []).slice(0, 20).filter((d) => d && typeof d.id === 'string' && Number.isInteger(d.meta) && typeof d.evento === 'string')
     .map((d) => ({ id: String(d.id), texto: String(d.texto ?? ''), meta: Number(d.meta), evento: d.evento, moedas: Number(d.moedas) || 0, xp: Number(d.xp) || 0 }));
@@ -175,8 +183,16 @@ export class Conta {
     return res;
   }
 
+  /** Baú da Liga: precisa olhar os pontos antes de a semana nova zerá-los. */
+  private premiarSemanaPassada(c: ContaRec) {
+    if (!c.rank) return;
+    const pontos = Object.values(c.rank.s).reduce((t, x) => t + (x ?? 0), 0);
+    premiarLiga(c, c.rank.semana, pontos, semanaBR(agora(this.env)));
+  }
+
   private pontuar(c: ContaRec, cat: Categoria, n: number) {
     const now = agora(this.env);
+    this.premiarSemanaPassada(c);
     c.rank = pontuar(c.rank, cat, n, semanaBR(now), diaBR(now));
   }
 
@@ -298,8 +314,9 @@ export class Conta {
         const defs = defsDe(b);
         const antes = JSON.stringify(c);
         const m = absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
+        this.premiarSemanaPassada(c);
         if (JSON.stringify(c) !== antes) await this.gravar(c); // só consultar a carteira (o comum) não grava nada
-        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia) });
+        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c) });
       }
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
@@ -384,6 +401,18 @@ export class Conta {
         if (b.moedas > 0) this.pontuar(c, 'moedas', Math.round(b.moedas));
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo, xp: r.xpTotal });
+      }
+      case '/eco/baus/comprar':
+      case '/eco/baus/abrir': {
+        // {bau, dia}: sorteado e gravado aqui, sem await no meio; o app só mostra o resultado
+        const tipo = b.bau as TipoBau;
+        if (!TIPOS_BAU.includes(tipo)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = path === '/eco/baus/abrir'
+          ? abrirBauSkin(c, tipo, () => crypto.getRandomValues(new Uint32Array(1))[0] / 4_294_967_296, agora(this.env))
+          : comprarBau(c, tipo, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ ...r, saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), baus: resumoBaus(c, String(b.dia)), inventario: c.inventario ?? [] });
       }
       case '/eco/bau/estado':
         return jsonRes({ aberto: c.bauDia === String(b.dia) });

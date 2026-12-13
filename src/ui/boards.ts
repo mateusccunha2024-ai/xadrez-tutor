@@ -44,6 +44,10 @@ const layer = (id: string, op = 1) => `<rect width="8" height="8" filter="url(#$
 /** Cores lisas, sem textura. */
 const liso = (id: string, nome: string, light: string, dark: string): BoardDef => ({ id, nome, light, dark, svg: () => build({ light, dark }) });
 
+/** Cores + uma camada própria (`def` com id "p") por cima. */
+const desenho = (id: string, nome: string, light: string, dark: string, def: string): BoardDef =>
+  ({ id, nome, light, dark, svg: () => build({ light, dark, defs: def, over: '<rect width="8" height="8" fill="url(#p)"/>' }) });
+
 export const BOARDS: BoardDef[] = [
   { id: 'tema', nome: 'Cores do tema', light: '#f0d9b5', dark: '#b58863', svg: null },
   {
@@ -273,6 +277,21 @@ export const BOARDS: BoardDef[] = [
       over: `<rect width="8" height="8" fill="url(#ls)"/>`,
     }),
   },
+  // ---------- tabuleiros dos baús (ids bx-*) ----------
+  liso('bx-menta', 'Menta', '#eafaf2', '#5fbf97'),
+  liso('bx-pessego', 'Pêssego', '#fff1e6', '#ee9a76'),
+  liso('bx-oliva', 'Oliveira', '#f0f0d8', '#86894a'),
+  liso('bx-jeans', 'Jeans', '#dde8f2', '#466a96'),
+  liso('bx-cafe', 'Café com leite', '#f3e6d4', '#96705a'),
+  liso('bx-lavanda', 'Lavanda', '#f2eefb', '#9a8ccf'),
+  desenho('bx-xadrez', 'Toalha xadrez', '#fbeeee', '#c44a4a', `<pattern id="p" width="0.5" height="0.5" patternUnits="userSpaceOnUse"><rect width="0.25" height="0.5" fill="#7d1d1d" opacity="0.16"/><rect width="0.5" height="0.25" fill="#7d1d1d" opacity="0.16"/></pattern>`),
+  desenho('bx-ondas', 'Ondas', '#e4f6fb', '#3d8fae', `<pattern id="p" width="1" height="0.34" patternUnits="userSpaceOnUse"><path d="M0 .17q.25 -.14 .5 0t.5 0" fill="none" stroke="#fff" stroke-width=".05" opacity="0.45"/></pattern>`),
+  desenho('bx-pontilhado', 'Pontilhado', '#fdf5e1', '#c08a2e', `<pattern id="p" width="0.25" height="0.25" patternUnits="userSpaceOnUse"><circle cx=".125" cy=".125" r=".045" fill="#5a3d0a" opacity="0.28"/></pattern>`),
+  desenho('bx-circuito', 'Circuito', '#cfe9dc', '#1e5c48', `<pattern id="p" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M.1 .3h.35l.2 .2h.3M.5 .9V.7l.15 -.15" fill="none" stroke="#8dffc8" stroke-width=".035" opacity="0.55"/><circle cx=".1" cy=".3" r=".055" fill="#8dffc8" opacity="0.6"/><circle cx=".95" cy=".5" r=".055" fill="#8dffc8" opacity="0.6"/></pattern>`),
+  desenho('bx-vitral', 'Vitral', '#fdeccb', '#7a3f8f', `<pattern id="p" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 0L.5 .5 1 0z" fill="#e8504f" opacity=".28"/><path d="M0 1L.5 .5 1 1z" fill="#2f7fd0" opacity=".28"/><path d="M0 0L1 1M1 0L0 1" stroke="#2a1a35" stroke-width=".025" opacity=".5"/></pattern>`),
+  desenho('bx-favo', 'Favo de mel', '#fff0b8', '#c9861a', `<pattern id="p" width="0.6" height="0.346" patternUnits="userSpaceOnUse"><path d="M0 .173L.1 0H.3L.4 .173 .3 .346H.1zM.4 .173H.6" fill="none" stroke="#6b4203" stroke-width=".025" opacity=".4"/></pattern>`),
+  desenho('bx-aurora', 'Aurora boreal', '#b9d8e6', '#223a5e', `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dffb0" stop-opacity=".45"/><stop offset=".5" stop-color="#4aa8ff" stop-opacity=".12"/><stop offset="1" stop-color="#b45cff" stop-opacity=".45"/></linearGradient>`),
+  desenho('bx-ouro-vivo', 'Ouro vivo', '#fff2bf', '#8a6308', `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".4"/><stop offset=".45" stop-color="#ffd23f" stop-opacity=".25"/><stop offset=".7" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#3b2500" stop-opacity=".25"/></linearGradient>`),
 ];
 
 export const DEFAULT_BOARD = 'tema';

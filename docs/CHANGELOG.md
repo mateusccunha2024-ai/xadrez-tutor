@@ -2,6 +2,11 @@
 
 ## Tela de ligação no Android (2026-12-13)
 - Corrigido: a ligação aparecia deslocada para a direita (a tela de foto cheia usava o mesmo nome de classe). Botões sempre numa fileira centralizada, fundo na cor do tema (ou foto do amigo desfocada) e margens seguras.
+## Baús de skins e Coleção (2026-12-13)
+- Dois baús (Madeira e Real) com 52 itens originais: tabuleiros, peças, fundos, acessórios, molduras e efeitos do Clever Hans, em 5 raridades.
+- Sorteio no servidor (DO Conta) com registro; chances à mostra; Épico garantido após 10 baús sem um; repetido vira moedas.
+- Ganha-se jogando (baú diário, vitórias, missões, Liga), no máximo 3 grátis por dia, ou com moedas ganhas no jogo. Moedas compradas não abrem baú.
+- Aba nova "Coleção" (celular e PC); atalhos do PC passam a 1–9.
 
 ## Início compacto no computador (2026-12-13)
 - Usa a largura toda da tela (a partir de 1500 px, uma coluna a mais), botões baixos, ritmo em pílulas com "Começar partida", cartões menores e resumo à direita. Celular não muda.
