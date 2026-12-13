@@ -167,3 +167,9 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 
 /* MDB 24: preço e condição de desbloqueio como etiqueta discreta. */
 .pf-lock, .pf-theme__loja { display: inline-block; max-width: 100%; padding: 2px 6px; border-radius: var(--r-pill); background: var(--surface); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+
+/* MDB 25: atalhos do Perfil em uma linha só, sem cartão sobrando. */
+.pf-atalhos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.pf-atalhos .pf-atalho { align-items: center; text-align: center; height: 100%; padding: var(--s-3) var(--s-2); }
+.pf-atalhos .tile__s { display: none; }
+.pf-atalhos .pf-atalho__novo { display: block; }
