@@ -234,3 +234,6 @@ body { overflow-wrap: break-word; }
 .bnav__item svg { width: min(26px, 100%); }
 /* rótulos da barra acompanham a fonte só até 14px: com 5 abas, mais que isso corta a palavra */
 .bnav__item { font-size: min(var(--fs-xs), 14px); }
+
+/* MDB 29: foco de teclado igual em todo o app. */
+:is(a, button, input, label, [role='radio'], [role='switch'], [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
