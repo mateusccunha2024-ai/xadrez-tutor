@@ -149,6 +149,44 @@ describe('fila e desafio', () => {
     expect((await s.req('GET', '/online/me', undefined, b.token)).j.jogoId).toBe(jb);
   });
 
+  it('contrato do app: rating longe casa só com o polling em /me (sem repetir o POST), quando a faixa abre', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    (s.contas.estado(b.id).store.get('c') as any).rating = 1800;
+    (s.contas.estado(b.id).store.get('c') as any).pools = undefined;
+    await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, a.token);
+    s.t.now += 2_000;
+    expect((await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, b.token)).j.esperando).toBe(true); // 300 > faixa 100
+    let ja: string | undefined;
+    for (let i = 0; i < 40 && !ja; i++) { // ~60 s de polling a cada 1,5 s, como o app
+      s.t.now += 1_500;
+      ja = (await s.req('GET', '/online/me', undefined, a.token)).j.jogoId;
+      if (!ja) await s.req('GET', '/online/me', undefined, b.token);
+    }
+    expect(ja).toMatch(/^[a-f0-9]{24}$/);
+    expect((await s.req('GET', '/online/me', undefined, b.token)).j.jogoId).toBe(ja);
+  });
+
+  it('depois que a partida acaba, procurar de novo não devolve a partida velha', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    await s.req('POST', '/online/fila', { ritmo: '3+0', valendo: true }, a.token);
+    const jogoId = (await s.req('POST', '/online/fila', { ritmo: '3+0', valendo: true }, b.token)).j.jogoId;
+    expect((await s.req('GET', '/online/me', undefined, a.token)).j.jogoId).toBe(jogoId); // Ana acha pelo /me
+    const { jogadores } = await s.ligar(jogoId, a, b);
+    await jogadores.find((j) => j.cor === 'p')!.enviar({ t: 'desistir' });
+    expect((await s.req('GET', '/online/me?fila=0', undefined, a.token)).j.jogoId).toBeUndefined();
+    const de = await s.req('POST', '/online/fila', { ritmo: '3+0', valendo: true }, a.token);
+    expect(de.j).toEqual({ esperando: true });
+    const c = await s.conta('Caio_C');
+    const nova = (await s.req('POST', '/online/fila', { ritmo: '3+0', valendo: true }, c.token)).j.jogoId;
+    expect(nova).toMatch(/^[a-f0-9]{24}$/);
+    expect(nova).not.toBe(jogoId);
+    expect((await s.req('GET', '/online/me', undefined, a.token)).j.jogoId).toBe(nova);
+  });
+
   it('quem já tem partidas diárias demais não aceita desafio diário; id inválido no social é recusado', async () => {
     const s = setup();
     const a = await s.conta('Ana_A');

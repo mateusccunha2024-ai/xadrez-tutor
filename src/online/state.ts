@@ -171,5 +171,7 @@ const MOTIVOS: Record<string, string> = {
   afogamento: 'afogamento', material: 'material insuficiente', repeticao: 'repetição', '50': 'regra dos 50 lances',
 };
 export const motivoTexto = (m: string) => MOTIVOS[m] ?? m;
+/** O servidor manda 'xeque-mate' (com hífen); 'xeque_mate' fica por compatibilidade. */
+export const ehMate = (m: string | undefined) => m === 'xeque-mate' || m === 'xeque_mate';
 
 export function apelidoValido(a: string): boolean { return /^[\p{L}\p{N}_-]{3,16}$/u.test(a.trim()); }

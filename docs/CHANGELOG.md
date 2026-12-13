@@ -6,6 +6,19 @@
 - Barra de baixo: o respiro do conteúdo usa a altura real da barra (cresce com a fonte) + área segura; rótulos até 14px.
 - `npm run e2e:fluido`: varre as telas principais em 320/360/412 px com fonte 100/130/200% e falha se algo passar da largura da tela.
 
+## Jogar online: consertos e bot de espera honesto (2026-12-12)
+Teste com o servidor local (`wrangler dev`) e 2 jogadores simulados: fila, pareamento, lances, reconexão, desistência, abandono, tempo esgotado, partida abortada e rating. O que falhou e foi consertado:
+- **Voltava para a partida velha**: quem tinha entrado primeiro na fila e procurava de novo até 5 min depois de uma partida (desistência rápida, bullet) era mandado à partida que já tinha acabado. O aviso de pareado ficava na fila; o `/entrar` agora o descarta (`server/src/online/fila.ts`).
+- **Espera sem fim com rating diferente**: a faixa de rating que alarga com a espera só valia para quem chegava depois. Dois jogadores com mais de 100 pontos de diferença que entraram quase juntos esperavam para sempre, porque o app só pinga o `/me`. Agora o ping também pareia e o `/me` devolve o `jogoId` na hora.
+- Animação do xeque-mate não rodava (o servidor manda `xeque-mate`, a tela esperava `xeque_mate`).
+- Sem regressão das otimizações (`/online/me?fila=0`, carteira que não grava): o ping continua mantendo a vaga e não grava para quem está fora da fila.
+
+Bot de espera (`src/bots/espera.ts`, `src/screens/online/BotEspera.tsx`):
+- Sem pareamento em 15 s (ritmos ao vivo), o app oferece: "Ninguém online agora. Jogar com um bot do seu nível enquanto espera?". O jogador continua na fila; se aparecer uma pessoa, a faixa "Oponente humano encontrado" deixa trocar (a partida com a pessoa espera até 1 min; sem troca, volta à fila).
+- Sempre mostrado como bot: "Robô Bispo", ícone de robô e selo "Bot". Nunca se passa por pessoa.
+- Nível guardado por conta no aparelho (começa no rating online): o jogador vence = bot sobe; perde = desce; passo 100 que encolhe até 25, limites 200–2400.
+- Lances com `lanceComForca` no motor do aparelho (com o fallback asm.js); o servidor não calcula nada. Tempo de pensar humano: rápido na abertura e em lance forçado, mais em posição complicada, variação e às vezes uma pensada longa; com pouco tempo joga mais rápido e um pouco mais fraco.
+- Vale XP (6+ meios-lances) e missões/Rankings de partida contra bot (20+), como o Jogar; fora do rating online e das Ligas.
 ## Clever Hans noturno (2026-12-12)
 - Novo e único visual do mascote: mordomo-detetive noturno, sombrio e calculista. Pelagem grafite com meia-sombra, sobretudo de gola alta, olho âmbar estreito, sobrancelha pesada, sorriso de canto e monóculo âmbar (some quando um acessório de rosto é equipado). Paleta grafite, preto azulado, cinza-aço e âmbar. Desenho original, sem traços de personagens existentes.
 - Mesmas animações leves (piscar, orelha, boca ao falar) e mesmo respeito a "reduzir movimento".
