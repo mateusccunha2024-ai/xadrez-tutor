@@ -216,7 +216,7 @@ export type MsgSocialServidor =
  *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. Sem TURN: algumas redes não conectam — o app mostra aviso amigável. */
 
 // ---------- Moderação (ADMIN_SECRET: Authorization: Bearer <segredo>) ----------
-export type DuracaoSuspensao = '1d' | '7d' | 'permanente';
+export type DuracaoSuspensao = '1d' | '7d' | '30d' | 'permanente';
 export interface DenunciaSocialRec {
   id: string;
   em: number;

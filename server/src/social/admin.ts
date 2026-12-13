@@ -8,7 +8,7 @@ type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors } });
 const post = (body: unknown = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
-const DURACOES: Record<string, number | null> = { '1d': 86_400_000, '7d': 7 * 86_400_000, permanente: null };
+const DURACOES: Record<string, number | null> = { '1d': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000, permanente: null };
 
 async function corpo(request: Request): Promise<Record<string, any> | null> {
   try {
@@ -73,11 +73,13 @@ export async function handleAdminSocial(request: Request, env: Env, cors: Cors, 
   if (path === '/online/admin/suspender' && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || typeof b.duracao !== 'string' || !(b.duracao in DURACOES)) return resp({ erro: 'Duração inválida.', codigo: 'corpo_invalido' }, 400, cors);
+    const motivo = typeof b.motivo === 'string' ? b.motivo.trim() : '';
+    if (motivo.length < 3) return resp({ erro: 'Escreva o motivo (pelo menos 3 letras).', codigo: 'motivo_obrigatorio' }, 400, cors);
     const c = await contaPorApelido(env, b.apelido);
     if (!c) return resp({ erro: 'Jogador não encontrado.', codigo: 'usuario_inexistente' }, 404, cors);
     const dur = DURACOES[b.duracao];
     const ate = dur === null ? null : now + dur;
-    await contaStub(env, c.id).fetch('https://conta/suspender', post({ ate, motivo: b.motivo }));
+    await contaStub(env, c.id).fetch('https://conta/suspender', post({ ate, motivo }));
     // derruba o que estiver aberto: fila, conversas e ligações
     await env.FILA?.get(env.FILA.idFromName('fila')).fetch('https://fila/sair', post({ id: c.id }));
     const s = (await (await contaStub(env, c.id).fetch('https://conta/soc/get', post())).json()) as SocRec;

@@ -198,7 +198,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
 
   // conta suspensa: só consegue ver o próprio perfil (não entra na fila, no chat nem em ligação)
   if (suspensa(eu, now) && !(path === '/online/me' && metodo === 'GET')) {
-    return resp({ erro: MSGS.conta_suspensa, codigo: 'conta_suspensa', ate: eu.suspensao!.ate }, 403, cors);
+    return resp({ erro: MSGS.conta_suspensa, codigo: 'conta_suspensa', ate: eu.suspensao!.ate, motivo: eu.suspensao!.motivo }, 403, cors);
   }
   if (path.startsWith('/online/social/')) return handleSocial(request, env, deps, cors, eu);
 
@@ -349,7 +349,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         diarias: eu.diarias ?? [],
         avatar: eu.avatar, renomeadoEm: eu.renomeadoEm,
         temSenha: !!eu.temSenha, admin: null, dados: eu.dados ?? [], progEm: eu.progEm ?? null,
-        moedas: eu.moedas ?? 0, xp: eu.xp ?? 0,
+        moedas: eu.moedas ?? 0, xp: eu.xp ?? 0, presente: eu.presente,
       },
       200,
       cors,

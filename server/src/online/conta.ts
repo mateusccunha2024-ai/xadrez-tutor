@@ -7,8 +7,8 @@ import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
-import { abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
-import { TIPOS_BAU, type TipoBau } from '../economia/skins';
+import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
+import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
@@ -48,6 +48,8 @@ export interface ContaRec extends EcoCampos {
   criadoEm: number;
   /** Fase J: suspensão pela moderação (ate = null: permanente). */
   suspensao?: { ate: number | null; em: number; motivo?: string };
+  /** Último presente de baús dado pela administração (o app mostra no sino). */
+  presente?: { em: number; bau: TipoBau; qtd: number };
   /** Fase J: última vez que a conta apareceu (presença online). */
   visto?: number;
   /** Apelido trocado: id do Durable Object que reserva o apelido novo (o id da conta não muda). */
@@ -277,6 +279,19 @@ export class Conta {
 
     if (path.startsWith('/soc/')) return socFetch(this.state, path.slice(5), b, c.bloqueados.map((x) => x.id), agora(this.env));
     switch (path) {
+      case '/excluir':
+        await this.state.storage.deleteAll();
+        return jsonRes({ ok: true });
+      case '/eco/baus/dar': {
+        // ADM: baús pendentes, fora do limite diário
+        const tipo = b.bau as TipoBau;
+        const qtd = b.qtd as number;
+        if (!TIPOS_BAU.includes(tipo) || !Number.isInteger(qtd) || qtd < 1 || qtd > MAX_PRESENTE) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        for (let i = 0; i < qtd; i++) darPremio(c, tipo);
+        c.presente = { em: agora(this.env), bau: tipo, qtd };
+        await this.gravar(c);
+        return jsonRes({ baus: resumoBaus(c, '') });
+      }
       case '/suspender': {
         // moderação: {ate:number|null, motivo?} suspende; {remover:true} tira a suspensão
         if (b.remover === true) delete c.suspensao;

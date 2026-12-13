@@ -565,7 +565,7 @@ describe('denúncia e moderação', () => {
     const conv = await s.dm(a, b);
     const wb = await s.ligar(b, conv);
     expect((await s.admin('POST', '/online/admin/suspender', { apelido: 'Beta1', duracao: 'x' })).status).toBe(400);
-    expect((await s.admin('POST', '/online/admin/suspender', { apelido: 'Fantasma', duracao: '1d' })).status).toBe(404);
+    expect((await s.admin('POST', '/online/admin/suspender', { apelido: 'Fantasma', duracao: '1d', motivo: 'spam' })).status).toBe(404);
     const r = await s.admin('POST', '/online/admin/suspender', { apelido: 'beta1', duracao: '1d', motivo: 'teste' });
     expect(r.j.ate).toBe(s.t.now + 86_400_000);
     expect(wb.ws.ultimo('expulso').motivo).toBe('suspensa');
@@ -580,12 +580,12 @@ describe('denúncia e moderação', () => {
     s.t.now += 86_400_001; // venceu
     expect((await b.api('GET', '/estado')).status).toBe(200);
     // 7 dias e permanente
-    await s.admin('POST', '/online/admin/suspender', { apelido: 'Beta1', duracao: '7d' });
+    await s.admin('POST', '/online/admin/suspender', { apelido: 'Beta1', duracao: '7d', motivo: 'spam' });
     s.t.now += 6 * 86_400_000;
     expect((await b.api('GET', '/estado')).status).toBe(403);
     s.t.now += 2 * 86_400_000;
     expect((await b.api('GET', '/estado')).status).toBe(200);
-    expect((await s.admin('POST', '/online/admin/suspender', { apelido: 'Beta1', duracao: 'permanente' })).j.ate).toBeNull();
+    expect((await s.admin('POST', '/online/admin/suspender', { apelido: 'Beta1', duracao: 'permanente', motivo: 'spam' })).j.ate).toBeNull();
     s.t.now += 400 * 86_400_000;
     const p = await b.api('GET', '/estado');
     expect(p.status).toBe(403);

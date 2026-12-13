@@ -16,6 +16,8 @@ export const BAUS: Record<TipoBau, { nome: string; preco: number; chances: Recor
   real: { nome: 'Baú Real', preco: 400, chances: { comum: 400, raro: 350, epico: 180, mitico: 55, lendario: 15 } },
 };
 /** Depois de tantos baús seguidos sem Épico ou melhor, o próximo garante um. */
+/** Baús por vez num presente da administração. */
+export const MAX_PRESENTE = 10;
 export const GARANTIA_EPICO = 10;
 /** Baús grátis por dia (baú diário, vitórias e missões do dia). Semanais e Liga não contam. */
 export const LIMITE_GRATIS_DIA = 3;

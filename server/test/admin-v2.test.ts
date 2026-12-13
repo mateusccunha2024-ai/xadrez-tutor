@@ -386,7 +386,7 @@ describe('ADM v2: economia, aviso e moderação', () => {
     expect((await s.v2('GET', '/moderacao/conta?apelido=Ana_A')).j).toMatchObject({ apelido: 'Ana_A', suspensao: null });
     expect((await s.v2('POST', '/moderacao/suspender', { apelido: 'Ana_A', duracao: '1d', motivo: 'spam' })).j).toMatchObject({ ok: true, ate: s.t.now + 86_400_000 });
     expect((await s.req('GET', '/online/social/estado', undefined, a.token)).status).toBe(403);
-    expect((await s.v2('POST', '/moderacao/suspender', { apelido: 'Fantasma', duracao: '1d' })).status).toBe(404);
+    expect((await s.v2('POST', '/moderacao/suspender', { apelido: 'Fantasma', duracao: '1d', motivo: 'spam' })).status).toBe(404);
     expect((await s.v2('POST', '/moderacao/suspensao/remover', { apelido: 'Ana_A' })).status).toBe(200);
     const log = await s.auditoria();
     expect(log.map((x) => x.acao)).toEqual(['moderacao:suspensao/remover', 'moderacao:suspender']);

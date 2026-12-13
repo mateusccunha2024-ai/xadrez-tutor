@@ -183,6 +183,21 @@ export class Ranking {
         await this.state.storage.delete(`e:${b.id}`);
         return jsonRes({ ok: true });
       }
+      case '/apagar': {
+        // conta excluída: some dos rankings, da liga e do grupo da semana
+        if (typeof b.id !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const l = await this.state.storage.get<LigaDO>(`l:${b.id}`);
+        if (l?.aberta && l.grupo) {
+          const chave = `gm:${l.aberta}:${l.grupo}`;
+          await this.state.storage.put(chave, ((await this.state.storage.get<string[]>(chave)) ?? []).filter((x) => x !== b.id));
+        }
+        const antigas = await this.state.storage.list?.({ prefix: 'lp:' });
+        for (const k of antigas?.keys() ?? []) if (k.endsWith(`:${b.id}`)) await this.state.storage.delete(k);
+        m.delete(b.id);
+        await this.state.storage.delete(`e:${b.id}`);
+        await this.state.storage.delete(`l:${b.id}`);
+        return jsonRes({ ok: true });
+      }
       case '/ver': {
         // {cat, periodo, eu?, ids?: (amigos + eu)}
         const cat = String(b.cat) as Categoria;

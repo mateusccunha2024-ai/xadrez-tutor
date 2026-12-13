@@ -342,6 +342,32 @@ export class Chat {
         }
         return jsonRes({ ok: true });
       }
+      case '/anonimizar': {
+        // conta excluída: apaga o que ela escreveu (e as mídias) e troca o nome; o id sai da conversa para não ser herdado
+        const id = String(b.id);
+        const nome = String(b.nome);
+        const antigo = this.membro(m, id)?.apelido;
+        const todas = await this.st.list!<Mensagem>({ prefix: 'm:' });
+        for (const [k, x] of todas) {
+          if (x.de === id) {
+            if (x.midia) await this.st.delete(`b:${x.midia.id}`);
+            await this.st.put(k, { id: x.id, de: 'excluida', apelido: nome, tipo: x.tipo, em: x.em, exp: x.exp, apagada: true } satisfies Mensagem);
+          } else if (x.tipo === 'sistema' && antigo && x.texto?.startsWith(`${antigo} `)) {
+            await this.st.put(k, { ...x, texto: nome + x.texto.slice(antigo.length) });
+          }
+        }
+        if (m.chamada && this.membro(m, id)) await this.encerrarChamada(m, 'saiu', id);
+        m.membros = m.tipo === 'grupo' ? m.membros.filter((x) => x.id !== id) : m.membros.map((x) => (x.id === id ? { ...x, id: 'excluida', apelido: nome, admin: false } : x));
+        if (m.tipo === 'grupo' && m.membros.length && !m.membros.some((x) => x.admin)) m.membros[0].admin = true;
+        if (m.tipo === 'dm') m.fechada = true;
+        if (m.criador === id) m.criador = 'excluida';
+        delete m.lidos[id];
+        delete m.limpo[id];
+        for (const ws of this.state.getWebSockets(id)) { try { ws.close(4002, 'expulso'); } catch { /* já fechado */ } }
+        await this.salvar(m);
+        await this.difundirResumo(m);
+        return jsonRes({ ok: true });
+      }
       case '/flag': {
         if (this.atualizarFlag(m, String(b.id), b.maior13 === true ? '1' : '0')) {
           await this.salvar(m);

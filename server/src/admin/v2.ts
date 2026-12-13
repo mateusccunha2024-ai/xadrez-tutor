@@ -18,6 +18,8 @@ import { suspensa } from '../social/routes';
 import type { Deps, Env } from '../types';
 import { admDoPedido } from './auth';
 import { auditar, listarAuditoria, auditarLeitura } from './auditoria';
+import { excluirConta } from './excluir';
+import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -48,6 +50,8 @@ const dadosDe = async (env: Env, id: string): Promise<ContaInfo | null> => {
 const motivoOk = (m: unknown): m is string => typeof m === 'string' && m.trim().length >= MOTIVO_MIN && m.length <= 200;
 /** Ações em massa: contas por pedido (cerca de 4 subpedidos por conta; cabe no limite de 50 do plano grátis) e moedas por conta. */
 export const MASSA_MAX = 10;
+/** Contas por pedido em "dar baús" (limite de subpedidos do plano grátis). */
+export const BAUS_MAX_CONTAS = 20;
 export const MASSA_MAX_MOEDAS = 100_000;
 const inteiro = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= max;
 
@@ -209,6 +213,15 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
         await aud(alvo, `suspensao:${String(dur)}`, c.suspensao ?? null, { duracao: dur, motivo: typeof b.motivo === 'string' ? b.motivo.slice(0, 200) : null });
         return sr;
       }
+      case 'excluir': {
+        // {confirmar: apelido exato, motivo}: apaga a conta de vez (LGPD)
+        if (b.confirmar !== c.apelido) return invalido(cors, 'confirmacao_invalida');
+        if (!motivoOk(b.motivo)) return invalido(cors, 'motivo_obrigatorio');
+        await excluirConta(env, c, now);
+        // o registro guarda só o id e o motivo: o apelido excluído não volta a ser gravado
+        await aud(`conta excluída (${id})`, 'conta:excluir', null, { motivo: b.motivo.trim() });
+        return resp({ ok: true }, 200, cors);
+      }
       case 'liga': {
         // {div?, escudos?, tirarDoGrupo?}: ajusta a liga semanal (ex.: trapaceiro sai do grupo da semana)
         const st = rankingStub(env);
@@ -367,6 +380,26 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
       if (j.repetido) { resultados.push({ apelido: c.apelido, id: c.id, estado: 'ja_feito', saldo: j.saldo }); continue; }
       await aud(`${c.apelido} (${c.id})`, `moedas:+${b.delta}`, { moedas: c.moedas ?? 0 }, { moedas: j.saldo, motivo: String(b.motivo).trim(), lote: b.lote });
       resultados.push({ apelido: c.apelido, id: c.id, estado: 'ok', saldo: j.saldo });
+    }
+    return resp({ resultados }, 200, cors);
+  }
+
+  // ---------------- baús ----------------
+  // POST /baus/dar {ids[], bau, qtd, motivo?}: baús pendentes para os jogadores selecionados (até BAUS_MAX_CONTAS por pedido)
+  if (sub === '/baus/dar' && metodo === 'POST') {
+    const b = await corpo(request);
+    const ids = Array.isArray(b?.ids) ? [...new Set((b!.ids as unknown[]).filter((x): x is string => typeof x === 'string' && ID_RE.test(x)))] : [];
+    const bau = b?.bau as TipoBau;
+    if (!b || !ids.length || ids.length > BAUS_MAX_CONTAS || !TIPOS_BAU.includes(bau) || !inteiro(b.qtd, MAX_PRESENTE) || b.qtd < 1) return invalido(cors, 'baus_invalido');
+    const motivo = typeof b.motivo === 'string' ? b.motivo.trim().slice(0, 200) : '';
+    const resultados: { id: string; apelido?: string; estado: 'ok' | 'nao_encontrado' | 'falhou' }[] = [];
+    for (const id of ids) {
+      const c = await dadosDe(env, id);
+      if (!c) { resultados.push({ id, estado: 'nao_encontrado' }); continue; }
+      const r = await contaStub(env, id).fetch('https://conta/eco/baus/dar', post({ bau, qtd: b.qtd }));
+      if (r.status !== 200) { resultados.push({ id, apelido: c.apelido, estado: 'falhou' }); continue; }
+      await aud(`${c.apelido} (${id})`, `baus:+${b.qtd}:${bau}`, null, { motivo });
+      resultados.push({ id, apelido: c.apelido, estado: 'ok' });
     }
     return resp({ resultados }, 200, cors);
   }
