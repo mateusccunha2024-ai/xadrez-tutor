@@ -362,6 +362,21 @@ export function misturar(a: string, b: string, p: number): string {
   return '#' + [16, 8, 0].map((s) => Math.round(((x >> s) & 255) * (1 - p) + ((y >> s) & 255) * p).toString(16).padStart(2, '0')).join('');
 }
 
+/** Muda só a luminosidade (HSL), para o vermelho continuar vivo em vez de virar rosa acinzentado. p: 0 = a cor, 1 = branco ou preto. */
+export function clarear(hex: string, claro: boolean, p: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [16, 8, 0].map((s) => ((n >> s) & 255) / 255);
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const l = (max + min) / 2, d = max - min;
+  const sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const nl = l + ((claro ? 1 : 0) - l) * p;
+  const c = (1 - Math.abs(2 * nl - 1)) * sat;
+  const x = c * (1 - Math.abs((h % 2) - 1));
+  const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6];
+  return '#' + rgb.map((v) => Math.round((v + nl - c / 2) * 255).toString(16).padStart(2, '0')).join('');
+}
+
 /**
  * Paleta do fundo com o destaque de outro tema. Ajusta o contraste sozinho:
  * a cor clareia ou escurece até ler bem no fundo, e o texto sobre ela fica preto ou branco (AA).
@@ -372,7 +387,7 @@ export function paletaCombinada(fundo: Theme, destaque: Theme): Palette {
   const alvo = contrast('#ffffff', p.bg) > contrast('#000000', p.bg) ? '#ffffff' : '#000000';
   const base = corDeDestaque(destaque);
   let accent = base;
-  for (let i = 1; i <= 20 && !(contrast(accent, p.bg) >= 4.5 && contrast(accent, p.surface) >= 4.5 && contrast(accent, p['surface-2']) >= 3); i++) accent = misturar(base, alvo, i / 20);
+  for (let i = 1; i <= 20 && !(contrast(accent, p.bg) >= 4.5 && contrast(accent, p.surface) >= 4.5 && contrast(accent, p['surface-2']) >= 3); i++) accent = clarear(base, alvo === '#ffffff', i / 20);
   const on = contrast('#ffffff', accent) >= contrast('#000000', accent) ? '#ffffff' : '#000000';
   const forte = misturar(accent, on === '#ffffff' ? '#000000' : '#ffffff', 0.12);
   let q = 0.2;
