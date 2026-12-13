@@ -1,5 +1,6 @@
 // "Quase lá" (efeito de quase-acerto + progresso visível): depois que pontos de estudo/partida chegam ao servidor,
 // confere a posição na semana e avisa quando subiu ou quando falta pouco para passar alguém. No máximo 1 aviso a cada 10 min.
+import { registrar } from '../platform/sino';
 import { useEffect, useState } from 'preact/hooks';
 import { Toast } from '../ui';
 import { lerConta, onlineConfigurado } from '../online/api';
@@ -43,7 +44,7 @@ export function QuaseLaWatcher() {
         const agora = Date.now();
         const subiu = mem.pos[cat] === undefined || v.eu.pos < (mem.pos[cat] as number);
         mem.pos = { ...mem.pos, [cat]: v.eu.pos };
-        if (texto && (subiu || entrouSubida || rec || bonus || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); }
+        if (texto && (subiu || entrouSubida || rec || bonus || agora - mem.ultimo > INTERVALO_MS)) { mem.ultimo = agora; setMsg(texto); registrar({ id: 'liga-semana', v: texto, titulo: 'Liga', corpo: texto, rota: '#/rankings' }); }
         localStorage.setItem(CHAVE, JSON.stringify(mem));
       } catch { /* sem rede: sem aviso */ }
     };

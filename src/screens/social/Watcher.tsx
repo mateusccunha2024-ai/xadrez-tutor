@@ -1,3 +1,4 @@
+import { registrar } from '../../platform/sino';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Toast } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
@@ -8,7 +9,7 @@ import { repetirVisivel } from '../../platform/intervalo';
 import type { ResumoConversa } from '../../social/protocol';
 import { lerIdade, resumoMsg } from '../../social/state';
 import { contarNaoLidas, publicarPendentes } from '../../social/pendentes';
-import { juntarPopup, previaPopup, type Popup } from '../../social/popup';
+import { anotarConversas, juntarPopup, previaPopup, type Popup } from '../../social/popup';
 import { lerTela, mensagemLiberada } from '../../platform/tela';
 import { vibrar } from '../../platform/vibrar';
 import { MsgPopup } from './MsgPopup';
@@ -53,8 +54,9 @@ export function SocialWatcher() {
         const prev = antes.current;
         antes.current = new Map(conversas.map((c) => [c.id, c.naoLidas]));
         publicarPendentes({ mensagens: contarNaoLidas(conversas) });
-        if (!prev) return;
         const aberta = /^#\/amigos\?c=([a-f0-9]+)/.exec(location.hash)?.[1];
+        anotarConversas(conversas, conta.id, document.hidden ? undefined : aberta);
+        if (!prev) return;
         setPopup((p) => (p && p.conversa === aberta ? null : p));
         for (const c of conversasNovas(prev, conversas, conta.id)) {
           if (c.id === aberta && !document.hidden) continue; // o chat aberto já mostra
@@ -85,6 +87,7 @@ export function SocialWatcher() {
         const rec = e.recebidos.map((p) => p.id);
         publicarPendentes({ pedidos: rec.length });
         const ami = e.amigos.map((a) => a.id);
+        for (const p of e.recebidos) registrar({ id: `pedido:${p.id}`, v: (p as { em?: number }).em, titulo: 'Pedido de amizade', corpo: `${p.apelido} quer ser seu amigo`, rota: '#/amigos' });
         if (pedidos.current) for (const id of idsNovos(pedidos.current, rec)) {
           const p = e.recebidos.find((x) => x.id === id)!;
           mostrar('Pedido de amizade', `${p.apelido} quer ser seu amigo`, { tipo: 'pedido' });
@@ -92,6 +95,7 @@ export function SocialWatcher() {
         if (amigos.current) for (const id of idsNovos(amigos.current, ami)) {
           const a = e.amigos.find((x) => x.id === id)!;
           mostrar('Nova amizade', `${a.apelido} agora é seu amigo`, { tipo: 'amizade' });
+          registrar({ id: `amizade:${id}`, v: Date.now(), titulo: 'Nova amizade', corpo: `${a.apelido} agora é seu amigo`, rota: '#/amigos' });
         }
         pedidos.current = new Set(rec);
         amigos.current = new Set(ami);

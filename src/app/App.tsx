@@ -1,3 +1,4 @@
+import { registrar } from '../platform/sino';
 import { useEffect, useState } from 'preact/hooks';
 import { iniciarAvisos } from '../platform/avisos';
 import { BottomNav, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
@@ -5,7 +6,7 @@ import { totalPendentes, usePendentesSociais } from '../social/pendentes';
 import { matchRoute, useLocation } from './router';
 import { navItems, precarregarAbas, routes, type NavKey } from './routes';
 import { lerConta, onlineConfigurado } from '../online/api';
-import { ligaTemNovidade, ranking, urgenciaQueda } from '../online/ranking';
+import { ligaTemNovidade, ranking, textoResultado, urgenciaQueda } from '../online/ranking';
 import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
@@ -51,7 +52,13 @@ export function App() {
   useEffect(() => {
     const t = onlineConfigurado() ? lerConta()?.token : undefined;
     if (!t) return;
-    const checar = () => void ranking.liga(t).then((l) => setNovidadeLiga(ligaTemNovidade(l, localStorage.getItem('xt.liga.visto')) || urgenciaQueda(l))).catch(() => {});
+    const checar = () => void ranking.liga(t).then((l) => {
+      setNovidadeLiga(ligaTemNovidade(l, localStorage.getItem('xt.liga.visto')) || urgenciaQueda(l));
+      const u = l.ultimo;
+      if (!u) return;
+      registrar({ id: 'liga-resultado', v: u.semana, titulo: textoResultado(u).titulo, corpo: textoResultado(u).texto, rota: '#/rankings' });
+      if (u.bau && !u.bauPego) registrar({ id: 'liga-bau', v: u.semana, titulo: 'Baú da liga liberado', corpo: 'Abra na aba Liga.', rota: '#/rankings' });
+    }).catch(() => {});
     checar();
     window.addEventListener('xt:liga-vista', checar);
     return () => window.removeEventListener('xt:liga-vista', checar);

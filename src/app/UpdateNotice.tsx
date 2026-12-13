@@ -1,6 +1,7 @@
+import { EVENTO_ATUALIZAR, ID_ATUALIZACAO, registrar } from '../platform/sino';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
-import { checkForUpdates, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
+import { checkForUpdates, hasNewerApk, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
 import { atualizarAgora, autoAtualizavel, instalarBaixado, limparAntigas, pedirPermissaoInstalar, type ResultadoAtualizacao } from '../platform/atualizador';
 import { openExternal } from '../platform/inappbrowser';
 import { resetPuzzles } from '../services';
@@ -19,12 +20,16 @@ export function UpdateNotice() {
     const checar = async () => {
       const r = await checkForUpdates(kv());
       if (r.contentUpdated) resetPuzzles();
+      if (r.manifest && hasNewerApk(r.manifest)) registrar({ id: ID_ATUALIZACAO, v: r.manifest.versionCode, titulo: 'Atualização disponível', corpo: `Versão ${r.manifest.versionName}` });
       if (r.notify && r.manifest) setM(r.manifest);
     };
     const t = window.setTimeout(() => void checar(), 4000);
     const vis = () => { if (!document.hidden) void checar(); };
     document.addEventListener('visibilitychange', vis);
-    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
+    // toque no sino: confere de novo (mesmo depois de "Agora não") e reabre a janela
+    const pedir = () => void checkForUpdates(kv(), { force: true }).then((r) => { if (r.notify && r.manifest) setM(r.manifest); });
+    window.addEventListener(EVENTO_ATUALIZAR, pedir);
+    return () => { window.removeEventListener(EVENTO_ATUALIZAR, pedir); clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, []);
   if (!m) return null;
   if (autoAtualizavel()) return <AutoUpdate key={m.versionCode} manifest={m} onFim={() => setM(null)} />;

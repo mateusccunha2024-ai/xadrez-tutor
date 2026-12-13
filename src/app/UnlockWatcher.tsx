@@ -1,3 +1,4 @@
+import { registrar } from '../platform/sino';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
 import { newRewards, prizeName, type Reward } from '../ui/collection';
@@ -20,6 +21,7 @@ export function UnlockWatcher() {
         const lista = newRewards(games, st.get().vistos);
         if (!vivo || !lista.length) return;
         st.update({ vistos: [...st.get().vistos, ...lista.map((r) => r.id)] });
+        for (const r of lista) registrar({ id: `item:${r.id}`, titulo: r.prize.kind === 'board' ? 'Novo tabuleiro desbloqueado' : 'Novas peças desbloqueadas', corpo: prizeName(r.prize), rota: '#/profile' });
         setNovos((a) => [...a, ...lista]);
       } catch { /* sem progresso: nada a anunciar */ }
     };

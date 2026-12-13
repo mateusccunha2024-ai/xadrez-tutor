@@ -1,6 +1,7 @@
 // Aba Rankings: prova social e senso de conquista ligados ao estudo. Abre na SUA posição (5 acima/5 abaixo),
 // mostra quanto falta para passar o próximo (quase lá) e a semana zera toda segunda (todo mundo tem chance de novo).
 // Todo mundo aparece: apelido, avatar (foto de quem tem 13+) e título.
+import { registrar } from '../../platform/sino';
 import { useEffect, useState } from 'preact/hooks';
 import { Card, EmptyState, Icone, Skeleton } from '../../ui';
 import { lerConta, onlineConfigurado } from '../../online/api';
@@ -53,6 +54,8 @@ export default function Rankings() {
       const k = `${cat}:${periodo}:${escopo}:${r.semana}`;
       const mem = (() => { try { return JSON.parse(localStorage.getItem(POS) ?? '{}') as Record<string, number>; } catch { return {}; } })();
       setVariacao(variacaoPosicao(mem[k], r.eu?.pos));
+      const pb = textoParabens(r.voce.parabens ?? []);
+      if (pb) registrar({ id: 'parabens', v: `${r.semana}:${pb}`, titulo: 'Parabéns', corpo: pb, rota: '#/rankings' });
       if (r.eu) localStorage.setItem(POS, JSON.stringify({ ...Object.fromEntries(Object.entries(mem).filter(([x]) => x.endsWith(r.semana))), [k]: r.eu.pos }));
     } catch (e) { setErro(e instanceof Error ? e.message : 'Erro'); }
   };

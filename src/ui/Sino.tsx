@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { EVENTO_SINO, lerSino, limparSino, marcarLidas, type Notif } from '../platform/sino';
+import { EVENTO_ATUALIZAR, EVENTO_SINO, ID_ATUALIZACAO, lerSino, limparSino, marcarLidas, type Notif } from '../platform/sino';
 import { Icone } from './icons';
 import './sino.css';
 
@@ -24,7 +24,7 @@ export function Sino() {
             <ul>
               {lista.map((x) => (
                 <li key={x.id}>
-                  <a href={x.rota || '#/'} onClick={() => setAberto(false)}><b>{x.titulo}</b>{x.corpo && <span>{x.corpo}</span>}<small>{quando(x.em)}</small></a>
+                  <a href={x.rota || '#/'} onClick={(e) => { setAberto(false); if (x.id === ID_ATUALIZACAO) { e.preventDefault(); window.dispatchEvent(new Event(EVENTO_ATUALIZAR)); } }}><b>{x.titulo}</b>{x.corpo && <span>{x.corpo}</span>}<small>{quando(x.em)}</small></a>
                 </li>
               ))}
             </ul>

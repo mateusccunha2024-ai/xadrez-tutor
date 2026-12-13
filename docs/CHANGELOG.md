@@ -1,5 +1,9 @@
 # Changelog
 
+## Tudo no sino (2026-12-13)
+- O sino do Início passa a guardar também: mensagens sem ler, desafios, pedidos de amizade e amizades novas, atualização disponível (tocar reabre a janela), tabuleiros e peças liberados, conquistas, nível novo, recorde do dia, avisos da liga, baú da liga e parabéns. Push e presentes da administração já entravam.
+- Um item por conversa ou assunto; o que foi limpo não reaparece. Sem pedidos novos ao servidor.
+
 ## Popup e vibração de mensagem (2026-12-13)
 - Mensagem de amigo com o app na tela (fora daquele chat): popup no topo com foto ou iniciais, nome e prévia; some em 4 s, fecha arrastando para cima, toque abre o chat; mensagens seguidas viram "3 mensagens de …". Substitui o toast de mensagem.
 - Vibração curta ao receber mensagem (permissão VIBRATE no Android).

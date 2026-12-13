@@ -1,3 +1,4 @@
+import { registrar } from '../../platform/sino';
 import { lerDadosAdm, useDadosAdm } from '../../platform/contaProgresso';
 import { useEffect, useState } from 'preact/hooks';
 import { Card, ConquistaToast, Icone } from '../../ui';
@@ -31,7 +32,11 @@ export default function Achievements({ snap, avisar = true }: { snap: Snapshot; 
 /** Pílula "Conquista desbloqueada" uma única vez por medalha (guardadas em xt.medalhas). */
 export function NewMedalToast({ snap }: { snap: Snapshot }) {
   const [novas, setNovas] = useState<{ nome: string; icone: string }[]>([]);
-  useEffect(() => { setNovas(takeNewMedals(snap, kv()).map((m) => ({ nome: m.medal.nome, icone: m.medal.icone }))); }, []);
+  useEffect(() => {
+    const l = takeNewMedals(snap, kv());
+    for (const m of l) registrar({ id: `medalha:${m.medal.id}`, titulo: 'Conquista desbloqueada', corpo: m.medal.nome, rota: '#/profile' });
+    setNovas(l.map((m) => ({ nome: m.medal.nome, icone: m.medal.icone })));
+  }, []);
   if (!novas.length) return null;
   const nome = novas.length > 2 ? `${novas.slice(0, 2).map((m) => m.nome).join(', ')} e mais ${novas.length - 2}` : novas.map((m) => m.nome).join(', ');
   return <ConquistaToast rotulo={novas.length > 1 ? 'Conquistas desbloqueadas' : 'Conquista desbloqueada'} nome={nome} icone={novas[0].icone} onFechar={() => setNovas([])} />;

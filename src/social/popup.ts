@@ -1,5 +1,6 @@
 // Popup de mensagem nova: lógica pura (prévia, agrupamento) e o cache de avatares dos amigos.
-import type { Mensagem } from './protocol';
+import { registrar } from '../platform/sino';
+import type { Mensagem, ResumoConversa } from './protocol';
 import { resumoMsg } from './state';
 
 export interface Popup {
@@ -29,4 +30,17 @@ export function guardarAvatares(amigos: { id: string; avatar?: string }[]): void
 }
 export function avatarDe(id: string): string | undefined {
   try { const v = (JSON.parse(localStorage.getItem(KEY) || '{}') as Record<string, unknown>)[id]; return typeof v === 'string' ? v : undefined; } catch { return undefined; }
+}
+
+/** Põe no sino o que está sem ler (um item por conversa; desafio é um item à parte). `aberta` = chat na tela. */
+export function anotarConversas(conversas: ResumoConversa[], meuId: string, aberta?: string): void {
+  for (const c of conversas) {
+    const m = c.ultima;
+    if (!m || !c.naoLidas || m.de === meuId || c.id === aberta) continue;
+    const quem = m.apelido || 'Amigo';
+    const rota = `#/amigos?c=${c.id}`;
+    if (m.tipo === 'desafio' && m.desafio) { registrar({ id: `desafio:${m.desafio.codigo}`, titulo: `${quem} te desafiou`, corpo: `Partida ${m.desafio.ritmo}`, rota, em: m.em }); continue; }
+    const titulo = tituloPopup({ conversa: c.id, quem, grupo: c.tipo === 'grupo' ? c.nome : undefined, previa: '', total: c.naoLidas, de: m.de });
+    registrar({ id: `msg:${c.id}`, v: m.id, titulo, corpo: previaPopup(m), rota, em: m.em });
+  }
 }
