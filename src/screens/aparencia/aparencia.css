@@ -27,3 +27,8 @@
   .ap .ap-previa__tab { width: min(42vw, 168px); }
   .ap .ap-previa__app { font-size: var(--fs-xs); }
 }
+
+/* MDB 20: atalhos para as seções (a tela é longa). */
+.ap-atalhos { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; }
+.ap-atalhos .chip { flex: none; min-height: var(--tap); }
+.ap .card[id] { scroll-margin-top: 220px; }

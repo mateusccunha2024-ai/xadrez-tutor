@@ -118,6 +118,12 @@ export default function Aparencia() {
       </div>
       {!pronto && <Skeleton height="24px" label="Carregando seus desbloqueios" />}
 
+      <nav class="ap-atalhos" aria-label="Ir para a seção">
+        {([['fundo', 'Cores'], ['estilo', 'Estilo'], ['tabuleiro', 'Tabuleiro'], ['pecas', 'Peças'], ['opcoes', 'Opções']] as const).map(([id, rotulo]) => (
+          <button key={id} type="button" class="chip" onClick={() => document.getElementById(`ap-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>{rotulo}</button>
+        ))}
+      </nav>
+
       <Card id="ap-fundo" title="Fundo do app">
         {amostras('tema', 'Fundo do app', (t) => t.palette.bg)}
       </Card>
