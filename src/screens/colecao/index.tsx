@@ -25,6 +25,8 @@ import './colecao.css';
 type Aba = 'baus' | 'itens' | 'moedas';
 const ABAS: [Aba, string][] = [['baus', 'Baús'], ['itens', 'Inventário'], ['moedas', 'Moedas']];
 const TIPOS: [TipoSkin | '', string][] = [['', 'Tudo'], ['tabuleiro', 'Tabuleiros'], ['pecas', 'Peças'], ['hans', 'Hans'], ['fundo', 'Fundos']];
+const PLURAL: Record<RaridadeSkin, string> = { comum: 'Comuns', raro: 'Raros', epico: 'Épicos', mitico: 'Míticos', lendario: 'Lendários' };
+const NOME_TIPO: Record<TipoSkin, string> = { tabuleiro: 'Tabuleiro', pecas: 'Peças', hans: 'Clever Hans', fundo: 'Fundo' };
 const pct = (decimos: number) => `${(decimos / 10).toLocaleString('pt-BR')}%`;
 
 function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
@@ -42,6 +44,28 @@ function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
     </Modal>
   );
 }
+
+/** Item que ainda não saiu: o que é e de onde vem. */
+function Bloqueado({ s, onClose }: { s: Skin; onClose: () => void }) {
+  const fontes = TIPOS_BAU.filter((t) => BAUS[t].chances[s.r] > 0);
+  return (
+    <Modal title={s.nome} onClose={onClose} actions={<Button onClick={onClose}>Fechar</Button>}>
+      <div class={`cl-item cl-item--falta cl-detalhe cl-r-${s.r}`}>
+        <span class="cl-item__arte"><Amostra s={s} size={112} /><Cadeado /></span>
+        <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
+        <p>{NOME_TIPO[s.tipo]}</p>
+        <p>Sai em: <b>{fontes.map((t) => BAUS[t].nome).join(' ou ')}</b></p>
+      </div>
+    </Modal>
+  );
+}
+
+const Cadeado = () => (
+  <svg class="cl-cadeado" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <path d="M7 10V8a5 5 0 0 1 10 0v2" fill="none" stroke="currentColor" stroke-width="2.4" />
+    <rect x="5" y="10" width="14" height="11" rx="2.5" fill="currentColor" />
+  </svg>
+);
 
 /** Coloca o item em uso (ou tira, no caso do Hans). */
 function usar(s: Skin, inventario: string[]) {
@@ -70,6 +94,7 @@ export default function Colecao() {
   const [abrindo, setAbrindo] = useState<{ bau: TipoBau; r: Resultado | null } | null>(null);
   const [tipo, setTipo] = useState<TipoSkin | ''>('');
   const [raridade, setRaridade] = useState<RaridadeSkin | ''>('');
+  const [bloqueado, setBloqueado] = useState<Skin | null>(null);
   const [, redesenhar] = useState(0);
 
   const carregar = () => atualizarCarteira().then((c) => { setCarteira(c); setCarregando(false); });
@@ -105,7 +130,9 @@ export default function Colecao() {
   }
 
   const tenho = SKINS.filter((s) => inventario.includes(s.id)).length;
-  const lista = SKINS.filter((s) => (!tipo || s.tipo === tipo) && (!raridade || s.r === raridade))
+  const doTipo = SKINS.filter((s) => !tipo || s.tipo === tipo);
+  const contar = (l: Skin[]) => `${l.filter((s) => inventario.includes(s.id)).length}/${l.length}`;
+  const lista = doTipo.filter((s) => !raridade || s.r === raridade)
     .sort((a, b) => Number(inventario.includes(b.id)) - Number(inventario.includes(a.id)));
 
   return (
@@ -155,13 +182,16 @@ export default function Colecao() {
 
       {aba === 'itens' && (
         <>
-          <p class="cl-nota">{tenho} de {SKINS.length} itens.</p>
+          <div class="cl-total">
+            <span>Sua coleção</span><b>{tenho}/{SKINS.length}</b>
+            <progress max={SKINS.length} value={tenho} aria-label="Itens liberados" />
+          </div>
           <div class="cl-filtros" role="group" aria-label="Filtrar por tipo">
             {TIPOS.map(([v, nome]) => <button key={v} type="button" class="chip" aria-pressed={tipo === v} onClick={() => setTipo(v)}>{nome}</button>)}
           </div>
           <div class="cl-filtros" role="group" aria-label="Filtrar por raridade">
-            <button type="button" class="chip" aria-pressed={raridade === ''} onClick={() => setRaridade('')}>Todas</button>
-            {RARIDADES_SKIN.map((r) => <button key={r} type="button" class={`chip cl-r-${r}`} aria-pressed={raridade === r} onClick={() => setRaridade(r)}><i class="cl-ponto" aria-hidden="true" />{NOME_RARIDADE[r]}</button>)}
+            <button type="button" class="chip" aria-pressed={raridade === ''} onClick={() => setRaridade('')}>Todas {contar(doTipo)}</button>
+            {RARIDADES_SKIN.map((r) => <button key={r} type="button" class={`chip cl-r-${r}`} aria-pressed={raridade === r} onClick={() => setRaridade(r)}><i class="cl-ponto" aria-hidden="true" />{PLURAL[r]} {contar(doTipo.filter((s) => s.r === r))}</button>)}
           </div>
           <ul class="cl-grade">
             {lista.map((s) => {
@@ -169,11 +199,11 @@ export default function Colecao() {
               const on = meu && emUso(s, eq);
               return (
                 <li key={s.id} class={`cl-item cl-r-${s.r}${meu ? '' : ' cl-item--falta'}`}>
-                  <button type="button" disabled={!meu} aria-pressed={on} onClick={() => { usar(s, inventario); redesenhar((x) => x + 1); }}>
-                    <Amostra s={s} />
+                  <button type="button" aria-pressed={meu ? on : undefined} onClick={() => { if (!meu) { setBloqueado(s); return; } usar(s, inventario); redesenhar((x) => x + 1); }}>
+                    <span class="cl-item__arte"><Amostra s={s} />{!meu && <Cadeado />}</span>
                     <span class="cl-item__nome">{s.nome}</span>
                     <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
-                    <small>{on ? 'Em uso' : meu ? 'Toque para usar' : 'Nos baús'}</small>
+                    <small>{on ? 'Em uso' : meu ? 'Toque para usar' : 'Bloqueado'}</small>
                   </button>
                 </li>
               );
@@ -193,6 +223,7 @@ export default function Colecao() {
         </>
       )}
 
+      {bloqueado && <Bloqueado s={bloqueado} onClose={() => setBloqueado(null)} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
       {abrindo && <Abertura bau={abrindo.bau} resultado={abrindo.r} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>

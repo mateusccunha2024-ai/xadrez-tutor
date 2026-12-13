@@ -1,4 +1,10 @@
 # Changelog
+
+## ADM: baús, banimento e exclusão de conta; Coleção com bloqueados (2026-12-13)
+
+- Site de ADM: dar Baú de Madeira/Real a um ou vários jogadores (fora do limite diário, com aviso no sino); banir 1, 7, 30 dias ou permanente com motivo obrigatório (o jogador vê motivo e prazo); excluir conta com apelido digitado + confirmação. Tudo na Auditoria.
+- Exclusão (LGPD): apaga o Durable Object da conta, índices no KV e rankings, e anonimiza os chats. O D1 só tem métricas anônimas. Ficam: registro de auditoria (400 dias), nome no histórico de partidas dos adversários, mensagens em grupos de que a pessoa já tinha saído e cópias de backup até serem substituídas.
+- Coleção: os itens não liberados aparecem como silhueta com cadeado; toque mostra raridade, tipo e em que baú sai; contadores por raridade e total.
 
 ## Tela de ligação no Android (2026-12-13)
 - Corrigido: a ligação aparecia deslocada para a direita (a tela de foto cheia usava o mesmo nome de classe). Botões sempre numa fileira centralizada, fundo na cor do tema (ou foto do amigo desfocada) e margens seguras.
