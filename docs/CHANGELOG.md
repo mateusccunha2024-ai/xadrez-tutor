@@ -1,5 +1,8 @@
 # Changelog
 
+## Início compacto no computador (2026-12-13)
+- Conteúdo centralizado (até 1080 px), botões baixos, ritmo em pílulas com "Começar partida", cartões menores e resumo à direita. Celular não muda.
+
 ## Caixas transparentes (2026-12-13)
 - Aparência → Desenho de fundo: chave "Caixas transparentes" (desligada por padrão). Os painéis ficam quase transparentes; janelas e a prévia continuam sólidas.
 

@@ -1,5 +1,5 @@
 // Site no computador (tela larga com mouse): menu no topo, colunas e atalhos. Celular e APK não entram aqui.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 export const PC_MQ = '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
 
@@ -47,4 +47,19 @@ export function ligarAtalhos(rota: () => string, win: Window = window): () => vo
   };
   win.addEventListener('keydown', f);
   return () => win.removeEventListener('keydown', f);
+}
+
+/** Empilha os cartões por coluna sem buracos: cada um ocupa as linhas de 4px da própria altura (grade densa). */
+export function useColunasPC(pc: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const raiz = ref.current;
+    if (!pc || !raiz || typeof ResizeObserver === 'undefined') return;
+    const filhos = Array.from(raiz.children) as HTMLElement[];
+    const medir = (el: HTMLElement) => { el.style.gridRowEnd = el.offsetHeight ? `span ${Math.ceil((el.offsetHeight + 12) / 4)}` : ''; };
+    const ro = new ResizeObserver((es) => es.forEach((e) => medir(e.target as HTMLElement)));
+    filhos.forEach((el) => { medir(el); ro.observe(el); });
+    return () => { ro.disconnect(); filhos.forEach((el) => { el.style.gridRowEnd = ''; }); };
+  });
+  return ref;
 }

@@ -1,4 +1,5 @@
-import { usePC } from '../../app/pc';
+import { useColunasPC, usePC } from '../../app/pc';
+import { RitmosPC } from './RitmosPC';
 import { AmigosPC } from './AmigosPC';
 import { useEffect, useState } from 'preact/hooks';
 import { buildTodayPlan, COACH_NAME, type TodayPlan } from '../../coach';
@@ -89,6 +90,7 @@ const FUNDO: [string, number, number, number][] = [
 
 function HomeScreen() {
   const pc = usePC();
+  const colunas = useColunasPC(pc);
   const [data, setData] = useState<Data | null>(null);
   const [erro, setErro] = useState(false);
   const [aula, setAula] = useState<AulaEstado>(() => lerAula(kv(), new Date()));
@@ -138,7 +140,7 @@ function HomeScreen() {
   const xpHoje = jornada.dia === dayKey(new Date()) ? jornada.xpHoje : 0;
 
   return (
-    <div class="stack home-vivo">
+    <div class="stack home-vivo" ref={colunas}>
       <div class="home-fundo" aria-hidden="true">
         {FUNDO.map(([g, x, d, t], i) => <span key={i} style={{ '--x': `${x}%`, '--d': `${d}s`, '--t': `${t}s` }}>{g}</span>)}
       </div>
@@ -171,6 +173,7 @@ function HomeScreen() {
 
       {/* 3. jogar em um toque */}
       {ve('jogar') && <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
+        {pc && <RitmosPC />}
         <a class="hn-jogar__btn" href="#/play"><Icone de="play" size={24} /> Jogar</a>
         <ul class="hn-modos" aria-label="Atalhos de partida">
           <li><a class="hn-modo" href={`#/online?ritmo=${encodeURIComponent('10+0')}`} aria-label="Partida online de 10 minutos"><Icone de="bolt" size={20} /><span>Online 10 min</span></a></li>
