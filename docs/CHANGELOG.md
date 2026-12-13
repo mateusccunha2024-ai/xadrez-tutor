@@ -1,5 +1,11 @@
 # Changelog
 
+## Baús de skins e Coleção (2026-12-13)
+- Dois baús (Madeira e Real) com 52 itens originais: tabuleiros, peças, fundos, acessórios, molduras e efeitos do Clever Hans, em 5 raridades.
+- Sorteio no servidor (DO Conta) com registro; chances à mostra; Épico garantido após 10 baús sem um; repetido vira moedas.
+- Ganha-se jogando (baú diário, vitórias, missões, Liga), no máximo 3 grátis por dia, ou com moedas ganhas no jogo. Moedas compradas não abrem baú.
+- Aba nova "Coleção" (celular e PC); atalhos do PC passam a 1–9.
+
 ## Site no computador: Mesa de jogo (2026-12-13)
 - Só com mouse e a partir de 1024 px: menu no topo, atalhos de teclado (1–8; O, B, A, P no Início; desligados em partida).
 - Início em 3 colunas com o puzzle do dia grande no centro e amigos online à direita.

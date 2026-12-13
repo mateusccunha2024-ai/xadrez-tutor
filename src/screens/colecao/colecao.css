@@ -29,7 +29,7 @@
 
 /* abertura: só transform e opacity (leve no celular) */
 .cl-abre { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
-.cl-abre__palco { position: relative; width: 100%; height: 260px; overflow: hidden; border-radius: 16px; background: #12141f; display: grid; place-items: center; }
+.cl-abre__palco { position: relative; width: 100%; height: 260px; overflow: hidden; border-radius: 16px; background: #12141f; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .cl-abre__palco > span { grid-area: 1 / 1; }
 .cl-abre__bau { position: relative; z-index: 2; }
 .cl-abre:not(.cl-abre--aberto) .cl-bau { animation: cl-treme .45s ease-in-out infinite; }
