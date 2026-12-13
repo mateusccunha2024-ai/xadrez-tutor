@@ -11,7 +11,7 @@ export { Modal } from './Modal';
 export { Toast } from './Toast';
 export { EmptyState } from './EmptyState';
 export { Skeleton } from './Skeleton';
-export { Mascot, EXPRESSIONS, mascotSrc } from './Mascot';
+export { Mascot, EXPRESSIONS } from './Mascot';
 export type { Expression } from './Mascot';
 export { MOVE_CLASS, MOVE_CLASS_ORDER, moveClassA11y } from './moves';
 export type { MoveClass } from './moves';

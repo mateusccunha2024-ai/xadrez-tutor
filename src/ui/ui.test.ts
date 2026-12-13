@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOVE_CLASS, MOVE_CLASS_ORDER, moveClassA11y } from './moves';
 import { clampPercent, evalDescription, isPromotion, pieceAt, toAutoShapes } from './board-logic';
-import { mascotSrc, EXPRESSIONS } from './Mascot';
+import { EXPRESSIONS } from './Mascot';
 import { matchRoute, parseHash } from '../app/router';
 import { navItems, routes } from '../app/routes';
 import fs from 'node:fs';
@@ -40,11 +40,8 @@ describe('tabuleiro', () => {
 });
 
 describe('mascote', () => {
-  it('cada expressão tem SVG em public/brand', () => {
-    for (const e of EXPRESSIONS) {
-      expect(fs.existsSync('public/brand/clever-hans.png')).toBe(true);
-      expect(mascotSrc(e, './')).toBe('./brand/clever-hans.png');
-    }
+  it('o ícone do app existe e há 4 expressões', () => {
+    expect(EXPRESSIONS).toHaveLength(4);
     expect(fs.existsSync('public/brand/icon.svg')).toBe(true);
   });
 });

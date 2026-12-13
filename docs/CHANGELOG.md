@@ -1,5 +1,11 @@
 # Changelog
 
+## Novo Clever Hans: professor de jaqueta (2026-12-13)
+- O Clever Hans deixou de ser cavalo: agora é um professor de cabelo castanho, barba e cavanhaque, jaqueta de couro preta (SVG em `src/ui/HansSvg.tsx`, feito a partir da imagem de referência do Mateus). Pisca, mexe a boca ao falar e muda a expressão por estado; tudo para com "reduzir movimento".
+- Acessórios refeitos para o novo corpo (os 17: chapéus, óculos, cachecol, capa...). "Laço na crina" virou "Bandana" (quem comprou continua com o item).
+- Novos slots **cabelo** e **roupa**, com 12 itens na Loja (moedas): cabelo raspado, cacheado, coque, moicano vermelho, longo e grisalho; agasalho esportivo, moletom, jaqueta jeans, camisa de tabuleiro, colete social e terno. Itens novos também no catálogo do servidor.
+- Removida a imagem antiga do cavalo (`public/brand/clever-hans.png`) e `mascotSrc`. O ícone do app continua o mesmo.
+
 ## 2026-12-13 — Temas, peças, tabuleiros, fundos e Configurações
 - Fundo do app e cor da interface separados, com contraste automático; temas vermelhos e bordô.
 - Peças próprias redesenhadas e 10 conjuntos novos; 10 tabuleiros novos; 13 planos de fundo.
