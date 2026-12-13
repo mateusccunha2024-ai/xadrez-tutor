@@ -46,3 +46,8 @@
   .shell .train { gap: var(--s-2); }
   .shell .train .screen-title { margin-block: 0; }
 }
+
+/* MDB 42: Perfil: números numa faixa única. */
+.shell .pf-stats { gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.shell .pf-stats > .pf-stat { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.shell .pf-stats > .pf-stat + .pf-stat { border-left: 1px solid var(--border); }
