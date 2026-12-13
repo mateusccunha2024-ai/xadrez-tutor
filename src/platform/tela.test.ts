@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoLiberado, mover, parseBarra, parseTela, separarBarra, telaPadrao } from './tela';
+import { avisoLiberado, mensagemLiberada, mover, parseBarra, parseTela, separarBarra, telaPadrao } from './tela';
 
 describe('preferências de tela', () => {
   it('valor ruim volta ao padrão e cartão desconhecido sai', () => {
@@ -24,5 +24,14 @@ describe('barra personalizável', () => {
   it('mover troca a posição sem estourar as pontas', () => {
     expect(mover([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
     expect(mover([1, 2, 3], 2, -5)).toEqual([3, 1, 2]);
+  });
+});
+
+describe('popup e vibração de mensagem', () => {
+  it('ligados por padrão e seguem os avisos de amigos', () => {
+    expect(mensagemLiberada('popupMsg', telaPadrao())).toBe(true);
+    expect(mensagemLiberada('vibrarMsg', { ...telaPadrao(), vibrarMsg: false })).toBe(false);
+    expect(mensagemLiberada('popupMsg', { ...telaPadrao(), avisoAmigos: false })).toBe(false);
+    expect(mensagemLiberada('vibrarMsg', { ...telaPadrao(), avisos: false })).toBe(false);
   });
 });

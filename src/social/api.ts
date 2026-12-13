@@ -1,4 +1,5 @@
 // Cliente HTTP do social (Fase J). Mesma base de URL e mesma conta do jogo online. Rotas em /online/social/*.
+import { guardarAvatares } from './popup';
 import { ApiError, baseUrl, lerConta } from '../online/api';
 import type {
   AmigoIdReq, ApagarReq, BloquearSocialReq, CodigoResp, ConversasResp, DenunciaSocialReq, DenunciaSocialResp,
@@ -66,7 +67,7 @@ export function conversasRecentes(maxIdadeMs: number): Promise<ConversasResp> {
 }
 
 export const social = {
-  estado: () => req<EstadoSocial>('GET', `${S}/estado`, tk),
+  estado: () => req<EstadoSocial>('GET', `${S}/estado`, tk).then((r) => { guardarAvatares(r.amigos ?? []); return r; }),
   estadoLeve: () => req<EstadoLeve>('GET', `${S}/estado?leve=1`, tk),
   idade: (maior13: boolean, confirmar?: boolean) => req<IdadeResp>('POST', `${S}/idade`, tk, { maior13, confirmar } satisfies IdadeReq),
   codigo: () => req<CodigoResp>('POST', `${S}/codigo`, tk, {}),

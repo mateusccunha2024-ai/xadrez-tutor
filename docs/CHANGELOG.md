@@ -1,5 +1,11 @@
 # Changelog
 
+## Popup e vibração de mensagem (2026-12-13)
+- Mensagem de amigo com o app na tela (fora daquele chat): popup no topo com foto ou iniciais, nome e prévia; some em 4 s, fecha arrastando para cima, toque abre o chat; mensagens seguidas viram "3 mensagens de …". Substitui o toast de mensagem.
+- Vibração curta ao receber mensagem (permissão VIBRATE no Android).
+- Configurações → Notificações: chaves "Popup de mensagens" e "Vibrar ao receber mensagem", ligadas por padrão e salvas com as preferências.
+- A foto vem do que a tela Amigos já carregou (sem pedido novo de amigos); antes disso, iniciais. Notificação com o app fechado segue dependendo do Firebase.
+
 ## 2026-12-13 — Temas, peças, tabuleiros, fundos e Configurações
 - Fundo do app e cor da interface separados, com contraste automático; temas vermelhos e bordô.
 - Peças próprias redesenhadas e 10 conjuntos novos; 10 tabuleiros novos; 13 planos de fundo.

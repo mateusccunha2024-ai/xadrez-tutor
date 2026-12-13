@@ -96,7 +96,7 @@ function SocialAtivo({ conta }: { conta: ContaLocal }) {
   const maior13 = est.maior13 ?? lerIdade() ?? false;
 
   if (query.c) {
-    return <Chat conta={conta} convId={query.c} maior13={maior13} amigos={est.amigos} onVoltar={() => { location.hash = '#/amigos'; void recarregar(); }} />;
+    return <Chat key={query.c} conta={conta} convId={query.c} maior13={maior13} amigos={est.amigos} onVoltar={() => { location.hash = '#/amigos'; void recarregar(); }} />;
   }
 
   const pendentes = est.recebidos.length;

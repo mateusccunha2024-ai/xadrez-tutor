@@ -1,0 +1,10 @@
+/* Popup de mensagem nova: acima do conteúdo, abaixo da área segura. */
+.msgpop-wrap { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + var(--s-2)); z-index: 60; display: flex; justify-content: center; padding: 0 var(--s-3); pointer-events: none; }
+.msgpop { pointer-events: auto; touch-action: none; display: flex; align-items: center; gap: var(--s-3); width: 100%; max-width: 26rem; min-height: var(--tap); padding: var(--s-2) var(--s-3); text-align: left; font: inherit; color: var(--text); background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); cursor: pointer; animation: msgpop-desce .25s ease-out; }
+.msgpop__txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.msgpop__txt > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.msgpop__txt > span { color: var(--text-muted); font-size: var(--fs-sm); }
+@keyframes msgpop-desce { from { opacity: 0; transform: translateY(-120%); } to { opacity: 1; transform: none; } }
+html.tablet .msgpop-wrap { padding-left: calc(var(--rail-w, 92px) + var(--s-3)); }
+html.sem-animacao .msgpop { animation: none; }
+@media (prefers-reduced-motion: reduce) { .msgpop { animation: none; } }

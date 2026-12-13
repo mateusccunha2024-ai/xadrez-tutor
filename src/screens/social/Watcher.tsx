@@ -8,6 +8,10 @@ import { repetirVisivel } from '../../platform/intervalo';
 import type { ResumoConversa } from '../../social/protocol';
 import { lerIdade, resumoMsg } from '../../social/state';
 import { contarNaoLidas, publicarPendentes } from '../../social/pendentes';
+import { juntarPopup, previaPopup, type Popup } from '../../social/popup';
+import { lerTela, mensagemLiberada } from '../../platform/tela';
+import { vibrar } from '../../platform/vibrar';
+import { MsgPopup } from './MsgPopup';
 
 /** Conversas com mensagem nova desde a última olhada (do outro, não minhas). */
 export function conversasNovas(prev: Map<string, number>, agora: ResumoConversa[], meuId?: string): ResumoConversa[] {
@@ -20,7 +24,7 @@ export function idsNovos(prev: Set<string>, agora: string[]): string[] {
 
 /**
  * Com o app aberto (inclusive em segundo plano): avisa de mensagem, desafio, pedido de amizade e amizade aceita.
- * Na tela: toast + som. Fora da tela (app em segundo plano): notificação do Android.
+ * Na tela: popup (mensagem) ou toast + som. Fora da tela (app em segundo plano): notificação do Android.
  * Com o app fechado quem avisa é o push do servidor.
  */
 /** Intervalo dos vigias de conversa com o app na tela. */
@@ -28,6 +32,7 @@ export const VIGIA_MS = 10_000;
 
 export function SocialWatcher() {
   const [aviso, setAviso] = useState('');
+  const [popup, setPopup] = useState<Popup | null>(null);
   const antes = useRef<Map<string, number> | null>(null);
   const pedidos = useRef<Set<string> | null>(null);
   const amigos = useRef<Set<string> | null>(null);
@@ -50,6 +55,7 @@ export function SocialWatcher() {
         publicarPendentes({ mensagens: contarNaoLidas(conversas) });
         if (!prev) return;
         const aberta = /^#\/amigos\?c=([a-f0-9]+)/.exec(location.hash)?.[1];
+        setPopup((p) => (p && p.conversa === aberta ? null : p));
         for (const c of conversasNovas(prev, conversas, conta.id)) {
           if (c.id === aberta && !document.hidden) continue; // o chat aberto já mostra
           const m = c.ultima!;
@@ -59,7 +65,14 @@ export function SocialWatcher() {
             mostrar(`${quem} te desafiou!`, 'Toque para aceitar ou recusar.',
               { tipo: 'desafio', conversa: c.id, codigo: m.desafio.codigo, ritmo: m.desafio.ritmo, valendo: m.desafio.valendo ? '1' : '0', apelido: quem });
           } else {
-            mostrar(c.tipo === 'grupo' && c.nome ? `${quem} em ${c.nome}` : quem, resumoMsg(m), { tipo: 'msg', conversa: c.id });
+            if (document.hidden) { mostrar(c.tipo === 'grupo' && c.nome ? `${quem} em ${c.nome}` : quem, resumoMsg(m), { tipo: 'msg', conversa: c.id }); continue; }
+            somRecebido();
+            const t = lerTela();
+            if (mensagemLiberada('vibrarMsg', t)) vibrar();
+            if (mensagemLiberada('popupMsg', t)) {
+              const novo: Popup = { conversa: c.id, quem, grupo: c.tipo === 'grupo' ? c.nome : undefined, previa: previaPopup(m), de: m.de, total: c.naoLidas - (prev.get(c.id) ?? 0) };
+              setPopup((p) => juntarPopup(p, novo));
+            }
           }
         }
       } catch { /* sem rede: tenta depois */ }
@@ -91,6 +104,10 @@ export function SocialWatcher() {
     void checarAmizades();
     return () => { vivo = false; p1(); p2(); };
   }, []);
-  if (!aviso) return null;
-  return <Toast message={aviso} autoCloseMs={6000} onClose={() => setAviso('')} />;
+  return (
+    <>
+      {popup && <MsgPopup popup={popup} onFechar={() => setPopup(null)} />}
+      {aviso && <Toast message={aviso} autoCloseMs={6000} onClose={() => setAviso('')} />}
+    </>
+  );
 }

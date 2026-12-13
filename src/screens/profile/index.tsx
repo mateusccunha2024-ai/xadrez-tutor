@@ -486,6 +486,10 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: string }) 
     {t.avisos && <>
       {chave('Meus lances', 'avisoLances')}
       {chave('Amigos: pedidos, mensagens e desafios', 'avisoAmigos')}
+      {t.avisoAmigos && <>
+        {chave('Popup de mensagens', 'popupMsg')}
+        {chave('Vibrar ao receber mensagem', 'vibrarMsg')}
+      </>}
       <Lembrete valor={s.lembrete} onChange={(l) => store.update({ lembrete: l })} />
       <Notificacoes />
     </>}

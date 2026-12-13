@@ -8,6 +8,8 @@ import { social } from '../../social/api';
 import { abrirConversa, type CanalSocial } from '../../social/chat';
 import { somEnvio, somRecebido } from '../../platform/sound';
 import { avisar } from '../../platform/avisos';
+import { mensagemLiberada } from '../../platform/tela';
+import { vibrar } from '../../platform/vibrar';
 import { Ligacao, AVISO_REDE, type EstadoLigacao } from '../../social/call';
 import { comprimirImagem, gravacaoSuportada, gravarAudio, type Gravacao } from '../../social/media';
 import {
@@ -95,7 +97,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
           case 'resumo': setResumo(m.resumo); break;
           case 'msg':
             setMsgs((a) => mesclar(a, [m.m]));
-            if (m.m.de !== conta.id) { c.enviar({ t: 'lido', ate: m.m.id }); clearTimeout(timerDigitando.current); setDigitando(''); if (document.hidden) void avisar(m.m.apelido || 'Amigo', resumoMsg(m.m), { tipo: 'msg', conversa: convId }); else somRecebido(); }
+            if (m.m.de !== conta.id) { c.enviar({ t: 'lido', ate: m.m.id }); clearTimeout(timerDigitando.current); setDigitando(''); if (document.hidden) void avisar(m.m.apelido || 'Amigo', resumoMsg(m.m), { tipo: 'msg', conversa: convId }); else { somRecebido(); if (mensagemLiberada('vibrarMsg')) vibrar(); } }
             break;
           case 'apagada': setMsgs((a) => a.map((x) => (x.id === m.id ? { ...x, apagada: true, texto: undefined, midia: undefined } : x))); break;
           case 'expirou': setMsgs((a) => a.filter((x) => !m.ids.includes(x.id))); break;

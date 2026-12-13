@@ -10,7 +10,7 @@ export const SECOES: { id: string; nome: string; desc: string; ic: NomeIcone; ch
   { id: 'barra', nome: 'Barra de navegação', desc: 'Ordem e itens do Mais', ic: 'repeat', chaves: 'barra menu reordenar arrastar esconder mais abas' },
   { id: 'social', nome: 'Social', desc: 'Amigos, chat e figurinhas', ic: 'handshake', chaves: 'amigos chat desconhecidos figurinhas mensagens' },
   { id: 'professor', nome: 'Professor (Hans)', desc: 'Voz e comentários', ic: 'mic', chaves: 'clever hans voz comentários depois da partida' },
-  { id: 'notif', nome: 'Notificações', desc: 'Avisos e lembrete diário', ic: 'bell', chaves: 'alertas avisos lances amizade lembrete estatísticas' },
+  { id: 'notif', nome: 'Notificações', desc: 'Avisos e lembrete diário', ic: 'bell', chaves: 'alertas avisos lances amizade popup mensagens vibrar vibração lembrete estatísticas' },
   { id: 'conta', nome: 'Conta', desc: 'Entrar e sincronizar', ic: 'diamond', chaves: 'conta login senha entrar sair' },
   { id: 'acesso', nome: 'Acessibilidade', desc: 'Letra, tamanho e animações', ic: 'book', chaves: 'tamanho da letra fonte layout animações contraste' },
   { id: 'premium', nome: 'Premium', desc: 'Recursos extras', ic: 'diamond', chaves: 'assinatura' },

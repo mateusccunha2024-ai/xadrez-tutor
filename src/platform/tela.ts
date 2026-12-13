@@ -9,6 +9,7 @@ export const CARTOES_INICIO = [
 export interface Tela {
   rating: boolean; selos: boolean; sequencia: boolean; pontosPuzzle: boolean; comentario: boolean; figuras: boolean;
   avisos: boolean; avisoLances: boolean; avisoAmigos: boolean;
+  popupMsg: boolean; vibrarMsg: boolean;
   /** Ids dos cartões do Início que a pessoa escondeu. */
   ocultos: string[];
   /** Barra de navegação: ordem dos itens e quais ficam no painel "Mais". */
@@ -39,7 +40,7 @@ export function mover<T>(lista: T[], de: number, para: number): T[] {
   return n;
 }
 
-export const telaPadrao = (): Tela => ({ rating: true, selos: true, sequencia: true, pontosPuzzle: true, comentario: true, figuras: false, avisos: true, avisoLances: true, avisoAmigos: true, ocultos: [], barra: barraPadrao() });
+export const telaPadrao = (): Tela => ({ rating: true, selos: true, sequencia: true, pontosPuzzle: true, comentario: true, figuras: false, avisos: true, avisoLances: true, avisoAmigos: true, popupMsg: true, vibrarMsg: true, ocultos: [], barra: barraPadrao() });
 
 export function parseTela(v: unknown): Tela {
   const d = telaPadrao();
@@ -57,3 +58,6 @@ export const mudarTela = (p: Partial<Tela>): void => { getSettings().update({ te
 export function avisoLiberado(tipo: string | undefined, t: Tela = lerTela()): boolean {
   return t.avisos && (tipo === 'vez' ? t.avisoLances : t.avisoAmigos);
 }
+
+/** Popup e vibração de mensagem dependem de "Mostrar alertas" e dos avisos de amigos. */
+export const mensagemLiberada = (k: 'popupMsg' | 'vibrarMsg', t: Tela = lerTela()): boolean => avisoLiberado('msg', t) && t[k];
