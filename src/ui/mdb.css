@@ -40,3 +40,9 @@
 @media (max-width: 899px) and (min-height: 521px) {
   .shell .train > .tabs { position: sticky; top: var(--safe-top, 0px); z-index: 6; flex: none; box-shadow: var(--shadow); }
 }
+
+/* MDB 41: Treinar compacto para o tabuleiro aparecer mais alto. */
+@media (max-width: 899px) {
+  .shell .train { gap: var(--s-2); }
+  .shell .train .screen-title { margin-block: 0; }
+}
