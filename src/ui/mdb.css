@@ -61,3 +61,6 @@
   .bnav .bnav__item { border-radius: var(--r-md); transition: background-color var(--dur-fast), color var(--dur-fast); }
   .bnav .bnav__item:hover { background: var(--surface-2); color: var(--text); }
 }
+
+/* MDB 45: Bots: nome da faixa fica à vista ao rolar. */
+.shell .liga__grupo h3 { position: sticky; top: var(--safe-top, 0px); z-index: 4; background: var(--lg-bg, var(--bg)); padding-block: var(--s-2); margin-block: var(--s-1); }
