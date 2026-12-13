@@ -2,7 +2,7 @@
 // nenhuma tela cria seu próprio motor, banco ou bot.
 import { Engine } from '../chess/engine';
 import { FairPlayError, partidaOnlineAtiva } from '../online/fairplay';
-import { IndexedDbStore, MemoryStore, Progress } from '../progress';
+import { IndexedDbStore, MemoryStore, Progress, type KeyValueStore } from '../progress';
 import { MaiaBot, maiaModelUrl } from '../bots';
 import { clearPuzzleCache, loadPuzzles, type Puzzle } from '../content/puzzles';
 import { cachedPuzzlesUrl, dropCachedPuzzles } from '../platform/update';
@@ -51,11 +51,23 @@ export function getEngine(): Promise<Engine> {
 
 let progress: Progress | null = null;
 
+/** Cada gravação no IndexedDB avisa o salvamento automático (partida salva = marco: sobe logo). */
+function avisarMudancas(store: KeyValueStore): KeyValueStore {
+  const avisar = (c: string) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('xt:idb', { detail: { marco: c === 'games' } })); };
+  return {
+    get: (c, k) => store.get(c, k),
+    entries: (c) => store.entries(c),
+    put: async (c, k, v) => { await store.put(c, k, v); avisar(c); },
+    delete: async (c, k) => { await store.delete(c, k); avisar(c); },
+    clear: async (c) => { await store.clear(c); avisar(c); },
+  };
+}
+
 /** Dados do aluno no aparelho (IndexedDB; memória se indisponível). */
 export function getProgress(): Progress {
   if (!progress) {
     const store = typeof indexedDB !== 'undefined' ? new IndexedDbStore() : new MemoryStore();
-    progress = new Progress(store);
+    progress = new Progress(avisarMudancas(store));
   }
   return progress;
 }

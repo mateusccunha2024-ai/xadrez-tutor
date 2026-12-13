@@ -4,6 +4,12 @@
 - O mascote agora é a ilustração escolhida pelo Mateus (`public/brand/clever-hans.webp`, 48 KB), no lugar do desenho em SVG. Continua piscando e abrindo a boca ao falar (camadas leves por cima), e as poses por estado seguem iguais.
 - Acessórios reposicionados na ilustração. Os itens de cabelo e roupa saíram da Loja (não dá para trocar cabelo/roupa numa ilustração pronta); também saíram do catálogo do servidor.
 
+## 2026-12-13 — Progresso salvo e juntado na conta (sem perder nada)
+- Causa da perda: "Já tenho conta" **substituía** o progresso do aparelho pelo da conta; a conta só recebia o progresso a cada 6 h (e nunca, se a conta foi criada sem "passar" ou estava vazia no login: envio pausado); rating, partidas, erros e dias de estudo (IndexedDB) nunca subiam.
+- Agora: login, criar senha e "Sincronizar agora" **juntam** os dois lados (`src/platform/sincMerge.ts`): números → maior, listas → união, preferências → a mais recente (horário por chave em `xt.sync.ts`). O IndexedDB vai junto (`xt.idb`). Fila de compras, posse da loja e moedas continuam só do servidor/aparelho.
+- Salvamento automático (`src/platform/autoSalvar.ts`): 30 s após mudar, 5 s após lição/partida, ao pausar o app; no máx. 1 envio a cada 3 min, nada se a foto é igual, e sem rede fica marcado até voltar.
+- Servidor: `/prog/set` só regrava os pedaços que mudaram. API igual (APKs antigos seguem funcionando).
+
 ## Novo Clever Hans: professor de jaqueta (2026-12-13)
 - O Clever Hans deixou de ser cavalo: agora é um professor de cabelo castanho, barba e cavanhaque, jaqueta de couro preta (SVG em `src/ui/HansSvg.tsx`, feito a partir da imagem de referência do Mateus). Pisca, mexe a boca ao falar e muda a expressão por estado; tudo para com "reduzir movimento".
 - Acessórios refeitos para o novo corpo (os 17: chapéus, óculos, cachecol, capa...). "Laço na crina" virou "Bandana" (quem comprou continua com o item).
