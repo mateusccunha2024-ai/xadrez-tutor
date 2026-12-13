@@ -16,12 +16,13 @@
 .jx-nivel__t { margin: 0; font-size: var(--fs-lg); font-weight: 800; }
 .jx-nivel__r { margin: 0; }
 
-.jx-bau { display: flex; align-items: center; gap: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); }
+.jx-bau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); }
 .jx-bau__btn { flex: none; width: 56px; height: 56px; min-width: var(--tap); min-height: var(--tap); border-radius: var(--r-md); border: 2px solid var(--accent-strong); background: var(--accent-soft); color: var(--accent); cursor: pointer; display: grid; place-items: center; }
 .jx-bau__btn:disabled { cursor: default; }
 .jx-bau__btn--aberto { border-color: var(--border); background: var(--surface-2); color: var(--text-muted); }
 .jx-bau__btn--abrindo { animation: jx-balanca .6s ease-in-out; }
-.jx-bau__t { margin: 0; font-size: var(--fs-md); }
+.jx-bau > div { flex: 1 1 9rem; min-width: 0; }
+.jx-bau__t { margin: 0; overflow-wrap: break-word; font-size: var(--fs-md); }
 .jx-bau__s { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 @keyframes jx-balanca { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-10deg) scale(1.08); } 40% { transform: rotate(10deg) scale(1.12); } 60% { transform: rotate(-8deg) scale(1.1); } 80% { transform: rotate(6deg) scale(1.05); } }
 .sem-animacao .jx-bau__btn--abrindo, .sem-animacao .jx-barra__trilho i { animation: none; transition: none; }

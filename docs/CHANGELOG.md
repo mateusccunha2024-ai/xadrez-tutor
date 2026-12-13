@@ -1,5 +1,11 @@
 # Changelog
 
+## Layout fluido no celular (2026-12-13)
+- Fonte do sistema Android: o WebView não aumenta mais o texto sozinho (textZoom 100, antes com teto de 115%). O app lê a escala pelo plugin `Sistema.escalaFonte` e aplica em rem (`--fs-k`), de 85% a 200%, junto com o ajuste de fonte do Perfil. A escala fica guardada para a próxima abertura.
+- Início: cartão do Baú quebra para baixo em vez de espremer o texto; o saldo não aparece duplicado (fica só na pílula da Loja); títulos das tarefas da aula quebram com o tempo indo para a direita.
+- Barra de baixo: o respiro do conteúdo usa a altura real da barra (cresce com a fonte) + área segura; rótulos até 14px.
+- `npm run e2e:fluido`: varre as telas principais em 320/360/412 px com fonte 100/130/200% e falha se algo passar da largura da tela.
+
 ## Clever Hans noturno (2026-12-12)
 - Novo e único visual do mascote: mordomo-detetive noturno, sombrio e calculista. Pelagem grafite com meia-sombra, sobretudo de gola alta, olho âmbar estreito, sobrancelha pesada, sorriso de canto e monóculo âmbar (some quando um acessório de rosto é equipado). Paleta grafite, preto azulado, cinza-aço e âmbar. Desenho original, sem traços de personagens existentes.
 - Mesmas animações leves (piscar, orelha, boca ao falar) e mesmo respeito a "reduzir movimento".

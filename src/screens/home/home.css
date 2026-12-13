@@ -8,10 +8,10 @@
 .lesson__h { font-size: var(--fs-lg); font-weight: 800; }
 .lesson__sub { color: var(--text-muted); font-size: var(--fs-sm); }
 .lesson__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
-.lesson__item { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: var(--s-2) var(--s-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); text-decoration: none; }
-.lesson__num { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: var(--fs-sm); }
-.lesson__name { flex: 1; min-width: 0; font-weight: 600; }
-.lesson__min { flex: none; color: var(--text-muted); font-size: var(--fs-sm); }
+.lesson__item { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--s-1); gap: var(--s-3); min-height: var(--tap); padding: var(--s-2) var(--s-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); text-decoration: none; }
+.lesson__num { flex: none; width: 1.75em; height: 1.75em; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: var(--fs-sm); }
+.lesson__name { flex: 1 1 9em; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+.lesson__min { flex: none; margin-left: auto; color: var(--text-muted); font-size: var(--fs-sm); }
 .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 .shortcut { display: flex; flex-direction: column; gap: 2px; min-height: 84px; justify-content: center; }
 .shortcut__k { font-weight: 800; font-size: var(--fs-md); }
@@ -136,9 +136,11 @@ html.sem-animacao .home-fundo, html.sem-animacao .hero-brilho::after { display: 
 
 /* XP, baú, moedas e liga: bloco compacto depois do herói */
 .home-extras { display: grid; gap: var(--s-2); }
-.home-extras__linha { display: flex; align-items: stretch; gap: var(--s-2); }
-.home-extras__linha > .jx-bau { flex: 1; min-width: 0; padding: var(--s-2) var(--s-3); }
-.home-extras__linha > .lj-home { flex: none; }
+.home-extras__linha { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s-2); }
+.home-extras__linha > .jx-bau { flex: 1 1 14rem; min-width: 0; padding: var(--s-2) var(--s-3); }
+.home-extras__linha > .lj-home { flex: 0 1 auto; min-width: 0; }
+/* o saldo já aparece na pílula da loja ao lado: no Início não repete dentro do baú */
+.home-extras__linha .jx-bau .jx-moedas { display: none; }
 .home-extras .card { padding-block: var(--s-3); }
 
 /* níveis do computador: carrossel horizontal */

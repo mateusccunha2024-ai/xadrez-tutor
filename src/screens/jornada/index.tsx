@@ -184,7 +184,7 @@ export function BauDiario() {
     setPremio(null);
     if (!r) return;
     dispararConfete({ origem: btn.current ?? undefined, quantidade: r.ganhou.raridade === 'lendaria' ? 24 : r.ganhou.raridade === 'rara' ? 20 : 14 });
-    if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
+    if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: document.querySelector('.lj-moedas--home') ?? `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
     if (btn.current && r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: btn.current, para: `#${ID_BARRA_XP}`, tom: 'xp' });
   };
   const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia. Abra quando quiser.');
