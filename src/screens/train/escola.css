@@ -224,3 +224,6 @@ html.sem-animacao .confete { display: none; }
 .mapa-temas__t small { color: var(--text-2, inherit); }
 .mapa-temas__t--aprendido { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .mapa-temas__t--firme { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* MDB 33: barra de nível mais baixa no Treinar, para o tabuleiro aparecer mais. */
+@media (max-width: 420px) { .train .jx-barra--compacta { padding: var(--s-2) var(--s-3); row-gap: 4px; gap: 4px; } .train .jx-barra--compacta > *:last-child:not(:first-child) { font-size: var(--fs-xs); margin: 0; } }
