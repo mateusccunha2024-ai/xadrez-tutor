@@ -75,3 +75,8 @@
 .shell :is(.pf-stat__v, .liga__r, .liga__rating, .train, .hn-puzzle, .hn-semana) { font-variant-numeric: tabular-nums; }
 .shell :is(.hn-barra > span, .liga__barra span) { transition: width var(--dur-slow, .4s) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .shell :is(.hn-barra > span, .liga__barra span) { transition: none; } }
+
+/* MDB 48: barra de rolagem fina e discreta no PC. */
+@media (hover: hover) and (min-width: 900px) {
+  html { scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
+}
