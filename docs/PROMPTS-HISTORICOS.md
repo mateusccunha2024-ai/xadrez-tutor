@@ -86,3 +86,14 @@ Salve cada resultado como `public/hans-hist/<arquivo>` e inclua o nome (sem `.we
 | `mm-fone.webp` | Fone com microfone preto com detalhe azul, sem logotipo. |
 | `mm-jaqueta.webp` | Jaqueta corta-vento azul e vermelha dos anos 1990, ombros e peito. |
 | `mm-visor.webp` | Visor futurista escuro com linha vermelha, sobre os olhos. |
+
+## Era Digital
+
+| Arquivo | Peça |
+|---|---|
+| `ed-fone.webp` | Fone grande de streamer roxo com luz rosa, sem logotipo. |
+| `ed-bone.webp` | Boné preto virado para trás, liso. |
+| `ed-oculos.webp` | Óculos de armação escura com lentes levemente amareladas. |
+| `ed-moletom.webp` | Moletom roxo com capuz abaixado e cordões, ombros e peito, sem estampa. |
+| `ed-visor.webp` | Visor de realidade virtual preto com detalhe ciano, sem logotipo. |
+| `ed-medalha.webp` | Medalha dourada com fita azul e um cavalo de xadrez, sem texto. |

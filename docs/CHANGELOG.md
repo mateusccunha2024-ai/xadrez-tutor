@@ -9,6 +9,7 @@
 - Lote 5/8: Escola Soviética.
 - Lote 6/8: Guerra Fria 1972.
 - Lote 7/8: Homem x Máquina 1997.
+- Lote 8/8: Era Digital.
 
 
 ## ADM: baús, banimento e exclusão de conta; Coleção com bloqueados (2026-12-13)
