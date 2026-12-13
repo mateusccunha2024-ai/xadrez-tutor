@@ -75,3 +75,14 @@ Salve cada resultado como `public/hans-hist/<arquivo>` e inclua o nome (sem `.we
 | `gf-fone.webp` | Fone de ouvido de estúdio dos anos 1970, preto e prata, sem logotipo. |
 | `gf-blusa.webp` | Blusa de gola alta azul-marinho, só o tronco. |
 | `gf-terno.webp` | Terno cinza de três botões do início dos anos 1970, camisa branca e gravata escura, somente a roupa, sem cabeça. |
+
+## Homem x Máquina 1997
+
+| Arquivo | Peça |
+|---|---|
+| `mm-bone.webp` | Boné azul-marinho liso dos anos 1990, sem logotipo. |
+| `mm-cracha.webp` | Crachá com cordão azul e um desenho de peça de xadrez, sem texto nem marca. |
+| `mm-oculos.webp` | Óculos redondos de aro metálico fino. |
+| `mm-fone.webp` | Fone com microfone preto com detalhe azul, sem logotipo. |
+| `mm-jaqueta.webp` | Jaqueta corta-vento azul e vermelha dos anos 1990, ombros e peito. |
+| `mm-visor.webp` | Visor futurista escuro com linha vermelha, sobre os olhos. |
