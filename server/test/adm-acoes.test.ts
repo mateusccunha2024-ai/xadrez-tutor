@@ -87,6 +87,7 @@ describe('ADM: dar baús, banir e excluir', () => {
     expect(JSON.stringify(log[0])).not.toContain('Ana_A');
     // o apelido fica livre e a conta nova nasce vazia
     const nova = await s.conta('Ana_A');
+    await s.req('POST', '/online/social/idade', { maior13: true }, nova.token);
     expect((await s.req('GET', '/online/social/conversas', undefined, nova.token)).j.conversas).toEqual([]);
   });
 });
