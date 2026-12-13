@@ -86,23 +86,15 @@ html.sem-animacao .coach__body { animation: none; }
 
 /* Hans em SVG (professor de jaqueta). O piscar vem do timer do Mascot (data-pisca):
    só transições curtas. A boca só anima enquanto ele fala. */
-.hans { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.hans { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #060606; }
+/* quadro das ilustrações: 85% do mascote, encostado embaixo (sobra espaço para chapéus) */
+.hans__quadro { position: absolute; left: 7.5%; top: 15%; width: 85%; height: 85%; }
+.hans__base { position: absolute; left: -10.34%; top: -2.98%; width: 122.37%; height: 111.65%; max-width: none; }
+.hans__exp { position: absolute; inset: 0; width: 100%; height: 100%; animation: hans-entra .22s ease-out; }
+@keyframes hans-entra { from { opacity: 0; } to { opacity: 1; } }
+.hans__olhos { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hans__palpebra { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); transition: transform .08s ease-in; }
 .mascot2[data-pisca] .hans__palpebra { transform: scaleY(1); }
-.mascot2[data-estado='falando'] .hans__boca-aberta { animation: hans-fala .26s ease-in-out infinite alternate; }
-.mascot2[data-estado='falando'] .hans__boca-fechada { opacity: 0; }
-@keyframes hans-fala { from { opacity: .2; transform: scaleY(.35); } to { opacity: 1; transform: scaleY(1); } }
-.hans__sobrancelha, .hans__pupila, .hans__olho { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .3s ease; }
-/* expressões por estado (pose fixa, sem animação contínua) */
-.mascot2[data-estado='comemorando'] .hans__sobrancelha { transform: translateY(-3px) rotate(-6deg); }
-.mascot2[data-estado='comemorando'] .hans__boca-fechada { transform: translateY(1px) scaleY(1.6); transform-box: fill-box; }
-.mascot2[data-estado='preocupado'] .hans__sobrancelha,
-.mascot2[data-estado='triste'] .hans__sobrancelha { transform: rotate(14deg) translateY(1px); }
-.mascot2[data-estado='preocupado'] .mascot2[data-estado='triste'] .mascot2[data-estado='pensando'] .hans__pupila { transform: translate(2px, -2px); }
-.mascot2[data-estado='pensando'] .hans__sobrancelha { transform: translateY(-2px) rotate(-8deg); }
-.mascot2[data-estado='apontando'] .hans__pupila { transform: translateX(-2px); }
-.mascot2[data-estado='surpreso'] .hans__olho { transform: scale(1.2); }
-.mascot2[data-estado='surpreso'] .hans__sobrancelha { transform: translateY(-5px); }
 .mascot2[data-estado='dormindo'] .hans__palpebra { transform: scaleY(1); transition: transform .6s ease; }
 html.sem-animacao .hans *, html.sem-animacao .mascot__acc * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .hans *, .mascot__acc * { animation: none !important; transition: none !important; } }
