@@ -176,3 +176,6 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 
 /* MDB 30: linhas das Configurações separadas, para ler de relance. */
 .cfg__secao .pf-row { border-bottom: 1px solid var(--border); padding: var(--s-1) 0; min-height: 52px; }
+
+/* MDB 31: o nome da seção já está no topo; sem título repetido. */
+.cfg__secao > .card:first-child > .card__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
