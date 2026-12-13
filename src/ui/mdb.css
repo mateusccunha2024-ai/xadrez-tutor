@@ -1,0 +1,9 @@
+/* MDB 34–48 (2026-12-13): organização e clareza. */
+
+/* MDB 34: Início no PC em duas colunas. */
+@media (min-width: 900px) {
+  .shell__main .stack.home-vivo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
+  .shell__main .stack.home-vivo > * { grid-column: span 1; min-width: 0; margin: 0; }
+  .shell__main .stack.home-vivo > :is(.hn-topo, .hn-semana, .hn-semana + *, p, div:not([class])) { grid-column: 1 / -1; }
+  .shell__main .stack.home-vivo > .home-fundo { position: absolute; }
+}
