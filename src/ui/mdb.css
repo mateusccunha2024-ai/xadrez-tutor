@@ -51,3 +51,7 @@
 .shell .pf-stats { gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .shell .pf-stats > .pf-stat { background: none; border: 0; border-radius: 0; box-shadow: none; }
 .shell .pf-stats > .pf-stat + .pf-stat { border-left: 1px solid var(--border); }
+
+/* MDB 43: seta nos cartões do Início que abrem outra tela. */
+.shell .hn-dupla a { position: relative; padding-right: var(--s-6); }
+.shell .hn-dupla a::after { content: '›'; position: absolute; right: var(--s-3); top: var(--s-3); font-size: 1.25rem; line-height: 1; color: var(--text-muted); }
