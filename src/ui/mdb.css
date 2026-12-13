@@ -64,3 +64,9 @@
 
 /* MDB 45: Bots: nome da faixa fica à vista ao rolar. */
 .shell .liga__grupo h3 { position: sticky; top: var(--safe-top, 0px); z-index: 4; background: var(--lg-bg, var(--bg)); padding-block: var(--s-2); margin-block: var(--s-1); }
+
+/* MDB 46: Bots: adversário escolhido em destaque. */
+.shell .liga__bot.is-sel { box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-verde) 35%, transparent); }
+.shell .liga__bot.is-sel .liga__mini { transform: scale(1.08); }
+.shell .liga__mini { transition: transform var(--dur-fast) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .shell .liga__bot.is-sel .liga__mini { transform: none; } }
