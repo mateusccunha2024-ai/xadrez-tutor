@@ -164,3 +164,6 @@ h3.pf-sub { margin: var(--s-3) 0 0; font-weight: 800; text-transform: uppercase;
 /* MDB 22: a escolha atual ganha um selo, não depende só da cor. */
 .pf-theme[aria-checked='true'], .pf-opt[aria-checked='true'] { position: relative; }
 .pf-theme[aria-checked='true']::after, .pf-opt[aria-checked='true']::after { content: '✓'; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--accent); color: var(--text-on-accent); }
+
+/* MDB 24: preço e condição de desbloqueio como etiqueta discreta. */
+.pf-lock, .pf-theme__loja { display: inline-block; max-width: 100%; padding: 2px 6px; border-radius: var(--r-pill); background: var(--surface); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
