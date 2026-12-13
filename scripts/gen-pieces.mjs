@@ -1,4 +1,4 @@
-// Gera os conjuntos de peças ORIGINAIS do Metchess (lume, cristal) em public/pieces/<set>/.
+// Gera os conjuntos de peças ORIGINAIS do Metchess (lume, cristal, rubi, ouro, neon, pixel) em public/pieces/<set>/.
 // Silhuetas desenhadas do zero com formas simples (sem copiar arte de terceiros).
 // Uso: node scripts/gen-pieces.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,14 +8,15 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'pieces');
 
 // Silhuetas em viewBox 45x45. Cada uma é uma lista de elementos SVG (sem estilo).
-const BASE = '<path d="M11 40.5c0-2.2 1.6-3.8 3.6-3.8h15.8c2 0 3.6 1.6 3.6 3.8z"/>';
+const BASE = '<path d="M12.6 38.6c0-1.7 1.2-2.9 2.9-2.9h14c1.7 0 2.9 1.2 2.9 2.9z"/><path d="M9.8 41.6v-1c0-1.2.9-2 2.1-2h21.2c1.2 0 2.1.8 2.1 2v1z"/>';
+const anel = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="3" rx="1.5"/>`;
 const SHAPES = {
-  P: '<circle cx="22.5" cy="14.5" r="5.6"/><path d="M19 21h7c.4 3 2.4 6 5 9 1 1.2 1.6 3.4 1.6 6.7H12.4c0-3.3.6-5.5 1.6-6.7 2.6-3 4.6-6 5-9z"/>' + BASE,
-  R: '<path d="M13 9h5v3.2h3V9h3v3.2h3V9h5v8.4l-3 2.6 1 15.6H15l1-15.6-3-2.6z"/><path d="M11.5 36.2h22v4.3h-22z"/>',
-  N: '<path d="M13.4 36.7c-.4-6.4 2.6-10.4 6.6-13.4-3 .2-5.6 1.6-8.2 4.6l-2.6-2.6c1.6-5 5.2-9.4 10.4-12l1-5.2 3.6 3.4c6.2 1.6 10.4 7 10.4 15.4 0 3.4-.4 6.2-.2 9.8z"/><circle cx="19.6" cy="14.8" r="1.5" class="eye"/>' + '<path d="M11 40.5c0-2.2 1.6-3.8 3.6-3.8h15.8c2 0 3.6 1.6 3.6 3.8z"/>',
-  B: '<circle cx="22.5" cy="7.4" r="2.8"/><path d="M22.5 10.2c5.4 3.6 8 8 8 12.6 0 3-1.4 5.2-3.4 6.8l1.6 7.1H16.3l1.6-7.1c-2-1.6-3.4-3.8-3.4-6.8 0-4.6 2.6-9 8-12.6z"/><path d="M22.5 13.8v7M19.2 17.3h6.6" class="cut"/>' + BASE,
-  Q: '<circle cx="9.5" cy="12.2" r="2.4"/><circle cx="17" cy="8.6" r="2.4"/><circle cx="28" cy="8.6" r="2.4"/><circle cx="35.5" cy="12.2" r="2.4"/><path d="M9.8 14.6l5.6 13.6 4.4-12 2.7-3.4 2.7 3.4 4.4 12 5.6-13.6 1.4 21.9H8.4z"/><path d="M11 36.4h23v4.1H11z"/>',
-  K: '<path d="M20.6 3.6h3.8v3.6h3.6v3.8h-3.6v3.6h-3.8V11H17V7.2h3.6z"/><path d="M12.4 36.7c0-6.2 1.2-9.2 4-12.2-2.6-1.4-4-3.6-4-6.2 0-3.4 3-5.8 6.8-5.8h6.6c3.8 0 6.8 2.4 6.8 5.8 0 2.6-1.4 4.8-4 6.2 2.8 3 4 6 4 12.2z"/>' + BASE,
+  P: '<path d="M19.4 22h6.2c.3 5.4 2.4 8.8 5 11 .8.7 1.2 1.6 1.2 2.7H13.2c0-1.1.4-2 1.2-2.7 2.6-2.2 4.7-5.6 5-11z"/><circle cx="22.5" cy="14.2" r="5.8"/>' + anel(15.8, 19.6, 13.4) + BASE,
+  R: '<path d="M16.4 19h12.2l1.6 16.7H14.8z"/><path d="M11.8 8h5v3.6h3.2V8h5v3.6h3.2V8h5v9l-3.4 3.2H15.2L11.8 17z"/><path d="M16.4 23.6h12.2" class="cut"/>' + BASE,
+  N: '<path d="M15.2 35.7c0-4.6 2.2-7.4 5-10 1.6-1.5 2.4-3 2.3-4.6-1.8 2-3.8 2.5-6 3.1-1.6.5-2.4 2-4.2 2.6-2.5.8-4.7-1.3-3.9-3.7 1.1-3.2 3.5-5.3 5.1-8.3 1.4-2.6 2.8-4.5 5.1-5.7l-.2-5 3.8 3.3 2.7-3.8 1.3 5.3c6 2 9.4 7.7 9.4 15.1 0 4.2-1.2 7.4-1.2 11.7z"/><path d="M27.6 12.6c3.6 3 5.2 7.6 4.6 13.4" class="cut"/><circle cx="18.8" cy="15.4" r="1.6" class="eye"/><circle cx="11.6" cy="23.8" r=".8" class="eye"/>' + BASE,
+  B: '<path d="M19 29h7c.4 3 1.8 5.2 3.8 6.7H15.2c2-1.5 3.4-3.7 3.8-6.7z"/><circle cx="22.5" cy="6.6" r="2.4"/><path d="M22.5 8.8c5.4 3.6 7.9 7.7 7.9 12.1 0 2.7-1.1 4.8-2.9 6.3h-10c-1.8-1.5-2.9-3.6-2.9-6.3 0-4.4 2.5-8.5 7.9-12.1z"/><path d="M25.6 14l-5.4 8" class="cut"/>' + anel(15.6, 26.6, 13.8) + BASE,
+  Q: '<path d="M9.6 13.8l6 12.6 3.2-14.4 3.7 13.4L26.2 12l3.2 14.4 6-12.6-3.2 17.4c-.3 1.4.2 2.8 1 4.5H11.8c.8-1.7 1.3-3.1 1-4.5z"/><circle cx="9.2" cy="11.6" r="2.5"/><circle cx="18.6" cy="9.4" r="2.5"/><circle cx="26.4" cy="9.4" r="2.5"/><circle cx="35.8" cy="11.6" r="2.5"/><path d="M13.6 31.4c5.8-1.8 12-1.8 17.8 0" class="cut"/>' + BASE,
+  K: '<path d="M20.6 2.8h3.8v3.4h3.6V10h-3.6v5h-3.8v-5H17V6.2h3.6z"/><path d="M13 35.7c-2-5-4.4-8.2-4.4-12.4 0-4 3-6.8 6.8-6.8 3 0 5.6 1.4 7.1 4 1.5-2.6 4.1-4 7.1-4 3.8 0 6.8 2.8 6.8 6.8 0 4.2-2.4 7.4-4.4 12.4z"/><path d="M13.6 31.6c5.8-1.8 12-1.8 17.8 0" class="cut"/>' + BASE,
 };
 
 const SETS = {
@@ -37,7 +38,59 @@ const SETS = {
     sw: 1,
     over: false,
   },
+  // rubi: brancas em rosa perolado, pretas em vermelho vinho
+  rubi: {
+    defs: (c) => c === 'w'
+      ? '<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf8"/><stop offset="1" stop-color="#f4c7c9"/></linearGradient>'
+      : '<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8203c"/><stop offset="1" stop-color="#4a0614"/></linearGradient>',
+    fill: () => 'url(#f)',
+    stroke: (c) => (c === 'w' ? '#7a1426' : '#21030a'),
+    sw: 1.3,
+    over: false,
+  },
+  // ouro: ouro contra obsidiana com filete dourado
+  ouro: {
+    defs: (c) => c === 'w'
+      ? '<linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3b8"/><stop offset="0.5" stop-color="#e9bd4a"/><stop offset="1" stop-color="#b9861c"/></linearGradient>'
+      : '<linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#565a66"/><stop offset="0.5" stop-color="#23252d"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>',
+    fill: () => 'url(#f)',
+    stroke: (c) => (c === 'w' ? '#4d3405' : '#d9ab45'),
+    sw: 1.1,
+    over: false,
+  },
+  // neon: miolo escuro ou claro com contorno luminoso
+  neon: {
+    defs: () => '',
+    fill: (c) => (c === 'w' ? '#e9fdff' : '#1a0b2e'),
+    stroke: (c) => (c === 'w' ? '#0891b2' : '#ff4fd8'),
+    sw: 1.8,
+    over: false,
+  },
 };
+
+// pixel: peças de 8 bits desenhadas numa grade; o contorno é calculado.
+const PIXEL = {
+  P: ['', '', '', '.....###.....', '....#####....', '....#####....', '.....###.....', '...#######...', '.....###.....', '.....###.....', '....#####....', '...#######...', '..#########..', '..#########..'],
+  R: ['', '..##.###.##..', '..##.###.##..', '..#########..', '...#######...', '....#####....', '....#####....', '....#####....', '....#####....', '....#####....', '...#######...', '..#########..', '.###########.', '.###########.'],
+  N: ['', '.....#.#.....', '....#####....', '...######.#..', '..##o#####...', '.#########...', '###########..', '####..#####..', '.##..######..', '....######...', '...#######...', '..#########..', '.###########.', '.###########.'],
+  B: ['......#......', '.....###.....', '......#......', '.....##o.....', '....##o##....', '...##o####...', '...#######...', '....#####....', '.....###.....', '...#######...', '.....###.....', '....#####....', '..#########..', '.###########.'],
+  Q: ['.#....#....#.', '###..###..###', '.#....#....#.', '.##..###..##.', '.###.###.###.', '..#########..', '..#########..', '...#######...', '....#####....', '....#####....', '...#######...', '..#########..', '.###########.', '.###########.'],
+  K: ['......#......', '....#####....', '......#......', '.###..#..###.', '#############', '#############', '.###########.', '..#########..', '...#######...', '....#####....', '...#######...', '..#########..', '.###########.', '.###########.'],
+};
+function pixel(letter, c) {
+  const g = PIXEL[letter];
+  const cheio = (x, y) => (g[y]?.[x] ?? '.') === '#';
+  const d = { fill: '', borda: '', luz: '' };
+  for (let y = -1; y <= g.length; y++) for (let x = -1; x <= 13; x++) {
+    const q = `M${(6.3 + x * 2.5).toFixed(1)} ${(6 + y * 2.5).toFixed(1)}h2.5v2.5h-2.5z`;
+    if (cheio(x, y)) d[!cheio(x - 1, y) ? 'luz' : 'fill'] += q;
+    else if (g[y]?.[x] === 'o' || [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => cheio(x + i, y + j)))) d.borda += q;
+  }
+  const [fill, borda, luz] = c === 'w' ? ['#f4f1e8', '#262a36', '#ffffff'] : ['#4a5170', '#10121a', '#8089b3'];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" width="45" height="45" shape-rendering="crispEdges"><path fill="${borda}" d="${d.borda}"/><path fill="${fill}" d="${d.fill}"/><path fill="${luz}" d="${d.luz}"/></svg>`;
+}
+mkdirSync(join(root, 'pixel'), { recursive: true });
+for (const c of ['w', 'b']) for (const l of Object.keys(PIXEL)) writeFileSync(join(root, 'pixel', `${c}${l}.svg`), pixel(l, c));
 
 for (const [name, s] of Object.entries(SETS)) {
   const dir = join(root, name);

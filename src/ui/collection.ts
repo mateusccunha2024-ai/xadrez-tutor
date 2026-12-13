@@ -19,6 +19,10 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'totoy', nome: 'Totoy', autor: 'Kosal Sen', licenca: 'CC BY 4.0' },
   { id: 'papercut', nome: 'Recorte', autor: 'Nikolay Anzarov', licenca: 'CC BY 4.0' },
   { id: 'mpchess', nome: 'MP', autor: 'Maxime Chupin', licenca: 'GPLv3+' },
+  { id: 'rubi', nome: 'Rubi', autor: 'Metchess', licenca: 'Original' },
+  { id: 'ouro', nome: 'Ouro', autor: 'Metchess', licenca: 'Original' },
+  { id: 'neon', nome: 'Néon', autor: 'Metchess', licenca: 'Original' },
+  { id: 'pixel', nome: 'Pixel', autor: 'Metchess', licenca: 'Original' },
 ];
 export const DEFAULT_PIECES = 'cburnett';
 export const isPieceSetId = (v: unknown): v is string => typeof v === 'string' && PIECE_SETS.some((p) => p.id === v);
@@ -74,7 +78,7 @@ export const REWARDS: Reward[] = [
 
 /** Liberados desde o começo. */
 export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda'];
-export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes'];
+export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes', 'rubi', 'ouro', 'neon', 'pixel'];
 
 /** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
 export function earnedPrizes(games: GameLite[]): string[] {
