@@ -1,5 +1,7 @@
+import { COLECOES, type SlotHist } from './historia';
+
 /**
- * Baús de skins: catálogo, chances e preços. PURO e sem imports: o servidor sorteia com estes dados e o app
+ * Baús de skins: catálogo, chances e preços. PURO: o servidor sorteia com estes dados e o app
  * mostra os mesmos números (botão "Chances"). O id é o do inventário da conta.
  */
 export const RARIDADES_SKIN = ['comum', 'raro', 'epico', 'mitico', 'lendario'] as const;
@@ -26,11 +28,24 @@ export const VITORIAS_POR_BAU = 3;
 export const DIAS_POR_BAU_REAL = 7;
 
 export type TipoSkin = 'tabuleiro' | 'pecas' | 'fundo' | 'hans';
-export interface Skin { id: string; tipo: TipoSkin; ref: string; nome: string; r: RaridadeSkin }
+export interface Skin { id: string; tipo: TipoSkin; ref: string; nome: string; r: RaridadeSkin; /** Coleção histórica (ausente = originais). */ col?: string; slot?: SlotHist; saiba?: string }
 
 const R: Record<string, RaridadeSkin> = { c: 'comum', r: 'raro', e: 'epico', m: 'mitico', l: 'lendario' };
 const grupo = (tipo: TipoSkin, prefixo: string, itens: string): Skin[] =>
   itens.split(';').map((s) => s.trim().split(':')).map(([ref, r, nome]) => ({ id: `${prefixo}${ref}`, tipo, ref, nome, r: R[r] }));
+
+/** Itens das coleções históricas. `bx-` mantém a regra do app para liberar tabuleiro/peças/fundo pelo inventário. */
+const HISTORICOS: Skin[] = COLECOES.flatMap((c) => {
+  const item = (tipo: TipoSkin, prefixo: string, ref: string, r: string, nome: string, saiba: string, slot?: SlotHist): Skin =>
+    ({ id: `${prefixo}${ref}`, tipo, ref, nome, r: R[r], col: c.id, saiba, ...(slot ? { slot } : {}) });
+  return [
+    ...c.tabuleiros.map((x) => item('tabuleiro', 'tab-', `bx-${c.id}-${x[0]}`, x[1], x[2], x[7])),
+    ...c.pecas.map((x) => item('pecas', 'pecas-', `bx-${c.id}-${x[0]}`, x[1], x[2], x[9])),
+    ...c.fundos.map((x) => item('fundo', 'fundo-', `bx-${c.id}-${x[0]}`, x[1], x[2], x[8])),
+    ...c.molduras.map((x) => item('hans', 'skin-', `mold-${c.id}-${x[0]}`, x[1], x[2], x[6])),
+    ...c.hans.map((x) => item('hans', 'acc-', `${c.id}-${x[0]}`, x[1], x[2], x[7], x[3])),
+  ];
+});
 
 export const SKINS: Skin[] = [
   ...grupo('tabuleiro', 'tab-', `bx-menta:c:Menta; bx-pessego:c:Pêssego; bx-oliva:c:Oliveira; bx-jeans:c:Jeans; bx-cafe:c:Café com leite; bx-lavanda:c:Lavanda;
@@ -44,5 +59,6 @@ export const SKINS: Skin[] = [
   ...grupo('hans', 'acc-', `bone:c:Boné; redondos:c:Óculos redondos; lenco:c:Lenço; bigode:r:Bigode; louros:e:Coroa de louros; viseira:e:Viseira futurista; manto:m:Manto real`),
   ...grupo('hans', 'skin-', `mold-madeira:c:Moldura de madeira; mold-xadrez:c:Moldura xadrez; mold-prata:r:Moldura de prata; mold-chamas:e:Moldura de chamas; mold-real:l:Moldura do Rei;
     fx-estrelas:r:Efeito estrelas; fx-folhas:r:Efeito folhas; fx-raios:e:Efeito faíscas; fx-galaxia:m:Efeito galáxia`),
+  ...HISTORICOS,
 ];
 export const skinPorId = (id: string): Skin | undefined => SKINS.find((s) => s.id === id);

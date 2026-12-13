@@ -2,6 +2,9 @@
 // Cada modelo é UMA imagem 8x8 esticada no tabuleiro todo (variável --board-image), igual ao tema.
 // a8 é casa clara; vale nas duas orientações.
 
+import { COLECOES } from '../../server/src/economia/historia';
+import { padrao8 } from './motivos';
+
 export interface BoardDef {
   id: string;
   nome: string;
@@ -292,6 +295,8 @@ export const BOARDS: BoardDef[] = [
   desenho('bx-favo', 'Favo de mel', '#fff0b8', '#c9861a', `<pattern id="p" width="0.6" height="0.346" patternUnits="userSpaceOnUse"><path d="M0 .173L.1 0H.3L.4 .173 .3 .346H.1zM.4 .173H.6" fill="none" stroke="#6b4203" stroke-width=".025" opacity=".4"/></pattern>`),
   desenho('bx-aurora', 'Aurora boreal', '#b9d8e6', '#223a5e', `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3dffb0" stop-opacity=".45"/><stop offset=".5" stop-color="#4aa8ff" stop-opacity=".12"/><stop offset="1" stop-color="#b45cff" stop-opacity=".45"/></linearGradient>`),
   desenho('bx-ouro-vivo', 'Ouro vivo', '#fff2bf', '#8a6308', `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".4"/><stop offset=".45" stop-color="#ffd23f" stop-opacity=".25"/><stop offset=".7" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#3b2500" stop-opacity=".25"/></linearGradient>`),
+  // ---------- coleções históricas ----------
+  ...COLECOES.flatMap((c) => c.tabuleiros.map(([slug, , nome, light, dark, motivo, cor]) => desenho(`bx-${c.id}-${slug}`, nome, light, dark, padrao8(motivo, cor)))),
 ];
 
 export const DEFAULT_BOARD = 'tema';

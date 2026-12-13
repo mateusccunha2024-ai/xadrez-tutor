@@ -159,7 +159,7 @@ export default function Aparencia() {
 
       <Card id="ap-tabuleiro" title={`Tabuleiro · ${boards.length}/${BOARDS.length}`}>
         <div class="pf-themes" role="radiogroup" aria-label="Tabuleiro">
-          {BOARDS.map((b) => {
+          {BOARDS.filter((b) => !b.id.startsWith('bx-') || boards.includes(b.id)).map((b) => {
             const ok = boards.includes(b.id);
             return (
               <button key={b.id} type="button" role="radio" aria-checked={s.tabuleiro === b.id} disabled={!ok} class="pf-opt" onClick={() => store.update({ tabuleiro: b.id })}>
@@ -174,7 +174,7 @@ export default function Aparencia() {
 
       <Card id="ap-pecas" title={`Peças · ${pieces.length}/${PIECE_SETS.length}`}>
         <div class="pf-themes" role="radiogroup" aria-label="Peças">
-          {PIECE_SETS.map((p) => {
+          {PIECE_SETS.filter((p) => !p.id.startsWith('bx-') || pieces.includes(p.id)).map((p) => {
             const ok = pieces.includes(p.id);
             return (
               <button key={p.id} type="button" role="radio" aria-checked={s.pecas === p.id} disabled={!ok} class="pf-opt" onClick={() => store.update({ pecas: p.id })}>

@@ -131,7 +131,7 @@ export function applyCollection(opts: { tabuleiro: string; pecas: string }, doc:
   const root = doc.documentElement;
   const css = boardCss(opts.tabuleiro);
   // lendários: brilho lento sobre o tabuleiro (boardfx.css)
-  root.toggleAttribute('data-lendario', opts.tabuleiro === 'bx-ouro-vivo' || opts.pecas === 'bx-solar');
+  root.toggleAttribute('data-lendario', SKINS.some((s) => s.r === 'lendario' && (s.id === itemTabuleiro(opts.tabuleiro) || s.id === itemPecas(opts.pecas))));
   if (css) root.style.setProperty('--board-image', css); // "tema" mantém o que applyTheme definiu
   // cores das coordenadas: oposta da casa (claro sobre casa escura e vice-versa)
   if (css) { const b = getBoard(opts.tabuleiro); root.style.setProperty('--coord-light', b.light); root.style.setProperty('--coord-dark', b.dark); }

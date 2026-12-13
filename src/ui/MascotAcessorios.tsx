@@ -1,4 +1,5 @@
 import type { Equipados } from '../platform/acessorios';
+import { PecaHist } from './MascotHistoria';
 
 /**
  * Acessórios do Clever Hans (desenhos originais em SVG, caixa 256x256, a mesma do HansSvg).
@@ -295,7 +296,7 @@ export function Peca({ id }: { id: string }) {
         </g>
       );
     default:
-      return null;
+      return <PecaHist id={id} />;
   }
 }
 

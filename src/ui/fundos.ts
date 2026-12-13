@@ -1,4 +1,7 @@
 // Planos de fundo do app: desenhos próprios em SVG gerados por código (leves, montados só quando escolhidos).
+import { COLECOES } from '../../server/src/economia/historia';
+import { padraoFundo } from './motivos';
+
 export interface FundoDef { id: string; nome: string; tom: 'claro' | 'escuro'; svg: () => string }
 
 const W = 360, H = 720;
@@ -83,6 +86,8 @@ export const FUNDOS: FundoDef[] = [
     + [0, 1, 2, 3].map((i) => `<path d="M-30 ${170 + i * 70}C80 ${60 + i * 90} 210 ${330 + i * 40} 390 ${120 + i * 80}" fill="none" stroke="url(#a)" stroke-width="${46 - i * 7}" opacity="${0.2 + i * 0.05}" stroke-linecap="round"/>`).join('')
     + vezes(80, 83, (r) => circ(r() * W, r() * H, 0.4 + r(), '#fff', 0.7))
     + `<path fill="#02070d" d="M0 720V640l40 -44 30 30 50 -66 50 70 40 -36 60 50 50 -54 40 40V720z"/>`) },
+  // ---------- coleções históricas ----------
+  ...COLECOES.flatMap((c) => c.fundos.map(([slug, , nome, tom, a, b, motivo, cor]): FundoDef => ({ id: `bx-${c.id}-${slug}`, nome, tom, svg: () => svg(`<defs>${grad('g', a, a, b)}${padraoFundo(motivo, cor)}</defs>${cheio('url(#g)')}${cheio('url(#m)')}`) }))),
 ];
 
 export const isFundoId = (v: unknown): v is string => typeof v === 'string' && FUNDOS.some((f) => f.id === v);

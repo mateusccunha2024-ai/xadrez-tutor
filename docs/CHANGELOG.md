@@ -1,5 +1,10 @@
 # Changelog
-
+
+## Coleções históricas (2026-12-13)
+- 25 itens por coleção (9/7/5/3/1) nos baús: tabuleiros, peças, fundos, molduras e itens do Hans, com "Saiba mais"; filtro por coleção na Coleção. Roupas do Hans ainda com desenho provisório (docs/PROMPTS-HISTORICOS.md).
+- Lote 1/8: Cafés de Paris.
+
+
 ## ADM: baús, banimento e exclusão de conta; Coleção com bloqueados (2026-12-13)
 
 - Site de ADM: dar Baú de Madeira/Real a um ou vários jogadores (fora do limite diário, com aviso no sino); banir 1, 7, 30 dias ou permanente com motivo obrigatório (o jogador vê motivo e prazo); excluir conta com apelido digitado + confirmação. Tudo na Auditoria.

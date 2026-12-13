@@ -34,7 +34,7 @@ export const itemAcessorioLoja = (id: string): string => `acc-${id}`;
 /** Itens do Clever Hans que saem dos baús (id no inventário: `acc-<id>` ou `skin-<id>` para moldura e efeito). */
 const SLOT_BAU: Record<string, Slot> = { bone: 'cabeca', redondos: 'rosto', lenco: 'pescoco', bigode: 'rosto', louros: 'cabeca', viseira: 'rosto', manto: 'pescoco' };
 export const ACESSORIOS_BAU: readonly { id: string; item: string; nome: string; slot: Slot }[] = SKINS.filter((s) => s.tipo === 'hans')
-  .map((s) => ({ id: s.ref, item: s.id, nome: s.nome, slot: SLOT_BAU[s.ref] ?? (s.ref.startsWith('mold-') ? 'moldura' : 'efeito') }));
+  .map((s) => ({ id: s.ref, item: s.id, nome: s.nome, slot: s.slot ?? SLOT_BAU[s.ref] ?? (s.ref.startsWith('mold-') ? 'moldura' : 'efeito') }));
 
 export type Equipados = Partial<Record<Slot, string>>;
 

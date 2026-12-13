@@ -1,6 +1,7 @@
 // Gera os conjuntos de peças dos baús recolorindo o conjunto original "Plano" (arte própria do Metchess).
-// Uso: node scripts/baus-pecas.mjs
+// Uso: npx tsx scripts/baus-pecas.mjs
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { COLECOES } from '../server/src/economia/historia/index.ts';
 
 // id: [branca topo, branca base, traço branco, preta topo, preta base, traço preto]
 const SETS = {
@@ -17,6 +18,7 @@ const SETS = {
   prisma: ['#fff3b0', '#9be7ff', '#6a3fc0', '#8b2fc9', '#0b6e99', '#ffd9f6'],
   solar: ['#fffbe6', '#ffc933', '#8a5a00', '#4a2a7a', '#150a30', '#ffd257'],
 };
+for (const c of COLECOES) for (const [slug, , , ...cores] of c.pecas) SETS[`${c.id}-${slug}`] = cores.slice(0, 6);
 const origem = new URL('../public/pieces/plano/', import.meta.url);
 for (const [nome, [w1, w2, ws, b1, b2, bs]] of Object.entries(SETS)) {
   const destino = new URL(`../public/pieces/bx-${nome}/`, import.meta.url);
