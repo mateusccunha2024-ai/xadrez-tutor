@@ -52,3 +52,7 @@ html.pc .sopc .so__desafio b { font-size: var(--fs-lg); }
 .sopc__perfil { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; }
 .sopc__perfil .btn { align-self: stretch; }
 @media (max-width: 1199px) { html.pc .shell__main .stack.home-vivo { grid-template-columns: 220px minmax(0, 1fr) 240px; column-gap: var(--s-4); } html.pc .shell__main, html.pc[data-estilo] .shell__main { padding-inline: var(--s-4); } .sopc { grid-template-columns: 240px minmax(0, 1fr) 220px; } }
+/* Saudação na coluna estreita: avatar e nome em cima, frase inteira embaixo, botões por último. */
+html.pc .shell__main .stack.home-vivo > .hn-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+html.pc .hn-topo .hn-topo__oi { flex: 1 1 7em; margin: 0; }
+html.pc .hn-topo .hn-topo__frase { flex: 1 1 100%; margin: 0; }
