@@ -55,3 +55,9 @@
 /* MDB 43: seta nos cartões do Início que abrem outra tela. */
 .shell .hn-dupla a { position: relative; padding-right: var(--s-6); }
 .shell .hn-dupla a::after { content: '›'; position: absolute; right: var(--s-3); top: var(--s-3); font-size: 1.25rem; line-height: 1; color: var(--text-muted); }
+
+/* MDB 44: menu lateral com destaque no item sob o mouse. */
+@media (hover: hover) {
+  .bnav .bnav__item { border-radius: var(--r-md); transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .bnav .bnav__item:hover { background: var(--surface-2); color: var(--text); }
+}
