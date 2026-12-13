@@ -205,8 +205,12 @@ export class Conta {
       if (base !== null && c0.progEm !== undefined && c0.progEm > Number(base)) return jsonRes({ codigo: 'progresso_desatualizado', em: c0.progEm }, 409);
       const n = Math.ceil(t.length / PROG_PEDACO);
       const antes = Number((await this.state.storage.get<string>('prog:n')) ?? 0);
-      for (let i = 0; i < n; i++) await this.state.storage.put(`prog:${i}`, t.slice(i * PROG_PEDACO, (i + 1) * PROG_PEDACO));
-      await this.state.storage.put('prog:n', String(n));
+      // só grava os pedaços que mudaram (ler custa bem menos que escrever; o salvamento automático manda a foto inteira)
+      for (let i = 0; i < n; i++) {
+        const p = t.slice(i * PROG_PEDACO, (i + 1) * PROG_PEDACO);
+        if (i >= antes || (await this.state.storage.get<string>(`prog:${i}`)) !== p) await this.state.storage.put(`prog:${i}`, p);
+      }
+      if (antes !== n) await this.state.storage.put('prog:n', String(n));
       // progresso novo menor: apaga os pedaços que sobraram do antigo
       for (let i = n; i < antes; i++) await this.state.storage.delete(`prog:${i}`);
       const c1 = (await this.ler()) ?? c0;
