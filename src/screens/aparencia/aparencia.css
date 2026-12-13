@@ -32,3 +32,8 @@
 .ap-atalhos { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; }
 .ap-atalhos .chip { flex: none; min-height: var(--tap); }
 .ap .card[id] { scroll-margin-top: 220px; }
+
+/* MDB 21: amostras de cor compactas, como uma paleta. */
+.ap .pf-themes .pf-theme { padding: var(--s-2) 4px; }
+.ap .pf-themes:has(.ap-cor) { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.ap .pf-theme__sw.ap-cor { display: block; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
