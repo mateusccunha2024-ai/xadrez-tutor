@@ -88,7 +88,7 @@ export function comprarBau(c: EcoCampos, tipo: TipoBau, now: number): { ok: true
 
 /** Raridade por peso; `minimo` restringe (garantia). `r` ∈ [0,1). */
 export function sortearRaridade(tipo: TipoBau, r: number, garantido = false): RaridadeSkin {
-  const lista = garantido ? RARIDADES_SKIN.slice(2) : RARIDADES_SKIN;
+  const lista: readonly RaridadeSkin[] = garantido ? RARIDADES_SKIN.slice(2) : RARIDADES_SKIN;
   const chances = BAUS[tipo].chances;
   let alvo = Math.min(Math.max(r, 0), 0.999999999) * lista.reduce((t, x) => t + chances[x], 0);
   for (const x of lista) {
