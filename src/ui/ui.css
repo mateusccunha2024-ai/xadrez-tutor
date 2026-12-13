@@ -237,3 +237,7 @@ body { overflow-wrap: break-word; }
 
 /* MDB 29: foco de teclado igual em todo o app. */
 :is(a, button, input, label, [role='radio'], [role='switch'], [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* MDB 32: o item atual da barra tem um traço no topo, além da cor. */
+.bnav__item { position: relative; }
+.bnav__item[aria-current='page']::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
