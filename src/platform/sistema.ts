@@ -8,6 +8,7 @@ interface SistemaPlugin {
   abrirAjustesNotificacoes(): Promise<void>;
   configurarLembrete(o: { ativo: boolean; hora: number; minuto: number; titulo: string; frases: string[] }): Promise<EstadoNotif & { exato?: boolean }>;
   testarLembrete(): Promise<EstadoNotif>;
+  escalaFonte(): Promise<{ escala: number }>;
   imagensCompartilhadas(): Promise<{ imagens: { mime: string; b64: string }[] }>;
   addListener(ev: 'compartilhado', cb: () => void): Promise<{ remove(): Promise<void> }>;
 }
@@ -16,6 +17,15 @@ const Sistema = registerPlugin<SistemaPlugin>('Sistema');
 
 export function sistemaDisponivel(): boolean {
   try { return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'; } catch { return false; }
+}
+
+/** Fonte do sistema Android (1 = 100%), entre 0,85 e 2; null fora do app nativo. */
+export async function escalaFonteSistema(): Promise<number | null> {
+  if (!sistemaDisponivel()) return null;
+  try {
+    const { escala } = await Sistema.escalaFonte();
+    return Number.isFinite(escala) ? Math.min(2, Math.max(0.85, escala)) : null;
+  } catch { return null; }
 }
 
 /** sim = pode notificar; nao = negado de vez (só pelos ajustes); perguntar = o Android ainda pode mostrar o pedido. */

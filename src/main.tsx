@@ -21,11 +21,21 @@ import { escutarPosse, inventarioLocal, temaEfetivo } from './online/posse';
 import { aoAbrir as metricasAoAbrir, enviar as enviarMetricas } from './platform/metricas';
 import { SERVER_URL } from './platform/config';
 import { getProgress } from './services';
+import { escalaFonteSistema } from './platform/sistema';
 
 const settings = getSettings();
-const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); aplicarEstilo(st.estilo); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(st.fonte, st.layout); };
+// Fonte do sistema (Android): vem do plugin nativo e fica guardada para a próxima abertura já nascer no tamanho certo.
+const CHAVE_FONTE_SIS = 'xt.fonteSistema';
+let fonteSistema = (() => { try { const v = Number(localStorage.getItem(CHAVE_FONTE_SIS)); return v >= 0.85 && v <= 2 ? v : 1; } catch { return 1; } })();
+const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); aplicarEstilo(st.estilo); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(Math.min(200, Math.round(st.fonte * fonteSistema)), st.layout); };
 aplicar();
 settings.subscribe(aplicar);
+void escalaFonteSistema().then((v) => {
+  if (v === null || v === fonteSistema) return;
+  fonteSistema = v;
+  try { localStorage.setItem(CHAVE_FONTE_SIS, String(v)); } catch { /* sem armazenamento: vale só nesta abertura */ }
+  aplicar();
+});
 escutarPosse(aplicar); // comprou (ou entrou em outra conta): o tema liberado vale na hora
 
 render(<App />, document.getElementById('app')!);

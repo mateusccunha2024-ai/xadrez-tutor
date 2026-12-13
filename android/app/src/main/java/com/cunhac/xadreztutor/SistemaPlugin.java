@@ -41,6 +41,14 @@ public class SistemaPlugin extends Plugin {
         return r;
     }
 
+    /** Tamanho da fonte do sistema (1 = 100%). O app aplica em rem (--fs-k); o WebView fica sem textZoom. */
+    @PluginMethod
+    public void escalaFonte(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("escala", (double) getContext().getResources().getConfiguration().fontScale);
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void estadoNotificacoes(PluginCall call) {
         call.resolve(estado());
