@@ -15,3 +15,11 @@
   .stack:not(.home-vivo):has(> .hub-hero) > :is(.screen-title, .coach) { grid-column: 1 / -1; }
   .stack:not(.home-vivo):has(> .hub-hero) > .hub-hero { grid-column: 1; grid-row: span 8; }
 }
+
+/* MDB 36: destaque ao passar o mouse no que é clicável. */
+@media (hover: hover) {
+  .shell :is(.hn-continuar, .hn-modo, .hn-dupla a, .tile, .pf-atalho, .pf-opt, .pf-theme, .pf-estilo, .liga__bot, .lesson__item, .chip):hover:not(:disabled) { filter: brightness(1.12); }
+  .shell :is(.hn-continuar, .hn-dupla a, .pf-atalho):hover { transform: translateY(-2px); }
+}
+.shell :is(.hn-continuar, .hn-modo, .hn-dupla a, .pf-atalho) { transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast); }
+@media (prefers-reduced-motion: reduce) { .shell :is(.hn-continuar, .hn-dupla a, .pf-atalho):hover { transform: none; } }
