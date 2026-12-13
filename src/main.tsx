@@ -27,7 +27,7 @@ const settings = getSettings();
 // Fonte do sistema (Android): vem do plugin nativo e fica guardada para a próxima abertura já nascer no tamanho certo.
 const CHAVE_FONTE_SIS = 'xt.fonteSistema';
 let fonteSistema = (() => { try { const v = Number(localStorage.getItem(CHAVE_FONTE_SIS)); return v >= 0.85 && v <= 2 ? v : 1; } catch { return 1; } })();
-const aplicar = () => { const st = settings.get(); applyTheme(temaEfetivo(st.tema, inventarioLocal())); aplicarEstilo(st.estilo); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(Math.min(200, Math.round(st.fonte * fonteSistema)), st.layout); };
+const aplicar = () => { const st = settings.get(); const inv = inventarioLocal(); applyTheme(temaEfetivo(st.tema, inv), document, temaEfetivo(st.destaque, inv)); aplicarEstilo(st.estilo); applyCollection(st); aplicarAnimacoes(st.animacoes); aplicarEscala(Math.min(200, Math.round(st.fonte * fonteSistema)), st.layout); };
 aplicar();
 settings.subscribe(aplicar);
 void escalaFonteSistema().then((v) => {

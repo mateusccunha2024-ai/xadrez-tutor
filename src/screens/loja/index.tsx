@@ -101,7 +101,7 @@ export default function Loja() {
   };
   const equipar = (i: ItemVenda) => {
     switch (i.secao) {
-      case 'temas': store.update({ tema: getTheme(i.ref).id }); break;
+      case 'temas': store.update({ tema: getTheme(i.ref).id, destaque: getTheme(i.ref).id }); break;
       case 'tabuleiros': store.update({ tabuleiro: i.ref }); break;
       case 'pecas': store.update({ pecas: i.ref }); break;
       case 'acessorios': { const n = alternar(eqAcc, i.ref, liberadosPorInventario(inventario)); gravarEquipados(kv(), n); break; }

@@ -26,6 +26,8 @@ export interface Theme {
   acesso: AcessoTema;
   /** Preço sugerido em moedas (só para temas da loja). O preço oficial vem do servidor. */
   preco?: number;
+  /** Cor oferecida em "Cor da interface", quando difere do destaque usado no próprio tema. */
+  destaque?: string;
 }
 
 const MV_DARK = { 'mv-otimo': '#2fd6c4', 'mv-bom': '#6fcf6f', 'mv-imprecisao': '#f2d541', 'mv-erro': '#f29a3a', 'mv-capivarada': '#f2564f', 'mv-ink': '#11141a' };
@@ -288,11 +290,40 @@ export function boardImage(light: string, dark: string): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/** Aplica o tema na página: variáveis CSS, color-scheme e cor da barra do sistema. */
-export function applyTheme(id: string | undefined | null, doc: Document = document): Theme {
+/* ---------- "Fundo do app" e "Cor da interface" separados ---------- */
+/** A cor que o tema oferece como destaque (amostra em "Cor da interface"). */
+export const corDeDestaque = (t: Theme): string => t.destaque ?? t.palette.accent;
+
+/** Mistura a com b; p = quanto entra de b (0 a 1). */
+export function misturar(a: string, b: string, p: number): string {
+  const [x, y] = [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)];
+  return '#' + [16, 8, 0].map((s) => Math.round(((x >> s) & 255) * (1 - p) + ((y >> s) & 255) * p).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Paleta do fundo com o destaque de outro tema. Ajusta o contraste sozinho:
+ * a cor clareia ou escurece até ler bem no fundo, e o texto sobre ela fica preto ou branco (AA).
+ */
+export function paletaCombinada(fundo: Theme, destaque: Theme): Palette {
+  const p = fundo.palette;
+  if (fundo.id === destaque.id && !destaque.destaque) return p;
+  const alvo = contrast('#ffffff', p.bg) > contrast('#000000', p.bg) ? '#ffffff' : '#000000';
+  const base = corDeDestaque(destaque);
+  let accent = base;
+  for (let i = 1; i <= 20 && !(contrast(accent, p.bg) >= 4.5 && contrast(accent, p.surface) >= 4.5 && contrast(accent, p['surface-2']) >= 3); i++) accent = misturar(base, alvo, i / 20);
+  const on = contrast('#ffffff', accent) >= contrast('#000000', accent) ? '#ffffff' : '#000000';
+  const forte = misturar(accent, on === '#ffffff' ? '#000000' : '#ffffff', 0.12);
+  let q = 0.2;
+  while (q > 0 && (contrast(accent, misturar(p.surface, accent, q)) < 3 || contrast(p.text, misturar(p.surface, accent, q)) < 4.5)) q -= 0.02;
+  return { ...p, accent, 'accent-strong': forte, 'accent-soft': misturar(p.surface, accent, Math.max(q, 0)), 'text-on-accent': on };
+}
+
+/** Aplica na página o fundo e a cor da interface: variáveis CSS, color-scheme e cor da barra do sistema. */
+export function applyTheme(id: string | undefined | null, doc: Document = document, destaque: string | undefined | null = id): Theme {
   const t = getTheme(id);
   const root = doc.documentElement;
-  for (const [k, v] of Object.entries(t.palette)) root.style.setProperty(`--${k}`, v);
+  const palette = paletaCombinada(t, getTheme(destaque ?? t.id));
+  for (const [k, v] of Object.entries(palette)) root.style.setProperty(`--${k}`, v);
   root.style.setProperty('--board-image', boardImage(t.palette['board-light'], t.palette['board-dark']));
   root.style.colorScheme = t.scheme;
   root.dataset.theme = t.id;

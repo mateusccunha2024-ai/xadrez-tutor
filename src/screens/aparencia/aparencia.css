@@ -14,3 +14,6 @@
 @media (max-width: 420px) { .ap-previa { flex-direction: column; } .ap-previa__tab { width: min(100%, 300px); } }
 /* alvo de toque de 44px no interruptor (visual continua 52×30) */
 .ap-sw .pf-switch::before { content: ''; position: absolute; inset: -9px -4px; }
+
+/* Amostra de uma cor só (Fundo do app e Cor da interface). */
+.ap .pf-theme__sw.ap-cor { border: 1px solid var(--text-muted); }

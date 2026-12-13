@@ -16,6 +16,8 @@ export interface Settings {
   voz: boolean;
   /** Tema de cores escolhido no Perfil. */
   tema: ThemeId;
+  /** Cor da interface (o destaque de um tema). `tema` é o fundo do app. */
+  destaque: ThemeId;
   /** Estilo visual (fonte, cantos, sombras), escolhido no Perfil. */
   estilo: EstiloId;
   /** Tabuleiro e conjunto de peças escolhidos (precisam estar desbloqueados). */
@@ -88,7 +90,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100 };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, fonte: 100, layout: 100 };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -110,6 +112,8 @@ export function parseSettings(raw: string | null): Settings {
       som: j.som !== false,
       voz: j.voz === true,
       tema: isThemeId(j.tema) ? j.tema : d.tema,
+      // Antes era uma escolha só: quem não tem `destaque` fica com a cor do próprio tema.
+      destaque: isThemeId(j.destaque) ? j.destaque : isThemeId(j.tema) ? j.tema : d.destaque,
       estilo: isEstiloId(j.estilo) ? j.estilo : d.estilo,
       tabuleiro: isBoardId(j.tabuleiro) ? j.tabuleiro : d.tabuleiro,
       pecas: isPieceSetId(j.pecas) ? j.pecas : d.pecas,

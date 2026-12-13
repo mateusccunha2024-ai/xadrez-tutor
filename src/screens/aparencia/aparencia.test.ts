@@ -9,7 +9,7 @@ describe('tela Aparência', () => {
   it('tem rota própria', () => expect(routes.some((r) => r.path === '/aparencia')).toBe(true));
   it('estilo com tema par troca os dois; sem par, só o estilo', () => {
     const clube = ESTILOS.find((e) => e.id === 'clube')!;
-    expect(mudancaDeEstilo(clube)).toEqual({ estilo: 'clube', tema: 'clube' });
+    expect(mudancaDeEstilo(clube)).toEqual({ estilo: 'clube', tema: 'clube', destaque: 'clube' });
     expect(mudancaDeEstilo(ESTILOS.find((e) => e.id === 'classico')!)).toEqual({ estilo: 'classico' });
   });
   it('todo conjunto bloqueado diz como liberar', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, contrast, getTheme, isThemeId, temasPorAcesso } from './themes';
+import { THEMES, contrast, getTheme, isThemeId, paletaCombinada, temasPorAcesso } from './themes';
 
 describe('temas de cores', () => {
   it('tema desconhecido cai no escuro', () => {
@@ -75,5 +75,21 @@ describe('applyTheme', () => {
     expect(new Set(THEMES.map((t) => t.id)).size).toBe(THEMES.length);
     const keys = Object.keys(THEMES[0].palette).sort();
     for (const t of THEMES) expect(Object.keys(t.palette).sort()).toEqual(keys);
+  });
+});
+
+describe('fundo + cor da interface', () => {
+  it('mesma escolha nos dois mantém a paleta original', () => {
+    expect(paletaCombinada(getTheme('azul'), getTheme('azul'))).toBe(getTheme('azul').palette);
+  });
+  it('toda combinação passa no AA', () => {
+    const ruins: string[] = [];
+    for (const f of THEMES) for (const d of THEMES) {
+      const p = paletaCombinada(f, d);
+      const ok = contrast(p['text-on-accent'], p.accent) >= 4.5 && contrast(p['text-on-accent'], p['accent-strong']) >= 4.5 - (f === d ? 1.5 : 0)
+        && contrast(p.accent, p.bg) >= 3 && contrast(p.accent, p['accent-soft']) >= 3 && contrast(p.text, p['accent-soft']) >= 4.5;
+      if (!ok) ruins.push(`${f.id}+${d.id}`);
+    }
+    expect(ruins).toEqual([]);
   });
 });

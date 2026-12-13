@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Card, Icone, Skeleton } from '../../ui';
 import { BOARDS, boardCss } from '../../ui/boards';
-import { THEMES, boardImage, getTheme } from '../../ui/themes';
+import { THEMES, boardImage, corDeDestaque, getTheme, type Theme } from '../../ui/themes';
 import { ESTILOS, type Estilo } from '../../ui/estilos';
 import { LOJA_PECAS, LOJA_TABULEIROS, PIECE_SETS, REWARDS, earnedPrizes, unlockedBoards, unlockedPieces } from '../../ui/collection';
 import { temaLiberado } from '../../online/posse';
@@ -37,7 +37,7 @@ export function comoLiberar(kind: 'board' | 'pieces', id: string, naLoja: boolea
 }
 
 /** Escolher um estilo aplica junto o tema que combina com ele (dá para trocar as cores depois). */
-export const mudancaDeEstilo = (e: Estilo) => (e.temaPar ? { estilo: e.id, tema: e.temaPar } : { estilo: e.id });
+export const mudancaDeEstilo = (e: Estilo) => (e.temaPar ? { estilo: e.id, tema: e.temaPar, destaque: e.temaPar } : { estilo: e.id });
 
 function Switch({ label, dica, checked, onChange }: { label: string; dica?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -65,6 +65,22 @@ export default function Aparencia() {
   const marcas = marcasDaPrevia(s);
   const casa = (sq: string) => { const p = squarePos(sq, 'white'); return { left: `${p.left}%`, top: `${p.top}%` }; };
 
+  const amostras = (campo: 'tema' | 'destaque', rotulo: string, cor: (t: Theme) => string) => (
+    <div class="pf-themes" role="radiogroup" aria-label={rotulo}>
+      {THEMES.map((t) => {
+        const ok = temaLiberado(t.id, inventario);
+        return (
+          <button key={t.id} type="button" role="radio" aria-checked={s[campo] === t.id} class="pf-theme" disabled={!ok}
+            aria-label={ok ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} moedas`} onClick={() => store.update({ [campo]: t.id })}>
+            <span class="pf-theme__sw ap-cor" aria-hidden="true" style={{ background: cor(t) }} />
+            <span class="pf-theme__n">{t.nome}</span>
+            {t.acesso === 'loja' && (ok ? <span class="pf-theme__loja">Seu (Loja)</span> : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> {t.preco} moedas</span>)}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div class="stack ap">
       <h1 class="screen-title">Aparência</h1>
@@ -89,22 +105,12 @@ export default function Aparencia() {
       {!pronto && <Skeleton height="24px" label="Carregando seus desbloqueios" />}
 
       <Card title="Fundo do app">
-        <div class="pf-themes" role="radiogroup" aria-label="Fundo e cores do app">
-          {THEMES.map((t) => {
-            const ok = temaLiberado(t.id, inventario);
-            return (
-              <button key={t.id} type="button" role="radio" aria-checked={s.tema === t.id} class="pf-theme" disabled={!ok}
-                aria-label={ok ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} moedas`} onClick={() => store.update({ tema: t.id })}>
-                <span class="pf-theme__sw" aria-hidden="true" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
-                  <span style={{ background: t.palette.accent }} />
-                  <span style={{ background: `linear-gradient(135deg, ${t.palette['board-light']} 50%, ${t.palette['board-dark']} 50%)` }} />
-                </span>
-                <span class="pf-theme__n">{t.nome}</span>
-                {t.acesso === 'loja' && (ok ? <span class="pf-theme__loja">Seu (Loja)</span> : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> {t.preco} moedas</span>)}
-              </button>
-            );
-          })}
-        </div>
+        {amostras('tema', 'Fundo do app', (t) => t.palette.bg)}
+      </Card>
+
+      <Card title="Cor da interface">
+        {amostras('destaque', 'Cor da interface', corDeDestaque)}
+        <p class="ap-nota">Misture como quiser: o contraste se ajusta sozinho. Tema comprado vale nas duas listas.</p>
         <a class="pf-lojalink" href="#/loja">Ver na Loja</a>
       </Card>
 
