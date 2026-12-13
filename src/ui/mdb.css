@@ -27,3 +27,6 @@
 /* MDB 37: botão principal com relevo que afunda ao tocar. */
 .shell :is(.hn-jogar__btn, .btn--primary, .liga__jogar) { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, #000); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
 .shell :is(.hn-jogar__btn, .btn--primary, .liga__jogar):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 55%, #000); }
+
+/* MDB 38: "Mais ritmos" discreto, um só botão principal por cartão. */
+.shell .hub-chip.hub-chip--mais { background: transparent; border-color: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; font-size: var(--fs-sm); }
