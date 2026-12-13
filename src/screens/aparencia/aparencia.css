@@ -20,3 +20,10 @@
 .ap-previa__app .chip { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .ap .pf-theme__n { overflow-wrap: anywhere; }
 .ap .ap-papel { background-size: cover; background-position: center; border: 1px solid var(--border); }
+
+/* MDB 19: prévia compacta no celular, para as opções aparecerem junto. */
+@media (max-width: 420px) {
+  .ap .ap-previa { flex-direction: row; align-items: center; gap: var(--s-2); padding: var(--s-2); }
+  .ap .ap-previa__tab { width: min(42vw, 168px); }
+  .ap .ap-previa__app { font-size: var(--fs-xs); }
+}
