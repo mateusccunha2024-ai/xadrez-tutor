@@ -30,3 +30,8 @@
 
 /* MDB 38: "Mais ritmos" discreto, um só botão principal por cartão. */
 .shell .hub-chip.hub-chip--mais { background: transparent; border-color: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; font-size: var(--fs-sm); }
+
+/* MDB 39: filtros roláveis esmaecem na borda para mostrar que há mais. */
+@media (max-width: 899px) {
+  .shell .train .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: var(--s-8); }
+}
