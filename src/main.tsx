@@ -1,4 +1,5 @@
 import { sincronizarAoVoltar, sincronizarConta } from './platform/contaProgresso';
+import { iniciarAutoSalvar } from './platform/autoSalvar';
 import { render } from 'preact';
 import './ui/tokens.css';
 import './ui/ui.css';
@@ -49,6 +50,7 @@ void reagendarLembrete(settings.get().lembrete);
 // Toque no widget do puzzle do dia (Android): abre a rota enviada pelo widget.
 void ouvirAberturaWidget((rota) => { window.location.hash = rota; });
 void iniciarPush(pushServidor);
+iniciarAutoSalvar(); // progresso sobe sozinho para a conta (em lote, com fila sem rede)
 void sincronizarConta();
 sincronizarAoVoltar();
 
