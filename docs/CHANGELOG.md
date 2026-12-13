@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Temas, peças, tabuleiros, fundos e Configurações
+- Fundo do app e cor da interface separados, com contraste automático; temas vermelhos e bordô.
+- Peças próprias redesenhadas e 10 conjuntos novos; 10 tabuleiros novos; 13 planos de fundo.
+- Tela de Configurações com busca, chaves de interface, cartões do Início, avisos, imagem de fundo e barra de navegação personalizável; painel "Mais".
+- Itens pagos novos precisam do deploy do servidor.
+
 ## Layout fluido no celular (2026-12-13)
 - Fonte do sistema Android: o WebView não aumenta mais o texto sozinho (textZoom 100, antes com teto de 115%). O app lê a escala pelo plugin `Sistema.escalaFonte` e aplica em rem (`--fs-k`), de 85% a 200%, junto com o ajuste de fonte do Perfil. A escala fica guardada para a próxima abertura.
 - Início: cartão do Baú quebra para baixo em vez de espremer o texto; o saldo não aparece duplicado (fica só na pílula da Loja); títulos das tarefas da aula quebram com o tempo indo para a direita.
