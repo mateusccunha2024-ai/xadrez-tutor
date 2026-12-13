@@ -7,3 +7,11 @@
   .shell__main .stack.home-vivo > :is(.hn-topo, .hn-semana, .hn-semana + *, p, div:not([class])) { grid-column: 1 / -1; }
   .shell__main .stack.home-vivo > .home-fundo { position: absolute; }
 }
+
+/* MDB 35: Jogar no PC: online à esquerda, computador à direita. */
+@media (min-width: 900px) {
+  .shell__main .stack:not(.home-vivo):has(> .hub-hero) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
+  .stack:not(.home-vivo):has(> .hub-hero) > * { grid-column: 2; min-width: 0; margin: 0; }
+  .stack:not(.home-vivo):has(> .hub-hero) > :is(.screen-title, .coach) { grid-column: 1 / -1; }
+  .stack:not(.home-vivo):has(> .hub-hero) > .hub-hero { grid-column: 1; grid-row: span 8; }
+}
