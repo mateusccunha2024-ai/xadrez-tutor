@@ -108,3 +108,8 @@ html.sem-animacao .hans *, html.sem-animacao .mascot__acc * { animation: none !i
 @keyframes acc-balanca { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(8deg); } 70% { transform: rotate(-6deg); } }
 @keyframes acc-brilho { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
 @keyframes acc-onda { 0%, 100% { transform: skewX(0) scaleY(1); } 50% { transform: skewX(-4deg) scaleY(1.03); } }
+
+/* Hans grande ao lado da fala (pedido do Mateus); encolhe em tela estreita. */
+.coach > :first-child { max-width: 30vw; max-height: 30vw; }
+.coach__body { align-self: center; }
+.coach__body::before { top: calc(50% - 6px); }

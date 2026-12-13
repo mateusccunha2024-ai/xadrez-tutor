@@ -145,7 +145,7 @@ function HomeScreen() {
       <JornadaFx />
       {/* 1. topo: Clever Hans, saudação, uma frase e os dias seguidos */}
       <div class="home-head hn-topo">
-        <span class="hn-topo__av"><Mascot size={44} expression={g.mood} decorative /></span>
+        <span class="hn-topo__av"><Mascot size={72} expression={g.mood} decorative /></span>
         <p class="hn-topo__oi">{oi}</p>
         {frase && <p class="hn-topo__frase">{COACH_NAME}: “{frase}”</p>}
         {tela.sequencia && <span class={`hn-pilula${snap.streak > 0 ? '' : ' hn-pilula--zero'}`} role="img" aria-label={`${snap.streak} ${snap.streak === 1 ? 'dia seguido' : 'dias seguidos'}`}>
