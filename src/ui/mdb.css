@@ -70,3 +70,8 @@
 .shell .liga__bot.is-sel .liga__mini { transform: scale(1.08); }
 .shell .liga__mini { transition: transform var(--dur-fast) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .shell .liga__bot.is-sel .liga__mini { transform: none; } }
+
+/* MDB 47: números alinhados e barras de progresso que deslizam. */
+.shell :is(.pf-stat__v, .liga__r, .liga__rating, .train, .hn-puzzle, .hn-semana) { font-variant-numeric: tabular-nums; }
+.shell :is(.hn-barra > span, .liga__barra span) { transition: width var(--dur-slow, .4s) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .shell :is(.hn-barra > span, .liga__barra span) { transition: none; } }
