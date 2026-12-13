@@ -1,5 +1,9 @@
 # Changelog
 
+## Temas no PC (2026-12-13)
+- O desenho de fundo volta a aparecer nos estilos Sólido e Clube, e no PC se repete em vez de ampliar um pedaço liso.
+- Aparência no PC: a prévia fica numa coluna ao lado e não cobre mais as opções.
+
 ## Tudo no sino (2026-12-13)
 - O sino do Início passa a guardar também: mensagens sem ler, desafios, pedidos de amizade e amizades novas, atualização disponível (tocar reabre a janela), tabuleiros e peças liberados, conquistas, nível novo, recorde do dia, avisos da liga, baú da liga e parabéns. Push e presentes da administração já entravam.
 - Um item por conversa ou assunto; o que foi limpo não reaparece. Sem pedidos novos ao servidor.

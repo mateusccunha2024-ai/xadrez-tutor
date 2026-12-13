@@ -21,6 +21,7 @@ export function aplicarFundo(doc: Document = document): void {
   root.style.setProperty('--fundo-img', `url("${v}")`);
   root.style.setProperty('--fundo-forca', '0.25');
   root.toggleAttribute('data-fundo', true);
+  root.toggleAttribute('data-fundo-foto', true); // foto cobre a tela; desenho repete
 }
 
 /** Reduz a imagem (lado maior 1280) para caber no aparelho e não pesar em celular fraco, e aplica. */

@@ -75,4 +75,5 @@ export function aplicarFundoDoApp(id: string, scheme: 'dark' | 'light', doc: Doc
     root.style.setProperty('--fundo-forca', String(forcaDoFundo(f.tom, scheme)));
   }
   root.toggleAttribute('data-fundo', !!f);
+  root.removeAttribute('data-fundo-foto');
 }

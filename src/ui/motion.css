@@ -125,6 +125,9 @@ html.tam-maior { --rail-w: 112px; --board-sub: 200px; }
 html[data-fundo] body { background: transparent; }
 html[data-fundo] body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fundo-img) center / cover no-repeat; opacity: var(--fundo-forca, 0.3); pointer-events: none; }
 
+/* Tela deitada (PC): o desenho é em pé (1:2); ampliar para cobrir mostraria só um pedaço liso, então repete. */
+@media (min-aspect-ratio: 1/1) { html[data-fundo]:not([data-fundo-foto]) body::before { background-size: auto 100%; background-repeat: repeat-x; } }
+
 /* MDB 28: resposta ao toque em cartões, opções e chips. */
 :is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item) { transition: transform var(--dur-fast) var(--ease-out); -webkit-tap-highlight-color: transparent; }
 :is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item):active:not(:disabled) { transform: scale(.96); }
