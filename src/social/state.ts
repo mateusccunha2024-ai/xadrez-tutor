@@ -116,7 +116,7 @@ export function erroAmigavel(codigo: string | undefined, padrao: string): string
     prazo_apagar: 'Só dá para apagar até 1 hora depois de enviar.',
     midia_grande: 'O arquivo é grande demais (máx. 1 MB).',
     texto_invalido: 'Essa mensagem não pode ser enviada.',
-    conta_suspensa: 'Sua conta está suspensa pela moderação.',
+    conta_suspensa: 'Sua conta está banida pela moderação.',
     conversa_fechada: 'Essa conversa foi encerrada.',
     social_desativado: 'O social está indisponível no servidor por enquanto.',
     muitas_requisicoes: 'Calma! Muitas mensagens seguidas, espere um pouco.',

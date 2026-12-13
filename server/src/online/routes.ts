@@ -11,6 +11,7 @@ import { idDaConta, validarApelido } from './nick';
 import { handleEconomia } from '../economia/rotas';
 import { handleRanking } from '../ranking/rotas';
 import { lerAviso } from '../economia/aviso';
+import { textoBanimento } from '../social/banimento';
 import { renomearConta } from './renomear';
 import { conferirCodigo, enviarCodigo, verificacaoLigada } from './emailcod';
 import { avisosDuelos } from '../social/duelo';
@@ -198,7 +199,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
 
   // conta suspensa: só consegue ver o próprio perfil (não entra na fila, no chat nem em ligação)
   if (suspensa(eu, now) && !(path === '/online/me' && metodo === 'GET')) {
-    return resp({ erro: MSGS.conta_suspensa, codigo: 'conta_suspensa', ate: eu.suspensao!.ate, motivo: eu.suspensao!.motivo }, 403, cors);
+    return resp({ erro: textoBanimento(eu.suspensao!), codigo: 'conta_suspensa', ate: eu.suspensao!.ate, motivo: eu.suspensao!.motivo }, 403, cors);
   }
   if (path.startsWith('/online/social/')) return handleSocial(request, env, deps, cors, eu);
 

@@ -15,6 +15,7 @@ import { QuaseLaWatcher } from './QuaseLaWatcher';
 import { PausaWatcher } from './PausaWatcher';
 import { RecordeWatcher } from './RecordeWatcher';
 import { AvatarWatcher } from './AvatarWatcher';
+import { ContaWatcher } from './ContaWatcher';
 import { PushPrompt } from './PushPrompt';
 import { PainelMais } from './PainelMais';
 import { TopoPC } from './TopoPC';
@@ -92,6 +93,7 @@ export function App() {
       <PausaWatcher />
       <RecordeWatcher />
       <AvatarWatcher />
+      <ContaWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
       {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} />} />}
