@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import {
-  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, MAX_OFERTAS_EMPATE, TEMPO,
+  ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, INATIVIDADE_MS, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
 import { MAX_TEXTO, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
 import { limparTexto } from '../social/filtro';
@@ -142,6 +142,7 @@ export class GameCore {
       ts: now,
     };
     if (this.dias && !this.s.fim && this.s.prazo != null) e.prazo = this.s.prazo;
+    if (!this.dias && !this.s.fim && this.s.relogioTs !== null) e.inativoMs = Math.max(0, this.s.relogioTs + INATIVIDADE_MS - now);
     if (this.s.fim) e.fim = this.s.fim;
     if (this.s.textoLivre) e.textoLivre = true;
     if (this.s.brancas.titulo || this.s.pretas.titulo) e.titulos = { b: this.s.brancas.titulo, p: this.s.pretas.titulo };
@@ -183,7 +184,7 @@ export class GameCore {
     if (s.fim) return null;
     if (this.dias) return s.prazo ?? null; // diária: só o prazo do lance (sem abandono nem "esperar o adversário")
     const c: number[] = [];
-    if (s.relogioTs !== null) c.push(s.relogioTs + s.relogio[this.vez]);
+    if (s.relogioTs !== null) c.push(s.relogioTs + Math.min(s.relogio[this.vez], INATIVIDADE_MS)); // um alarme só: tempo ou inatividade
     for (const cor of ['b', 'p'] as Cor[]) {
       if (!s.visto[cor]) c.push(s.criadoEm + CONECTAR_MS);
       else if (s.desde[cor] !== null) c.push((s.desde[cor] as number) + ABANDONO_MS);
@@ -245,6 +246,12 @@ export class GameCore {
     }
     if (sumidos.length === 1) {
       await this.terminar(sumidos[0] === 'b' ? '0-1' : '1-0', 'abandono', now);
+      return true;
+    }
+    if (s.relogioTs !== null && now - s.relogioTs >= INATIVIDADE_MS) {
+      // sem lance de resposta (o segundo nunca jogou): empate; senão ganha quem esperava
+      const res = s.lances.length < 2 ? '1/2-1/2' : this.vez === 'b' ? '0-1' : '1-0';
+      await this.terminar(res, 'inatividade', now);
       return true;
     }
     return false;

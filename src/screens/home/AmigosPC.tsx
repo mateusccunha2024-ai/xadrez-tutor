@@ -18,7 +18,7 @@ export function AmigosPC() {
       <h2 id="h-amigos-pc" class="hn-h">Amigos online</h2>
       {online.length === 0
         ? <p class="hn-s">{amigos ? 'Ninguém online agora.' : 'Entre na conta para ver seus amigos.'}</p>
-        : <ul>{online.map((a) => <li key={a.id}><a href="#/amigos"><b>{a.apelido}</b><small>rating {a.rating}</small></a></li>)}</ul>}
+        : <ul>{online.map((a) => <li key={a.id}><a href="#/amigos"><b>{a.apelido}</b><small>Blitz {a.rating}</small></a></li>)}</ul>}
       <a href="#/amigos">Ver todos</a>
     </section>
   );

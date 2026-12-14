@@ -22,3 +22,4 @@
   .ab-colunas { grid-template-columns: minmax(0, min(46%, calc(100dvh - 220px))) minmax(0, 1fr); align-items: start; }
   .ab-treino { max-width: 960px; }
 }
+.ab-lupa { display: grid; place-items: center; min-width: var(--tap); }

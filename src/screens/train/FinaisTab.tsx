@@ -5,6 +5,7 @@ import { getEngine } from '../../services';
 import { DRILLS, GOAL_TEXT, judge, loadFinais, saveStars, starsFor, type Drill, type PromoMark, type Verdict } from './finais';
 import { kv, legalDests, UCI_RE } from './logic';
 import './finais.css';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 const Stars = ({ n }: { n: number }) => (
   <span class="stars" role="img" aria-label={`${n} de 3 estrelas`}>{[1, 2, 3].map((i) => <span key={i} class={i <= n ? 'stars__on' : 'stars__off'} aria-hidden="true"><Icone de="star-fill" size={18} /></span>)}</span>
@@ -13,6 +14,7 @@ const Stars = ({ n }: { n: number }) => (
 export default function FinaisTab() {
   const [open, setOpen] = useState<Drill | null>(null);
   const [prog, setProg] = useState(() => loadFinais(kv()));
+  useVoltar(open && (() => { setOpen(null); setProg(loadFinais(kv())); }), PRIO.tela);
   if (open) return <DrillView key={open.id} drill={open} onExit={() => { setOpen(null); setProg(loadFinais(kv())); }} />;
   const total = Object.values(prog).reduce((a, b) => a + b, 0);
   return (

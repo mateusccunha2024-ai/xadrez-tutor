@@ -12,6 +12,7 @@ import { parseRitmo, rotuloRitmo, type Ritmo } from '../../online/protocol';
 import { destinos, formatarRelogio, motivoTexto, type Cor } from '../../online/state';
 import { lancesSan, nivelTempo, paresDeLances } from '../../online/partidaView';
 import type { ContaLocal } from '../../online/api';
+import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
 
 type Fim = { resultado: 0 | 0.5 | 1; motivo: string };
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -35,8 +36,10 @@ export default function BotEspera({ conta, ritmo, humano, onTrocar, onSair }: {
   const desde = useRef(Date.now());
   const [, tick] = useState(0);
   const [fim, setFim] = useState<Fim | null>(null);
+  useGuardaVoltar(fim ? null : { titulo: 'Sair da partida?', texto: 'A partida contra o bot de espera será encerrada.' });
   const fimRef = useRef<Fim | null>(null);
   const [confirma, setConfirma] = useState(false);
+  useVoltar(confirma && (() => setConfirma(false)));
   const vivo = useRef(true);
   useEffect(() => () => { vivo.current = false; }, []);
 

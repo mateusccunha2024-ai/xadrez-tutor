@@ -39,6 +39,7 @@ import { ligado as metricasLigadas, definirLigado as definirMetricas } from '../
 import Achievements from './Achievements';
 import Titulos from './Titulos';
 import ContaCard from './ContaCard';
+import { CartaoRatings } from '../rankings/Ratings';
 import Acessorios from './Acessorios';
 import Stats from './Stats';
 import MapaErros from './MapaErros';
@@ -99,6 +100,7 @@ export default function Profile() {
         <Stat v={p.nivelInicial} k="nível inicial" />
       </div>
 
+      <CartaoRatings />
       <ContaCard />
       <HistoricoMoedas />
       <Titulos snap={snap} />

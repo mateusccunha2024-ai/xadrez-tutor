@@ -6,7 +6,7 @@ import { Aviso, Botao, Campo, Cartao, Confirmacao, dataHora, deInputData, paraIn
 import { DarBaus, ExcluirConta } from './Acoes';
 
 interface Ficha {
-  id: string; apelido: string; email: string | null; maior13: boolean | null; aparelhosPush: number; criadoEm: number; visto?: number | null; rating: number; partidas: number;
+  id: string; apelido: string; email: string | null; maior13: boolean | null; aparelhosPush: number; criadoEm: number; visto?: number | null; rating: number; partidas: number; ratings?: { bullet: number; blitz: number; rapida: number; diaria: number };
   moedas?: number; xp?: number; titulo?: string | null; dados?: string[]; inventario?: string[]; permissoes?: Record<string, boolean | number | null>;
   rankOcultoAdm?: boolean;
   suspensa: boolean; suspensao?: { ate: number | null; em?: number; motivo?: string } | null; temSenha?: boolean; progEm?: number | null; denuncias: number;
@@ -48,7 +48,7 @@ export function Ficha({ id }: { id: string }) {
             <dt>ID</dt><dd><code>{u.id}</code></dd>
             <dt>Criada em</dt><dd>{dataHora(u.criadoEm)}</dd>
             <dt>Visto por último</dt><dd>{dataHora(u.visto)}</dd>
-            <dt>Rating / partidas</dt><dd>{Math.round(u.rating)} / {u.partidas}</dd>
+            <dt>Rating / partidas</dt><dd>{u.ratings ? `Bullet ${u.ratings.bullet} · Blitz ${u.ratings.blitz} · Rápida ${u.ratings.rapida} · Diária ${u.ratings.diaria}` : Math.round(u.rating)} / {u.partidas}</dd>
             <dt>Moedas</dt><dd>{u.moedas ?? 0}</dd>
             <dt>XP / nível</dt><dd>{u.xp ?? 0} / {u.nivel.nivel}{u.nivel.faltam !== null ? ` (faltam ${u.nivel.faltam})` : ''}</dd>
             <dt>E-mail</dt><dd>{u.email ?? 'não informado'}</dd>

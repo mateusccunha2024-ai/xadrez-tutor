@@ -15,6 +15,8 @@ export const TEMPO = Object.fromEntries(RITMOS.map((r) => [r, tempoDe(r)])) as R
 
 export const isRitmo = (v: unknown): v is Ritmo => typeof v === 'string' && (RITMOS as string[]).includes(v);
 
+/** Partida ao vivo: quem é da vez e passa este tempo sem jogar encerra a partida (não vale para diárias). */
+export const INATIVIDADE_MS = 60_000;
 export const CONECTAR_MS = 60_000; // tempo para os dois entrarem na partida nova
 export const ABANDONO_MS = 60_000; // desconectado por mais que isso = abandono
 export const LIMPEZA_MS = 30 * 24 * 3600_000; // partida terminada some do servidor depois de 30 dias

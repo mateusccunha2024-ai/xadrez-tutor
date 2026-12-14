@@ -21,6 +21,7 @@ import Exercicios from './EscolaExercicios';
 import { registrarAcao, registrarPerfeita } from '../../progress/jornadaServico';
 import PartidaBot from './EscolaPartida';
 import { useAtividadeEscola } from './useAtividadeEscola';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 type Visao = { t: 'niveis' } | { t: 'nivel'; n: number } | { t: 'licao'; n: number; id: string } | { t: 'prova'; n: number };
 
@@ -38,6 +39,8 @@ export default function Curriculo({ inicio }: { inicio?: { nivel?: number; licao
   const nivAtual = v.t === 'niveis' ? undefined : NIVEIS.find((x) => x.n === v.n);
   const licAtual = v.t === 'licao' ? nivAtual?.licoes.find((l) => l.id === v.id) : undefined;
   useAtividadeEscola(nivAtual ? nivAtual.n : null, licAtual ? licAtual.titulo : nivAtual ? nivAtual.nome : '');
+
+  useVoltar(v.t === 'licao' || v.t === 'prova' ? () => setV({ t: 'nivel', n: v.n }) : v.t === 'nivel' ? () => setV({ t: 'niveis' }) : null, PRIO.tela);
 
   if (v.t === 'licao') {
     const nivel = NIVEIS.find((x) => x.n === v.n)!;

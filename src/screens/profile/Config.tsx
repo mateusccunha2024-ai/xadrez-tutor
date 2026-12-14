@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icone, IconBack, IconClose } from '../../ui';
 import { buscarSecoes, secaoValida, SECOES } from './busca';
+import { useVoltar } from '../../platform/voltar';
 
 /** Painel de configurações: barra lateral com as seções e o conteúdo ao lado (no celular, lista → seção). */
 export function ConfigPanel({ secao, onClose, children }: { secao: string; onClose: () => void; children: (s: string) => ComponentChildren }) {
@@ -18,6 +19,7 @@ export function ConfigPanel({ secao, onClose, children }: { secao: string; onClo
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; };
   }, []);
   const ir = (id: string | null) => location.replace(`#/profile?cfg=${id ?? 'menu'}`);
+  useVoltar(() => (atual && window.innerWidth < 720 ? ir(null) : onClose()));
   const mostrada = atual ?? 'interface'; // no layout largo, sem seção escolhida mostra "Interface"
   const titulo = SECOES.find((x) => x.id === mostrada)!.nome;
   return (

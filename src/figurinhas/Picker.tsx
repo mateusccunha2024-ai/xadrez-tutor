@@ -1,3 +1,4 @@
+import { useVoltar } from '../platform/voltar';
 import { useRef, useState } from 'preact/hooks';
 import { Button, Icone } from '../ui';
 // o gerador de GIF (gifenc) só baixa quando a pessoa cria uma figurinha
@@ -24,6 +25,7 @@ interface Props {
 
 /** Painel da coleção de figurinhas: enviar, adicionar do aparelho e apagar. */
 export default function PickerFigurinhas({ onEscolher, onFechar }: Props) {
+  useVoltar(onFechar);
   const [lista, setLista] = useState<Figurinha[]>(() => lerColecao());
   const [editar, setEditar] = useState(false);
   const [msg, setMsg] = useState('');

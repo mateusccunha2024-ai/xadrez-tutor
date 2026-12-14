@@ -1,5 +1,6 @@
 import { useColunasPC, usePC } from '../../app/pc';
 import { RitmosPC } from './RitmosPC';
+import { BotaoRatings, CartaoRatings } from '../rankings/Ratings';
 import { AmigosPC } from './AmigosPC';
 import { useEffect, useState } from 'preact/hooks';
 import { buildTodayPlan, COACH_NAME, type TodayPlan } from '../../coach';
@@ -160,6 +161,8 @@ function HomeScreen() {
         <Sino />
       </div>
 
+      {!pc && <BotaoRatings />}
+
       {/* 2. continuar o estudo em um toque (docs/ESTRATEGIA-ESCOLA.md, etapa 1) */}
       {ve('continuar') && <a class="hn-continuar entra" style={{ '--i': 0 }} href={passo.href} onClick={() => contarEvento('continuar')}>
         <span class="hn-continuar__faixa" style={{ '--faixa': faixa.cor }} aria-hidden="true" />
@@ -203,6 +206,7 @@ function HomeScreen() {
         {ve('liga') && <LigaMini mini />}
         {ve('missoes') && <MissoesMini />}
       </div>
+      {pc && <CartaoRatings />}
       {pc && <AmigosPC />}
 
       {/* 6. sua semana */}

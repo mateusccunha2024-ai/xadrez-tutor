@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { Board } from './Board';
 import { Button } from './Button';
+import { useVoltar } from '../platform/voltar';
 
 export interface ModoAulaProps {
   fen: string;
@@ -15,6 +16,7 @@ export interface ModoAulaProps {
 
 /** Modo aula: tela cheia, tabuleiro grande (paisagem) e texto grande. O app NÃO transmite sozinho: use "Transmitir tela" do Android. */
 export function ModoAula({ fen, orientation = 'white', lastMove, legenda, onAnterior, onProximo, onFechar }: ModoAulaProps) {
+  useVoltar(onFechar);
   useEffect(() => {
     try { void document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch { /* sem tela cheia */ }
     return () => { try { if (document.fullscreenElement) void document.exitFullscreen?.()?.catch(() => {}); } catch { /* ok */ } };

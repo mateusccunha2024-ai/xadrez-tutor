@@ -19,8 +19,9 @@ describe('Glicko-2', () => {
     expect(r.vol).toBeCloseTo(0.05999, 4);
   });
   it('vitória sobe, derrota desce, RD diminui; esperado é simétrico', () => {
-    const a = atualizar(INICIAL, [{ rating: 1500, rd: 350, score: 1 }]);
-    const b = atualizar(INICIAL, [{ rating: 1500, rd: 350, score: 0 }]);
+    const base = { ...INICIAL, rating: 1500 };
+    const a = atualizar(base, [{ rating: 1500, rd: 350, score: 1 }]);
+    const b = atualizar(base, [{ rating: 1500, rd: 350, score: 0 }]);
     expect(a.rating).toBeGreaterThan(1500);
     expect(b.rating).toBeLessThan(1500);
     expect(a.rd).toBeLessThan(350);

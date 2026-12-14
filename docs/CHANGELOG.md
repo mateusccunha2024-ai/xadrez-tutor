@@ -1,7 +1,18 @@
 # Changelog
 
-## Estorno de compras (branch estorno-compras)
+## Estorno de compras (2026-12-14)
 - O servidor consulta a Voided Purchases API 4x por dia: assinatura estornada é desativada e moedas estornadas saem do saldo (nunca abaixo de zero). Compras de moedas feitas antes disto não têm dono registrado.
+
+## Botão voltar do Android (2026-12-14)
+- Voltar fecha o que está aberto (modal, menu, foto, busca, teclado) ou volta uma tela; no Início, "Toque de novo para sair".
+- Partida ou ligação em andamento: pergunta antes de sair.
+
+## 2026-12-14 — inatividade, um rating por ritmo e menu de ratings
+- Online ao vivo: 1 min sem jogar encerra a partida ("inatividade"). Sem lance de resposta: empate, sem mexer no rating; senão ganha quem esperava. Contagem nos últimos 15 s. Não vale para diárias nem contra o bot.
+- Rating: Bullet, Blitz, Rápida (inclui clássica) e Diária, cada um começando em 100 (piso 100).
+- Migração das contas (automática, ao ler a conta; o valor antigo fica guardado em `ratingAntigo`): ritmos já registrados ficam como estão. Rating antigo sem registro por ritmo vai para o ritmo mais jogado quando o histórico cobre todas as partidas; senão, para a Blitz. Quem nunca jogou valendo fica com 100. APKs antigos recebem o da Blitz.
+- Chat de amigos: sem os chips de respostas prontas (menores de 13 continuam com as frases, o único jeito de escreverem).
+- Menu "Seus ratings" no Perfil, no Início, no Jogar online e na coluna do PC.
 
 ## Segurança, privacidade e CI (2026-12-14)
 - App Android sem backup do sistema (`allowBackup=false`).

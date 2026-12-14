@@ -5,6 +5,7 @@ import { b64urlEncode, safeEqual, sha256Hex } from '../util';
 import { agora } from './config';
 import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
+import { migrarRating, ratingDoPool } from './migrar-rating';
 import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
 import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
@@ -31,6 +32,10 @@ export interface ContaRec extends EcoCampos {
   rating: number;
   rd: number;
   vol: number;
+  /** 1 = já no modelo "um rating por ritmo" (migrar-rating.ts). */
+  ratingV?: number;
+  /** Cópia do rating único de antes da migração (nada se perde). */
+  ratingAntigo?: { rating: number; rd: number; vol: number };
   partidas: number;
   historico: HistoricoItem[];
   bloqueados: Bloqueado[];
@@ -92,11 +97,7 @@ const MAX_BLOQUEADOS = 100;
 const ATIVO_MS = 2 * 3600_000;
 export const MAX_DIARIAS = 10;
 
-/** Rating de uma conta num pool; sem registro, cai no rating antigo (nada se perde). */
-export function ratingDoPool(c: Pick<ContaRec, 'rating' | 'rd' | 'vol' | 'pools'>, pool: PoolRating): { rating: number; rd: number; vol: number } {
-  const p = c.pools?.[pool];
-  return p ? { rating: p.rating, rd: p.rd, vol: p.vol } : { rating: c.rating, rd: c.rd, vol: c.vol };
-}
+export { ratingDoPool };
 
 function publico(c: ContaRec): ContaInfo {
   const { tokenHash: _t, denunciantes: _d, push: _p, senha, email: _e, tokens2: _x, compras: _c, ...resto } = c;
@@ -170,7 +171,8 @@ export class Conta {
   constructor(private state: DOState2, private env: Env) {}
 
   private async ler(): Promise<ContaRec | undefined> {
-    return this.state.storage.get<ContaRec>('c');
+    const c = await this.state.storage.get<ContaRec>('c');
+    return c && migrarRating(c); // vai para o disco junto com a próxima gravação da conta
   }
   private async gravar(c: ContaRec) {
     await this.state.storage.put('c', c);
@@ -264,6 +266,7 @@ export class Conta {
         apelido: b.apelido,
         tokenHash: await sha256Hex(segredo),
         ...INICIAL,
+        ratingV: 1,
         partidas: 0,
         historico: [],
         bloqueados: [],

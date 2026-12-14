@@ -35,6 +35,7 @@ import {
   PlayGame, hintAdvance, hintView, liveClassify, liveVerdict, liveWarning, nextSeed, opponentKey, opponentName, opponentRating, parseOpponent,
   type HintStep, type HintView, type Opponent, type Side,
 } from './state';
+import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
 
 const OPP_KEY = 'xt.opp';
 const COLOR_KEY = 'xt.color';
@@ -396,6 +397,8 @@ export default function Play() {
   const outcome = game?.outcome();
   const over = !!outcome?.over;
   // faixa de resultado: só quando a partida termina com a tela aberta (não ao reabrir uma já encerrada; entre amigos não há "você")
+  useVoltar(confirmResign && (() => setConfirmResign(false)));
+  useGuardaVoltar(phase === 'playing' && game && !over && !game.daily ? { titulo: 'Sair da partida?', texto: 'O jogo fica parado até você voltar para Jogar.' } : null);
   const fimVisto = useRef<{ g: PlayGame | null; over: boolean }>({ g: null, over: false });
   const [faixa, setFaixa] = useState<{ tipo: TipoResultado; motivo: string } | null>(null);
   useEffect(() => {

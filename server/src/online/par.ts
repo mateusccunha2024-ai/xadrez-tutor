@@ -37,5 +37,6 @@ export function curtaSemRating(s: Pick<GameState, 'desafio' | 'lances' | 'fim'>)
 
 /** A partida termina valendo rating? */
 export function valeRating(s: Pick<GameState, 'valendo' | 'desafio' | 'lances' | 'fim'>): boolean {
-  return s.valendo && !curtaSemRating(s);
+  // inatividade antes de haver resposta: empate, sem mexer no rating
+  return s.valendo && !curtaSemRating(s) && !(s.fim?.motivo === 'inatividade' && s.lances.length < 2);
 }

@@ -44,6 +44,7 @@ async function startServer() {
   throw new Error('vite preview não subiu na porta ' + PORT);
 }
 function stopServer(child) {
+  if (process.platform === 'win32') { spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); return; }
   try { process.kill(-child.pid, 'SIGTERM'); } catch { /* já saiu */ }
 }
 

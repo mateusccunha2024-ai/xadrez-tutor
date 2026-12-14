@@ -1,3 +1,4 @@
+import { PRIO, useVoltar } from '../../platform/voltar';
 import { marcarAula } from '../../progress/aulaHoje';
 import { faixaAtual, registrarTema } from '../../progress/caminho';
 import { loadMetodo } from './escolaMetodoDados';
@@ -13,6 +14,8 @@ import { applyUciFen, kv, legalDests, loadLessonsDone, markLessonDone, minutesSi
 export default function LessonsTab({ lessonId }: { lessonId?: string } = {}) {
   const [done, setDone] = useState<string[]>(() => loadLessonsDone(kv()));
   const [open, setOpen] = useState<Lesson | null>(() => (lessonId ? TRAIL.flatMap((m) => m.lessons).find((l) => l.id === lessonId) ?? null : null));
+
+  useVoltar(open && (() => setOpen(null)), PRIO.tela);
 
   if (open) {
     return (
