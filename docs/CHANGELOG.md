@@ -3,6 +3,10 @@
 ## Segurança, privacidade e CI (2026-12-14)
 - App Android sem backup do sistema (`allowBackup=false`).
 - Chat: teto contra enxurrada por conta (120 mensagens por minuto).
+- Site: Content-Security-Policy e cabeçalhos de segurança (`public/_headers`).
+- CI: Actions fixadas por SHA; publicação do servidor que falha agora derruba o build.
+- Privacidade: seção "Crianças", conta online e métricas anônimas.
+- E2E da Fase M (Escola, Loja, ADM e CSP): `npm run e2e:faseM`; `e2e/run.cjs` roda no Windows.
 
 ## Coleções históricas (2026-12-13)
 - 25 itens por coleção (9/7/5/3/1) nos baús: tabuleiros, peças, fundos, molduras e itens do Hans, com "Saiba mais"; filtro por coleção na Coleção. Roupas do Hans ainda com desenho provisório (docs/PROMPTS-HISTORICOS.md).
