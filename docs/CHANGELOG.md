@@ -1,5 +1,9 @@
 # Changelog
 
+## Segurança, privacidade e CI (2026-12-14)
+- App Android sem backup do sistema (`allowBackup=false`).
+- Chat: teto contra enxurrada por conta (120 mensagens por minuto).
+
 ## Coleções históricas (2026-12-13)
 - 25 itens por coleção (9/7/5/3/1) nos baús: tabuleiros, peças, fundos, molduras e itens do Hans, com "Saiba mais"; filtro por coleção na Coleção. Roupas do Hans ainda com desenho provisório (docs/PROMPTS-HISTORICOS.md).
 - Lote 1/8: Cafés de Paris.

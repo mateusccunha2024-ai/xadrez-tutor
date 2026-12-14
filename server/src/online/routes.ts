@@ -125,7 +125,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (!env.CONTAS || !env.GAMES || !env.FILA) return falha('online_desativado', 503, cors);
   const now = deps.now();
 
-  // mensagens do chat (texto, frase, áudio, foto, figurinha) não têm limite de quantidade
+  // mensagens do chat não contam no limite geral; têm só um teto alto contra enxurrada (por IP e por conta)
   const ehMensagem = metodo === 'POST' && /^\/online\/social\/conversa\/[^/]+\/(mensagem|midia)$/.test(path);
   if (!ehMensagem && !(await ipRateLimit(env, ip, 'online', intVar(env.ONLINE_IP_PER_MINUTE, 120, 10, 10_000), now))) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
@@ -194,6 +194,11 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (!eu) return falha('nao_autorizado', 401, cors);
   // limite por conta: 90 pedidos/min (a fila pergunta a cada ~3 s)
   if (!ehMensagem && !(env.RATE_LIMITER ? (await env.RATE_LIMITER.limit({ key: `acc:${eu.id}` })).success : (await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok)) {
+    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  }
+
+  // mensagens: teto por CONTA somando todas as conversas (o teto por IP acima não basta trocando de rede)
+  if (ehMensagem && env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: `msg:${eu.id}` })).success) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 

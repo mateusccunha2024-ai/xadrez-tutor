@@ -6,7 +6,7 @@ import { limparTexto, nomeGrupoValido } from './filtro';
 import { midiaValida } from './midia';
 import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
-  APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
+  APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
   SOCIAL_FRASES, STUN, TEMPORARIAS_MS,
   type CodigoErroSocial, type Mensagem, type MembroInfo, type MsgSocialCliente, type MsgSocialServidor, type ResumoConversa, type Temporarias,
 } from './protocol';
@@ -53,6 +53,8 @@ export class Chat {
 
   private meta: Meta | null | undefined;
   private digitou = new Map<string, number>();
+  /** Anti-enxurrada: horários das últimas mensagens de cada conta nesta conversa (só em memória, sem custo). */
+  private enviadas = new Map<string, number[]>();
 
   private get st() {
     return this.state.storage;
@@ -181,10 +183,21 @@ export class Chat {
   }
 
   // ---------- operações (compartilhadas por REST e WebSocket) ----------
+  /** No máximo MSG_POR_MIN mensagens por minuto por conta: ninguém digitando chega perto; barra robô. */
+  private dentroDoRitmo(conta: string): boolean {
+    const t = this.now();
+    const recentes = (this.enviadas.get(conta) ?? []).filter((x) => t - x < 60_000);
+    const ok = recentes.length < MSG_POR_MIN;
+    if (ok) recentes.push(t);
+    this.enviadas.set(conta, recentes);
+    return ok;
+  }
+
   private async opEnviarTexto(m: Meta, eu: string, v: { texto?: unknown; frase?: unknown }): Promise<Mensagem | Falha> {
     const mb = this.membro(m, eu);
     if (!mb) return falha('nao_membro', 403);
     if (m.fechada) return falha('conversa_fechada', 403);
+    if (!this.dentroDoRitmo(eu)) return falha('muitas_requisicoes', 429);
     if (v.frase !== undefined) {
       const f = SOCIAL_FRASES.find((x) => x.id === v.frase);
       if (!f) return falha('frase_invalida');
