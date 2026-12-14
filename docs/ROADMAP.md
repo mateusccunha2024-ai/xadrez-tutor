@@ -151,8 +151,11 @@ Interface e mecanismos
 
 ### Pendências da Fase M (antes do merge na main)
 - [x] Compra de moedas (src/online/moedas.ts, CompraMoedas.tsx): fila de compras pendentes guardar a conta dona; try/finally no botão comprar; não tirar da fila com creditado:false; evitar envio duplo do mesmo token; mensagem certa se o servidor responder menor_de_13.
-- [ ] Testar no navegador/aparelho: Escola (XP, missões, baú), Loja, site de ADM; E2E; compra real numa faixa de teste da Play.
-- [ ] Idade: impedir que quem declarou menos de 13 mude para maior sem prova; tratar estorno (voided purchases).
+- [x] E2E no navegador: Escola (missões, baú), Loja, site de ADM (`npm run e2e:faseM`).
+- [ ] Testar no aparelho e fazer uma compra real numa faixa de teste da Play.
+- [ ] Atualizar os cenários antigos de `e2e/run.cjs` (9 falham porque a interface mudou).
+- [x] Idade: quem declarou menos de 13 só muda pelo ADM.
+- [ ] Estorno (voided purchases): pronto na branch `estorno-compras`, falta o merge na main.
 
 ## Fase P (2026-12-11) — progressão constante e motivação saudável — docs/PROGRESSAO.md
 - [x] P1. 10 lições novas na Biblioteca + selos de maestria por trilha (Bronze/Prata/Ouro) com meta curta e XP ao concluir.
