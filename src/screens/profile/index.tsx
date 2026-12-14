@@ -423,7 +423,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: string }) 
       {dica && <Dica>{dica}</Dica>}
     </>
   );
-  const opcao = (label: string, k: 'coordenadas' | 'ultimoLance' | 'lancesPossiveis' | 'paralaxe' | 'animacoes', dica?: string) => (
+  const opcao = (label: string, k: 'coordenadas' | 'ultimoLance' | 'lancesPossiveis' | 'paralaxe' | 'animacoes' | 'premove' | 'damaSempre', dica?: string) => (
     <>
       <Switch label={label} checked={s[k]} onChange={(v) => store.update({ [k]: v })} />
       {dica && <Dica>{dica}</Dica>}
@@ -447,6 +447,8 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: string }) 
     {chave('Figuras das peças na notação', 'figuras', 'Mostra ♘f3 no lugar de Cf3 nas listas de lances')}
   </>);
   if (secao === 'jogo') return card('Estilo de jogo', <>
+    {opcao('Pré-lance', 'premove', 'Prepare até 5 lances na vez do adversário. Cancele com clique direito ou tocando numa casa vazia')}
+    {s.premove && opcao('Promover sempre para dama', 'damaSempre', 'No pré-lance. Desligado: você escolhe a peça')}
     <Switch label="Som das peças e mensagens" checked={s.som} onChange={(v) => store.update({ som: v })} />
     {chave('Mostrar ratings durante a partida', 'rating')}
     {chave('Títulos e distintivos ao lado dos nomes', 'selos')}

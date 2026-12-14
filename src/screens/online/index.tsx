@@ -511,13 +511,13 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     try { await social.idade(v); salvarIdade(v); avisarIdade(); } catch { /* sem confirmação: a pergunta volta na próxima partida */ }
     if (v) enviar({ t: 'chat' });
   }
-  const mover = (from: string, to: string, promo?: string) => {
+  const mover = (from: string, to: string, promo?: string, pre?: boolean) => {
     if (!minhaVez) return;
     const uci = from + to + (promo ?? '');
     // lance otimista: aparece na hora; se o servidor recusar, o `erro` desfaz
     const o = jogarOtimista(otRef.current, uci, relogioAgora(est, recebido, Date.now(), (rtt ?? 0) / 2));
     if (o !== otRef.current && o.exibido) { otRef.current = o; estRef.current = o.exibido; setEst(o.exibido); setRecebido(Date.now()); }
-    enviar({ t: 'lance', uci });
+    enviar(pre ? { t: 'lance', uci, pre } : { t: 'lance', uci });
   };
 
   return (

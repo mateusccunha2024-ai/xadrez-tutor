@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { aplicarPreLance, casasDaFila, destinosPreLance, escreverPosicao, lerPosicao, plyDaFen, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, type PreLance } from './premoveQueue';
+import { MAX_FILA, aplicarPreLance, casasDaFila, destinosPreLance, escreverPosicao, lerPosicao, plyDaFen, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, type PreLance } from './premoveQueue';
 import { destinos } from '../online/state';
 
 const INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -153,5 +153,18 @@ describe('plyDaFen', () => {
     expect(plyDaFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')).toBe(1);
     expect(plyDaFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')).toBe(2);
     expect(plyDaFen('8/8/8/8/8/8/8/4K2k w - -')).toBe(0);
+  });
+});
+
+describe('promoção na fila', () => {
+  const FEN = '4k3/P7/8/8/8/8/8/4K3 b - - 0 1';
+  it('peça escolhida aparece na posição prevista e sai junto com o lance', () => {
+    const l: PreLance = { from: 'a7', to: 'a8', promo: 'n' };
+    expect(posicaoComFila(FEN, [l]).get('a8')).toEqual({ c: 'w', r: 'n' });
+    expect(proximoPreLance([l], destinos(FEN.replace(' b ', ' w '))).lance).toEqual(l);
+  });
+  it('sem escolha vira dama; o teto da fila é 5', () => {
+    expect(posicaoComFila(FEN, [{ from: 'a7', to: 'a8' }]).get('a8')?.r).toBe('q');
+    expect(MAX_FILA).toBe(5);
   });
 });

@@ -437,6 +437,15 @@ describe('K3: lance compacto e ordem da transmissão', () => {
     await g.enviar('b', { t: 'lance', uci: 'e2e4' }, 3000);
     expect(g.ultimo('p', 'lance').relogio.b).toBe(180_000 - 3000 + 200 + 2000);
   });
+  it('pré-lance custa no máximo 100 ms se chega em uma ida e volta; atrasado, paga o tempo real', async () => {
+    const g = mk('3+2');
+    await iniciar(g);
+    await g.enviar('b', { t: 'ping', c: 1, rtt: 400 }, 0);
+    await g.enviar('b', { t: 'lance', uci: 'e2e4', pre: true }, 450);
+    expect(g.ultimo('p', 'lance').relogio.b).toBe(180_000 - 100 + 2000);
+    await g.enviar('p', { t: 'lance', uci: 'e7e5', pre: true }, 5000);
+    expect(g.ultimo('b', 'lance').relogio.p).toBe(180_000 - 5000 + 2000);
+  });
 });
 
 describe('K3: partidas diárias', () => {
