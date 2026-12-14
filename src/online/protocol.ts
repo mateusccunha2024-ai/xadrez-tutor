@@ -131,7 +131,7 @@ export type MsgCliente =
   /** Pede o estado completo se o `ply` do app estiver diferente do servidor. */
   | { t: 'sync'; ply: number };
 
-/** motivo: xeque-mate | tempo | desistencia | abandono | afogamento | empate-acordado | material | repeticao | 50-lances | abortada.
+/** motivo: xeque-mate | tempo | desistencia | abandono | afogamento | empate-acordado | material | repeticao | 50-lances | inatividade | abortada.
  *  rating: só em partida valendo, com a variação já aplicada. */
 export interface Fim {
   resultado: '1-0' | '0-1' | '1/2-1/2'; motivo: string;
@@ -166,6 +166,8 @@ export interface Estado {
   prazo?: number;
   /** Oferta de empate pendente (cor de quem ofereceu). */
   empate?: 'b' | 'p';
+  /** Partida ao vivo: ms até quem é da vez perder por inatividade. */
+  inativoMs?: number;
   /** Quem já pediu revanche (só depois do fim). */
   revanche?: ('b' | 'p')[];
   /** Chat livre liberado (os dois têm 13+ confirmado, amigos ou não). Sem isso, só frases prontas. */

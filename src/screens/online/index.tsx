@@ -13,8 +13,7 @@ import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
   apelidoValido, bloquear, destinos, ehMate, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
-  qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro,
-} from '../../online/state';
+  qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro, contagemInatividade } from '../../online/state';
 import { setReviewInput } from '../review/state';
 import { useLocation } from '../../app/router';
 import './online.css';
@@ -495,6 +494,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     <Cartao nome={nome} voce={voce} cor={c} rating={est.ratings?.[c]} ms={c === 'b' ? rel.b : rel.p} naVez={!est.fim && est.vez === c}
       nivel={diaria ? 'ok' : nivelTempo(c === 'b' ? rel.b : rel.p, baseMs)} mat={mat} diaria={diaria}
       avatar={voce ? lerAvatarLocal() : est.avatares?.[c] ?? null} contaId={est.ids?.[c]} titulo={est.titulos?.[c] ?? (voce ? lerEquipado() ?? undefined : undefined)} />
+  const contagem = minhaVez && !diaria ? contagemInatividade(est, recebido, agora, rel[cor]) : null;
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
@@ -545,6 +545,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
       {est.limiteRating && !est.fim && <p class="on__note" role="status">Amistosa: vocês já jogaram {MAX_VALENDO_PAR_DIA} partidas valendo rating hoje. Amanhã volta a valer.</p>}
       <ListaLances san={san} />
+      {contagem !== null && <p role="alert" class="on__ocioso">Faça seu lance! A partida encerra por inatividade em <strong>{contagem}s</strong>.</p>}
 
       {est.fim ? (
         <Card>
@@ -554,6 +555,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           {meuRating && meuRating.delta < 0 && <p class="on__note">Analise a partida para descobrir o lance que decidiu e peça a revanche.</p>}
           {est.fim.semRating === 'curta' && <p class="on__note">Partida curta demais para valer rating: acabou antes do 10º lance de cada um.</p>}
           <div class="on__acoes">
+          {est.fim.motivo === 'inatividade' && <p class="on__note" role="status">Encerrada por inatividade.</p>}
             <Button onClick={() => { if (registro) abrirAnalise(registro); }}><Icone de="brain" size={18} /> Analisar com o professor</Button>
             <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}><Icone de="repeat" size={18} /> {est.revanche?.includes(cor) ? 'Revanche pedida' : est.revanche?.length ? 'Aceitar revanche' : 'Revanche'}</Button>
             <Button variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Início</Button>
