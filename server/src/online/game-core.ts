@@ -9,6 +9,8 @@ import { base64Bytes, figurinhaValida } from '../social/midia';
 
 /** Crédito máximo de latência (ms) devolvido ao jogador no relógio de partidas ao vivo (metade do RTT que o app informa). */
 export const LAG_MAX_MS = 300;
+/** Custo máximo de um pré-lance que chegou dentro de uma ida e volta da rede (ver docs/PREMOVE.md). */
+export const PRELANCE_MS = 100;
 
 export type Cor = 'b' | 'p'; // b = brancas, p = pretas
 export const outra = (c: Cor): Cor => (c === 'b' ? 'p' : 'b');
@@ -368,7 +370,10 @@ export class GameCore {
           gasto = Math.max(0, now - ((s.prazo ?? now) - this.dias * DIA_MS));
           s.prazo = now + this.dias * DIA_MS;
         } else {
-          gasto = Math.max(0, now - (s.relogioTs as number) - this.lag[cor]);
+          const passou = now - (s.relogioTs as number);
+          gasto = Math.max(0, passou - this.lag[cor]);
+          // a marca `pre` vem do app: só vale se o lance chegou no tempo de uma ida e volta
+          if (m.pre === true && passou <= 2 * this.lag[cor] + PRELANCE_MS) gasto = Math.min(gasto, PRELANCE_MS);
           s.relogio[cor] = Math.max(0, s.relogio[cor] - gasto) + TEMPO[s.ritmo].inc;
           s.relogioTs = now;
         }

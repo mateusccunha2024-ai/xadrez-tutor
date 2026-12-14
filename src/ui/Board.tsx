@@ -17,7 +17,7 @@ import { garfosDeCavalo, reiEmXeque } from './reacoes';
 import { intensidade } from './mapaCalor';
 import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
-import { casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
+import { MAX_FILA, promove, casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
 import { PROMO_CHOICES, alvosDeCaptura, endMarks, origemNaCasa, pecasPenduradas, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
@@ -33,7 +33,8 @@ export interface BoardProps {
   /** Lances legais: casa → destinos. */
   dests?: Map<string, string[]>;
   /** Chamado ao soltar a peça; `promotion` vem da escolha no modal. */
-  onMove?: (from: string, to: string, promotion?: PromoPiece) => void;
+  /** `pre` = lance saído da fila de pré-lances. */
+  onMove?: (from: string, to: string, promotion?: PromoPiece, pre?: boolean) => void;
   label?: string;
   /**
    * Jogada antecipada (pré-lance): com `movable` = sua cor, dá para preparar VÁRIOS lances na vez do
@@ -67,7 +68,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   fenRef.current = fen;
   const prevFen = useRef<string | null>(null);
   const prevLast = useRef<string | undefined>(undefined);
-  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
+  const [pending, setPending] = useState<{ from: string; to: string; pre?: boolean } | null>(null);
   const [fx, setFx] = useState<{ sq: string; kind: 'pousou' | 'captura' | 'xeque'; n: number } | null>(null);
   const fxN = useRef(0);
   // fila de pré-lances (ref = fonte da verdade; `filaVer` só força redesenho)
@@ -112,8 +113,11 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
         events: {
           after: (from: Key, to: Key) => {
             if (modoPre.current) {
-              // vez do adversário: entra na fila (peão no fim vira dama automaticamente)
-              fila.current = [...fila.current, { from, to }];
+              // vez do adversário: entra na fila (fila cheia = o lance volta no redesenho)
+              if (fila.current.length < MAX_FILA) {
+                if (!getSettings().get().damaSempre && promove(posicaoComFila(fenRef.current, fila.current), { from, to })) { setPending({ from, to, pre: true }); return; }
+                fila.current = [...fila.current, { from, to }];
+              }
               setFilaVer((v) => v + 1);
               return;
             }
@@ -143,7 +147,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     const menu = (e: Event) => { if (fila.current.length) { e.preventDefault(); limpar(); } };
     const fora = (e: Event) => { if (fila.current.length && !el.contains(e.target as Node)) limpar(); };
     const dentro = (e: PointerEvent) => {
-      if (!fila.current.length || !modoPre.current || e.button !== 0 || !cg.current) return;
+      if (!fila.current.length || !modoPre.current || e.button !== 0 || !cg.current || !host.current!.contains(e.target as Node)) return;
       if (cg.current.state.selected) return;
       const k = cg.current.getKeyAtDomPos([e.clientX, e.clientY]);
       if (!k) return;
@@ -219,8 +223,9 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     prevLast.current = lm;
     const vez = turnOf(fen);
     const unica = movable === 'white' || movable === 'black';
+    const comPre = !!premove && unica && getSettings().get().premove;
     // sem pré-lance possível (fim, modo amigo, sem cor): fila some
-    if (!premove || !unica) { fila.current = []; execFen.current = null; }
+    if (!comPre) { fila.current = []; execFen.current = null; }
     // posição voltou (desfazer, voltar o lance, nova partida): plano velho não vale mais
     const ply = plyDaFen(fen);
     if (ply < plyAnt.current) { fila.current = []; execFen.current = null; }
@@ -228,21 +233,21 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     // já jogamos o pré-lance nesta posição, ela mudou e depois VOLTOU (ex.: servidor recusou): descarta o resto.
     // (re-render com a mesma posição antes do pai aplicar o lance não conta.)
     if (execFen.current !== null && fen !== execFen.current) saiuDoExec.current = true;
-    if (premove && unica && movable === vez && execFen.current === fen && saiuDoExec.current && fila.current.length) fila.current = [];
+    if (comPre && movable === vez && execFen.current === fen && saiuDoExec.current && fila.current.length) fila.current = [];
 
     // chegou a sua vez com fila: sai o primeiro (uma vez por posição); ilegal = fila descartada
-    if (premove && unica && movable === vez && fila.current.length && dests && execFen.current !== fen) {
+    if (comPre && movable === vez && fila.current.length && dests && execFen.current !== fen) {
       execFen.current = fen;
       saiuDoExec.current = false;
       const { lance, resto } = proximoPreLance(fila.current, dests);
       fila.current = resto;
       if (lance) {
-        const promo = isPromotion(fen, lance.from, lance.to) ? 'q' : undefined;
-        onMoveRef.current?.(lance.from, lance.to, promo);
+        const promo = isPromotion(fen, lance.from, lance.to) ? lance.promo ?? 'q' : undefined;
+        onMoveRef.current?.(lance.from, lance.to, promo, true);
       }
     }
 
-    const pre = !!premove && unica && movable !== vez;
+    const pre = comPre && movable !== vez;
     modoPre.current = pre;
     const meu = movable === 'white' ? 'w' : 'b';
     const pos = pre ? posicaoComFila(fen, fila.current) : null;
@@ -269,8 +274,13 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const fimMarcas = useMemo(() => endMarks(fen), [fen]);
   const penduradas = useMemo(() => (corAvisos ? pecasPenduradas(fen, corAvisos) : []), [fen, corAvisos]);
 
-  const cancel = () => { setPending(null); cg.current?.set({ fen: fenRef.current }); };
-  const pick = (p: PromoPiece) => { const m = pending!; setPending(null); onMoveRef.current?.(m.from, m.to, p); };
+  const cancel = () => { setPending(null); cg.current?.set({ fen: fenRef.current }); setFilaVer((v) => v + 1); };
+  const pick = (p: PromoPiece) => {
+    const m = pending!;
+    setPending(null);
+    if (m.pre) { fila.current = [...fila.current, { from: m.from, to: m.to, promo: p }]; setFilaVer((v) => v + 1); }
+    else onMoveRef.current?.(m.from, m.to, p);
+  };
 
   return (
     <div class={`board${fx3d ? ' board--3d' : ''}`} ref={raiz} role="group" aria-label={label}>

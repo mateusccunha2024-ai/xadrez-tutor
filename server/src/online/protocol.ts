@@ -117,7 +117,7 @@ export interface DenunciaReq { jogoId?: string; apelido?: string; motivo: Motivo
 
 // ---------- WebSocket: GET /online/jogo/:id?token=... ----------
 export type MsgCliente =
-  | { t: 'lance'; uci: string }
+  | { t: 'lance'; uci: string; /** lance saído da fila de pré-lances */ pre?: boolean }
   | { t: 'empate' }
   | { t: 'desistir' }
   | { t: 'revanche' }

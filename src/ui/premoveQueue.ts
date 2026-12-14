@@ -10,7 +10,9 @@ export type CorPeca = 'w' | 'b';
 export type Papel = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 export interface Peca { c: CorPeca; r: Papel }
 export type Posicao = Map<string, Peca>;
-export interface PreLance { from: string; to: string }
+export interface PreLance { from: string; to: string; /** peça escolhida na promoção (sem ela: dama) */ promo?: 'q' | 'r' | 'b' | 'n' }
+/** Máximo de lances na fila (mesmo teto da central de ajuda do app de referência; ver docs/PREMOVE.md). */
+export const MAX_FILA = 5;
 
 const FILES = 'abcdefgh';
 
@@ -86,7 +88,7 @@ export function aplicarPreLance(pos: Posicao, l: PreLance): Posicao | null {
     const alvo = nova.get(lado);
     if (alvo && alvo.r === 'p' && alvo.c !== p.c) nova.delete(lado);
   }
-  nova.set(l.to, promove(pos, l) ? { c: p.c, r: 'q' } : p);
+  nova.set(l.to, promove(pos, l) ? { c: p.c, r: l.promo ?? 'q' } : p);
   return nova;
 }
 
