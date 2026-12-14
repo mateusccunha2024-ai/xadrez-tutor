@@ -17,6 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function build() {
   log('> npm run build (VITE_VERSION_CODE=5, VITE_VERSION_NAME=0.1.5)');
   const r = spawnSync('npm', ['run', 'build'], {
+    shell: process.platform === 'win32',
     cwd: ROOT, stdio: 'inherit',
     env: { ...process.env, VITE_VERSION_CODE: '5', VITE_VERSION_NAME: '0.1.5' },
   });
@@ -33,7 +34,7 @@ function ping() {
 
 async function startServer() {
   const child = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], {
-    cwd: ROOT, stdio: 'ignore', detached: true,
+    cwd: ROOT, stdio: 'ignore', detached: process.platform !== 'win32', shell: process.platform === 'win32',
   });
   for (let i = 0; i < 60; i++) {
     if (await ping()) return child;
