@@ -2,6 +2,8 @@
  * ADM v2 (`/admin/v2/*`): exige o JWT de ADM (Bearer) emitido pelo login com GitHub. Sem token válido = 404 (não revela que existe).
  * Toda escrita grava auditoria no KV (quem, quando, alvo, ação, antes/depois resumidos).
  */
+import { ratingDoPool } from '../online/migrar-rating';
+import { POOLS, type PoolRating } from '../online/protocol';
 import { CHAVE_AVISO } from '../economia/aviso';
 import { permissoesEfetivas, type Permissoes } from '../economia/carteira';
 import { CHAVE_ECONOMIA, carregarEconomia, nivelPorXp, PADRAO, validarEconomia, type Economia } from '../economia/catalogo';
@@ -63,6 +65,7 @@ function resumoUsuario(c: ContaInfo, now: number) {
   return {
     id: c.id, apelido: c.apelido, visto: c.visto ?? null, online: !!c.visto && now - c.visto < 120_000, jogoId: c.ativo && c.ativo.ate > now ? c.ativo.jogoId : null,
     atividade: c.atividade && c.atividade.ate > now ? c.atividade : null, rating: Math.round(c.rating), partidas: c.partidas,
+    ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(c, p).rating)])) as Record<PoolRating, number>,
     suspensao: suspensa(c, now) ? c.suspensao : null, titulo: c.titulo ?? null, dados: c.dados ?? [], criadoEm: c.criadoEm, temSenha: !!c.temSenha,
     progEm: c.progEm ?? null, denuncias: c.denuncias, moedas: c.moedas ?? 0, xp: c.xp ?? 0, permissoes: permissoesEfetivas(c.permissoes, now),
   };

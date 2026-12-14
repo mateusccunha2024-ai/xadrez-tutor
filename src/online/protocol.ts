@@ -87,6 +87,8 @@ export interface MeResp {
   rd?: number; partidas?: number; historico?: HistoricoItem[]; bloqueados?: string[];
   /** Rating por pool (bullet/blitz/rapida/diaria); `rating` continua sendo o de blitz (compatível). */
   ratings?: Partial<Record<PoolRating, number>>;
+  /** Partidas valendo jogadas em cada ritmo. */
+  partidasPool?: Partial<Record<PoolRating, number>>;
   /** Partidas diárias em andamento ("minhas partidas diárias"). */
   diarias?: DiariaRef[];
   /** Avatar: 'p:<preset>' ou 'f:<versão>'. */
@@ -164,10 +166,10 @@ export interface Estado {
   ts?: number;
   /** Partida diária: prazo (ms epoch) de quem está na vez. Sem relógio correndo. */
   prazo?: number;
-  /** Oferta de empate pendente (cor de quem ofereceu). */
-  empate?: 'b' | 'p';
   /** Partida ao vivo: ms até quem é da vez perder por inatividade. */
   inativoMs?: number;
+  /** Oferta de empate pendente (cor de quem ofereceu). */
+  empate?: 'b' | 'p';
   /** Quem já pediu revanche (só depois do fim). */
   revanche?: ('b' | 'p')[];
   /** Chat livre liberado (os dois têm 13+ confirmado, amigos ou não). Sem isso, só frases prontas. */

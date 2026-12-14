@@ -10,7 +10,8 @@ export interface Jogo {
   score: number; // 1 vitória, 0.5 empate, 0 derrota
 }
 
-export const INICIAL: Rating = { rating: 1500, rd: 350, vol: 0.06 };
+/** Conta nova começa com 100 em cada ritmo (o Glicko só usa diferenças, a escala continua igual). */
+export const INICIAL: Rating = { rating: 100, rd: 350, vol: 0.06 };
 const ESCALA = 173.7178;
 const TAU = 0.5;
 const EPS = 1e-6;
