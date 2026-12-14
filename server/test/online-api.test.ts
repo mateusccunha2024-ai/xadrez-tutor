@@ -38,9 +38,9 @@ describe('contas', () => {
   it('cria conta, devolve token, e /me funciona só com o token', async () => {
     const s = setup();
     const c = await s.conta('Mateus_10');
-    expect(c).toMatchObject({ apelido: 'Mateus_10', rating: 1500 });
+    expect(c).toMatchObject({ apelido: 'Mateus_10', rating: 100 });
     expect(c.token.startsWith(`${c.id}.`)).toBe(true);
-    expect((await s.req('GET', '/online/me', undefined, c.token)).j).toMatchObject({ apelido: 'Mateus_10', rating: 1500, partidas: 0 });
+    expect((await s.req('GET', '/online/me', undefined, c.token)).j).toMatchObject({ apelido: 'Mateus_10', rating: 100, partidas: 0 });
     expect((await s.req('GET', '/online/me')).status).toBe(401);
     expect((await s.req('GET', '/online/me', undefined, `${c.id}.errado`)).status).toBe(401);
     expect((await s.req('GET', '/online/me', undefined, 'lixo')).status).toBe(401);
@@ -119,10 +119,10 @@ describe('fila e desafio', () => {
     // rating distante: Beto com 1800 (edita direto a conta)
     const st = s.contas.estado(b.id).store;
     const rec: any = st.get('c');
-    rec.rating = 1800;
+    rec.pools = { rapida: { rating: 400, rd: 350, vol: 0.06, partidas: 0 } };
     const c = await s.conta('Caio_C');
     const dist = s.contas.estado(c.id).store.get('c') as any;
-    dist.rating = 1500;
+    dist.pools = undefined;
     await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, b.token);
     expect((await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, c.token)).j.esperando).toBe(true);
     s.t.now += 15_000; // faixa 150, ainda longe
@@ -153,8 +153,7 @@ describe('fila e desafio', () => {
     const s = setup();
     const a = await s.conta('Ana_A');
     const b = await s.conta('Beto_B');
-    (s.contas.estado(b.id).store.get('c') as any).rating = 1800;
-    (s.contas.estado(b.id).store.get('c') as any).pools = undefined;
+    (s.contas.estado(b.id).store.get('c') as any).pools = { rapida: { rating: 400, rd: 350, vol: 0.06, partidas: 0 } };
     await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, a.token);
     s.t.now += 2_000;
     expect((await s.req('POST', '/online/fila', { ritmo: '10+0', valendo: true }, b.token)).j.esperando).toBe(true); // 300 > faixa 100
@@ -337,7 +336,7 @@ describe('partida completa pelo servidor (2 clientes simulados)', () => {
     expect(fim.resultado).toBe('0-1');
     expect(fim.motivo).toBe('xeque-mate');
     expect(fim.rating.p.delta).toBeGreaterThan(0);
-    expect(fim.rating.b.delta).toBeLessThan(0);
+    expect(fim.rating.b.delta).toBeLessThanOrEqual(0); // 100 é o piso
     const vencedor = porCor.p.conta === a ? a : b;
     const me = (await s.req('GET', '/online/me', undefined, (vencedor as any).token)).j;
     expect(me.rating).toBe(fim.rating.p.rating);
@@ -356,7 +355,7 @@ describe('partida completa pelo servidor (2 clientes simulados)', () => {
     await jogadores.find((j) => j.cor === 'p')!.enviar({ t: 'desistir' });
     const fim = jogadores[0].ws.ultimo('estado').fim;
     expect(fim).toEqual({ resultado: '1-0', motivo: 'desistencia' });
-    expect((await s.req('GET', '/online/me', undefined, a.token)).j.rating).toBe(1500);
+    expect((await s.req('GET', '/online/me', undefined, a.token)).j.rating).toBe(100);
     expect((await s.req('GET', '/online/me', undefined, a.token)).j.partidas).toBe(1);
   });
 
@@ -415,12 +414,12 @@ describe('partida completa pelo servidor (2 clientes simulados)', () => {
     const ws2 = new FakeWs();
     await g.ligar(ws2, 'p');
     expect(ws2.ultimo('estado').pgn).toContain('1. e4 e5');
-    // brancas somem por 200 s: o relógio (180 s) corre e o alarme dá o tempo
+    // brancas somem: passado 1 min sem jogar, o alarme encerra por inatividade
     const alarme = s.games.estado(jogoId).alarme!;
     s.t.now = alarme + 1;
     await g.alarm();
     const fim = ws2.ultimo('estado').fim;
-    expect(fim).toMatchObject({ resultado: '0-1', motivo: 'tempo' });
+    expect(fim).toMatchObject({ resultado: '0-1', motivo: 'inatividade' });
     expect(fim.rating.p.delta).toBeGreaterThan(0);
   });
 
@@ -616,10 +615,10 @@ describe('K3: ritmos novos, diárias e pools de rating', () => {
     }
     const venc = porCor.p.conta as unknown as { token: string };
     const me = (await s.req('GET', '/online/me', undefined, venc.token)).j;
-    expect(me.rating).toBe(1500);
-    expect(me.ratings.blitz).toBe(1500);
-    expect(me.ratings.rapida).toBeGreaterThan(1500);
-    expect(me.ratings.bullet).toBe(1500);
+    expect(me.rating).toBe(100);
+    expect(me.ratings.blitz).toBe(100);
+    expect(me.ratings.rapida).toBeGreaterThan(100);
+    expect(me.ratings.bullet).toBe(100);
   });
 });
 
@@ -765,7 +764,7 @@ describe('rating entre amigos: desafio valendo com salvaguardas', () => {
     expect(fim).toEqual({ resultado: '1-0', motivo: 'desistencia', semRating: 'curta' });
     for (const c of [a, b]) {
       const me = (await s.req('GET', '/online/me', undefined, c.token)).j;
-      expect(me.rating).toBe(1500);
+      expect(me.rating).toBe(100);
       expect(me.historico[0]).toMatchObject({ valendo: false, delta: 0 });
     }
     // a partida curta não gastou a vaga: ainda cabem 3 valendo

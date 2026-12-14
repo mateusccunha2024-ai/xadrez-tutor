@@ -102,7 +102,7 @@ export class Game {
     const curta = curtaSemRating(s);
     if (curta && s.valendo) fim.semRating = 'curta';
     // vaga do limite por par/dia volta se a partida não valeu
-    if (s.desafio && s.valendo && (abortada || curta)) {
+    if (s.desafio && s.valendo && (abortada || !valeRating(s))) {
       try { await devolverValendo(env, s.brancas.id, s.pretas.id, s.criadoEm); } catch { /* melhor esforço */ }
     }
     for (const cor of ['b', 'p'] as Cor[]) {

@@ -18,7 +18,7 @@ html.pc .shell__main .stack.home-vivo > :is(.home-fundo, .sr-only) { position: a
 html.pc .shell__main .stack.home-vivo > .hn-jogar { grid-column: 1; }
 html.pc .shell__main .stack.home-vivo > .hn-puzzle { grid-column: 2; display: flex; flex-direction: column; align-items: stretch; }
 html.pc .shell__main .stack.home-vivo > .hn-continuar { grid-column: 3; }
-html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .hn-semana) { grid-column: 4; }
+html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .ratings, .hn-semana) { grid-column: 4; }
 html.pc .shell__main .stack.home-vivo > .hn-dupla { grid-template-columns: 1fr; }
 html.pc .shell__main .stack.home-vivo > .hub-hero { display: none; } /* repete a coluna da esquerda */
 html.pc .home-vivo :is(.card, .hn-jogar, .hn-continuar) { padding: 12px; }
@@ -84,7 +84,7 @@ html.pc .shell__main:has(> .home-vivo), html.pc[data-estilo] .shell__main:has(> 
 html.pc .shell__main .stack.home-vivo { max-width: 1840px; }
 @media (min-width: 1500px) {
   html.pc .shell__main .stack.home-vivo { grid-template-columns: 250px repeat(3, minmax(0, 1fr)) 320px; column-gap: 16px; font-size: 0.9375rem; }
-  html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .hn-semana) { grid-column: 5; }
+  html.pc .shell__main .stack.home-vivo > :is(.hn-topo, .hn-dupla, .amigos-pc, .ratings, .hn-semana) { grid-column: 5; }
   html.pc .shell__main .stack.home-vivo > :is(.home-extras, .hub-sec) { grid-column: 4; }
   html.pc .home-vivo .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -60,7 +60,7 @@ export function Usuarios() {
           <caption class="sr-only">Usuários</caption>
           <thead><tr>
             <th scope="col"><input type="checkbox" aria-label="Selecionar todos da lista" checked={vistos.length > 0 && vistos.every((u) => sel.includes(u.id))} onChange={(e) => setSel((e.target as HTMLInputElement).checked ? [...new Set([...sel, ...vistos.map((u) => u.id)])] : sel.filter((x) => !vistos.some((u) => u.id === x)))} /></th>
-            <th scope="col">Apelido</th><th scope="col">Estado</th><th scope="col">Rating</th><th scope="col">Partidas</th><th scope="col">Moedas</th><th scope="col">XP</th><th scope="col">Denúncias</th></tr></thead>
+            <th scope="col">Apelido</th><th scope="col">Estado</th><th scope="col">Blitz</th><th scope="col">Partidas</th><th scope="col">Moedas</th><th scope="col">XP</th><th scope="col">Denúncias</th></tr></thead>
           <tbody>
             {vistos.map((u) => (
               <tr key={u.id}>

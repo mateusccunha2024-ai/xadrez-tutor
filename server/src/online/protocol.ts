@@ -87,6 +87,8 @@ export interface MeResp {
   rd?: number; partidas?: number; historico?: HistoricoItem[]; bloqueados?: string[];
   /** Rating por pool (bullet/blitz/rapida/diaria); `rating` continua sendo o de blitz (compatível). */
   ratings?: Partial<Record<PoolRating, number>>;
+  /** Partidas valendo jogadas em cada ritmo. */
+  partidasPool?: Partial<Record<PoolRating, number>>;
   /** Partidas diárias em andamento ("minhas partidas diárias"). */
   diarias?: DiariaRef[];
 }
@@ -125,7 +127,7 @@ export type MsgCliente =
   /** Pede o estado completo se o `ply` do app estiver diferente do servidor. */
   | { t: 'sync'; ply: number };
 
-/** motivo: xeque-mate | tempo | desistencia | abandono | afogamento | empate-acordado | material | repeticao | 50-lances | abortada.
+/** motivo: xeque-mate | tempo | desistencia | abandono | afogamento | empate-acordado | material | repeticao | 50-lances | inatividade | abortada.
  *  rating: só em partida valendo, com a variação já aplicada. */
 export interface Fim {
   resultado: '1-0' | '0-1' | '1/2-1/2'; motivo: string;
@@ -158,6 +160,8 @@ export interface Estado {
   ts?: number;
   /** Partida diária: prazo (ms epoch) de quem está na vez. Sem relógio correndo. */
   prazo?: number;
+  /** Partida ao vivo: ms até quem é da vez perder por inatividade. */
+  inativoMs?: number;
   /** Oferta de empate pendente (cor de quem ofereceu). */
   empate?: 'b' | 'p';
   /** Quem já pediu revanche (só depois do fim). */

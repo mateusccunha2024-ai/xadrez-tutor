@@ -352,6 +352,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         historico: eu.historico, bloqueados: eu.bloqueados.map((x) => x.apelido), jogoId: eu.ativo?.jogoId ?? jogoNovo,
         suspensao: suspensa(eu, now) ? eu.suspensao : undefined,
         ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
+        partidasPool: Object.fromEntries(POOLS.map((p) => [p, eu.pools?.[p]?.partidas ?? 0])),
         diarias: eu.diarias ?? [],
         avatar: eu.avatar, renomeadoEm: eu.renomeadoEm,
         temSenha: !!eu.temSenha, admin: null, dados: eu.dados ?? [], progEm: eu.progEm ?? null,

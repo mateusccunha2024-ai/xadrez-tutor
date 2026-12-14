@@ -19,6 +19,18 @@ export function relogioAgora(e: Estado, recebidoEm: number, agora: number, atras
   return { b: e.relogio.b - (e.vez === 'b' ? gasto : 0), p: e.relogio.p - (e.vez === 'p' ? gasto : 0) };
 }
 
+/** Igual ao do servidor: quem é da vez e passa este tempo sem jogar encerra a partida ao vivo. */
+export const INATIVIDADE_MS = 60_000;
+/** A contagem regressiva aparece neste final. */
+export const AVISO_INATIVIDADE_MS = 15_000;
+/** Segundos para mostrar na contagem (null = ainda não avisar). `relogio` = tempo de quem é da vez. */
+export function contagemInatividade(e: Estado, recebidoEm: number, agora: number, relogio: number): number | null {
+  if (e.fim || e.inativoMs === undefined) return null;
+  const resta = e.inativoMs - Math.max(0, agora - recebidoEm);
+  if (resta > AVISO_INATIVIDADE_MS || resta >= relogio) return null; // o relógio acaba antes: ele já avisa
+  return Math.max(0, Math.ceil(resta / 1000));
+}
+
 // ---------- lance otimista + lance compacto (K3) ----------
 const outraCor = (c: Cor): Cor => (c === 'b' ? 'p' : 'b');
 
@@ -29,8 +41,9 @@ export function aplicarUci(e: Estado, uci: string, relogio?: { b: number; p: num
     if (e.pgn) c.loadPgn(e.pgn);
     if (c.fen() !== e.fen && e.pgn) return null;
     c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-    const { empate: _e, ...resto } = e;
+    const { empate: _e, inativoMs: _i, ...resto } = e;
     void _e;
+    void _i;
     return { ...resto, fen: c.fen(), pgn: c.pgn(), vez: outraCor(e.vez), ply: (e.ply ?? pgnParaUci(e.pgn).length) + 1, relogio: relogio ?? e.relogio };
   } catch { return null; }
 }
@@ -42,6 +55,7 @@ export function aplicarLanceMsg(e: Estado, m: LanceMsg): Estado | null {
   const n = aplicarUci(e, m.uci, m.relogio);
   if (!n) return null;
   n.vez = m.vez; n.ts = m.ts;
+  if (e.inativoMs !== undefined) n.inativoMs = INATIVIDADE_MS; // lance novo: o minuto recomeça
   if (m.prazo !== undefined) n.prazo = m.prazo; else delete n.prazo;
   return n;
 }
@@ -168,7 +182,7 @@ export function bloquear(apelido: string, s: KV = localStorage): string[] {
 const MOTIVOS: Record<string, string> = {
   xeque_mate: 'xeque-mate', tempo: 'tempo esgotado', desistencia: 'desistência', abandono: 'abandono', empate: 'empate combinado',
   'empate-acordado': 'empate combinado', '50-lances': 'regra dos 50 lances', abortada: 'partida abortada',
-  afogamento: 'afogamento', material: 'material insuficiente', repeticao: 'repetição', '50': 'regra dos 50 lances',
+  afogamento: 'afogamento', inatividade: 'inatividade', material: 'material insuficiente', repeticao: 'repetição', '50': 'regra dos 50 lances',
 };
 export const motivoTexto = (m: string) => MOTIVOS[m] ?? m;
 /** O servidor manda 'xeque-mate' (com hífen); 'xeque_mate' fica por compatibilidade. */
