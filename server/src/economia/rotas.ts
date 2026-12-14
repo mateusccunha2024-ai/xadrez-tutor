@@ -7,6 +7,7 @@ import type { Deps, Env } from '../types';
 import { sha256Hex } from '../util';
 import { permissoesEfetivas } from './carteira';
 import { EVENTOS_SERVIDOR, carregarEconomia, diaBR, eventoAtivo, missoesDeHoje, multiplicadorMoedas, nivelPorXp, proximoDiaBR, semanaBR, sortearBau, TIPOS_EVENTO, type Economia, type TipoEvento } from './catalogo';
+import { donoDaCompra } from './estorno';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -196,6 +197,8 @@ export async function handleEconomia(
       await counterOp(env, claim, { op: 'decr' }); // não creditou: libera o token para tentar de novo
       return falha(r.j?.codigo ?? 'erro_interno', r.status >= 400 ? r.status : 502, cors);
     }
+    // guarda de quem é a compra, para o estorno (economia/estorno.ts)
+    await env.KV.put(donoDaCompra(hash), JSON.stringify({ conta: eu.id, qtd: pacote.moedas }));
     // confirma a compra na Play (sem isso a Google estorna em 3 dias e as moedas ficariam); falha aqui não desfaz o crédito
     await confirmar();
     return resp({ ok: true, creditado: r.j.creditado, moedas: pacote.moedas, saldo: r.j.saldo }, 200, cors);

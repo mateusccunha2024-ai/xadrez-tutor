@@ -4,6 +4,7 @@ import {
   CHAVE_ECONOMIA, PADRAO, carregarEconomia, diaBR, escolherMissoes, eventoAtivo, multiplicadorMoedas, nivelPorXp, proximoDiaBR, semanaBR, sortearBau, validarEconomia, xpParaNivel,
 } from '../src/economia/catalogo';
 import { INSTALL, START, handle, jsonRes, mkDeps, mkEnv, mkEnvOnline, modelReply, saJson, type MemKV } from './helpers';
+import { processarEstornos } from '../src/economia/estorno';
 
 const NOW = Date.UTC(2026, 11, 5, 12);
 const DIA = diaBR(NOW);
@@ -408,6 +409,23 @@ describe('economia: compra de moedas (Google Play)', () => {
     expect(r2).toMatchObject({ status: 200, j: { creditado: false, jaCreditado: true, saldo: 500 } });
     expect(s.consumos.length).toBe(2);
     expect([...(s.env.KV as MemKV).m.keys()].filter((k) => k.startsWith('consume:falha:'))).toHaveLength(0);
+  });
+
+  it('estorno da Play tira as moedas uma vez só (saldo nunca fica negativo); Google fora do ar mantém o cursor', async () => {
+    const s = await setup();
+    const a = await s.conta('Ana_A');
+    await s.req('POST', '/online/moedas/compra', { productId: 'moedas_500', purchaseToken: TOKEN }, a.token);
+    const google = mkDeps((url) => (url.includes('voidedpurchases')
+      ? jsonRes({ voidedPurchases: [{ purchaseToken: TOKEN }, { purchaseToken: 'token-de-compra-sem-dono-000' }] })
+      : jsonRes({ access_token: 'x', expires_in: 3600 })), () => s.t.now);
+    await s.env.KV.put('google:access_token', 'x');
+    expect(await processarEstornos(s.env, google.deps)).toMatchObject({ vistos: 2, moedas: 1, semDono: 1 });
+    expect((await s.req('GET', '/online/carteira', undefined, a.token)).j.moedas).toBe(0);
+    expect(await processarEstornos(s.env, google.deps)).toMatchObject({ moedas: 0 });
+    const fora = mkDeps(() => jsonRes({}, 500), () => s.t.now + 1000);
+    const antes = await s.env.KV.get('estorno:cursor');
+    expect((await processarEstornos(s.env, fora.deps)).erro).toBe('google_500');
+    expect(await s.env.KV.get('estorno:cursor')).toBe(antes);
   });
 
   it('compra de teste (purchaseType 0) é recusada, a menos que PLAY_ACEITA_TESTE=1', async () => {

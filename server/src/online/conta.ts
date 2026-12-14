@@ -9,7 +9,7 @@ import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRat
 import { socFetch } from '../social/soc';
 import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
-import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
+import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, estornarCompra, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
@@ -437,6 +437,12 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         if (r.creditado) await this.gravar(c);
         return jsonRes({ creditado: r.creditado, saldo: r.saldo });
+      }
+      case '/eco/estorno': {
+        if (typeof b.hash !== 'string' || typeof b.qtd !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = estornarCompra(c, b.hash, b.qtd, agora(this.env));
+        if (r.estornado) await this.gravar(c);
+        return jsonRes(r);
       }
       case '/eco/compra-moedas/tem':
         return jsonRes({ tem: typeof b.hash === 'string' && (c.compras ?? []).includes(b.hash) });

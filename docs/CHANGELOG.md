@@ -1,5 +1,8 @@
 # Changelog
 
+## Estorno de compras (branch estorno-compras)
+- O servidor consulta a Voided Purchases API 4x por dia: assinatura estornada é desativada e moedas estornadas saem do saldo (nunca abaixo de zero). Compras de moedas feitas antes disto não têm dono registrado.
+
 ## Segurança, privacidade e CI (2026-12-14)
 - App Android sem backup do sistema (`allowBackup=false`).
 - Chat: teto contra enxurrada por conta (120 mensagens por minuto).

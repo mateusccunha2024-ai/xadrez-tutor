@@ -36,6 +36,8 @@ export interface EcoCampos {
   historicoMoedas?: MovMoeda[];
   /** Hash (32 hex) dos purchaseTokens de moedas já creditados; os mais recentes (a trava global fica em contador). */
   compras?: string[];
+  /** Compras já estornadas (não descontar duas vezes). */
+  estornos?: string[];
   /** Partida/vitória contadas pelo servidor no fim de partida online; entram nas missões na próxima leitura. */
   pendentes?: { partida?: number; vitoria?: number };
   /** Dia (Brasília, AAAA-MM-DD) em que o baú diário foi aberto pela última vez. */
@@ -282,6 +284,15 @@ export function creditarCompra(c: EcoCampos, hash: string, qtd: number, productI
   c.moedasPagas = (c.moedasPagas ?? 0) + qtd;
   c.compras = [hash, ...(c.compras ?? [])].slice(0, MAX_COMPRAS);
   return { ok: true, creditado: true, saldo: r.saldo };
+}
+
+/** Estorno da Play: tira do saldo as moedas daquela compra (no máximo o saldo), uma vez só. */
+export function estornarCompra(c: EcoCampos, hash: string, qtd: number, now: number): { estornado: boolean; saldo: number } {
+  if (!(c.compras ?? []).includes(hash) || (c.estornos ?? []).includes(hash) || !Number.isInteger(qtd) || qtd <= 0) return { estornado: false, saldo: saldoDe(c) };
+  const tirar = Math.min(qtd, saldoDe(c));
+  if (tirar > 0) debitar(c, tirar, 'estorno:play', now);
+  c.estornos = [hash, ...(c.estornos ?? [])].slice(0, MAX_COMPRAS);
+  return { estornado: true, saldo: saldoDe(c) };
 }
 
 // ---------------------------------------------------------------- baú diário grátis
