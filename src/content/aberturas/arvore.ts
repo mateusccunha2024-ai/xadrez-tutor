@@ -1,5 +1,5 @@
 // Árvore de lances das aberturas (dados.json, gerado por scripts/aberturas.mjs). Tudo puro.
-import { NOMES_PT } from './nomes';
+import { familiaEm } from './traducao';
 
 /** [san, filhos, eco?, nome?] — o 1º filho é a linha principal. */
 export type Bruto = [string, Bruto[], string?, string?];
@@ -31,7 +31,7 @@ export function indexar(bruto: Bruto[]): Indice {
       const l: Linha = { id: idLinha(sans), eco, nome, familia, sans: sans.slice(), no };
       linhas.set(l.id, l);
       let f = familias.get(familia);
-      if (!f) familias.set(familia, (f = { nome: familia, pt: NOMES_PT[familia] ?? familia, cor: 'w', ecos: [], base: l, linhas: [] }));
+      if (!f) familias.set(familia, (f = { nome: familia, pt: familiaEm(familia, 'pt'), cor: 'w', ecos: [], base: l, linhas: [] }));
       f.linhas.push(l);
       no.familias.add(familia);
       no.n = 1;

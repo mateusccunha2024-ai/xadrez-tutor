@@ -6,6 +6,7 @@ import { lanceComForca } from '../../bots/forca';
 import { getEngine } from '../../services';
 import { gravarDominio } from '../../progress/dominio';
 import { registrarAcao, registrarPartidaBot } from '../../progress/jornadaServico';
+import { familiaEm, nomeEm, type Idioma } from '../../content/aberturas/traducao';
 import { formatSans } from '../train/aberturas';
 import { kv, legalDests } from '../train/logic';
 import { esperados, gravarLinha, lanceVariado, lerProgresso } from './treino';
@@ -25,9 +26,9 @@ export function seta(fen: string, san: string) {
   return { from: m.from, to: m.to };
 }
 
-interface Props { ind: Indice; familia: Familia; linha: Linha; modo: Modo; cor: 'w' | 'b'; onSair: () => void }
+interface Props { ind: Indice; familia: Familia; linha: Linha; modo: Modo; cor: 'w' | 'b'; onSair: () => void; idioma: Idioma }
 
-export default function Sessao({ ind, familia, linha, modo, cor, onSair }: Props) {
+export default function Sessao({ ind, familia, linha, modo, cor, onSair, idioma }: Props) {
   const [sans, setSans] = useState<string[]>([]);
   const [erros, setErros] = useState(0);
   const [dica, setDica] = useState('');
@@ -130,7 +131,7 @@ export default function Sessao({ ind, familia, linha, modo, cor, onSair }: Props
   return (
     <div class="stack ab-treino">
       <div class="ab-titulo" aria-live="polite">
-        <strong>{livre ? 'Contra o bot' : nome?.nome ?? familia.nome}</strong>
+        <strong>{livre ? 'Contra o bot' : nome ? nomeEm(nome.nome, idioma) : familiaEm(familia.nome, idioma)}</strong>
         <span>{nome?.eco ?? ''}</span>
       </div>
       <Board fen={fen} orientation={cor === 'w' ? 'white' : 'black'} lastMove={ultimo} check={jogo.inCheck()} movable={posso ? (cor === 'w' ? 'white' : 'black') : undefined} dests={dests} onMove={onMove} arrows={setas} />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Board, Button } from '../../ui';
 import { useLocation } from '../../app/router';
 import { carregarAberturas, filhosDa, linhaAlvo, noDe, nomeNoCaminho, type Familia, type Indice, type Linha } from '../../content/aberturas/arvore';
+import { familiaEm, gravarIdioma, lerIdioma, nomeEm, varianteEm, type Idioma } from '../../content/aberturas/traducao';
 import { formatSans } from '../train/aberturas';
 import { kv } from '../train/logic';
 import Sessao, { posicao, type Modo } from './Sessao';
@@ -19,6 +20,12 @@ export default function Aberturas() {
   const [ind, setInd] = useState<Indice | null>(null);
   const [erro, setErro] = useState(false);
   const [fila, setFila] = useState<Linha[]>([]);
+  const [idioma, setIdioma] = useState<Idioma>(() => lerIdioma(kv()));
+  const botoes = (
+    <div class="chips ab-idioma" role="group" aria-label="Idioma dos nomes">
+      {(['pt', 'en'] as const).map((v) => <button key={v} type="button" class="chip" aria-pressed={idioma === v} onClick={() => { gravarIdioma(kv(), v); setIdioma(v); }}>{v.toUpperCase()}</button>)}
+    </div>
+  );
   useEffect(() => { carregarAberturas().then(setInd).catch(() => setErro(true)); }, []);
 
   if (erro) return <p role="alert">Não deu para carregar as aberturas. <Button onClick={() => location.reload()}>Tentar de novo</Button></p>;
@@ -30,26 +37,27 @@ export default function Aberturas() {
     return (
       <div class="screen stack">
         <h1 class="screen-title">Revisão <small>({fila.length})</small></h1>
-        <Sessao key={linha.id} ind={ind} familia={familia} linha={linha} modo="perfeito" cor={familia.cor} onSair={() => setFila(fila.slice(1))} />
+        <Sessao key={linha.id} idioma={idioma} ind={ind} familia={familia} linha={linha} modo="perfeito" cor={familia.cor} onSair={() => setFila(fila.slice(1))} />
       </div>
     );
   }
   const familia = query.f ? ind.familias.get(query.f) : undefined;
   return (
     <div class="screen stack">
-      {familia ? <Pagina key={familia.nome} ind={ind} f={familia} /> : <Lista ind={ind} onRevisar={setFila} />}
+      {botoes}
+      {familia ? <Pagina key={familia.nome} ind={ind} f={familia} idioma={idioma} /> : <Lista ind={ind} onRevisar={setFila} idioma={idioma} />}
     </div>
   );
 }
 
-function Lista({ ind, onRevisar }: { ind: Indice; onRevisar: (l: Linha[]) => void }) {
+function Lista({ ind, onRevisar, idioma }: { ind: Indice; onRevisar: (l: Linha[]) => void; idioma: Idioma }) {
   const [busca, setBusca] = useState('');
   const [cor, setCor] = useState<'' | 'w' | 'b'>('');
   const [eco, setEco] = useState('');
   const [mostra, setMostra] = useState(PAGINA);
   const prog = useMemo(() => lerProgresso(kv()), []);
   const todas = useMemo(() => [...ind.familias.values()]
-    .map((f) => ({ f, texto: semAcento([f.nome, f.pt, ...f.ecos, ...f.linhas.map((l) => l.nome)].join('|')) }))
+    .map((f) => ({ f, texto: semAcento([f.nome, f.pt, ...f.ecos, ...f.linhas.flatMap((l) => [l.nome, nomeEm(l.nome, 'pt')])].join('|')) }))
     .sort((a, b) => b.f.linhas.length - a.f.linhas.length), [ind]);
   const q = semAcento(busca.trim());
   const lista = todas.filter(({ f, texto }) => (!q || texto.includes(q)) && (!cor || f.cor === cor) && (!eco || f.ecos.some((e) => e[0] === eco)));
@@ -72,7 +80,7 @@ function Lista({ ind, onRevisar }: { ind: Indice; onRevisar: (l: Linha[]) => voi
       <label class="ab-campo">Família
         <select value="" onChange={(e) => abrir((e.target as HTMLSelectElement).value)}>
           <option value="">Escolher…</option>
-          {todas.map(({ f }) => f).sort((a, b) => a.pt.localeCompare(b.pt)).map((f) => <option key={f.nome} value={f.nome}>{f.pt}</option>)}
+          {todas.map(({ f }) => f).sort((a, b) => familiaEm(a.nome, idioma).localeCompare(familiaEm(b.nome, idioma))).map((f) => <option key={f.nome} value={f.nome}>{familiaEm(f.nome, idioma)}</option>)}
         </select>
       </label>
       {!lista.length && <p class="muted" role="status">Nenhuma abertura encontrada.</p>}
@@ -82,8 +90,8 @@ function Lista({ ind, onRevisar }: { ind: Indice; onRevisar: (l: Linha[]) => voi
           return (
             <li key={f.nome}>
               <button type="button" class="ab-cartao" onClick={() => abrir(f.nome)}>
-                <b>{f.pt}</b>
-                <small>{f.pt !== f.nome ? `${f.nome} · ` : ''}{f.cor === 'w' ? 'Brancas' : 'Pretas'} · {f.ecos.length > 1 ? `${f.ecos[0]}–${f.ecos[f.ecos.length - 1]}` : f.ecos[0]}</small>
+                <b>{familiaEm(f.nome, idioma)}</b>
+                <small>{idioma === 'pt' && f.pt !== f.nome ? `${f.nome} · ` : ''}{f.cor === 'w' ? 'Brancas' : 'Pretas'} · {f.ecos.length > 1 ? `${f.ecos[0]}–${f.ecos[f.ecos.length - 1]}` : f.ecos[0]}</small>
                 <progress max={f.linhas.length} value={n} aria-hidden="true" />
                 <small>aprendidas {n}/{f.linhas.length}</small>
               </button>
@@ -96,7 +104,7 @@ function Lista({ ind, onRevisar }: { ind: Indice; onRevisar: (l: Linha[]) => voi
   );
 }
 
-function Pagina({ ind, f }: { ind: Indice; f: Familia }) {
+function Pagina({ ind, f, idioma }: { ind: Indice; f: Familia; idioma: Idioma }) {
   const [sans, setSans] = useState<string[]>(f.base.sans);
   const [cor, setCor] = useState(f.cor);
   const [modo, setModo] = useState<Modo | null>(null);
@@ -108,14 +116,14 @@ function Pagina({ ind, f }: { ind: Indice; f: Familia }) {
   const no = noDe(ind, sans);
   const prox = no ? filhosDa(no, f.nome) : [];
   const q = semAcento(busca.trim());
-  const lista = f.linhas.filter((l) => !q || semAcento(`${l.nome} ${l.eco}`).includes(q));
+  const lista = f.linhas.filter((l) => !q || semAcento(`${l.nome} ${nomeEm(l.nome, 'pt')} ${l.eco}`).includes(q));
 
-  if (modo) return <><h1 class="screen-title">{f.pt}</h1><Sessao ind={ind} familia={f} linha={linha} modo={modo} cor={cor} onSair={() => setModo(null)} /></>;
+  if (modo) return <><h1 class="screen-title">{familiaEm(f.nome, idioma)}</h1><Sessao idioma={idioma} ind={ind} familia={f} linha={linha} modo={modo} cor={cor} onSair={() => setModo(null)} /></>;
 
   return (
     <>
       <button type="button" class="ab-voltar" onClick={() => abrir()}>← Todas as aberturas</button>
-      <h1 class="screen-title">{f.pt}</h1>
+      <h1 class="screen-title">{familiaEm(f.nome, idioma)}</h1>
       <p class="muted">aprendidas {contar(f, prog)}/{f.linhas.length}</p>
       <div class="ab-colunas">
         <div class="stack">
@@ -131,7 +139,7 @@ function Pagina({ ind, f }: { ind: Indice; f: Familia }) {
                 <li key={p.san}>
                   <button type="button" class="ab-item" onClick={() => setSans([...sans, p.san])}>
                     <b>{p.san}</b>
-                    <span>{nomeNoCaminho(ind, [...sans, p.san])?.nome.split(': ')[1] ?? ''}</span>
+                    <span>{varianteEm(nomeNoCaminho(ind, [...sans, p.san])?.nome ?? '', idioma)}</span>
                     <small>{i === 0 ? 'principal · ' : ''}{p.n}</small>
                   </button>
                 </li>
@@ -141,7 +149,7 @@ function Pagina({ ind, f }: { ind: Indice; f: Familia }) {
         </div>
         <div class="stack">
           <div class="ab-alvo">
-            <b>{linha.nome}</b>
+            <b>{nomeEm(linha.nome, idioma)}</b>
             <small>{linha.eco} · {formatSans(linha.sans)}</small>
           </div>
           <div class="chips" role="group" aria-label="Meu lado">
@@ -158,7 +166,7 @@ function Pagina({ ind, f }: { ind: Indice; f: Familia }) {
             {lista.slice(0, mostra).map((l) => (
               <li key={l.id}>
                 <button type="button" class="ab-item ab-item--linha" aria-current={l.id === linha.id ? 'true' : undefined} onClick={() => { setSans(l.sans); scrollTo(0, 0); }}>
-                  <span>{l.nome.split(': ')[1] ?? l.nome}</span>
+                  <span>{varianteEm(l.nome, idioma) || familiaEm(l.nome, idioma)}</span>
                   <small>{l.eco}{aprendida(prog, l.id) ? ' · ✓ aprendida' : ''}</small>
                 </button>
               </li>
