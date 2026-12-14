@@ -9,6 +9,7 @@ import { Board, Button, Card, EmptyState, Icone, Modal, ResultadoPalco, Toast, V
 import { efeitosPermitidos } from '../../ui/motion';
 import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
 import { BotaoRatings } from '../rankings/Ratings';
+import { textoPrevisao } from '../../online/ratings';
 import { api, abrirJogo, ApiError, lerConta, MSG_SUBSTITUIDO, onlineConfigurado, salvarConta, type Canal, type ContaLocal, type EstadoConexao } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
 import { diasDoRitmo, FRASES, poolDoRitmo, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
@@ -523,7 +524,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
     <div class="on on--jogo">
       {cena === 'vs' && (
         <VsPalco voce={{ nome: conta.apelido, rating: lerTela().rating ? est.ratings?.[cor] : undefined }} adversario={{ nome: op, rating: lerTela().rating ? est.ratings?.[outra] : undefined }}
-          ritmo={`${rotuloRitmo(jogo.ritmo)}${diaria ? ' por lance' : ''} · ${valendoAgora ? 'valendo rating' : 'amistosa'}`} onFechar={() => setCena(null)} />
+          ritmo={`${rotuloRitmo(jogo.ritmo)}${diaria ? ' por lance' : ''} · ${valendoAgora ? 'valendo rating' : 'amistosa'}`}
+          previsao={valendoAgora && est.previsao && lerTela().rating ? textoPrevisao(est.previsao[cor]) : undefined} onFechar={() => setCena(null)} />
       )}
       {cena && cena !== 'vs' && <ResultadoPalco tipo={cena.tipo} motivo={cena.motivo} rating={cena.rating} onFechar={() => setCena(null)} />}
       <div class="on__tab">

@@ -1,5 +1,6 @@
-// Lógica pura da tela Treinar (sem DOM): lances, Elo de puzzles, armazenamento local.
+// Lógica pura da tela Treinar (sem DOM): lances, rating de puzzles (Glicko), armazenamento local.
 import { Chess } from 'chess.js';
+import { glicko1, rdComTempo } from '../../progress/glicko';
 import { THEME_NAMES, type Puzzle } from '../../content/puzzles';
 
 export const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
@@ -55,7 +56,14 @@ export function turnColor(fen: string): 'white' | 'black' {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white';
 }
 
-/** Elo: nota nova do aluno contra o puzzle. score 1 acerto, 0.5 com dica, 0 erro. K=40 nos primeiros 30. */
+/** RD de puzzles para quem ainda não tinha (dados antigos): mantém o rating, e quem já resolveu muitos começa "estabelecido". */
+export function rdInicialPuzzles(played: number): number {
+  return played >= 30 ? 80 : played >= 10 ? 150 : 350;
+}
+/** Os puzzles do acervo não guardam RD: tratados como bem conhecidos. */
+export const RD_PUZZLE = 75;
+
+/** Elo antigo (não é mais usado no rating de puzzles, que agora é Glicko): nota nova do aluno contra o puzzle. score 1 acerto, 0.5 com dica, 0 erro. K=40 nos primeiros 30. */
 export function eloAfter(rating: number, puzzleRating: number, score: number, played: number): number {
   const expected = 1 / (1 + 10 ** ((puzzleRating - rating) / 400));
   const k = played < 30 ? 40 : 20;
@@ -93,6 +101,9 @@ export const todayKey = (d: Date = new Date()): string =>
 /** Estado dos puzzles do aluno (chave xt.puzzles). */
 export interface PuzzleState {
   rating: number;
+  /** Glicko: desvio do rating de puzzles e quando foi o último (o RD sobe com o tempo parado). Ausentes em dados antigos. */
+  rd?: number;
+  em?: number;
   played: number;
   done: string[];
   day: { date: string; count: number; solved: number };
@@ -106,6 +117,8 @@ export function loadPuzzleState(store: KV, startRating: number, now: Date = new 
   const day = raw.day && raw.day.date === today ? raw.day : { date: today, count: 0, solved: 0 };
   return {
     rating: typeof raw.rating === 'number' ? raw.rating : startRating,
+    rd: typeof raw.rd === 'number' ? raw.rd : rdInicialPuzzles(typeof raw.played === 'number' ? raw.played : 0),
+    em: typeof raw.em === 'number' ? raw.em : undefined,
     played: typeof raw.played === 'number' ? raw.played : 0,
     done: Array.isArray(raw.done) ? raw.done.filter((x) => typeof x === 'string') : [],
     day,
@@ -119,8 +132,12 @@ export function savePuzzleState(store: KV, s: PuzzleState): void {
 export function applyPuzzleResult(s: PuzzleState, puzzle: Puzzle, score: number, now: Date = new Date()): PuzzleState {
   const today = todayKey(now);
   const day = s.day.date === today ? s.day : { date: today, count: 0, solved: 0 };
+  const rd = rdComTempo(s.rd ?? rdInicialPuzzles(s.played), s.em ? now.getTime() - s.em : 0);
+  const n = glicko1({ rating: s.rating, rd }, { rating: puzzle.rating, rd: RD_PUZZLE }, score);
   return {
-    rating: eloAfter(s.rating, puzzle.rating, score, s.played),
+    rating: Math.round(n.rating),
+    rd: Math.round(n.rd * 10) / 10,
+    em: now.getTime(),
     played: s.played + 1,
     done: s.done.includes(puzzle.id) ? s.done : [...s.done, puzzle.id],
     day: { date: today, count: day.count + 1, solved: day.solved + (score > 0 ? 1 : 0) },

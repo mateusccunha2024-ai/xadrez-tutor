@@ -80,11 +80,12 @@ export function BauPalco({ raridade, moedas, xp = 0, titulo, onFechar, aoAbrir }
 // ---------------------------------------------------------------- partida encontrada (VS)
 
 export interface Jogador { nome: string; rating?: number }
-export interface VsFxProps { voce: Jogador; adversario: Jogador; ritmo?: string; onFechar: () => void }
+/** `previsao`: ex. "Vitória +8 · Empate 0 · Derrota −7" (partida valendo rating). */
+export interface VsFxProps { voce: Jogador; adversario: Jogador; ritmo?: string; previsao?: string; onFechar: () => void }
 
 export const DURACAO_VS = 2200;
 
-export function VsPalco({ voce, adversario, ritmo, onFechar }: VsFxProps) {
+export function VsPalco({ voce, adversario, ritmo, previsao, onFechar }: VsFxProps) {
   return (
     <Palco rotulo={`Partida encontrada: você contra ${adversario.nome}`} onFechar={onFechar} duracao={DURACAO_VS} botao="Pular" som="vs" classe="fx-vs" prioridade={PRIORIDADE.partida}>
       <div class="fx-vs__cena">
@@ -98,6 +99,7 @@ export function VsPalco({ voce, adversario, ritmo, onFechar }: VsFxProps) {
         </div>
         <span class="fx-vs__vs" aria-hidden="true">VS</span>
         {ritmo && <span class="fx-vs__ritmo fx-in" style={{ animationDelay: '1s' }}>{ritmo}</span>}
+        {previsao && <span class="fx-vs__ritmo fx-vs__previsao fx-in" style={{ animationDelay: '1.2s' }}>{previsao}</span>}
       </div>
     </Palco>
   );
