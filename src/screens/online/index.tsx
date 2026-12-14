@@ -8,9 +8,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, EmptyState, Icone, Modal, ResultadoPalco, Toast, VsPalco, type TipoResultado } from '../../ui';
 import { efeitosPermitidos } from '../../ui/motion';
 import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
+import { BotaoRatings } from '../rankings/Ratings';
 import { api, abrirJogo, ApiError, lerConta, MSG_SUBSTITUIDO, onlineConfigurado, salvarConta, type Canal, type ContaLocal, type EstadoConexao } from '../../online/api';
 import { setPartidaOnline } from '../../online/fairplay';
-import { diasDoRitmo, FRASES, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
+import { diasDoRitmo, FRASES, poolDoRitmo, MAX_VALENDO_PAR_DIA, parseRitmo, RITMO_GRUPOS, RITMO_PADRAO, RITMOS, rotuloRitmo, type DiariaRef, type Estado, type MotivoDenuncia, type MsgServidor, type Ritmo, type RitmoGrupo } from '../../online/protocol';
 import {
   apelidoValido, bloquear, destinos, ehMate, formatarRelogio, jogarOtimista, lerBloqueados, lerHistorico, minhaCor, motivoTexto, otimistaVazio, pgnParaUci,
   qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro, contagemInatividade } from '../../online/state';
@@ -126,7 +127,9 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
   const [codigo, setCodigo] = useState('');
   const [meuCodigo, setMeuCodigo] = useState('');
   const [erro, setErro] = useState('');
-  const [rating, setRating] = useState(conta.rating);
+  const [ratingBase, setRating] = useState(conta.rating);
+  const [ratings, setRatings] = useState<Partial<Record<string, number>>>({});
+  const rating = ratings[poolDoRitmo(ritmo)] ?? ratingBase; // o rating do ritmo escolhido
   const [diarias, setDiarias] = useState<DiariaRef[]>([]);
   const [agoraMs, setAgoraMs] = useState(Date.now());
   const [hist] = useState<Registro[]>(() => lerHistorico());
@@ -147,6 +150,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
     api.me(conta.token).then((m) => {
       if (!vivo.current) return;
       setRating(m.rating);
+      setRatings(m.ratings ?? {});
       setDiarias(m.diarias ?? []);
       const d = m.diarias?.find((x) => x.jogoId === m.jogoId);
       if (m.jogoId) onJogo({ id: m.jogoId, valendo: d?.valendo ?? false, ritmo: d?.ritmo ?? ritmo });
@@ -237,7 +241,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
             <Avatar nome={conta.apelido} tam={52} avatar={avatar} />
             <span class="pf-avbtn__lapis" aria-hidden="true"><Icone de="edit" size={14} /></span>
           </button>
-          <p class="on__who"><strong>{conta.apelido}</strong> <span class="chip" aria-label={`Rating online ${rating}`}>Rating {rating}</span></p>
+          <p class="on__who"><strong>{conta.apelido}</strong> <BotaoRatings texto={`Rating ${rating}`} /></p>
           <p class="on__who">{lerEquipado() ? <SeloTitulo id={lerEquipado()} /> : <span class="on__note">Sem título</span>} <a href="#/profile" class="on__note">Títulos</a></p>
         </div>
       </Card>
@@ -490,11 +494,11 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const modo = modoChat(est, chatDesconhecidos());
   const valendoAgora = est.valendo ?? jogo.valendo;
   const meuRating = est.fim?.rating?.[cor];
+  const contagem = minhaVez && !diaria ? contagemInatividade(est, recebido, agora, rel[cor]) : null;
   const cartao = (c: Cor, nome: string, voce: boolean) => (
     <Cartao nome={nome} voce={voce} cor={c} rating={est.ratings?.[c]} ms={c === 'b' ? rel.b : rel.p} naVez={!est.fim && est.vez === c}
       nivel={diaria ? 'ok' : nivelTempo(c === 'b' ? rel.b : rel.p, baseMs)} mat={mat} diaria={diaria}
       avatar={voce ? lerAvatarLocal() : est.avatares?.[c] ?? null} contaId={est.ids?.[c]} titulo={est.titulos?.[c] ?? (voce ? lerEquipado() ?? undefined : undefined)} />
-  const contagem = minhaVez && !diaria ? contagemInatividade(est, recebido, agora, rel[cor]) : null;
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
   async function responderIdade(v: boolean) {
@@ -541,21 +545,21 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
         </div>
       </div>
+      {contagem !== null && <p role="alert" class="on__ocioso">Faça seu lance! A partida encerra por inatividade em <strong>{contagem}s</strong>.</p>}
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'substituido' ? MSG_SUBSTITUIDO : conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
       {est.limiteRating && !est.fim && <p class="on__note" role="status">Amistosa: vocês já jogaram {MAX_VALENDO_PAR_DIA} partidas valendo rating hoje. Amanhã volta a valer.</p>}
       <ListaLances san={san} />
-      {contagem !== null && <p role="alert" class="on__ocioso">Faça seu lance! A partida encerra por inatividade em <strong>{contagem}s</strong>.</p>}
 
       {est.fim ? (
         <Card>
           <h2 class="on__h2">Fim da partida</h2>
           <p>{est.fim.resultado === '1/2-1/2' ? 'Empate' : registro ? (registro.resultado === 1 ? 'Você venceu' : 'Você perdeu') : est.fim.resultado} por {motivoTexto(est.fim.motivo)}.</p>
+          {est.fim.motivo === 'inatividade' && <p class="on__note" role="status">Encerrada por inatividade.</p>}
           {meuRating && <p role="status">{textoDelta(meuRating.delta, op)} Rating agora: <strong>{meuRating.rating}</strong>.</p>}
           {meuRating && meuRating.delta < 0 && <p class="on__note">Analise a partida para descobrir o lance que decidiu e peça a revanche.</p>}
           {est.fim.semRating === 'curta' && <p class="on__note">Partida curta demais para valer rating: acabou antes do 10º lance de cada um.</p>}
           <div class="on__acoes">
-          {est.fim.motivo === 'inatividade' && <p class="on__note" role="status">Encerrada por inatividade.</p>}
             <Button onClick={() => { if (registro) abrirAnalise(registro); }}><Icone de="brain" size={18} /> Analisar com o professor</Button>
             <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}><Icone de="repeat" size={18} /> {est.revanche?.includes(cor) ? 'Revanche pedida' : est.revanche?.length ? 'Aceitar revanche' : 'Revanche'}</Button>
             <Button variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Início</Button>
