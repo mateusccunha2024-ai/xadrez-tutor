@@ -324,7 +324,7 @@ describe('economia: rotas do jogador', () => {
     expect((await s.req('POST', '/online/missoes/progresso', { tipo: 'exercicio', n: 1 }, a.token)).status).toBe(200);
     // teto por dia: o app não sobe 1000 de uma vez
     let aplicado = 2;
-    for (let i = 0; i < 40; i++) aplicado += (await prog(s, a.token, 'puzzle', 5)).j.aplicado ?? 0;
+    for (let i = 0; i < 70; i++) aplicado += (await prog(s, a.token, 'puzzle', 5)).j.aplicado ?? 0;
     expect(aplicado).toBe(PADRAO.limites.puzzle.porDia);
   });
 

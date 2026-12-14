@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Toast } from '../ui';
 import { lerConta, onlineConfigurado } from '../online/api';
 import { temBonusDoDia, categoriaDosTipos, DIVISOES, mensagemQuaseLa, novoRecorde, ranking, zonaLiga, type Categoria } from '../online/ranking';
-import { EVENTO_PONTOS } from '../progress/jornadaServico';
+import { EVENTO_LIMITE, EVENTO_PONTOS } from '../progress/jornadaServico';
 
 const CHAVE = 'xt.quasela';
 const INTERVALO_MS = 10 * 60_000;
@@ -48,8 +48,24 @@ export function QuaseLaWatcher() {
         localStorage.setItem(CHAVE, JSON.stringify(mem));
       } catch { /* sem rede: sem aviso */ }
     };
+    // teto diário: sem aviso, parecia que os pontos "travaram". Avisa 1 vez por dia e tipo.
+    const NOMES: Record<string, string> = { puzzle: 'puzzles', exercicio: 'exercícios', licao: 'lições', prova: 'provas', bot: 'partidas contra bots', botv: 'vitórias contra bots', perfeita: 'lições perfeitas' };
+    const onLimite = (e: Event) => {
+      const tipos = (((e as CustomEvent).detail as string[]) ?? []).filter((t) => NOMES[t]);
+      const hoje = new Date().toISOString().slice(0, 10);
+      const chave = 'xt.limitedia';
+      let vistos: string[] = [];
+      try { const v = JSON.parse(localStorage.getItem(chave) ?? '{}') as { dia?: string; t?: string[] }; if (v.dia === hoje && Array.isArray(v.t)) vistos = v.t; } catch { /* vazio */ }
+      const novos = tipos.filter((t) => !vistos.includes(t));
+      if (!novos.length) return;
+      try { localStorage.setItem(chave, JSON.stringify({ dia: hoje, t: [...vistos, ...novos] })); } catch { /* ok */ }
+      const texto = `Você chegou ao limite de pontos de ${novos.map((t) => NOMES[t]).join(' e ')} de hoje. Amanhã volta a contar! Lições e partidas ainda somam pontos.`;
+      setMsg(texto);
+      registrar({ id: 'limite-dia', v: texto, titulo: 'Liga', corpo: texto, rota: '#/rankings' });
+    };
     window.addEventListener(EVENTO_PONTOS, on);
-    return () => window.removeEventListener(EVENTO_PONTOS, on);
+    window.addEventListener(EVENTO_LIMITE, onLimite);
+    return () => { window.removeEventListener(EVENTO_PONTOS, on); window.removeEventListener(EVENTO_LIMITE, onLimite); };
   }, []);
   if (!msg) return null;
   return <Toast message={msg} autoCloseMs={6000} onClose={() => setMsg('')} />;

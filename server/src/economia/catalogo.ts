@@ -115,7 +115,7 @@ export const PADRAO: Economia = {
     licao: { porChamada: 3, porDia: 30, intervaloSeg: 20 },
     exercicio: { porChamada: 10, porDia: 200, intervaloSeg: 10 },
     prova: { porChamada: 1, porDia: 10, intervaloSeg: 20 },
-    puzzle: { porChamada: 5, porDia: 100, intervaloSeg: 10 },
+    puzzle: { porChamada: 5, porDia: 300, intervaloSeg: 10 },
     partida: { porChamada: 1, porDia: 30 },
     vitoria: { porChamada: 1, porDia: 30 },
     sequencia: { porChamada: 1, porDia: 1 },

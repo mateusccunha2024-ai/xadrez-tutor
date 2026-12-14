@@ -20,6 +20,12 @@ describe('enviarFila', () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(r.fila).toEqual([{ tipo: 'licao', n: 1, conta: 'a' }, { tipo: 'puzzle', n: 2, conta: 'a' }]);
     expect(r.enviou).toBe(false);
+    expect(r.falhou).toBe(false); // 429 não aumenta a espera: senão a fila de puzzles atrasava até 10 min
+  });
+  it('teto diário: avisa o tipo e tira o resto da fila', async () => {
+    const r = await enviarFila([{ tipo: 'puzzle', n: 8, conta: 'a' }], async (_t, n) => ({ ok: true, aplicado: Math.min(n, 2) }));
+    expect(r.limiteDia).toEqual(['puzzle']);
+    expect(r.fila).toEqual([]);
   });
   it('401, 404 e 5xx mantêm a fila e marcam falha', async () => {
     for (const st of [401, 403, 404, 500, 503]) {

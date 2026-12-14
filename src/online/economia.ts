@@ -144,8 +144,11 @@ export interface ResultadoEnvio {
   /** Última lista de missões devolvida pelo servidor, se alguma chamada deu certo. */
   missoes: Missoes | null;
   enviou: boolean;
-  /** Parou por falha temporária (rede, 5xx, 401/403/404/429): quem chama deve esperar mais antes de tentar de novo. */
+  /** Parou por falha temporária (rede, 5xx, 401/403/404): quem chama deve esperar mais antes de tentar de novo.
+   *  429 (intervalo mínimo entre eventos) NÃO é falha: a fila só espera o próximo envio normal, sem atraso crescente. */
   falhou: boolean;
+  /** Tipos que bateram o teto diário do servidor nesta rodada (o app avisa o aluno). */
+  limiteDia?: TipoMissaoCliente[];
 }
 
 type EnviarFn = (tipo: TipoMissaoCliente, n: number) => Promise<RespProgresso>;
@@ -161,6 +164,8 @@ export async function enviarFila(fila: readonly ItemFila[], enviar: EnviarFn): P
   let restante = fila.map((i) => ({ ...i }));
   let missoes: Missoes | null = null;
   let enviou = false;
+  const limiteDia: TipoMissaoCliente[] = [];
+  const fim = (falhou: boolean): ResultadoEnvio => ({ fila: restante, missoes, enviou, falhou, ...(limiteDia.length ? { limiteDia } : {}) });
   for (const item of fila) {
     let falta = item.n;
     const tira = (n: number) => { restante = descontarFila(restante, item.tipo, n, item.conta); };
@@ -172,16 +177,18 @@ export async function enviarFila(fila: readonly ItemFila[], enviar: EnviarFn): P
         falta -= n;
         enviou = true;
         if (r?.missoes) missoes = normalizarMissoes(r.missoes);
+        if (r && typeof r.aplicado === 'number' && r.aplicado < n && !limiteDia.includes(item.tipo)) limiteDia.push(item.tipo);
         if ((r && r.ok === false) || (r && typeof r.aplicado === 'number' && r.aplicado < n)) { tira(falta); falta = 0; }
       } catch (e) {
         const st = e instanceof ApiError ? e.status : 0;
-        if (!RECUSA_DEFINITIVA.has(st)) return { fila: restante, missoes, enviou, falhou: true };
+        if (st === 429) return fim(false); // cedo demais desde o último evento: tenta no próximo envio, sem atraso crescente
+        if (!RECUSA_DEFINITIVA.has(st)) return fim(true);
         tira(falta);
         falta = 0;
       }
     }
   }
-  return { fila: restante, missoes, enviou, falhou: false };
+  return fim(false);
 }
 
 /** Envia só os itens da conta logada. Sem conta/servidor: nada sai e a fila volta intacta. */

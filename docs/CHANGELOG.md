@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15 — Puzzles voltam a somar pontos na Liga
+- Bug: com vários puzzles seguidos, o 2º envio da fila batia no intervalo mínimo do servidor (429) e o app tratava como falha, dobrando a espera até 10 min. Os pontos chegavam aos poucos e pareciam travados. Agora 429 só espera o próximo envio normal (12 s).
+- Teto diário de puzzles que contam pontos: 100 → 300 (600 pontos de Liga por dia).
+- Quando um tipo bate o teto do dia, o app avisa ("Amanhã volta a contar"), 1 vez por dia; antes era silencioso.
 ## Rating Glicko como o Chess.com (2026-12-14)
 - Servidor: Glicko-1 (artigo de Glickman; o teste reproduz o exemplo 1464/151,4). O RD sobe com o tempo sem jogar em cada ritmo. Piso de 100, RD de 30 a 350. Detalhes e fontes em `docs/RATING.md`.
 - Partida valendo: a tela "VS" mostra quanto se ganha ou perde (vitória/empate/derrota). Rating provisório (RD > 110) aparece com "?".

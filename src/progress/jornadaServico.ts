@@ -87,6 +87,8 @@ export function registrarPartidaBot(venceu: boolean): void {
 
 /** Disparado depois que eventos de estudo/partida chegaram ao servidor (detail: tipos enviados). */
 export const EVENTO_PONTOS = 'xt:pontos-enviados';
+/** O servidor parou de contar um tipo hoje (teto diário): a tela avisa o aluno, 1 vez por dia e tipo. */
+export const EVENTO_LIMITE = 'xt:limite-dia';
 
 export function marcarVisto(nivel: number): void { gravar(marcarNivelVisto(lerJornada(), nivel)); }
 
@@ -145,6 +147,7 @@ export async function sincronizar(): Promise<Missoes | null> {
       const tipos = propria.filter((i) => (r.fila.find((x) => x.tipo === i.tipo && x.conta === i.conta)?.n ?? 0) < i.n).map((i) => i.tipo);
       if (tipos.length && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_PONTOS, { detail: tipos }));
     }
+    if (r.limiteDia?.length && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_LIMITE, { detail: r.limiteDia }));
     espera = r.falhou ? Math.min(espera * 2, ESPERA_MAX) : ESPERA_MIN;
     if (lerJornada().fila.length) agendarSincronia();
     return r.missoes;
