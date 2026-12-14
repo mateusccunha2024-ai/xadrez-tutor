@@ -1,22 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { analisarCor } from '../src/online/fair';
 import { GameCore, novoEstado, type Cor, type GameState, type Hooks } from '../src/online/game-core';
-import { atualizar, esperado, faixaFila, INICIAL } from '../src/online/glicko';
+import { atualizar, C, esperado, faixaFila, glicko, INICIAL, PERIODO_MS, previsao, rdComTempo, RD_MIN } from '../src/online/glicko';
 import type { Ritmo } from '../src/online/protocol';
 import { DIA_MS, TEMPO } from '../src/online/config';
 import { ehDiaria, grupoDoRitmo, poolDoRitmo, RITMOS } from '../src/online/protocol';
 import { chaveApelido, idDaConta, ofensivo, validarApelido } from '../src/online/nick';
 
-describe('Glicko-2', () => {
-  it('reproduz o exemplo do artigo de Glickman', () => {
-    const r = atualizar({ rating: 1500, rd: 200, vol: 0.06 }, [
+describe('Glicko (Glicko-1)', () => {
+  it('reproduz o exemplo numérico do artigo de Glickman (1500/200 → 1464/151,4)', () => {
+    const r = glicko({ rating: 1500, rd: 200 }, [
       { rating: 1400, rd: 30, score: 1 },
       { rating: 1550, rd: 100, score: 0 },
       { rating: 1700, rd: 300, score: 0 },
     ]);
-    expect(r.rating).toBeCloseTo(1464.06, 1);
-    expect(r.rd).toBeCloseTo(151.52, 1);
-    expect(r.vol).toBeCloseTo(0.05999, 4);
+    expect(Math.round(r.rating)).toBe(1464);
+    expect(r.rd).toBeCloseTo(151.4, 1);
+  });
+  it('c do artigo: RD 50 volta a 350 em 100 períodos; o RD sobe com o tempo sem jogar e tem teto', () => {
+    expect(Math.sqrt((350 ** 2 - 50 ** 2) / 100)).toBeCloseTo(C, 1);
+    expect(rdComTempo(50, 100 * PERIODO_MS)).toBeCloseTo(350, 0);
+    expect(rdComTempo(50, 4 * PERIODO_MS)).toBeCloseTo(Math.sqrt(2500 + 4 * C * C), 5);
+    expect(rdComTempo(300, 1000 * PERIODO_MS)).toBe(350);
+    expect(rdComTempo(80, 0)).toBe(80);
+  });
+  it('piso de 100, RD mínimo e conta nova anda rápido (provisório)', () => {
+    expect(atualizar({ ...INICIAL }, [{ rating: 900, rd: 50, score: 0 }]).rating).toBe(100);
+    let p = { rating: 1500, rd: 30, vol: 0.06 };
+    for (let i = 0; i < 50; i++) p = atualizar(p, [{ rating: 1500, rd: 30, score: 0.5 }]);
+    expect(p.rd).toBe(RD_MIN);
+    const novo = previsao(INICIAL, { rating: 100, rd: 60 });
+    const velho = previsao({ rating: 100, rd: 60 }, { rating: 100, rd: 60 });
+    expect(novo.vitoria).toBeGreaterThan(velho.vitoria * 3);
+    expect(velho.vitoria).toBeGreaterThan(0);
+    expect(velho.derrota).toBeLessThanOrEqual(0);
   });
   it('vitória sobe, derrota desce, RD diminui; esperado é simétrico', () => {
     const base = { ...INICIAL, rating: 1500 };
