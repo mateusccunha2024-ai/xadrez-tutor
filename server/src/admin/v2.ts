@@ -387,6 +387,26 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
     return resp({ resultados }, 200, cors);
   }
 
+  // ---------------- reiniciar ratings ----------------
+  // POST /ratings/reiniciar {confirmacao:'REINICIAR RATINGS', lote, desfazer?, cursor?}: uma página (até 25 contas) do índice ativ:
+  // por pedido; o site repete com `proximo` até acabar. Cada conta guarda cópia antes (desfazer com o mesmo lote).
+  if (sub === '/ratings/reiniciar' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || b.confirmacao !== 'REINICIAR RATINGS' || typeof b.lote !== 'string' || !/^[\w-]{8,40}$/.test(b.lote)) return invalido(cors, 'confirmacao_invalida');
+    const desfazer = b.desfazer === true;
+    const l = (await env.KV.list?.({ prefix: 'ativ:', limit: 25, cursor: typeof b.cursor === 'string' && b.cursor ? b.cursor : undefined })) ?? { keys: [] as { name: string }[] };
+    let feitas = 0, repetidas = 0, falhas = 0;
+    for (const k of l.keys) {
+      try {
+        const r = await contaStub(env, k.name.slice(5)).fetch(`https://conta/rating/${desfazer ? 'desfazer' : 'reiniciar'}`, post({ lote: b.lote }));
+        const j = r.ok ? ((await r.json()) as { ok?: boolean; repetido?: boolean; semCopia?: boolean }) : null;
+        if (j?.ok) feitas++; else if (j?.repetido || j?.semCopia) repetidas++; else falhas++;
+      } catch { falhas++; }
+    }
+    if (feitas) await aud('todas as contas', desfazer ? 'ratings:desfazer' : 'ratings:reiniciar', null, { lote: b.lote, contas: feitas });
+    return resp({ feitas, repetidas, falhas, proximo: l.list_complete === false ? (l.cursor ?? null) : null }, 200, cors);
+  }
+
   // ---------------- baús ----------------
   // POST /baus/dar {ids[], bau, qtd, motivo?}: baús pendentes para os jogadores selecionados (até BAUS_MAX_CONTAS por pedido)
   if (sub === '/baus/dar' && metodo === 'POST') {

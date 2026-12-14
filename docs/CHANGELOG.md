@@ -1,5 +1,12 @@
 # Changelog
 
+## Rating Glicko como o Chess.com (2026-12-14)
+- Servidor: Glicko-1 (artigo de Glickman; o teste reproduz o exemplo 1464/151,4). O RD sobe com o tempo sem jogar em cada ritmo. Piso de 100, RD de 30 a 350. Detalhes e fontes em `docs/RATING.md`.
+- Partida valendo: a tela "VS" mostra quanto se ganha ou perde (vitória/empate/derrota). Rating provisório (RD > 110) aparece com "?".
+- Menu de ratings: recorde por ritmo e gráfico das últimas 60 partidas de cada ritmo.
+- Puzzles: o rating local passa a ser Glicko (o valor atual é mantido).
+- ADM → Ações em massa: "Reiniciar ratings de todos", com dupla confirmação, cópia em cada conta e Desfazer. Ainda não foi executado.
+
 ## Botão voltar do Android (2026-12-14)
 - Voltar fecha o que está aberto (modal, menu, foto, busca, teclado) ou volta uma tela; no Início, "Toque de novo para sair".
 - Partida ou ligação em andamento: pergunta antes de sair.

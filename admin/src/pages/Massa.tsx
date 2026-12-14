@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { req, msgErro } from '../api';
 import { Aviso, Botao, Campo, Cartao, Confirmacao, type PedidoConfirmacao } from '../ui';
+import { ReiniciarRatings } from './ReiniciarRatings';
 
 type Estado = 'ok' | 'ja_feito' | 'nao_encontrado' | 'falhou' | 'encontrado';
 interface Res { apelido: string; id?: string; estado: Estado; saldo?: number }
@@ -113,6 +114,7 @@ export function Massa() {
         </Cartao>
       )}
       <Confirmacao pedido={conf} onFechar={() => setConf(null)} />
+      <ReiniciarRatings />
     </div>
   );
 }
