@@ -1,19 +1,41 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Board, Button } from '../../ui';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Board, Button, IconSearch } from '../../ui';
 import { useLocation } from '../../app/router';
 import { carregarAberturas, filhosDa, linhaAlvo, noDe, nomeNoCaminho, type Familia, type Indice, type Linha } from '../../content/aberturas/arvore';
 import { familiaEm, gravarIdioma, lerIdioma, nomeEm, varianteEm, type Idioma } from '../../content/aberturas/traducao';
 import { formatSans } from '../train/aberturas';
 import { kv } from '../train/logic';
+import { buscador, familiasEmOrdem, semAcento, variantesEmOrdem } from './busca';
 import Sessao, { posicao, type Modo } from './Sessao';
 import { aprendida, lerProgresso, vencidas, type Progresso } from './treino';
 import '../train/train.css';
 import './aberturas.css';
 
 const PAGINA = 30;
-const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const contar = (f: Familia, p: Progresso) => f.linhas.reduce((n, l) => n + (aprendida(p, l.id) ? 1 : 0), 0);
-const abrir = (nome?: string) => { location.hash = nome ? `#/aberturas?f=${encodeURIComponent(nome)}` : '#/aberturas'; };
+const abrir = (nome?: string, variante?: string) => { location.hash = nome ? `#/aberturas?f=${encodeURIComponent(nome)}${variante ? `&v=${variante}` : ''}` : '#/aberturas'; };
+
+function Resultados({ ind, busca, idioma, onAbrir }: { ind: Indice; busca: string; idioma: Idioma; onAbrir: (familia: string, variante?: string) => void }) {
+  const buscar = useMemo(() => buscador(ind), [ind]);
+  const { familias, variantes } = useMemo(() => buscar(busca, idioma), [buscar, busca, idioma]);
+  const [mostra, setMostra] = useState(PAGINA);
+  useEffect(() => setMostra(PAGINA), [busca]);
+  if (!familias.length && !variantes.length) return <p class="muted" role="status">Nenhuma abertura encontrada.</p>;
+  return (
+    <>
+      <p class="muted" role="status">{familias.length} famílias · {variantes.length} variantes</p>
+      <ul class="ab-prox" aria-label="Resultados">
+        {familias.map((f) => (
+          <li key={f.nome}><button type="button" class="ab-item" onClick={() => onAbrir(f.nome)}><span><b>{familiaEm(f.nome, idioma)}</b></span><small>{f.linhas.length}</small></button></li>
+        ))}
+        {variantes.slice(0, mostra).map((l) => (
+          <li key={l.id}><button type="button" class="ab-item" onClick={() => onAbrir(l.familia, l.id)}><span>{nomeEm(l.nome, idioma)}</span><small>{l.eco}</small></button></li>
+        ))}
+      </ul>
+      {variantes.length > mostra && <Button variant="secondary" onClick={() => setMostra(mostra + PAGINA)}>Mostrar mais ({variantes.length - mostra})</Button>}
+    </>
+  );
+}
 
 export default function Aberturas() {
   const { query } = useLocation();
@@ -21,8 +43,12 @@ export default function Aberturas() {
   const [erro, setErro] = useState(false);
   const [fila, setFila] = useState<Linha[]>([]);
   const [idioma, setIdioma] = useState<Idioma>(() => lerIdioma(kv()));
+  const [busca, setBusca] = useState<string | null>(null); // null = campo fechado
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (busca === '') campo.current?.focus(); }, [busca])
   const botoes = (
-    <div class="chips ab-idioma" role="group" aria-label="Idioma dos nomes">
+    <div class="chips ab-idioma" role="group" aria-label="Busca e idioma dos nomes">
+      <button type="button" class="chip ab-lupa" aria-label="Buscar abertura" aria-pressed={busca !== null} onClick={() => setBusca(busca === null ? '' : null)}><IconSearch width={20} height={20} /></button>
       {(['pt', 'en'] as const).map((v) => <button key={v} type="button" class="chip" aria-pressed={idioma === v} onClick={() => { gravarIdioma(kv(), v); setIdioma(v); }}>{v.toUpperCase()}</button>)}
     </div>
   );
@@ -45,22 +71,21 @@ export default function Aberturas() {
   return (
     <div class="screen stack">
       {botoes}
-      {familia ? <Pagina key={familia.nome} ind={ind} f={familia} idioma={idioma} /> : <Lista ind={ind} onRevisar={setFila} idioma={idioma} />}
+      {busca !== null && <input class="ab-busca" type="search" ref={campo} placeholder="Nome da abertura (ex.: Siciliana Najdorf)" aria-label="Nome da abertura" value={busca} onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />}
+      {busca?.trim() ? <Resultados ind={ind} busca={busca} idioma={idioma} onAbrir={(f, v) => { setBusca(null); abrir(f, v); }} />
+        : familia ? <Pagina key={`${familia.nome}|${query.v ?? ''}`} ind={ind} f={familia} idioma={idioma} inicial={ind.linhas.get(query.v ?? '')?.sans} />
+        : <Lista ind={ind} onRevisar={setFila} idioma={idioma} />}
     </div>
   );
 }
 
 function Lista({ ind, onRevisar, idioma }: { ind: Indice; onRevisar: (l: Linha[]) => void; idioma: Idioma }) {
-  const [busca, setBusca] = useState('');
   const [cor, setCor] = useState<'' | 'w' | 'b'>('');
   const [eco, setEco] = useState('');
   const [mostra, setMostra] = useState(PAGINA);
   const prog = useMemo(() => lerProgresso(kv()), []);
-  const todas = useMemo(() => [...ind.familias.values()]
-    .map((f) => ({ f, texto: semAcento([f.nome, f.pt, ...f.ecos, ...f.linhas.flatMap((l) => [l.nome, nomeEm(l.nome, 'pt')])].join('|')) }))
-    .sort((a, b) => b.f.linhas.length - a.f.linhas.length), [ind]);
-  const q = semAcento(busca.trim());
-  const lista = todas.filter(({ f, texto }) => (!q || texto.includes(q)) && (!cor || f.cor === cor) && (!eco || f.ecos.some((e) => e[0] === eco)));
+  const todas = useMemo(() => familiasEmOrdem(ind.familias.values(), idioma), [ind, idioma]);
+  const lista = todas.filter((f) => (!cor || f.cor === cor) && (!eco || f.ecos.some((e) => e[0] === eco)));
   const devidas = useMemo(() => vencidas(prog, Date.now()).map((id) => ind.linhas.get(id)).filter((l): l is Linha => !!l), [ind, prog]);
   const feitas = Object.keys(prog).filter((id) => aprendida(prog, id) && ind.linhas.has(id)).length;
   const filtrar = (fn: () => void) => { fn(); setMostra(PAGINA); };
@@ -70,7 +95,6 @@ function Lista({ ind, onRevisar, idioma }: { ind: Indice; onRevisar: (l: Linha[]
       <h1 class="screen-title">Aberturas</h1>
       <p class="muted">{ind.familias.size} famílias · {ind.linhas.size} variantes · você aprendeu {feitas}</p>
       {devidas.length > 0 && <Button onClick={() => onRevisar(devidas.slice(0, 20))}>Revisar agora ({devidas.length})</Button>}
-      <input class="ab-busca" type="search" placeholder="Buscar nome ou código (ex.: Najdorf, B90)" aria-label="Buscar abertura" value={busca} onInput={(e) => filtrar(() => setBusca((e.target as HTMLInputElement).value))} />
       <div class="chips" role="group" aria-label="Cor">
         {([['', 'Todas'], ['w', 'Brancas'], ['b', 'Pretas']] as const).map(([v, t]) => <button key={v} type="button" class="chip" aria-pressed={cor === v} onClick={() => filtrar(() => setCor(v))}>{t}</button>)}
       </div>
@@ -80,12 +104,12 @@ function Lista({ ind, onRevisar, idioma }: { ind: Indice; onRevisar: (l: Linha[]
       <label class="ab-campo">Família
         <select value="" onChange={(e) => abrir((e.target as HTMLSelectElement).value)}>
           <option value="">Escolher…</option>
-          {todas.map(({ f }) => f).sort((a, b) => familiaEm(a.nome, idioma).localeCompare(familiaEm(b.nome, idioma))).map((f) => <option key={f.nome} value={f.nome}>{familiaEm(f.nome, idioma)}</option>)}
+          {todas.map((f) => <option key={f.nome} value={f.nome}>{familiaEm(f.nome, idioma)}</option>)}
         </select>
       </label>
       {!lista.length && <p class="muted" role="status">Nenhuma abertura encontrada.</p>}
       <ul class="ab-cartoes">
-        {lista.slice(0, mostra).map(({ f }) => {
+        {lista.slice(0, mostra).map((f) => {
           const n = contar(f, prog);
           return (
             <li key={f.nome}>
@@ -104,8 +128,8 @@ function Lista({ ind, onRevisar, idioma }: { ind: Indice; onRevisar: (l: Linha[]
   );
 }
 
-function Pagina({ ind, f, idioma }: { ind: Indice; f: Familia; idioma: Idioma }) {
-  const [sans, setSans] = useState<string[]>(f.base.sans);
+function Pagina({ ind, f, idioma, inicial }: { ind: Indice; f: Familia; idioma: Idioma; inicial?: string[] }) {
+  const [sans, setSans] = useState<string[]>(inicial ?? f.base.sans);
   const [cor, setCor] = useState(f.cor);
   const [modo, setModo] = useState<Modo | null>(null);
   const [busca, setBusca] = useState('');
@@ -116,7 +140,7 @@ function Pagina({ ind, f, idioma }: { ind: Indice; f: Familia; idioma: Idioma })
   const no = noDe(ind, sans);
   const prox = no ? filhosDa(no, f.nome) : [];
   const q = semAcento(busca.trim());
-  const lista = f.linhas.filter((l) => !q || semAcento(`${l.nome} ${nomeEm(l.nome, 'pt')} ${l.eco}`).includes(q));
+  const lista = variantesEmOrdem(f.linhas, idioma).filter((l) => !q || semAcento(`${l.nome} ${nomeEm(l.nome, 'pt')} ${l.eco}`).includes(q));
 
   if (modo) return <><h1 class="screen-title">{familiaEm(f.nome, idioma)}</h1><Sessao idioma={idioma} ind={ind} familia={f} linha={linha} modo={modo} cor={cor} onSair={() => setModo(null)} /></>;
 
