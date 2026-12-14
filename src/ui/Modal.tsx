@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { useVoltar } from '../platform/voltar';
 
 export interface ModalProps {
   title: string;
@@ -15,6 +16,7 @@ export function Modal({ title, onClose, children, actions }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useVoltar(() => closeRef.current());
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;

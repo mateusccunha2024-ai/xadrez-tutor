@@ -9,6 +9,7 @@ import {
 import { lancesDoLivro } from './escola';
 import { kv, legalDests } from './logic';
 import './aberturas.css';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 // Um cliente só (cache em memória vale para a sessão inteira).
 const explorer = makeExplorer(getJson);
@@ -148,6 +149,7 @@ function Repertoire({ lines, update }: { lines: RepLine[]; update: (l: RepLine[]
   const [queue, setQueue] = useState<{ line: RepLine; scheduled: boolean }[] | null>(null);
   const due = dueLines(lines, Date.now());
 
+  useVoltar(!!queue?.length && (() => setQueue(null)), PRIO.tela);
   if (queue && queue.length) {
     const cur = queue[0];
     return (

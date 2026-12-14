@@ -244,3 +244,5 @@ body { overflow-wrap: break-word; }
 
 /* 6 abas + "Mais" em 360px: "Aberturas" cabe inteiro */
 @media (max-width: 400px) { .bnav__item { font-size: 0.66rem; letter-spacing: -0.01em; } }
+/* pergunta do voltar do Android: acima da tela de ligação */
+.voltar-pergunta .modal-back { z-index: 1100; }

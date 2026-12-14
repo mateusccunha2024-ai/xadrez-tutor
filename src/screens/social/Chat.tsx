@@ -21,6 +21,7 @@ import { agruparBolhas, duracaoTexto, fraseTexto, gestoGravacao, horaCurta, lerL
 import { Avatar, AudioPilula, IcPausa, IcCamera, IcEnviar, IcFone, IcGaleria, IcLixo, IcMais, IcMic, IcRelogio, IcVideo, IcVoltar, TelaLigacao } from './ui';
 import { msgErro } from './index';
 import { abrirPartidaOnline } from '../online';
+import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
 
 const MOTIVO_TXT: Record<MotivoDenunciaSocial, string> = {
   assedio: 'Assédio ou ameaça', ofensivo: 'Ofensivo', conteudo_improprio: 'Conteúdo impróprio', spam: 'Spam', menor: 'Criança em risco', outro: 'Outro motivo',
@@ -236,6 +237,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const titulo = resumo ? nomeConversa(resumo, conta.id) : 'Conversa';
   const lidoPeloOutro = (m: Mensagem) => !!resumo && resumo.membros.some((x) => x.id !== conta.id && (resumo.lidos[x.id] ?? 0) >= m.id);
   const emLigacao = lig !== 'idle' && lig !== 'fim' && lig !== 'falhou';
+  useGuardaVoltar(emLigacao ? { titulo: 'Encerrar a ligação?', texto: 'Sair desta conversa desliga a chamada.', aoSair: () => (lig === 'tocando' ? ligRef.current?.recusar() : ligRef.current?.desligar()) } : null);
   const ultimoMeuId = [...lista].reverse().find((m) => m.de === conta.id && m.tipo !== 'sistema' && m.tipo !== 'ligacao')?.id;
   const amigoDm = outro ? amigos.find((a) => a.id === outro.id) : undefined;
   const presenca = digitando ? `${digitando} está digitando…`
@@ -452,6 +454,7 @@ function Midia({ convId, id, tipo, dur, seed, meu }: { convId: string; id: strin
   const blob = useRef<Blob | null>(null);
   const [somUrl, setSomUrl] = useState('');
   const [cheia, setCheia] = useState(false);
+  useVoltar(cheia && (() => setCheia(false)));
   const som = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     let u = '', a = '', vivo = true;

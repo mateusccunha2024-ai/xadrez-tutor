@@ -10,6 +10,7 @@ import Sessao, { posicao, type Modo } from './Sessao';
 import { aprendida, lerProgresso, vencidas, type Progresso } from './treino';
 import '../train/train.css';
 import './aberturas.css';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 const PAGINA = 30;
 const contar = (f: Familia, p: Progresso) => f.linhas.reduce((n, l) => n + (aprendida(p, l.id) ? 1 : 0), 0);
@@ -44,6 +45,8 @@ export default function Aberturas() {
   const [fila, setFila] = useState<Linha[]>([]);
   const [idioma, setIdioma] = useState<Idioma>(() => lerIdioma(kv()));
   const [busca, setBusca] = useState<string | null>(null); // null = campo fechado
+  useVoltar(busca !== null && (() => setBusca(null)));
+  useVoltar(fila.length > 0 && (() => setFila([])), PRIO.tela);
   const campo = useRef<HTMLInputElement>(null);
   useEffect(() => { if (busca === '') campo.current?.focus(); }, [busca])
   const botoes = (
@@ -132,6 +135,7 @@ function Pagina({ ind, f, idioma, inicial }: { ind: Indice; f: Familia; idioma: 
   const [sans, setSans] = useState<string[]>(inicial ?? f.base.sans);
   const [cor, setCor] = useState(f.cor);
   const [modo, setModo] = useState<Modo | null>(null);
+  useVoltar(modo !== null && (() => setModo(null)), PRIO.tela);
   const [busca, setBusca] = useState('');
   const [mostra, setMostra] = useState(PAGINA);
   const prog = useMemo(() => lerProgresso(kv()), [modo]);

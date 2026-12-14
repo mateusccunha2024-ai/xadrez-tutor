@@ -15,6 +15,7 @@ import { KeyMoments } from './KeyMoments';
 import { ExplainPanel, type ExplainView } from './Explain';
 import '../play/play.css';
 import './review.css';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 const DEPTH = 10;
 
@@ -143,6 +144,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
   const you = (c: 'w' | 'b') => (c === student ? ' (você)' : '');
   const orientation = student === 'w' ? 'white' : 'black';
 
+  useVoltar(tutor && (() => setTutor(false)), PRIO.tela);
   if (tutor) return <Tutor input={input} mistakes={mistakes} onExit={() => setTutor(false)} />;
 
   return (

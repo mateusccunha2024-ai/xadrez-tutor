@@ -8,11 +8,13 @@ import { GOAL_TEXT, judge, type PromoMark, type Verdict } from './finais';
 import { FINAIS_ESCOLA, finalAtual, finalDominado, loadFinaisEsc, progressoFinais, salvarFinalEsc, verboObjetivo, VITORIAS_PARA_DOMINAR, type FinalEscola } from './escolaFinaisDados';
 import { kv, legalDests, UCI_RE } from './logic';
 import { tocarSom } from './escolaFx';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 /** Trilha de finais essenciais: cada final é treinado contra o motor até vencer (ou empatar) 3 vezes. */
 export default function FinaisEscola() {
   const [prog, setProg] = useState(() => loadFinaisEsc(kv()));
   const [aberto, setAberto] = useState<FinalEscola | null>(null);
+  useVoltar(aberto && (() => { setAberto(null); setProg(loadFinaisEsc(kv())); }), PRIO.tela);
   if (aberto) return <Treino key={aberto.id} final={aberto} onExit={() => { setAberto(null); setProg(loadFinaisEsc(kv())); }} />;
   const { dominados, total } = progressoFinais(prog);
   const atual = finalAtual(prog);

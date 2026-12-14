@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { EVENTO_ATUALIZAR, EVENTO_SINO, ID_ATUALIZACAO, lerSino, limparSino, marcarLidas, type Notif } from '../platform/sino';
 import { Icone } from './icons';
 import './sino.css';
+import { useVoltar } from '../platform/voltar';
 
 const quando = (t: number) => { const m = Math.round((Date.now() - t) / 60_000); return m < 1 ? 'agora' : m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
 
@@ -10,6 +11,7 @@ export function Sino() {
   const [lista, setLista] = useState<Notif[]>(lerSino);
   const [aberto, setAberto] = useState(false);
   useEffect(() => { const f = () => setLista(lerSino()); window.addEventListener(EVENTO_SINO, f); return () => window.removeEventListener(EVENTO_SINO, f); }, []);
+  useVoltar(aberto && (() => setAberto(false)));
   const n = lista.filter((x) => !x.lida).length;
   const abrir = () => { setAberto(!aberto); if (!aberto && n) marcarLidas(); };
   return (

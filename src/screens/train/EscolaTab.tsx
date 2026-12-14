@@ -22,6 +22,7 @@ import FinaisTab from './FinaisTab';
 import { loadMetodo } from './escolaMetodoDados';
 import '../../ui/hub.css';
 import { Icone } from '../../ui';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 const NIVEIS: { id: Nivel | 'todos'; nome: string }[] = [
   { id: 'todos', nome: 'Todos' },
@@ -96,6 +97,7 @@ export default function EscolaTab({ lessonId, subInicial, licoesId }: { lessonId
       </div>
     );
   }
+  useVoltar(open && (() => { setOpen(null); setProg(loadEscola(kv())); }), PRIO.tela);
   if (open) return <EscolaLesson key={open.id} licao={open} onExit={() => { setOpen(null); setProg(loadEscola(kv())); }} onAbrir={(l) => { setProg(loadEscola(kv())); setOpen(l); }} />;
 
   return (

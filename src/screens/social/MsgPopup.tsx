@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import './popup.css';
 import { avatarDe, tituloPopup, type Popup } from '../../social/popup';
 import { Avatar } from './ui';
+import { useVoltar } from '../../platform/voltar';
 
 export const POPUP_MS = 4000;
 /** Arrastar para cima além disto (px) fecha. */
@@ -14,6 +15,7 @@ export function MsgPopup({ popup, onFechar }: { popup: Popup; onFechar(): void }
   const arrastou = useRef(false);
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
+  useVoltar(() => fechar.current());
   useEffect(() => {
     const t = setTimeout(() => fechar.current(), POPUP_MS);
     return () => clearTimeout(t);

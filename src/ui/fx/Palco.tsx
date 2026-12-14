@@ -8,6 +8,7 @@ import { efeitosPermitidos } from '../motion';
 import { PRIORIDADE, useVezFx } from './fila';
 import { tocarFx, type SomFx } from './sons';
 import './fx.css';
+import { useVoltar } from '../../platform/voltar';
 
 export interface PalcoProps {
   /** Nome do diálogo para leitores de tela. */
@@ -49,6 +50,7 @@ function PalcoAberto({ rotulo, onFechar, duracao, botao = 'Continuar', som, clas
   const btn = useRef<HTMLButtonElement>(null);
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
+  useVoltar(() => fechar.current());
   const [estatico] = useState(() => !efeitosPermitidos());
 
   useEffect(() => {

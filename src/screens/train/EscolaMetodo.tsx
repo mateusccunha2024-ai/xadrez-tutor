@@ -13,6 +13,7 @@ import {
   planoDiario, pontosProximidade, radarAreas, radarPoligono, registrarResultado, revisoesVencidas, saveMetodo, VIS_SEGUNDOS, type MetodoEstado, type PlanoItem,
 } from './escolaMetodoDados';
 import Exercicios from './EscolaExercicios';
+import { PRIO, useVoltar } from '../../platform/voltar';
 
 type Sub = 'plano' | 'revisao' | 'visao' | 'mestre' | 'radar';
 const SUBS: { id: Sub; nome: string }[] = [{ id: 'plano', nome: 'Plano do dia' }, { id: 'revisao', nome: 'Revisão' }, { id: 'visao', nome: 'Visualização' }, { id: 'mestre', nome: 'Jogue como o mestre' }, { id: 'radar', nome: 'Radar' }];
@@ -46,6 +47,7 @@ function Plano({ estado, registrar, ir }: { estado: MetodoEstado; registrar: (ex
   const [treino, setTreino] = useState<PlanoItem | null>(null);
   const agora = useMemo(() => Date.now(), []);
   const plano = useMemo(() => planoDiario(min, estado, agora), [min, estado, agora]);
+  useVoltar(treino && (() => setTreino(null)), PRIO.tela);
   if (treino?.tema) {
     const lista = exerciciosDoTema(treino.tema, nivelAtual(estado), 5, dayIndex(agora));
     return (
@@ -92,6 +94,7 @@ function Revisao({ estado, registrar }: { estado: MetodoEstado; registrar: (ex: 
   const hoje = revisoesDeHoje(estado, Date.now());
   const dom = contarDominadas(estado);
   const calcs = useMemo(() => calculosVencidos(estado, Date.now()).map((id) => CALCULO.find((c) => c.id === id)).filter((c): c is LicaoCalculo => !!c), []);
+  useVoltar(rodando && (() => setRodando(false)), PRIO.tela);
   if (rodando) return <Exercicios lista={lista} onResultado={registrar} onFim={() => setRodando(false)} onSair={() => setRodando(false)} rotuloFim="Concluir revisão" />;
   return (
     <Card title="Repetição espaçada">

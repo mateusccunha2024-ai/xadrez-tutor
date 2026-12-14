@@ -3,6 +3,7 @@ import { IconChevronUp, IconProfile } from '../ui';
 import { getProgress } from '../services';
 import { loadSnapshot } from '../platform';
 import './painel.css';
+import { useVoltar } from '../platform/voltar';
 
 /** Atalhos do painel "Mais": seções que antes ficavam escondidas dentro de Perfil > Aparência. */
 export const SECOES_PAINEL: { id: string; titulo: string; links: { label: string; href: string }[] }[] = [
@@ -46,6 +47,8 @@ export function PainelMais({ fora = [], pendente = false }: { fora?: { key: stri
     setAberto(false);
     if (devolverFoco) botao.current?.focus();
   };
+
+  useVoltar(aberto && (() => fechar()));
 
   useLayoutEffect(() => {
     if (!aberto) return;

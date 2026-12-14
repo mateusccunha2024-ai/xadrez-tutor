@@ -1,5 +1,9 @@
 # Changelog
 
+## Botão voltar do Android (2026-12-14)
+- Voltar fecha o que está aberto (modal, menu, foto, busca, teclado) ou volta uma tela; no Início, "Toque de novo para sair".
+- Partida ou ligação em andamento: pergunta antes de sair.
+
 ## Segurança, privacidade e CI (2026-12-14)
 - App Android sem backup do sistema (`allowBackup=false`).
 - Chat: teto contra enxurrada por conta (120 mensagens por minuto).

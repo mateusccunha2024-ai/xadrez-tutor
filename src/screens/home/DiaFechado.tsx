@@ -5,6 +5,7 @@ import { createPortal } from 'preact/compat';
 import { Button, Contador, Icone, Mascot, ProgressRing } from '../../ui';
 import { efeitosPermitidos } from '../../ui/motion';
 import { shareText } from '../../platform/share';
+import { useVoltar } from '../../platform/voltar';
 
 export interface DiaFechadoProps {
   /** Sequência já contando hoje. */
@@ -49,6 +50,8 @@ export function DiaFechado({ sequencia, xpHoje, previa, faltaMin = 0, onClose }:
     document.addEventListener('keydown', onKey);
     return () => { if (t) clearTimeout(t); document.removeEventListener('keydown', onKey); antes?.focus?.(); };
   }, []);
+
+  useVoltar(() => fechar.current());
 
   const compartilhar = async () => {
     const r = await shareText(textoCompartilhar(sequencia));

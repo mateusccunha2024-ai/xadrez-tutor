@@ -17,6 +17,7 @@ import { RecordeWatcher } from './RecordeWatcher';
 import { AvatarWatcher } from './AvatarWatcher';
 import { ContaWatcher } from './ContaWatcher';
 import { PushPrompt } from './PushPrompt';
+import { VoltarAndroid } from './VoltarAndroid';
 import { PainelMais } from './PainelMais';
 import { TopoPC } from './TopoPC';
 import { ligarAtalhos, usePC } from './pc';
@@ -95,6 +96,7 @@ export function App() {
       <AvatarWatcher />
       <ContaWatcher />
       <PushPrompt />
+      <VoltarAndroid />
       <ReceberFigurinhas />
       {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} pendente={socialPendente && barra.noMais.some((n) => n.key === 'profile')} />} />}
     </div>

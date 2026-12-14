@@ -34,6 +34,7 @@ const avisarIdade = () => { try { window.dispatchEvent(new Event(IDADE_EVENT)); 
 import { social } from '../../social/api';
 import { dataUrl, validarFigurinha, type Figurinha } from '../../figurinhas/logica';
 import { lancesSan, materialDoFen, textoDelta, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
+import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
@@ -361,6 +362,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const novaMsg = (m: MsgChat) => { chatRef.current = addChat(chatRef.current, m, jogo.id); setChat(chatRef.current); };
   const [bloqueados, setBloqueados] = useState<string[]>(() => lerBloqueados());
   const [confirma, setConfirma] = useState<'desistir' | 'denunciar' | null>(null);
+  useVoltar(confirma !== null && (() => setConfirma(null)));
+  useGuardaVoltar(est && !est.fim && diasDoRitmo(jogo.ritmo) === 0 ? { titulo: 'Sair da partida?', texto: 'Numa partida online, sair pode contar como abandono.' } : null);
   const [registro, setRegistro] = useState<Registro | null>(null);
   const canal = useRef<Canal | null>(null);
   const salvo = useRef(false);
