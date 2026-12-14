@@ -1,0 +1,20 @@
+/** Nomes em português das famílias mais conhecidas; as demais (e as variantes) ficam com o nome original. */
+export const NOMES_PT: Record<string, string> = {
+  'Sicilian Defense': 'Defesa Siciliana', 'Ruy Lopez': 'Ruy López (Espanhola)', 'French Defense': 'Defesa Francesa',
+  "Queen's Gambit Declined": 'Gambito da Dama Recusado', "Queen's Gambit Accepted": 'Gambito da Dama Aceito', "Queen's Gambit": 'Gambito da Dama',
+  'Italian Game': 'Abertura Italiana', 'English Opening': 'Abertura Inglesa', "King's Gambit": 'Gambito do Rei',
+  "King's Gambit Accepted": 'Gambito do Rei Aceito', "King's Gambit Declined": 'Gambito do Rei Recusado',
+  "King's Indian Defense": 'Defesa Índia do Rei', "Queen's Indian Defense": 'Defesa Índia da Dama', 'Nimzo-Indian Defense': 'Defesa Nimzo-Índia',
+  'Bogo-Indian Defense': 'Defesa Bogo-Índia', 'Old Indian Defense': 'Defesa Índia Antiga', 'Indian Defense': 'Defesa Índia',
+  'Caro-Kann Defense': 'Defesa Caro-Kann', "Queen's Pawn Game": 'Jogo do Peão da Dama', "King's Pawn Game": 'Jogo do Peão do Rei',
+  'Semi-Slav Defense': 'Defesa Semi-Eslava', 'Slav Defense': 'Defesa Eslava', 'Dutch Defense': 'Defesa Holandesa', 'Benoni Defense': 'Defesa Benoni',
+  'Grünfeld Defense': 'Defesa Grünfeld', 'Alekhine Defense': 'Defesa Alekhine', 'Scotch Game': 'Abertura Escocesa',
+  "Petrov's Defense": 'Defesa Petrov (Russa)', 'Four Knights Game': 'Quatro Cavalos', 'Three Knights Opening': 'Três Cavalos',
+  'Zukertort Opening': 'Abertura Zukertort', 'Scandinavian Defense': 'Defesa Escandinava', 'Philidor Defense': 'Defesa Philidor',
+  'Réti Opening': 'Abertura Réti', 'Nimzowitsch Defense': 'Defesa Nimzowitsch', 'Vienna Game': 'Abertura Vienense',
+  "Bishop's Opening": 'Abertura do Bispo', 'Modern Defense': 'Defesa Moderna', 'Catalan Opening': 'Abertura Catalã', 'Pirc Defense': 'Defesa Pirc',
+  'Bird Opening': 'Abertura Bird', 'Tarrasch Defense': 'Defesa Tarrasch', 'Polish Opening': 'Abertura Polonesa',
+  "King's Indian Attack": 'Ataque Índio do Rei', 'Hungarian Opening': 'Abertura Húngara', 'Center Game': 'Jogo do Centro',
+  'Latvian Gambit': 'Gambito Letão', 'Ponziani Opening': 'Abertura Ponziani', 'Trompowsky Attack': 'Ataque Trompowsky',
+  'Danish Gambit': 'Gambito Dinamarquês', 'Elephant Gambit': 'Gambito Elefante', 'Benko Gambit': 'Gambito Benko', 'London System': 'Sistema Londres',
+};
