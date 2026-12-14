@@ -7,6 +7,7 @@ import './ui/icons.css';
 import './ui/motion.css';
 import './ui/estilos.css';
 import './ui/mdb.css';
+import './ui/compacto.css';
 import './app/teclado';
 import { aplicarAnimacoes, aplicarEscala } from './ui/motion';
 import { App } from './app/App';

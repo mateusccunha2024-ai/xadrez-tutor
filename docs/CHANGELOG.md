@@ -1,5 +1,8 @@
 # Changelog
 
+## Design mais compacto em todas as telas (2026-12-14)
+- Botões, cartões, fontes, barras e espaçamentos menores e com menos borda, no PC e no celular (toque segue em 44 px). Tabuleiro maior na partida, com controles discretos.
+
 ## 2026-12-15 — Puzzles voltam a somar pontos na Liga
 - Bug: com vários puzzles seguidos, o 2º envio da fila batia no intervalo mínimo do servidor (429) e o app tratava como falha, dobrando a espera até 10 min. Os pontos chegavam aos poucos e pareciam travados. Agora 429 só espera o próximo envio normal (12 s).
 - Teto diário de puzzles que contam pontos: 100 → 300 (600 pontos de Liga por dia).
