@@ -4,6 +4,10 @@ name = "xadrez-tutor-server"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+# Estornos da Play (src/economia/estorno.ts): 4 vezes por dia.
+[triggers]
+crons = ["17 */6 * * *"]
+
 # Crie o KV com `wrangler kv namespace create KV` e cole o id abaixo.
 [[kv_namespaces]]
 binding = "KV"

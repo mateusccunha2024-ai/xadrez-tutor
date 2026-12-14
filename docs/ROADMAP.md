@@ -155,7 +155,7 @@ Interface e mecanismos
 - [ ] Testar no aparelho e fazer uma compra real numa faixa de teste da Play.
 - [ ] Atualizar os cenários antigos de `e2e/run.cjs` (9 falham porque a interface mudou).
 - [x] Idade: quem declarou menos de 13 só muda pelo ADM.
-- [ ] Estorno (voided purchases): pronto na branch `estorno-compras`, falta o merge na main.
+- [x] Estorno (voided purchases): servidor consulta a Play 4x por dia.
 
 ## Fase P (2026-12-11) — progressão constante e motivação saudável — docs/PROGRESSAO.md
 - [x] P1. 10 lições novas na Biblioteca + selos de maestria por trilha (Bronze/Prata/Ouro) com meta curta e XP ao concluir.

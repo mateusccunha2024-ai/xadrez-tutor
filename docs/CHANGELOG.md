@@ -7,6 +7,9 @@
 - Puzzles: o rating local passa a ser Glicko (o valor atual é mantido).
 - ADM → Ações em massa: "Reiniciar ratings de todos", com dupla confirmação, cópia em cada conta e Desfazer. Ainda não foi executado.
 
+## Estorno de compras (2026-12-14)
+- O servidor consulta a Voided Purchases API 4x por dia: assinatura estornada é desativada e moedas estornadas saem do saldo (nunca abaixo de zero). Compras de moedas feitas antes disto não têm dono registrado.
+
 ## Botão voltar do Android (2026-12-14)
 - Voltar fecha o que está aberto (modal, menu, foto, busca, teclado) ou volta uma tela; no Início, "Toque de novo para sair".
 - Partida ou ligação em andamento: pergunta antes de sair.

@@ -2,6 +2,7 @@ import { askCoach, estimateTokens } from './coach';
 import { allowedOrigins, corsHeaders } from './cors';
 import { signJwt, verifyJwt, type Claims } from './jwt';
 import { signFala, verifyFala } from './history';
+import { processarEstornos } from './economia/estorno';
 import { checkIntegrity } from './integrity';
 import { consumeIpDaily, consumeQuota, dailyLimit, ipRateLimit, permissoesDaConta, refundBudget, refundIpDaily, refundQuota, reserveBudget, usedToday } from './limits';
 import { RECHECK_MS, premiumStillActive, readRecord, verifyWithGoogle, type PurchaseRecord } from './play';
@@ -288,4 +289,9 @@ export async function handle(request: Request, env: Env, deps: Deps = defaultDep
 
 export default {
   fetch: (request: Request, env: Env) => handle(request, env),
+  // estornos da Play (Cron Trigger do wrangler.toml); sem credencial da Play não faz nada
+  scheduled: async (_evento: unknown, env: Env) => {
+    const r = await processarEstornos(env, defaultDeps);
+    console.log('estornos', JSON.stringify(r));
+  },
 };
