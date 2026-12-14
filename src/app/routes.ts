@@ -8,6 +8,7 @@ const Bots = lazyTela(() => import('../screens/bots'));
 const Review = lazyTela(() => import('../screens/review'));
 const AnalysisBoard = lazyTela(() => import('../screens/analysis-board'));
 const Train = lazyTela(() => import('../screens/train'));
+const Aberturas = lazyTela(() => import('../screens/aberturas'));
 const Chesscom = lazyTela(() => import('../screens/chesscom'));
 const Online = lazyTela(() => import('../screens/online'));
 const Social = lazyTela(() => import('../screens/social'));
@@ -20,7 +21,7 @@ const Rankings = lazyTela(() => import('../screens/rankings'));
 const Onboarding = lazyTela(() => import('../screens/onboarding'));
 const DesignPage = lazyTela(() => import('../ui/DesignPage').then((m) => ({ default: m.DesignPage })));
 
-export type NavKey = 'home' | 'train' | 'play' | 'rankings' | 'colecao' | 'profile';
+export type NavKey = 'home' | 'train' | 'aberturas' | 'play' | 'rankings' | 'colecao' | 'profile';
 
 export interface Route {
   path: string;
@@ -39,6 +40,7 @@ export const routes: Route[] = [
   { path: '/analise-livre', title: 'Tabuleiro de análise', component: AnalysisBoard, nav: 'play' },
   { path: '/online', title: 'Jogar online', component: Online, nav: 'play' },
   { path: '/train', title: 'Treinar', component: Train, nav: 'train' },
+  { path: '/aberturas', title: 'Aberturas', component: Aberturas, nav: 'aberturas' },
   { path: '/rankings', title: 'Rankings', component: Rankings, nav: 'rankings' },
   { path: '/colecao', title: 'Coleção', component: Colecao, nav: 'colecao' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'play' },
@@ -61,6 +63,7 @@ export function precarregarAbas(): void {
 export const navItems: { key: NavKey; label: string; href: string }[] = [
   { key: 'home', label: 'Início', href: '#/' },
   { key: 'train', label: 'Treinar', href: '#/train' },
+  { key: 'aberturas', label: 'Aberturas', href: '#/aberturas' },
   { key: 'play', label: 'Jogar', href: '#/play' },
   { key: 'rankings', label: 'Liga', href: '#/rankings' },
   { key: 'colecao', label: 'Coleção', href: '#/colecao' },

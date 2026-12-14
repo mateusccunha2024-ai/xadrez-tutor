@@ -56,8 +56,8 @@ describe('roteador', () => {
     expect(matchRoute(routes, '/design').path).toBe('/design');
   });
   it('barra inferior: Início · Treinar · Jogar · Liga · Coleção · Perfil', () => {
-    expect(navItems.map((n) => n.label)).toEqual(['Início', 'Treinar', 'Jogar', 'Liga', 'Coleção', 'Perfil']);
-    expect(navItems.map((n) => n.href)).toEqual(['#/', '#/train', '#/play', '#/rankings', '#/colecao', '#/profile']);
+    expect(navItems.map((n) => n.label)).toEqual(['Início', 'Treinar', 'Aberturas', 'Jogar', 'Liga', 'Coleção', 'Perfil']);
+    expect(navItems.map((n) => n.href)).toEqual(['#/', '#/train', '#/aberturas', '#/play', '#/rankings', '#/colecao', '#/profile']);
     // fora da barra, mas continuam com rota e marcam uma aba
     expect(routes.find((r) => r.path === '/amigos')?.nav).toBe('profile');
     expect(routes.find((r) => r.path === '/assistir')?.nav).toBe('profile');

@@ -70,6 +70,15 @@ export function mesclarChave(k: string, a: string | undefined, b: string | undef
     return localNovo ? a : b;
   }
   if (!pa.ok || !pb.ok) return localNovo ? a : b;
+  // revisão das aberturas: por linha vence o treino mais recente (um erro novo não é desfeito pelo outro aparelho)
+  if (k === 'xt.aberturas' && obj(pa.v) && obj(pb.v)) {
+    const o: Record<string, unknown> = { ...pa.v };
+    for (const [id, f] of Object.entries(pb.v)) {
+      const meu = o[id];
+      if (!obj(meu) || (obj(f) && Number(f.at) > Number(meu.at))) o[id] = f;
+    }
+    return JSON.stringify(o);
+  }
   return JSON.stringify(mesclarValor(pa.v, pb.v, localNovo));
 }
 

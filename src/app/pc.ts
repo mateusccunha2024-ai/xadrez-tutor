@@ -22,6 +22,7 @@ export const MENU_PC: { href: string; label: string; tecla: string }[] = [
   { href: '#/play', label: 'Jogar', tecla: '2' },
   { href: '#/train', label: 'Treinar', tecla: '3' },
   { href: '#/train?aba=escola', label: 'Escola', tecla: '4' },
+  { href: '#/aberturas', label: 'Aberturas', tecla: '0' },
   { href: '#/rankings', label: 'Liga', tecla: '5' },
   { href: '#/amigos', label: 'Amigos', tecla: '6' },
   { href: '#/colecao', label: 'Coleção', tecla: '7' },
