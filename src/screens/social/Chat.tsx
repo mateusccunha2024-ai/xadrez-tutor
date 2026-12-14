@@ -314,9 +314,6 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
           </div>
         ) : (
           <>
-            <div class="so__frases" aria-label="Frases rápidas">
-              {SOCIAL_FRASES.slice(0, 5).map((f) => <button key={f.id} type="button" class="so__chip" onClick={() => void enviarFrase(f.id)}>{f.texto}</button>)}
-            </div>
             {figAberta && <PickerFigurinhas onEscolher={(f) => void enviarFigurinha(f)} onFechar={() => setFigAberta(false)} />}
             <form class="so__compose" onSubmit={enviarTexto}>
               {!gravando && !previa && (
