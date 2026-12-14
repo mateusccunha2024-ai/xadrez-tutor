@@ -323,7 +323,7 @@ describe('partida completa pelo servidor (2 clientes simulados)', () => {
     return { s, a, b, jogoId };
   }
 
-  it('jogada completa, mate, rating Glicko-2 aplicado e histórico gravado', async () => {
+  it('jogada completa, mate, rating Glicko aplicado e histórico gravado', async () => {
     const { s, a, b, jogoId } = await partida(true);
     const { jogadores } = await s.ligar(jogoId, a, b);
     const porCor = Object.fromEntries(jogadores.map((j) => [j.cor, j]));

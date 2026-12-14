@@ -84,3 +84,22 @@ describe('migração: um rating por ritmo', () => {
     expect(migrarRating(c).pools?.blitz?.rating).toBe(1580);
   });
 });
+
+describe('Glicko na partida e na conta', () => {
+  it('começo de partida valendo traz a previsão (+/−) e marca provisório; some depois do 2º lance', async () => {
+    const { core } = await comecar();
+    const e = core.estado(0);
+    expect(e.previsao?.b.vitoria).toBeGreaterThan(0);
+    expect(e.previsao?.b.derrota).toBeLessThanOrEqual(0);
+    expect(e.provisorio).toEqual({ b: true, p: true });
+    const depois = await comecar('10+0', ['e2e4', 'e7e5']);
+    expect(depois.core.estado(3000).previsao).toBeUndefined();
+  });
+  it('RD do ritmo sobe com o tempo sem jogar (só quando há data da última partida)', () => {
+    const c = { pools: { blitz: { rating: 500, rd: 60, vol: 0.06, partidas: 40, em: 0 } } } as Pick<ContaRec, 'pools'>;
+    expect(ratingDoPool(c, 'blitz').rd).toBe(60);
+    expect(ratingDoPool(c, 'blitz', 10 * 7 * 86400_000).rd).toBeGreaterThan(110);
+    expect(ratingDoPool(c, 'blitz', 10 * 7 * 86400_000).rating).toBe(500);
+    expect(ratingDoPool(c, 'bullet', 1e12).rd).toBe(350);
+  });
+});

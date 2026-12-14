@@ -6,7 +6,7 @@ import { agora } from './config';
 import { jsonRes, lerJson, type DOState2 } from './do';
 import { atualizar, INICIAL } from './glicko';
 import { migrarRating, ratingDoPool } from './migrar-rating';
-import { ehDiaria, poolDoRitmo, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
+import { ehDiaria, poolDoRitmo, POOLS, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
 import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
@@ -36,6 +36,8 @@ export interface ContaRec extends EcoCampos {
   ratingV?: number;
   /** Cópia do rating único de antes da migração (nada se perde). */
   ratingAntigo?: { rating: number; rd: number; vol: number };
+  /** Cópias de segurança feitas pelo "Reiniciar ratings" do ADM (as 3 mais novas), para desfazer. */
+  ratingResets?: { lote: string; em: number; rating: number; rd: number; vol: number; pools?: Partial<Record<PoolRating, PoolRec>> }[];
   partidas: number;
   historico: HistoricoItem[];
   bloqueados: Bloqueado[];
@@ -44,7 +46,7 @@ export interface ContaRec extends EcoCampos {
   atividade?: { nivel: number; licao: string; ate: number };
   mostrarAtividade?: boolean;
   /** K3: rating por pool (bullet/blitz/rapida/diaria). Pool ausente = começa do rating antigo (campos rating/rd/vol, que passam a valer como "blitz"). */
-  pools?: Partial<Record<PoolRating, { rating: number; rd: number; vol: number; partidas: number }>>;
+  pools?: Partial<Record<PoolRating, PoolRec>>;
   /** K3: partidas diárias em andamento (sem limite de 2 h como `ativo`). */
   diarias?: DiariaRef[];
   denuncias: number;
@@ -89,6 +91,10 @@ export interface ContaRec extends EcoCampos {
   /** Lotes de ações em massa do ADM já aplicados (os 20 mais novos): repetir um lote não credita de novo. */
   lotesAdm?: string[];
 }
+/** Rating de um ritmo. `em`: última partida valendo (o RD sobe com o tempo desde então); `melhor`: maior rating já tido; `serie`: rating depois de cada partida (as últimas). */
+export interface PoolRec { rating: number; rd: number; vol: number; partidas: number; em?: number; melhor?: number; serie?: number[] }
+export const MAX_SERIE = 60;
+
 /** O que sai da conta para o resto do servidor (nunca o hash do token). */
 export type ContaInfo = Omit<ContaRec, 'tokenHash' | 'denunciantes' | 'push' | 'senha' | 'email' | 'tokens2' | 'compras'> & { temSenha?: boolean };
 
@@ -285,6 +291,31 @@ export class Conta {
       case '/excluir':
         await this.state.storage.deleteAll();
         return jsonRes({ ok: true });
+      case '/rating/reiniciar': {
+        // ADM: todos os ritmos voltam a 100 (RD 350). Guarda cópia antes; o mesmo `lote` não repete.
+        const lote = String(b.lote ?? '');
+        if (!/^[\w-]{8,40}$/.test(lote)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        if (c.ratingResets?.some((x) => x.lote === lote)) return jsonRes({ repetido: true });
+        c.ratingResets = [{ lote, em: agora(this.env), rating: c.rating, rd: c.rd, vol: c.vol, pools: c.pools }, ...(c.ratingResets ?? [])].slice(0, 3);
+        c.pools = Object.fromEntries(POOLS.map((p) => [p, { ...INICIAL, partidas: 0 }]));
+        c.rating = INICIAL.rating;
+        c.rd = INICIAL.rd;
+        c.vol = INICIAL.vol;
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
+      case '/rating/desfazer': {
+        const lote = String(b.lote ?? '');
+        const k = c.ratingResets?.find((x) => x.lote === lote);
+        if (!k) return jsonRes({ semCopia: true });
+        c.pools = k.pools;
+        c.rating = k.rating;
+        c.rd = k.rd;
+        c.vol = k.vol;
+        c.ratingResets = c.ratingResets!.filter((x) => x !== k);
+        await this.gravar(c);
+        return jsonRes({ ok: true });
+      }
       case '/eco/baus/dar': {
         // ADM: baús pendentes, fora do limite diário
         const tipo = b.bau as TipoBau;
@@ -603,9 +634,13 @@ export class Conta {
         if (b.abortada !== true) {
           const score = b.score === 1 || b.score === 0.5 || b.score === 0 ? (b.score as number) : 0.5;
           if (b.valendo === true) {
-            const atual = ratingDoPool(c, pool);
-            const novo = atualizar(atual, [{ rating: Number(b.opRating), rd: Number(b.opRd), score }]);
-            c.pools = { ...c.pools, [pool]: { rating: novo.rating, rd: novo.rd, vol: novo.vol, partidas: (c.pools?.[pool]?.partidas ?? 0) + 1 } };
+            const atual = ratingDoPool(c, pool, agoraMs);
+            const opRd = Number(b.opRd);
+            const novo = atualizar(atual, [{ rating: Number(b.opRating), rd: opRd > 0 ? opRd : 350, score }]);
+            const ant = c.pools?.[pool];
+            const serie = [...(ant?.serie ?? []), Math.round(novo.rating)].slice(-MAX_SERIE);
+            const melhor = Math.max(ant?.melhor ?? atual.rating, novo.rating);
+            c.pools = { ...c.pools, [pool]: { rating: novo.rating, rd: novo.rd, vol: novo.vol, partidas: (ant?.partidas ?? 0) + 1, em: agoraMs, melhor, serie } };
             if (pool === 'blitz') {
               // o rating antigo (campos rating/rd/vol) segue valendo como o de blitz: apps e dados antigos continuam corretos
               c.rating = novo.rating;

@@ -69,6 +69,7 @@ export const LADO_FIGURINHA = 256;
 // ---------- HTTP ----------
 export interface ContaReq { apelido: string }
 export interface ContaResp { id: string; token: string; apelido: string; rating: number }
+export interface Previsao { vitoria: number; empate: number; derrota: number }
 export interface HistoricoItem {
   jogoId: string; oponente: string; cor: 'b' | 'p'; resultado: '1-0' | '0-1' | '1/2-1/2'; motivo: string;
   ritmo: Ritmo; valendo: boolean; delta: number; data: number;
@@ -89,6 +90,10 @@ export interface MeResp {
   ratings?: Partial<Record<PoolRating, number>>;
   /** Partidas valendo jogadas em cada ritmo. */
   partidasPool?: Partial<Record<PoolRating, number>>;
+  /** Glicko: RD atual de cada ritmo (acima de 110 = provisório), melhor rating já tido e rating depois de cada partida (as últimas 60). */
+  rds?: Partial<Record<PoolRating, number>>;
+  melhores?: Partial<Record<PoolRating, number>>;
+  series?: Partial<Record<PoolRating, number[]>>;
   /** Partidas diárias em andamento ("minhas partidas diárias"). */
   diarias?: DiariaRef[];
   /** Avatar: 'p:<preset>' ou 'f:<versão>'. */
@@ -155,6 +160,9 @@ export interface Estado {
   /** Avatares ('p:<preset>' ou 'f:<versão>'). */
   avatares?: { b?: string; p?: string };
   ratings?: { b: number; p: number };
+  /** Glicko, só no começo de partida valendo: quanto cada um ganha/perde (vitória/empate/derrota) e quem está com rating provisório. */
+  previsao?: { b: Previsao; p: Previsao };
+  provisorio?: { b?: boolean; p?: boolean };
   /** Tempo restante em ms: b = brancas, p = pretas. */
   relogio: { b: number; p: number };
   /** De quem é a vez: 'b' brancas, 'p' pretas. */

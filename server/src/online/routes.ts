@@ -353,6 +353,10 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
         suspensao: suspensa(eu, now) ? eu.suspensao : undefined,
         ratings: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p).rating)])),
         partidasPool: Object.fromEntries(POOLS.map((p) => [p, eu.pools?.[p]?.partidas ?? 0])),
+        // Glicko (campos novos, opcionais: APKs antigos ignoram): RD atual (com o tempo sem jogar), melhor e série por ritmo
+        rds: Object.fromEntries(POOLS.map((p) => [p, Math.round(ratingDoPool(eu, p, now).rd)])),
+        melhores: Object.fromEntries(POOLS.flatMap((p) => { const x = eu.pools?.[p]; return x ? [[p, Math.round(Math.max(x.melhor ?? 0, x.rating))]] : []; })),
+        series: Object.fromEntries(POOLS.flatMap((p) => (eu.pools?.[p]?.serie?.length ? [[p, eu.pools[p]!.serie]] : []))),
         diarias: eu.diarias ?? [],
         avatar: eu.avatar, renomeadoEm: eu.renomeadoEm,
         temSenha: !!eu.temSenha, admin: null, dados: eu.dados ?? [], progEm: eu.progEm ?? null,
@@ -384,7 +388,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       if (!ehDiaria(b.ritmo) && eu.ativo && eu.ativo.ate > now) return resp({ jogoId: eu.ativo.jogoId, jaEmPartida: true }, 200, cors);
       const r = await fila.fetch('https://fila/entrar', {
         method: 'POST',
-        body: JSON.stringify({ jogador: jogadorDe(eu, b.ritmo), bloqueados: eu.bloqueados.map((x) => x.id), ritmo: b.ritmo, valendo: b.valendo }),
+        body: JSON.stringify({ jogador: jogadorDe(eu, b.ritmo, now), bloqueados: eu.bloqueados.map((x) => x.id), ritmo: b.ritmo, valendo: b.valendo }),
       });
       return resp(await r.json(), 200, cors);
     }
@@ -427,7 +431,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       if (!(await counterOp(env, `desafio:uso:${codigo}`, { op: 'incr', limit: 1, ttl: 7200 })).ok) return falha('desafio_usado', 409, cors);
       let r: Awaited<ReturnType<typeof criarJogoDesafio>>;
       try {
-        r = await criarJogoDesafio(env, jogadorDe(eu, d.ritmo), jogadorDe(criador, d.ritmo), d.ritmo, d.valendo);
+        r = await criarJogoDesafio(env, jogadorDe(eu, d.ritmo, now), jogadorDe(criador, d.ritmo, now), d.ritmo, d.valendo);
       } catch {
         // a partida não foi criada: libera o desafio para outra tentativa (senão ficaria "já aceito" sem jogo)
         await counterOp(env, `desafio:uso:${codigo}`, { op: 'decr' }).catch(() => undefined);

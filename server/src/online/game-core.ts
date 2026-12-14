@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import {
   ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, INATIVIDADE_MS, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
+import { previsao, RD_PROVISORIO } from './glicko';
 import { MAX_TEXTO, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
 import { limparTexto } from '../social/filtro';
 import { base64Bytes, figurinhaValida } from '../social/midia';
@@ -141,6 +142,12 @@ export class GameCore {
       ply: this.s.lances.length,
       ts: now,
     };
+    if (this.s.valendo && !this.s.fim && this.s.lances.length < 2) {
+      const b = this.s.brancas;
+      const p = this.s.pretas;
+      e.previsao = { b: previsao(b, p), p: previsao(p, b) };
+      if (b.rd > RD_PROVISORIO || p.rd > RD_PROVISORIO) e.provisorio = { b: b.rd > RD_PROVISORIO || undefined, p: p.rd > RD_PROVISORIO || undefined };
+    }
     if (this.dias && !this.s.fim && this.s.prazo != null) e.prazo = this.s.prazo;
     if (!this.dias && !this.s.fim && this.s.relogioTs !== null) e.inativoMs = Math.max(0, this.s.relogioTs + INATIVIDADE_MS - now);
     if (this.s.fim) e.fim = this.s.fim;

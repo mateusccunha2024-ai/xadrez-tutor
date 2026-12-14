@@ -1,11 +1,14 @@
 /** Um rating por ritmo (bullet/blitz/rapida/diaria), começando em 100. */
 import type { ContaRec } from './conta';
-import { INICIAL } from './glicko';
+import { INICIAL, rdComTempo } from './glicko';
 import { poolDoRitmo, POOLS, type PoolRating } from './protocol';
 
-export function ratingDoPool(c: Pick<ContaRec, 'pools'>, pool: PoolRating): { rating: number; rd: number; vol: number } {
+/** Rating do ritmo. Com `agora`, o RD já vem aumentado pelo tempo sem jogar nesse ritmo (Glicko, passo 1). */
+export function ratingDoPool(c: Pick<ContaRec, 'pools'>, pool: PoolRating, agora?: number): { rating: number; rd: number; vol: number } {
   const p = c.pools?.[pool] ?? INICIAL;
-  return { rating: p.rating, rd: p.rd, vol: p.vol };
+  const em = c.pools?.[pool]?.em;
+  const rd = agora != null && em != null ? rdComTempo(p.rd, agora - em) : p.rd;
+  return { rating: p.rating, rd, vol: p.vol };
 }
 
 /**
