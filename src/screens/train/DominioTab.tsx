@@ -22,7 +22,7 @@ export default function DominioTab() {
           const falta = faltaPara(i);
           return (
             <li key={i.tema} class={`dominio__item dominio__item--${i.nivel}`}>
-              <a class="dominio__link" href={`#/train?aba=puzzles&tema=${encodeURIComponent(i.tema)}`}>
+              <a class="dominio__link" href={i.tema.startsWith('Abertura: ') ? '#/aberturas' : `#/train?aba=puzzles&tema=${encodeURIComponent(i.tema)}`}>
                 <span class="dominio__top">
                   <span class="dominio__nome">{themeName(i.tema)}</span>
                   <span class="dominio__nivel">{ROTULO[i.nivel]} · {i.pct}%</span>

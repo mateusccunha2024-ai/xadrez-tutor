@@ -17,8 +17,9 @@ export interface Tela {
 }
 
 export interface Barra { ordem: string[]; fora: string[] }
-export const ITENS_BARRA = ['home', 'train', 'play', 'rankings', 'colecao', 'profile'];
-export const barraPadrao = (): Barra => ({ ordem: [...ITENS_BARRA], fora: [] });
+export const ITENS_BARRA = ['home', 'train', 'aberturas', 'play', 'rankings', 'colecao', 'profile'];
+// cabem 6 num celular de 360px: o Perfil começa no "Mais" (tem cartão próprio lá em cima)
+export const barraPadrao = (): Barra => ({ ordem: [...ITENS_BARRA], fora: ['profile'] });
 
 /** Ids desconhecidos saem, itens que faltam voltam ao fim e o Início nunca é escondido. */
 export function parseBarra(v: unknown): Barra {
@@ -27,7 +28,14 @@ export function parseBarra(v: unknown): Barra {
   const ordem = lista(j.ordem);
   // quem já tinha salvo a barra antes da Coleção: ela entra antes do Perfil, não no fim
   if (ordem.length && !ordem.includes('colecao') && ordem.includes('profile')) ordem.splice(ordem.indexOf('profile'), 0, 'colecao');
-  return { ordem: [...ordem, ...ITENS_BARRA.filter((i) => !ordem.includes(i))], fora: lista(j.fora).filter((i) => i !== 'home') };
+  const fora = lista(j.fora).filter((i) => i !== 'home');
+  // barra salva antes das Aberturas (ou nenhuma): ela entra depois de Treinar e o Perfil vai para o "Mais"
+  if (!ordem.includes('aberturas')) {
+    if (ordem.includes('train')) ordem.splice(ordem.indexOf('train') + 1, 0, 'aberturas');
+    if (!fora.includes('profile')) fora.push('profile');
+  }
+  if (!ordem.length) return { ...barraPadrao(), fora };
+  return { ordem: [...ordem, ...ITENS_BARRA.filter((i) => !ordem.includes(i))], fora };
 }
 
 export function separarBarra<T extends { key: string }>(itens: T[], b: Barra): { naBarra: T[]; noMais: T[] } {

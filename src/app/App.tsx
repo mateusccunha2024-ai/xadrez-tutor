@@ -1,7 +1,7 @@
 import { registrar } from '../platform/sino';
 import { useEffect, useState } from 'preact/hooks';
 import { iniciarAvisos } from '../platform/avisos';
-import { BottomNav, IconColecao, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
+import { BottomNav, IconBook, IconColecao, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy } from '../ui';
 import { totalPendentes, usePendentesSociais } from '../social/pendentes';
 import { matchRoute, useLocation } from './router';
 import { navItems, precarregarAbas, routes, type NavKey } from './routes';
@@ -31,7 +31,7 @@ import { atualizarCarteira } from '../online/carteiraSync';
 if (typeof window !== 'undefined') applyDeviceClass(); // antes do 1º desenho, sem piscar
 
 const ICONS: Record<NavKey, preact.ComponentChildren> = {
-  home: <IconHome />, train: <IconTrain />, play: <IconPlay />, rankings: <IconTrophy />, colecao: <IconColecao />, profile: <IconProfile />,
+  home: <IconHome />, train: <IconTrain />, aberturas: <IconBook />, play: <IconPlay />, rankings: <IconTrophy />, colecao: <IconColecao />, profile: <IconProfile />,
 };
 
 export function App() {
@@ -96,7 +96,7 @@ export function App() {
       <ContaWatcher />
       <PushPrompt />
       <ReceberFigurinhas />
-      {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} />} />}
+      {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} pendente={socialPendente && barra.noMais.some((n) => n.key === 'profile')} />} />}
     </div>
   );
 }

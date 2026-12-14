@@ -18,8 +18,8 @@ describe('barra personalizável', () => {
   it('respeita a ordem e manda escondidos para o Mais; o Início fica sempre', () => {
     const b = parseBarra({ ordem: ['play', 'home', 'x'], fora: ['rankings', 'home'] });
     const r = separarBarra(itens, b);
-    expect(r.naBarra.map((i) => i.key)).toEqual(['play', 'home', 'train', 'profile']);
-    expect(r.noMais.map((i) => i.key)).toEqual(['rankings']);
+    expect(r.naBarra.map((i) => i.key)).toEqual(['play', 'home', 'train']);
+    expect(r.noMais.map((i) => i.key)).toEqual(['rankings', 'profile']);
   });
   it('mover troca a posição sem estourar as pontas', () => {
     expect(mover([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);

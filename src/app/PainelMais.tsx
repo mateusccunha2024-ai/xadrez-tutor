@@ -36,7 +36,7 @@ export const LINKS_PERFIL = [
  * Celular: folha que sobe acima da barra de baixo. Paisagem larga: painel que sai ao lado do trilho.
  * Esc, toque fora ou escolher um atalho fecham; o foco volta para a seta.
  */
-export function PainelMais({ fora = [] }: { fora?: { key: string; label: string; href: string }[] }) {
+export function PainelMais({ fora = [], pendente = false }: { fora?: { key: string; label: string; href: string }[]; pendente?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [nome, setNome] = useState('');
   const botao = useRef<HTMLButtonElement>(null);
@@ -62,7 +62,7 @@ export function PainelMais({ fora = [] }: { fora?: { key: string; label: string;
     <>
       <button ref={botao} type="button" class="bnav__item bnav__mais" aria-expanded={aberto} aria-controls="painel-mais"
         aria-label="Mais: aparência, tabuleiro, peças e perfil" onClick={() => (aberto ? fechar() : setAberto(true))}>
-        <span class="bnav__pill"><IconChevronUp class="bnav__seta" /></span>
+        <span class="bnav__pill"><IconChevronUp class="bnav__seta" />{pendente && <span class="bnav__dot" aria-hidden="true" />}</span>
         <span aria-hidden="true">Mais</span>
       </button>
       {aberto && <div class="pmais__fundo" aria-hidden="true" onClick={() => fechar()} />}

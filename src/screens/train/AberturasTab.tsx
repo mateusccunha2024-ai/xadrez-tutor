@@ -22,6 +22,7 @@ export default function AberturasTab() {
   const update = (next: RepLine[]) => { setLines(next); saveRepertorio(kv(), next); };
   return (
     <>
+      <Button href="#/aberturas">Todas as aberturas: aprender e treinar</Button>
       <div class="chips" role="group" aria-label="Modo">
         <button type="button" class="chip" aria-pressed={mode === 'explorar'} onClick={() => setMode('explorar')}>Explorar</button>
         <button type="button" class="chip" aria-pressed={mode === 'repertorio'} onClick={() => setMode('repertorio')}>Meu repertório ({lines.length})</button>
