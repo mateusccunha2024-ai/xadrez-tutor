@@ -13,3 +13,13 @@ Lista separada da do celular; começa depois da Fase M.
 - [ ] D8. Assinatura do instalador do Windows (sem assinatura o Windows mostra o aviso "editor desconhecido"; explicar no README como passar por ele até ter certificado).
 - [ ] D9. README e página de download: link "Baixar para Windows" ao lado do APK.
 - [ ] D10. Testar num PC real: instalar, jogar contra o Stockfish, Escola, online, áudio e desinstalar.
+
+## Plano curto (2026-12-14)
+Recomendação: **Electron**, pelo mesmo Chromium em todo PC (Stockfish e Maia já testados nele). Falta o protótipo para confirmar.
+
+1. Protótipo (D1, D2): `desktop/main.cjs` abre o `dist/` por um protocolo próprio (`app://`), com `contextIsolation` e `sandbox` ligados, sem Node na página e com o mesmo CSP de `public/_headers`. Pronto quando uma partida contra o Stockfish e contra o Maia funciona.
+2. Online (D5): incluir a origem do app no `ALLOWED_ORIGINS` do servidor.
+3. Plataforma (D3, D4): só o que o protótipo mostrar quebrado (salvar arquivo, notificação, voz); esconder a compra de moedas.
+4. Publicação (D7, D9): job `windows-latest` com `electron-builder` (instalador NSIS) anexando o `.exe` ao mesmo Release do APK.
+5. Depois: atualização automática (D6), assinatura (D8) e teste num PC real (D10).
+
