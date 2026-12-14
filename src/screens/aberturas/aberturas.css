@@ -19,5 +19,5 @@
 .ab-treino { width: 100%; max-width: 560px; margin-inline: auto; }
 @media (min-width: 900px) and (orientation: landscape) {
   .ab-colunas { grid-template-columns: minmax(0, min(46%, calc(100dvh - 220px))) minmax(0, 1fr); align-items: start; }
-  .ab-treino { max-width: min(100%, calc(100dvh - 200px)); }
+  .ab-treino { max-width: 960px; }
 }

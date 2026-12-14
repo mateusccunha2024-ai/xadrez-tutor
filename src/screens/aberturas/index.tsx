@@ -28,7 +28,7 @@ export default function Aberturas() {
     const linha = fila[0];
     const familia = ind.familias.get(linha.familia)!;
     return (
-      <div class="screen">
+      <div class="screen stack">
         <h1 class="screen-title">Revisão <small>({fila.length})</small></h1>
         <Sessao key={linha.id} ind={ind} familia={familia} linha={linha} modo="perfeito" cor={familia.cor} onSair={() => setFila(fila.slice(1))} />
       </div>
@@ -36,7 +36,7 @@ export default function Aberturas() {
   }
   const familia = query.f ? ind.familias.get(query.f) : undefined;
   return (
-    <div class="screen">
+    <div class="screen stack">
       {familia ? <Pagina key={familia.nome} ind={ind} f={familia} /> : <Lista ind={ind} onRevisar={setFila} />}
     </div>
   );

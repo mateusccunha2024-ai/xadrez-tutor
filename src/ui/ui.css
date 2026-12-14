@@ -241,3 +241,6 @@ body { overflow-wrap: break-word; }
 /* MDB 32: o item atual da barra tem um traço no topo, além da cor. */
 .bnav__item { position: relative; }
 .bnav__item[aria-current='page']::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+
+/* 6 abas + "Mais" em 360px: "Aberturas" cabe inteiro */
+@media (max-width: 400px) { .bnav__item { font-size: 0.66rem; letter-spacing: -0.01em; } }
