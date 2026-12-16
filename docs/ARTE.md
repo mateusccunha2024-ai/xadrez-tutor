@@ -48,3 +48,19 @@ python3 scripts/arte/tabuleiros.py --saida public/boards --so mogno
   chanfro em cada casa, como camada extra do fundo do `cg-board` (nenhum elemento novo). `html[data-board-luz='off']` desliga.
 - Moldura: aro escuro, fio de luz e sombra de contato (`box-shadow` do `.board`).
 - Veios das pedras são fracos de propósito: a peça precisa continuar fácil de ler.
+
+## Peças 3D
+
+```bash
+python3 scripts/arte/pecas3d.py --saida public/pieces                    # os dois conjuntos (~45 s)
+python3 scripts/arte/pecas3d.py --saida public/pieces --so cine-metal --lado 256
+```
+
+- Render 3D próprio por ray marching de SDF (numpy): peão, torre, bispo, dama e rei torneados a partir de perfis
+  (`PERFIS`), com ameias, corte da mitra, coroa de pontas com pérolas e cruz; cavalo por extrusão de uma silhueta
+  própria (`CAVALO`) com borda arredondada, olho e narina.
+- Luz: principal quente, contra-luz fria, preenchimento, oclusão de ambiente, reflexo do estúdio (Fresnel; no metal,
+  tingido pela cor), sombra de contato e contorno escuro fino para ler em qualquer casa.
+- Conjuntos: `cine-marfim` (Marfim e Ébano 3D) e `cine-metal` (Prata e Ouro 3D), grátis. Novo material = nova entrada em `MATERIAIS`.
+- Cada arquivo é `.svg` com a imagem WebP dentro, porque o app inteiro (tabuleiro, Coleção, Loja) já espera `.svg`.
+- Peças menores são aumentadas (`ESCALA`) para leitura no celular; a escala é uniforme, nada fica deformado.

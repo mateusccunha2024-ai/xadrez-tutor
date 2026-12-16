@@ -30,6 +30,9 @@ export const PIECE_SETS: PieceSetDef[] = [
   { id: 'brilho', nome: 'Brilho 3D', autor: 'Metchess', licenca: 'Original' },
   { id: 'bronze', nome: 'Ouro velho', autor: 'Metchess', licenca: 'Original' },
   { id: 'entalhe', nome: 'Entalhe', autor: 'Metchess', licenca: 'Original' },
+  // render 3D próprio (scripts/arte/pecas3d.py, docs/ARTE.md)
+  { id: 'cine-marfim', nome: 'Marfim e Ébano 3D', autor: 'Metchess', licenca: 'Original' },
+  { id: 'cine-metal', nome: 'Prata e Ouro 3D', autor: 'Metchess', licenca: 'Original' },
   // conjuntos dos baús (scripts/baus-pecas.mjs)
   ...SKINS.filter((s) => s.tipo === 'pecas').map((s) => ({ id: s.ref, nome: s.nome, autor: 'Metchess', licenca: 'Original' })),
 ];
@@ -87,7 +90,7 @@ export const REWARDS: Reward[] = [
 
 /** Liberados desde o começo. */
 export const FREE_BOARDS = ['tema', 'classica', 'torneio', 'gelo', 'noite', 'madeira', 'bordo', 'linho', 'noite-profunda', 'limao', 'relva', 'uva', 'chiclete', 'mel', 'anil'];
-export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes', 'rubi', 'ouro', 'neon', 'pixel', 'contorno', 'plano', 'geada'];
+export const FREE_PIECES = ['cburnett', 'lume', 'cristal', 'merida', 'shapes', 'rubi', 'ouro', 'neon', 'pixel', 'contorno', 'plano', 'geada', 'cine-marfim', 'cine-metal'];
 
 /** Ids de prêmio (`board:marmore`, `pieces:fantasy`) conquistados pelas partidas. */
 export function earnedPrizes(games: GameLite[]): string[] {
