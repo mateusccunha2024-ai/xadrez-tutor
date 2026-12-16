@@ -2,6 +2,7 @@ import { Chess, type Color, type Move } from 'chess.js';
 import { ehDeLivro } from './livro';
 import { classifyMove, CLEARLY_WON_WIN, cpLossFromScores, MATE_CP, scoreToCp, type Classificacao } from './classify';
 import { forks, hangingPieces, type TacticalFact } from './tactics';
+import { ehBrilhante } from './brilhante';
 
 /** O Engine real satisfaz este contrato. Placar do ponto de vista de quem joga na FEN. */
 export interface AnalyzerLike {
@@ -180,7 +181,8 @@ export async function analyzeGame(
     // Mate perdido só conta se era curto (≤ 4) e a posição deixou de ser claramente ganha.
     const missedMate =
       !isBest && hadMate && povMateBefore! <= 4 && winA < CLEARLY_WON_WIN;
-    const classificacao = livro ? 'otimo' : classifyMove(cpLoss, { missedMate, winBefore: winB, winAfter: winA });
+    let classificacao: Classificacao = livro ? 'otimo' : classifyMove(cpLoss, { missedMate, winBefore: winB, winAfter: winA });
+    if (!livro && classificacao === 'otimo' && ehBrilhante({ fenAntes: fens[idx], uci, cpLoss, winAntes: winB, winDepois: winA, anterior: idx > 0 ? moves[idx - 1] : null })) classificacao = 'brilhante';
 
     let bestMoveSan: string | null = null;
     const melhorLanceGanhava: TacticalFact[] = [];
@@ -253,7 +255,7 @@ export async function analyzeGame(
 }
 
 function summarize(lances: MoveReview[], positions: Pos[]): ReviewSummary {
-  const empty = (): Record<Classificacao, number> => ({ otimo: 0, bom: 0, imprecisao: 0, erro: 0, capivarada: 0 });
+  const empty = (): Record<Classificacao, number> => ({ brilhante: 0, otimo: 0, bom: 0, imprecisao: 0, erro: 0, capivarada: 0 });
   const contagem = { w: empty(), b: empty() };
   const accs: Record<Color, number[]> = { w: [], b: [] };
   for (const l of lances) {

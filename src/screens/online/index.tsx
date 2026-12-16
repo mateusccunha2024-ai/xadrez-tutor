@@ -4,7 +4,7 @@ import { lerEquipado } from '../../progress/titulos';
 import '../profile/titulos.css';
 import { ativarPush } from '../../platform/push';
 import { pushServidor } from '../../app/PushPrompt';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board, Button, Card, EmptyState, Icone, Modal, ResultadoPalco, Toast, VsPalco, type TipoResultado } from '../../ui';
 import { efeitosPermitidos } from '../../ui/motion';
 import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
@@ -36,6 +36,7 @@ import { social } from '../../social/api';
 import { dataUrl, validarFigurinha, type Figurinha } from '../../figurinhas/logica';
 import { lancesSan, materialDoFen, textoDelta, nivelTempo, paresDeLances, SIMBOLO, type Material } from '../../online/partidaView';
 import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
+import { ControlesPartida, DeslizeLances, useRevisao } from '../../ui/ControlesPartida';
 
 /** Partida em andamento sobrevive à troca de aba; o motor fica desligado até ela acabar (fair play). */
 let jogoAtual: { id: string; valendo: boolean; ritmo: Ritmo } | null = null;
@@ -378,6 +379,9 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const diaria = diasDoRitmo(jogo.ritmo) > 0;
   const bloqRef = useRef(bloqueados);
   bloqRef.current = bloqueados;
+  const ucis = useMemo(() => (est ? pgnParaUci(est.pgn) : []), [est?.pgn]);
+  const rev = useRevisao(ucis);
+  const [invertido, setInvertido] = useState(false);
 
   useEffect(() => {
     canal.current = abrirJogo(jogo.id, conta.token, {
@@ -505,6 +509,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       avatar={voce ? lerAvatarLocal() : est.avatares?.[c] ?? null} contaId={est.ids?.[c]} titulo={est.titulos?.[c] ?? (voce ? lerEquipado() ?? undefined : undefined)} />
   );
   const enviar = (m: Parameters<Canal['enviar']>[0]) => canal.current?.enviar(m);
+  const orientacao = (cor === 'b') !== invertido ? 'white' as const : 'black' as const;
+  const quemMexe = est.fim || rev.vista ? undefined : cor === 'b' ? 'white' as const : 'black' as const;
   async function responderIdade(v: boolean) {
     setIdade(v); idadeRef.current = v; chatConferido.current = true;
     // só grava no aparelho depois que o servidor confirmou: idade só local faria a compra de moedas ser recusada
@@ -529,18 +535,21 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       )}
       {cena && cena !== 'vs' && <ResultadoPalco tipo={cena.tipo} motivo={cena.motivo} rating={cena.rating} onFechar={() => setCena(null)} />}
       <div class="on__tab">
-        {cartao(outra, op, false)}
-        <Board
-          fen={est.fen}
-          orientation={cor === 'b' ? 'white' : 'black'}
-          lastMove={ultimoLance(est.pgn)}
-          movable={est.fim ? undefined : (cor === 'b' ? 'white' : 'black')}
-          premove
-          dests={minhaVez ? destinos(est.fen) : undefined}
-          onMove={mover}
-          label="Tabuleiro da partida online"
-        />
-        {cartao(cor, conta.apelido, true)}
+        {invertido ? cartao(cor, conta.apelido, true) : cartao(outra, op, false)}
+        <DeslizeLances rev={rev} fen={rev.vista?.fen ?? est.fen} orientacao={orientacao} movable={quemMexe}>
+          <Board
+            fen={rev.vista?.fen ?? est.fen}
+            orientation={orientacao}
+            lastMove={rev.vista ? rev.vista.lastMove : ultimoLance(est.pgn)}
+            check={rev.vista?.check}
+            movable={quemMexe}
+            premove={!rev.vista}
+            dests={minhaVez && !rev.vista ? destinos(est.fen) : undefined}
+            onMove={mover}
+            label="Tabuleiro da partida online"
+          />
+        </DeslizeLances>
+        {invertido ? cartao(outra, op, false) : cartao(cor, conta.apelido, true)}
       </div>
       <div class="on__lado">
       <div class="on__status">
@@ -554,6 +563,8 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'substituido' ? MSG_SUBSTITUIDO : conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}
       {est.limiteRating && !est.fim && <p class="on__note" role="status">Amistosa: vocês já jogaram {MAX_VALENDO_PAR_DIA} partidas valendo rating hoje. Amanhã volta a valer.</p>}
+      <ControlesPartida rev={rev} ucis={ucis} onInverter={() => setInvertido((v) => !v)} compartilhavel={!!est.fim} />
+      {est.fim && registro && <div class="cp-revisao"><Button size="lg" full onClick={() => abrirAnalise(registro)}><Icone de="brain" size={20} /> Revisão da partida</Button></div>}
       <ListaLances san={san} />
 
       {est.fim ? (
@@ -565,7 +576,6 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           {meuRating && meuRating.delta < 0 && <p class="on__note">Analise a partida para descobrir o lance que decidiu e peça a revanche.</p>}
           {est.fim.semRating === 'curta' && <p class="on__note">Partida curta demais para valer rating: acabou antes do 10º lance de cada um.</p>}
           <div class="on__acoes">
-            <Button onClick={() => { if (registro) abrirAnalise(registro); }}><Icone de="brain" size={18} /> Analisar com o professor</Button>
             <Button variant="secondary" onClick={() => enviar({ t: 'revanche' })}><Icone de="repeat" size={18} /> {est.revanche?.includes(cor) ? 'Revanche pedida' : est.revanche?.length ? 'Aceitar revanche' : 'Revanche'}</Button>
             <Button variant="ghost" onClick={onSair}><Icone de="back" size={18} /> Início</Button>
           </div>

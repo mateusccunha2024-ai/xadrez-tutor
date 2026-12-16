@@ -10,8 +10,8 @@ describe('classificação de lance', () => {
   it('cada classe tem ícone e rótulo distintos (nunca só cor)', () => {
     const icons = new Set(MOVE_CLASS_ORDER.map((k) => MOVE_CLASS[k].icon));
     const labels = new Set(MOVE_CLASS_ORDER.map((k) => MOVE_CLASS[k].label));
-    expect(icons.size).toBe(5);
-    expect(labels.size).toBe(5);
+    expect(icons.size).toBe(6);
+    expect(labels.size).toBe(6);
     expect(moveClassA11y('capivarada')).toBe('Capivarada (??)');
   });
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## Controles da partida (2026-12-15)
+- Rever lances (botões, setas do teclado, deslizar), inverter o tabuleiro e compartilhar os lances.
+- "Revisão da partida" em destaque no fim (bots, online, bot de espera, presencial).
+- Nova classe Brilhante (!!); regra em src/analysis/brilhante.ts.
+- Presencial: girar peças a cada lance (preferência salva) e girar à mão.
+
 ## Design mais compacto em todas as telas (2026-12-14)
 - Botões, cartões, fontes, barras e espaçamentos menores e com menos borda, no PC e no celular (toque segue em 44 px). Tabuleiro maior na partida, com controles discretos.
 

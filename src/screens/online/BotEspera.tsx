@@ -13,6 +13,8 @@ import { destinos, formatarRelogio, motivoTexto, type Cor } from '../../online/s
 import { lancesSan, nivelTempo, paresDeLances } from '../../online/partidaView';
 import type { ContaLocal } from '../../online/api';
 import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
+import { ControlesPartida, DeslizeLances, useRevisao } from '../../ui/ControlesPartida';
+import { setReviewInput } from '../review/state';
 
 type Fim = { resultado: 0 | 0.5 | 1; motivo: string };
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -42,6 +44,10 @@ export default function BotEspera({ conta, ritmo, humano, onTrocar, onSair }: {
   useVoltar(confirma && (() => setConfirma(false)));
   const vivo = useRef(true);
   useEffect(() => () => { vivo.current = false; }, []);
+
+  const ucis = jogo.current.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''));
+  const rev = useRevisao(ucis);
+  const [invertido, setInvertido] = useState(false);
 
   const vez = (): Cor => (jogo.current.turn() === 'w' ? 'b' : 'p');
   const restante = (c: Cor) => (fimRef.current || vez() !== c ? rel.current[c] : rel.current[c] - (Date.now() - desde.current));
@@ -133,16 +139,19 @@ export default function BotEspera({ conta, ritmo, humano, onTrocar, onSair }: {
           </div>
           {relogio(outra)}
         </div>
-        <Board
-          fen={fen}
-          orientation={cor === 'b' ? 'white' : 'black'}
-          lastMove={ultimo}
-          movable={fim ? undefined : cor === 'b' ? 'white' : 'black'}
-          premove
-          dests={minhaVez ? destinos(fen) : undefined}
-          onMove={(from, to, promo) => { if (vez() === cor) aplicar(from + to + (promo ?? '')); }}
-          label="Tabuleiro da partida contra o bot de espera"
-        />
+        <DeslizeLances rev={rev} fen={rev.vista?.fen ?? fen} orientacao={(cor === 'b') !== invertido ? 'white' : 'black'} movable={fim || rev.vista ? undefined : cor === 'b' ? 'white' : 'black'}>
+          <Board
+            fen={rev.vista?.fen ?? fen}
+            orientation={(cor === 'b') !== invertido ? 'white' : 'black'}
+            lastMove={rev.vista ? rev.vista.lastMove : ultimo}
+            check={rev.vista?.check}
+            movable={fim || rev.vista ? undefined : cor === 'b' ? 'white' : 'black'}
+            premove={!rev.vista}
+            dests={minhaVez && !rev.vista ? destinos(fen) : undefined}
+            onMove={(from, to, promo) => { if (vez() === cor) aplicar(from + to + (promo ?? '')); }}
+            label="Tabuleiro da partida contra o bot de espera"
+          />
+        </DeslizeLances>
         <div class={`on__cartao${minhaVez ? ' on__cartao--vez' : ''}`}>
           <div class="on__quem">
             <span class="on__nome">{conta.apelido}<small> (você)</small></span>
@@ -159,6 +168,8 @@ export default function BotEspera({ conta, ritmo, humano, onTrocar, onSair }: {
             {paresDeLances(san).map((x) => <li key={x.n}><span class="on__ln">{x.n}.</span> <span>{x.b}</span>{x.p && <> <span>{x.p}</span></>}</li>)}
           </ol>
         )}
+        <ControlesPartida rev={rev} ucis={ucis} onInverter={() => setInvertido((v) => !v)} />
+        {fim && ucis.length > 0 && <div class="cp-revisao"><Button size="lg" full onClick={() => { setReviewInput({ id: `bot-espera-${desde.current}`, moves: ucis, student: cor === 'b' ? 'w' : 'b', opponent: BOT_ESPERA.nome, result: fim.resultado, casual: true }); location.hash = '#/review'; }}><Icone de="brain" size={20} /> Revisão da partida</Button></div>}
         {fim ? (
           <Card>
             <h2 class="on__h2">Fim da partida</h2>

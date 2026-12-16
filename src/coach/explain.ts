@@ -78,6 +78,7 @@ export function explainFact(f: TacticalFact, ctx: FactCtx): CoachMessage {
 }
 
 const CLASSE_FRASE = {
+  brilhante: 'otimo',
   otimo: 'otimo',
   bom: 'bom',
   imprecisao: 'imprecisao',
@@ -90,6 +91,7 @@ function uciToSetas(uci: string, cor: Seta['cor']): Seta[] {
 }
 
 const TIPO_CLASSE: Record<MoveReview['classificacao'], TipoFala> = {
+  brilhante: 'elogio',
   otimo: 'elogio',
   bom: 'elogio',
   imprecisao: 'observar',
@@ -127,7 +129,7 @@ export function explainReview(r: MoveReview, seed = 0): CoachMessage[] {
   const aluno = r.cor;
   const out: CoachMessage[] = [];
   out.push({ fala: `${frase(CLASSE_FRASE[r.classificacao], seed)} (${sanPt(r.san)})`, tipo: TIPO_CLASSE[r.classificacao] });
-  if (r.classificacao === 'otimo' || r.classificacao === 'bom') return out;
+  if (r.classificacao === 'brilhante' || r.classificacao === 'otimo' || r.classificacao === 'bom') return out;
 
   const sinal = r.cor === 'w' ? 1 : -1;
   if (r.mateBefore !== null && sinal * r.mateBefore > 0 && r.bestMoveSan) {

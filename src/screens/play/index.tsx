@@ -36,6 +36,8 @@ import {
   type HintStep, type HintView, type Opponent, type Side,
 } from './state';
 import { useGuardaVoltar, useVoltar } from '../../platform/voltar';
+import { ControlesPartida, DeslizeLances, useRevisao } from '../../ui/ControlesPartida';
+import { lerGiroAuto, pecasGiradas, salvarGiroAuto } from '../../ui/navLances';
 
 const OPP_KEY = 'xt.opp';
 const COLOR_KEY = 'xt.color';
@@ -94,6 +96,10 @@ export default function Play() {
   const [pensando, setPensando] = useState(false);
 
   const game = session?.game ?? null;
+  const ucis = game ? game.uciMoves() : [];
+  const rev = useRevisao(ucis);
+  const [giroAuto, setGiroAuto] = useState(() => lerGiroAuto(localStorage));
+  const [giroManual, setGiroManual] = useState(false);
 
   // ---------- motor ----------
   async function evaluate(g: PlayGame) {
@@ -291,6 +297,7 @@ export default function Play() {
     setThinking(false);
     setConfirmResign(false);
     setFlipped(false);
+    setGiroManual(false);
     setPhase('playing');
     afterMove(g);
   }
@@ -557,29 +564,46 @@ export default function Play() {
   // venceu um bot da Liga: o seguinte já está liberado (atalho direto para ele)
   const proxLiga = over && !friend && (outcome as { result: number }).result === 1 ? proximoDaLiga(opponentKey(game.opponent)) : null;
   const mood = over ? ((outcome as { result: number }).result === 1 ? 'feliz' : 'neutro') : hint ? 'pensando' : teacher ? 'alerta' : 'neutro';
+  const orientacao = (game.player === 'w') !== flipped ? 'white' as const : 'black' as const;
+  const quemMexe = over || rev.vista ? undefined : friend ? (!thinking && game.isPlayerTurn ? (game.turn === 'w' ? 'white' as const : 'black' as const) : undefined) : (game.player === 'w' ? 'white' as const : 'black' as const);
+  const girado = friend && pecasGiradas({ auto: giroAuto && !over, manual: giroManual, vez: game.turn, orientacao });
 
   return (
-    <div class="stack play">
+    <div class="stack play play--mesa">
       {faixa && <ResultadoPalco tipo={faixa.tipo} motivo={faixa.motivo} onFechar={() => setFaixa(null)} />}
+      <div class="play__tab">
+        <DeslizeLances rev={rev} fen={rev.vista?.fen ?? game.fen} orientacao={orientacao} movable={quemMexe} girado={girado}>
+          <Board
+            fen={rev.vista?.fen ?? game.fen}
+            orientation={orientacao}
+            lastMove={rev.vista ? rev.vista.lastMove : lm}
+            check={rev.vista ? rev.vista.check : game.chess.inCheck()}
+            movable={quemMexe}
+            premove={!friend && !rev.vista}
+            dests={rev.vista ? undefined : dests}
+            arrows={rev.vista ? undefined : arrows}
+            highlights={rev.vista ? undefined : highlights}
+            onMove={onPlayerMove}
+            avisos={!over && !rev.vista}
+            label={friend ? `Tabuleiro. Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}.` : `Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
+          />
+        </DeslizeLances>
+        {!friend && <EvalBar whitePercent={ev.pct} label={ev.label} />}
+      </div>
+      <div class="play__lado">
       <div class="row play__head">
         <h1 class="screen-title play__title">Jogar</h1>
         <span class="chip">{opponentName(game.opponent)}</span>
       </div>
-      {!friend && <EvalBar whitePercent={ev.pct} label={ev.label} />}
-      <Board
-        fen={game.fen}
-        orientation={(game.player === 'w') !== flipped ? 'white' : 'black'}
-        lastMove={lm}
-        check={game.chess.inCheck()}
-        movable={over ? undefined : friend ? (!thinking && game.isPlayerTurn ? (game.turn === 'w' ? 'white' : 'black') : undefined) : (game.player === 'w' ? 'white' : 'black')}
-        premove={!friend}
-        dests={dests}
-        arrows={arrows}
-        highlights={highlights}
-        onMove={onPlayerMove}
-        avisos={!over}
-        label={friend ? `Tabuleiro. Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}.` : `Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
-      />
+      <ControlesPartida rev={rev} ucis={ucis} onInverter={() => setFlipped((f) => !f)} onGirarPecas={friend ? () => setGiroManual((v) => !v) : undefined} />
+      {over && <div class="cp-revisao"><Button size="lg" full onClick={() => void analyze()} disabled={busy || game.plies === 0}><Icone de="brain" size={20} /> Revisão da partida</Button></div>}
+      {friend && !over && (
+        <button type="button" role="switch" aria-checked={giroAuto} class="opt" onClick={() => { salvarGiroAuto(localStorage, !giroAuto); setGiroAuto(!giroAuto); setGiroManual(false); }}>
+          <span class="opt__main">Girar peças a cada lance: {giroAuto ? 'ligado' : 'desligado'}</span>
+          <span class="opt__sub">quem está do outro lado da mesa lê as peças direito</span>
+        </button>
+      )}
+      <div class={girado ? 'cp-texto-girado' : undefined}>
       <CoachBubble
         text={coachText}
         mood={mood}
@@ -588,6 +612,7 @@ export default function Play() {
         options={!over ? (teacher ? teacher.options : hint?.view.options) : undefined}
         onPick={teacher ? pickTeacher : pickHint}
       />
+      </div>
       {!thinking && !over && !teacher && !game.isPlayerTurn && <p class="muted">Aguardando o adversário…</p>}
 
       {over ? (
@@ -597,7 +622,6 @@ export default function Play() {
             {!rated && !friend && <p class="muted">{game.live ? 'Você jogou com o professor ao vivo, então a partida não mexe no seu rating.' : 'Você usou dica, então a partida não mexe no seu rating.'}</p>}
             {proxLiga && <p class="play__desbloqueio"><Icone de="trophy" size={16} /> Desbloqueou {BOTS_LIGA[proxLiga - 1].nome}, o bot #{proxLiga} da Liga!</p>}
             {proxLiga && <Button size="lg" full onClick={() => void start({ kind: 'persona', id: idLiga(proxLiga) })}>Desafiar {BOTS_LIGA[proxLiga - 1].nome}</Button>}
-            <Button size="lg" full variant={proxLiga ? 'secondary' : undefined} onClick={() => void analyze()} disabled={busy}>Analisar com o professor</Button>
             <Button variant="secondary" full onClick={leaveGame}>Nova partida</Button>
           </div>
         </Card>
@@ -605,7 +629,7 @@ export default function Play() {
         <>
           <div class="play__controls">
             {friend
-              ? <Button variant="secondary" onClick={() => setFlipped((f) => !f)}>Girar tabuleiro</Button>
+              ? null
               : game.daily
                 ? <Button variant="secondary" onClick={leaveGame}>Guardar e sair</Button>
                 : <Button variant="secondary" onClick={() => void askHint()} disabled={!game.isPlayerTurn || thinking || hintLoading}>{hintLoading ? 'Pensando…' : hint ? 'Fechar dica' : 'Dica'}</Button>}
@@ -654,6 +678,7 @@ export default function Play() {
         )}
       </details>
       {toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
+      </div>
     </div>
   );
 }

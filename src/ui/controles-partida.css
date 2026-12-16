@@ -1,0 +1,37 @@
+.cp { display: flex; flex-direction: column; gap: var(--s-1); width: 100%; }
+.cp__linha { display: flex; gap: var(--s-2); align-items: center; justify-content: space-between; }
+.cp__nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-1); flex: 1 1 auto; max-width: 260px; }
+.cp__acoes { display: flex; gap: var(--s-1); }
+.cp__b { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: inherit; cursor: pointer; }
+.cp__b:hover:not(:disabled) { border-color: currentColor; }
+.cp__b:disabled { opacity: .35; cursor: default; }
+.cp__vivo { min-height: 36px; padding: var(--s-1) var(--s-3); border: 1px dashed var(--border); border-radius: var(--r-pill); background: transparent; color: inherit; font: inherit; font-size: .85em; cursor: pointer; }
+.cp__msg { margin: 0; font-size: .8em; text-align: center; }
+@media (min-width: 900px) and (pointer: fine) {
+  .cp__b { min-width: 34px; height: 34px; }
+  .cp__b svg { width: 18px; height: 18px; }
+}
+.cp-deslize { width: 100%; touch-action: pan-y; }
+/* presencial: só o desenho das peças gira (o chessground usa o transform da peça para posicionar) */
+.cp-deslize .cg-wrap piece:not(.ghost) { background-size: 0 0 !important; }
+.cp-deslize .cg-wrap piece:not(.ghost)::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: inherit; background-size: cover; background-repeat: no-repeat;
+  transition: transform .35s ease;
+}
+.cp-girado .cg-wrap piece:not(.ghost)::after { transform: rotate(180deg); }
+.cp-texto-girado { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .cp-deslize .cg-wrap piece::after { transition: none !important; } }
+
+/* revisão da partida: botão de destaque */
+.cp-revisao .btn { min-height: 48px; font-weight: 800; }
+
+/* PC, "mesa de jogo": tabuleiro à esquerda, painel compacto à direita */
+.play--mesa .play__lado { display: contents; }
+@media (min-width: 900px) and (orientation: landscape) {
+  .shell__main:has(.play--mesa) { max-width: none; }
+  .play.play--mesa { display: grid; grid-template-columns: auto minmax(300px, 360px); justify-content: center; align-items: start; gap: var(--s-6); width: 100%; }
+  .play--mesa .play__tab { width: min(760px, calc(100dvh - 130px - var(--nav-h) - var(--safe-bottom)), calc(100vw - 470px)); min-width: 280px; }
+  .play--mesa .play__lado { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); position: sticky; top: var(--s-4); }
+}
+.play--mesa .play__tab { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }

@@ -8,7 +8,7 @@ export const ERRO_MAX_LOSS = 300; // 100..299 = erro; >= 300 = capivarada
 /** Valor de mate em centipeões (menos a distância em lances). */
 export const MATE_CP = 10000;
 
-export type Classificacao = 'otimo' | 'bom' | 'imprecisao' | 'erro' | 'capivarada';
+export type Classificacao = 'brilhante' | 'otimo' | 'bom' | 'imprecisao' | 'erro' | 'capivarada';
 
 export interface ClassifyOpts {
   /** Havia mate forçado a favor de quem jogou e o lance o desfez. */
