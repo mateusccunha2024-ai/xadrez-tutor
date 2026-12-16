@@ -17,7 +17,7 @@ import { garfosDeCavalo, reiEmXeque } from './reacoes';
 import { intensidade } from './mapaCalor';
 import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
-import { MAX_FILA, promove, casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
+import { MAX_FILA, promove, casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, precisaEspera, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
 import { PROMO_CHOICES, alvosDeCaptura, endMarks, origemNaCasa, pecasPenduradas, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
@@ -115,9 +115,14 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
             if (modoPre.current) {
               // vez do adversário: entra na fila (fila cheia = o lance volta no redesenho)
               if (fila.current.length < MAX_FILA) {
-                if (!getSettings().get().damaSempre && promove(posicaoComFila(fenRef.current, fila.current), { from, to })) { setPending({ from, to, pre: true }); return; }
-                fila.current = [...fila.current, { from, to }];
+                const atual = posicaoComFila(fenRef.current, fila.current);
+                const espera = precisaEspera(atual, { from, to });
+                if (!getSettings().get().damaSempre && promove(atual, { from, to })) { setPending({ from, to, pre: true }); return; }
+                fila.current = [...fila.current, espera ? { from, to, espera } : { from, to }];
               }
+              // o chessground passa a vez ao adversário depois do lance; no modo pré-lance ela volta já,
+              // senão o toque seguinte numa peça minha não seleciona até o redesenho
+              if (movableRef.current === 'white' || movableRef.current === 'black') cg.current?.set({ turnColor: movableRef.current });
               setFilaVer((v) => v + 1);
               return;
             }
@@ -278,7 +283,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const pick = (p: PromoPiece) => {
     const m = pending!;
     setPending(null);
-    if (m.pre) { fila.current = [...fila.current, { from: m.from, to: m.to, promo: p }]; setFilaVer((v) => v + 1); }
+    if (m.pre) { const espera = precisaEspera(posicaoComFila(fenRef.current, fila.current), m); fila.current = [...fila.current, { from: m.from, to: m.to, promo: p, ...(espera ? { espera } : {}) }]; setFilaVer((v) => v + 1); }
     else onMoveRef.current?.(m.from, m.to, p);
   };
 
