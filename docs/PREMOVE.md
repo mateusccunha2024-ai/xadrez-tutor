@@ -7,8 +7,8 @@ Comportamento reproduzido a partir de fontes públicas (consulta em dez/2026), s
 ## O que as fontes dizem
 | Tema | Chess.com | Metchess |
 |---|---|---|
-| Fila | ajuda: até 5; glossário: sem limite | até 5 (`MAX_FILA`) |
-| Ilegal na hora | cancelado sozinho | cancela ele e o resto da fila |
+| Fila | ajuda: até 5; glossário: sem limite | até 40 (`MAX_FILA`): dá para montar uma partida inteira |
+| Ilegal na hora | cancelado sozinho | cancela ele e o resto da fila; exceção: lance que esbarra em peça minha (casa de destino ocupada, ou roque com peças no caminho) espera ela sair e deixa passar o lance seguinte |
 | Cancelar | clique direito (tudo) ou toque na peça pré-movida | clique direito, casa vazia ou toque fora do tabuleiro (tocar na peça seleciona para encadear) |
 | Destaque | casa vermelha | origem e destino em vermelho + peça na posição prevista |
 | Relógio | cada pré-lance custa 0,1 s | custo real menos a compensação de rede; no máximo 0,1 s |

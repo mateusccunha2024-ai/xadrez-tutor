@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { MAX_FILA, aplicarPreLance, casasDaFila, destinosPreLance, escreverPosicao, lerPosicao, plyDaFen, posicaoComFila, proximoPreLance, roquesComFila, roquesDaFen, type PreLance } from './premoveQueue';
+import { MAX_FILA, aplicarPreLance, casasDaFila, destinosPreLance, escreverPosicao, lerPosicao, plyDaFen, posicaoComFila, precisaEspera, proximoPreLance, roquesComFila, roquesDaFen, type PreLance } from './premoveQueue';
 import { destinos } from '../online/state';
 
 const INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -64,11 +64,11 @@ describe('fila com a mesma peça', () => {
 });
 
 describe('destinosPreLance', () => {
-  it('ignora bloqueios mas não cai em peça própria parada', () => {
+  it('ignora bloqueios e aceita casa de peça própria (espera ela sair), menos a do rei', () => {
     const d = destinosPreLance(lerPosicao(INICIAL), 'w', 'KQkq');
     // dama presa atrás dos peões ainda pode preparar lance para frente
     expect(d.get('d1')).toEqual(expect.arrayContaining(['d3', 'd8', 'h5', 'a4']));
-    expect(d.get('d1')).not.toContain('d2');
+    expect(d.get('d1')).toContain('d2');
     expect(d.get('d1')).not.toContain('e1');
   });
 
@@ -163,8 +163,62 @@ describe('promoção na fila', () => {
     expect(posicaoComFila(FEN, [l]).get('a8')).toEqual({ c: 'w', r: 'n' });
     expect(proximoPreLance([l], destinos(FEN.replace(' b ', ' w '))).lance).toEqual(l);
   });
-  it('sem escolha vira dama; o teto da fila é 5', () => {
+  it('sem escolha vira dama; a fila comporta uma partida inteira', () => {
     expect(posicaoComFila(FEN, [{ from: 'a7', to: 'a8' }]).get('a8')?.r).toBe('q');
-    expect(MAX_FILA).toBe(5);
+    expect(MAX_FILA).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe('pré-lance encadeado com peças minhas no caminho', () => {
+  it('precisaEspera: destino com peça própria, ou roque com peça entre rei e torre', () => {
+    const pos = lerPosicao(INICIAL);
+    expect(precisaEspera(pos, { from: 'f1', to: 'e2' })).toBe(true);
+    expect(precisaEspera(pos, { from: 'e2', to: 'e4' })).toBe(false);
+    expect(precisaEspera(pos, { from: 'e1', to: 'g1' })).toBe(true);
+    expect(precisaEspera(lerPosicao('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1'), { from: 'e1', to: 'g1' })).toBe(false);
+  });
+
+  it('lance adiado só aparece na posição prevista depois que o lance seguinte libera a casa', () => {
+    // bispo f1 → e2 (peão ainda lá), depois o peão e2 sai
+    const fila: PreLance[] = [{ from: 'f1', to: 'e2', espera: true }, { from: 'e2', to: 'e4' }];
+    const pos = posicaoComFila(INICIAL, fila);
+    expect(pos.get('e4')).toEqual({ c: 'w', r: 'p' });
+    expect(pos.get('e2')).toEqual({ c: 'w', r: 'b' });
+    expect(pos.get('f1')).toBeUndefined();
+    // com o peão ainda no lugar, o bispo não "come" o peão
+    expect(posicaoComFila(INICIAL, [fila[0]]).get('e2')).toEqual({ c: 'w', r: 'p' });
+  });
+
+  it('lance adiado ilegal espera; o seguinte legal sai primeiro, e o adiado sai na vez seguinte', () => {
+    const c = new Chess();
+    const fila: PreLance[] = [{ from: 'f1', to: 'e2', espera: true }, { from: 'e2', to: 'e4' }];
+    c.move('a3');
+    c.move('a6');
+    let r = proximoPreLance(fila, destinos(c.fen()));
+    expect(r.lance).toEqual({ from: 'e2', to: 'e4' });
+    expect(r.resto).toEqual([fila[0]]);
+    c.move({ from: 'e2', to: 'e4' });
+    c.move('a5');
+    r = proximoPreLance(r.resto, destinos(c.fen()));
+    expect(r.lance).toEqual(fila[0]);
+    expect(r.resto).toEqual([]);
+  });
+
+  it('só adiado e ainda ilegal: fila fica; lance comum ilegal continua descartando tudo', () => {
+    const fila: PreLance[] = [{ from: 'f1', to: 'e2', espera: true }];
+    expect(proximoPreLance(fila, destinos(INICIAL))).toEqual({ lance: null, resto: fila });
+    expect(proximoPreLance([{ from: 'f1', to: 'e2' }, { from: 'e2', to: 'e4' }], destinos(INICIAL))).toEqual({ lance: null, resto: [] });
+  });
+
+  it('roque preparado com peças ainda no caminho: sai quando bispo e cavalo já saíram', () => {
+    const fila: PreLance[] = [
+      { from: 'g1', to: 'f3' },
+      { from: 'f1', to: 'e2', espera: true },
+      { from: 'e2', to: 'e4' },
+      { from: 'e1', to: 'g1', espera: true },
+    ];
+    const pos = posicaoComFila(INICIAL, fila);
+    expect(pos.get('g1')).toEqual({ c: 'w', r: 'k' });
+    expect(pos.get('f1')).toEqual({ c: 'w', r: 'r' });
   });
 });

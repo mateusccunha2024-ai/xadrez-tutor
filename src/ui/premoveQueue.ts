@@ -10,9 +10,16 @@ export type CorPeca = 'w' | 'b';
 export type Papel = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 export interface Peca { c: CorPeca; r: Papel }
 export type Posicao = Map<string, Peca>;
-export interface PreLance { from: string; to: string; /** peça escolhida na promoção (sem ela: dama) */ promo?: 'q' | 'r' | 'b' | 'n' }
-/** Máximo de lances na fila (mesmo teto da central de ajuda do app de referência; ver docs/PREMOVE.md). */
-export const MAX_FILA = 5;
+export interface PreLance {
+  from: string;
+  to: string;
+  /** peça escolhida na promoção (sem ela: dama) */
+  promo?: 'q' | 'r' | 'b' | 'n';
+  /** na hora de preparar, o caminho/destino tinha peça minha: só sai quando essa peça já tiver saído (ver `precisaEspera`) */
+  espera?: boolean;
+}
+/** Máximo de lances na fila: dá para montar uma partida inteira de pré-lances (ver docs/PREMOVE.md). */
+export const MAX_FILA = 40;
 
 const FILES = 'abcdefgh';
 
@@ -92,10 +99,48 @@ export function aplicarPreLance(pos: Posicao, l: PreLance): Posicao | null {
   return nova;
 }
 
-/** Posição real + todos os pré-lances da fila (os que não acharem peça são ignorados). */
+/**
+ * O lance esbarra em peça da própria cor? (destino ocupado por peça minha; no roque, também as casas
+ * entre o rei e a torre.) Esse lance só será legal quando essa peça tiver saído.
+ */
+export function precisaEspera(pos: Posicao, l: PreLance): boolean {
+  const p = pos.get(l.from);
+  if (!p) return false;
+  if (pos.get(l.to)?.c === p.c) return true;
+  if (p.r === 'k') {
+    const [f0, r0] = fr(l.from);
+    const [f1, r1] = fr(l.to);
+    if (Math.abs(f1 - f0) === 2 && r0 === r1) {
+      const casas = f1 > f0 ? [5, 6] : [1, 2, 3];
+      return casas.some((f) => pos.get(sq(f, r0)!)?.c === p.c);
+    }
+  }
+  return false;
+}
+
+/**
+ * Posição real + todos os pré-lances da fila (os que não acharem peça são ignorados).
+ * Um lance que depende de peça minha ainda parada (`espera`) fica adiado e só é aplicado
+ * quando a casa for liberada por um lance seguinte da fila.
+ */
 export function posicaoComFila(fen: string, fila: PreLance[]): Posicao {
   let pos = lerPosicao(fen);
-  for (const l of fila) pos = aplicarPreLance(pos, l) ?? pos;
+  let adiados: PreLance[] = [];
+  for (const l of fila) {
+    if (l.espera && precisaEspera(pos, l)) { adiados.push(l); continue; }
+    pos = aplicarPreLance(pos, l) ?? pos;
+    let mudou = true;
+    while (mudou && adiados.length) {
+      mudou = false;
+      for (const a of adiados) {
+        if (precisaEspera(pos, a)) continue;
+        pos = aplicarPreLance(pos, a) ?? pos;
+        adiados = adiados.filter((x) => x !== a);
+        mudou = true;
+        break;
+      }
+    }
+  }
   return pos;
 }
 
@@ -105,8 +150,9 @@ const CAVALO: [number, number][] = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], 
 
 /**
  * Destinos possíveis de pré-lance para cada peça de `cor`, pela geometria da peça.
- * Ignora bloqueios (a peça do meio pode sair até lá), mas não deixa cair em peça
- * da própria cor que está parada. Roque só com direito na FEN e torre no lugar.
+ * Ignora bloqueios (a peça do meio pode sair até lá). Casa ocupada por peça minha também
+ * vale (só rei não): o lance espera essa peça sair antes (ver `precisaEspera`).
+ * Roque só com direito na FEN e torre no lugar.
  */
 export function destinosPreLance(pos: Posicao, cor: CorPeca, roques = 'KQkq'): Map<string, string[]> {
   const out = new Map<string, string[]>();
@@ -114,7 +160,7 @@ export function destinosPreLance(pos: Posicao, cor: CorPeca, roques = 'KQkq'): M
     if (p.c !== cor) continue;
     const [f, r] = fr(s);
     const ds: string[] = [];
-    const add = (x: number, y: number) => { const t = sq(x, y); if (t && pos.get(t)?.c !== cor) ds.push(t); };
+    const add = (x: number, y: number) => { const t = sq(x, y); if (t && !(pos.get(t)?.c === cor && pos.get(t)?.r === 'k')) ds.push(t); };
     const linha = (dirs: [number, number][]) => {
       for (const [dx, dy] of dirs) for (let k = 1; k < 8; k++) add(f + dx * k, r + dy * k);
     };
@@ -156,14 +202,17 @@ export function roquesDaFen(fen: string): string {
 
 /**
  * Chegou a sua vez: decide o que fazer com a fila.
- * Se o primeiro pré-lance é legal agora (está em `dests`), ele sai e o resto espera.
- * Se não é, a fila toda é descartada (como no app de referência).
+ * Sai o primeiro pré-lance legal agora (está em `dests`); o resto espera.
+ * Lance marcado `espera` que ainda não é legal (a peça minha que atrapalha não saiu) fica na fila
+ * e deixa passar o seguinte. Qualquer outro lance ilegal descarta a fila toda (como no app de referência).
  */
 export function proximoPreLance(fila: PreLance[], dests: Map<string, string[]> | undefined): { lance: PreLance | null; resto: PreLance[] } {
-  if (!fila.length) return { lance: null, resto: [] };
-  const [primeiro, ...resto] = fila;
-  if (dests?.get(primeiro.from)?.includes(primeiro.to)) return { lance: primeiro, resto };
-  return { lance: null, resto: [] };
+  for (let i = 0; i < fila.length; i++) {
+    const l = fila[i];
+    if (dests?.get(l.from)?.includes(l.to)) return { lance: l, resto: fila.filter((_, j) => j !== i) };
+    if (!l.espera) return { lance: null, resto: [] };
+  }
+  return { lance: null, resto: fila };
 }
 
 /** Casas a destacar: origem e destino de cada pré-lance da fila. */
