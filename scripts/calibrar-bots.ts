@@ -83,6 +83,11 @@ async function main() {
   }
   const faixa = val('faixa');
   const ids = so ?? (faixa ? FAIXAS_CAL[Number(faixa) - 1] : undefined);
+  // --perfis pd4,pd8,...: escada de profundidade (Stockfish single-PV, skill 20) para desenhar a curva dos bots fortes
+  for (const t of (val('perfis', '') as string).split(',').filter(Boolean)) {
+    const d = Number(t.replace(/^pd/, ''));
+    comp.push(bot(t, `Profundidade ${d}`, 1500 + d * 60, { rating: 3200, ajustes: { depth: d, skill: 20, movetimeMs: 3000 } }));
+  }
   const jogam = ids ? comp.filter((c) => ids.includes(c.id)) : comp;
   // --cruzado A,B,C:D,E,F  →  só os pares entre os dois grupos (liga uma faixa à seguinte na mesma escala)
   const cruzado = val('cruzado')?.split(':').map((g) => g.split(','));
