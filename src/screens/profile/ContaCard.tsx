@@ -26,6 +26,7 @@ export default function ContaCard() {
   const [enviadoPara, setEnviadoPara] = useState('');
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [excluir, setExcluir] = useState<{ apelido: string; senha: string } | null>(null);
   useEffect(() => { void sincronizarConta().then(() => setConta(lerConta())); }, []);
 
   async function fazer(f: () => Promise<string>) {
@@ -112,6 +113,22 @@ export default function ContaCard() {
             setOcupado(true);
             void sairDaConta().finally(() => location.reload());
           }}>Sair da conta</Button>
+        </>
+      )}
+      {!excluir ? (
+        <Button full variant="ghost" disabled={ocupado} onClick={() => { setAviso(''); setExcluir({ apelido: '', senha: '' }); }}>Excluir minha conta</Button>
+      ) : (
+        <>
+          <p class="pf-note">Excluir apaga de vez a conta: perfil, foto, amigos, moedas, itens e o progresso guardado nela. Não dá para desfazer. O progresso deste aparelho continua aqui.</p>
+          <Campo id="ct-ex-ap" rotulo={`Digite seu apelido (${conta.apelido}) para confirmar`} valor={excluir.apelido} mudar={(v) => setExcluir({ ...excluir, apelido: v })} auto="off" />
+          {conta.temSenha && <Campo id="ct-ex-s" rotulo="Sua senha" tipo="password" valor={excluir.senha} mudar={(v) => setExcluir({ ...excluir, senha: v })} auto="current-password" />}
+          <Button full variant="secondary" disabled={ocupado || excluir.apelido !== conta.apelido || (!!conta.temSenha && !excluir.senha)} onClick={() => void fazer(async () => {
+            await api.excluirConta(conta.token, excluir.apelido, conta.temSenha ? excluir.senha : undefined);
+            await sairDaConta();
+            setTimeout(() => location.reload(), 1200);
+            return 'Conta excluída.';
+          })}>Excluir de vez</Button>
+          <Button full variant="ghost" disabled={ocupado} onClick={() => setExcluir(null)}>Cancelar</Button>
         </>
       )}
       {aviso && <p class="pf-note" role="status">{aviso}</p>}

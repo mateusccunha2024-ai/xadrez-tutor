@@ -34,6 +34,8 @@ e não vende dados.
 - **Conta online (opcional):** se você criar senha e informar um e-mail para entrar em outro aparelho, o servidor guarda
   o e-mail e um resumo cifrado da senha (nunca a senha) e usa o e-mail só para o código de verificação e o acesso à conta.
   Quem entra numa conta também tem o progresso copiado para o servidor, para continuar em outro aparelho.
+- **Excluir a conta:** em Perfil → Conta → "Excluir minha conta" (confirma com o apelido e, se houver, a senha). Apaga de vez
+  perfil, e-mail, senha, foto, amigos, moedas, itens e progresso guardado; nas conversas dos outros o nome vira "Conta excluída".
 - **Métricas anônimas:** o app envia somas por dia (por exemplo, quantas lições ou baús) junto com a data de instalação,
   sem nenhum identificador de pessoa ou aparelho.
 - **Google Play:** compras e verificação de integridade do app são feitas pelo Google, conforme a política do Google.
