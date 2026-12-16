@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameReview, MoveReview } from '../../analysis';
 import {
+  resultText,
   cacheReview, coachArrows, curveIndexAt, curvePoints, getCachedReview, getReviewInput, markMistakesSaved, mistakeTheme,
   moveArrows, pairLabel, reviewMistakes, setReviewInput, trainingMistakes, type ReviewInput,
 } from './state';
@@ -115,5 +116,19 @@ describe('entrada do Chess.com', () => {
     expect(getReviewInput(s)?.id).toBe('chesscom-9');
     expect(s.getItem('xt.review.pgn')).toBeNull();
     expect(getReviewInput(s)?.id).toBe('chesscom-9');
+  });
+});
+
+describe('resultText', () => {
+  it('partida com o aluno: vitória, empate e derrota', () => {
+    expect(resultText(1)).toBe('Vitória');
+    expect(resultText(0)).toBe('Derrota');
+    expect(resultText(0.5)).toBe('Empate');
+  });
+  it('entre amigos: diz a cor que venceu, não "derrota"', () => {
+    expect(resultText(0, true, 'w')).toBe('Pretas venceram');
+    expect(resultText(1, true, 'w')).toBe('Brancas venceram');
+    expect(resultText(1, true, 'b')).toBe('Pretas venceram');
+    expect(resultText(0.5, true, 'w')).toBe('Empate');
   });
 });

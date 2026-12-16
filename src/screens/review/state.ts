@@ -194,7 +194,13 @@ export function pairLabel(ply: number): string {
   return ply % 2 === 1 ? `${(ply + 1) / 2}.` : `${ply / 2}…`;
 }
 
-export function resultText(r: ReviewInput['result']): string {
+export function resultText(r: ReviewInput['result'], casual = false, student: Side = 'w'): string {
+  if (casual && r !== null) {
+    // entre amigos não há "você": diz quem venceu
+    if (r === 0.5) return 'Empate';
+    const brancas = (r === 1) === (student === 'w');
+    return brancas ? 'Brancas venceram' : 'Pretas venceram';
+  }
   return r === 1 ? 'Vitória' : r === 0.5 ? 'Empate' : r === 0 ? 'Derrota' : 'Partida';
 }
 

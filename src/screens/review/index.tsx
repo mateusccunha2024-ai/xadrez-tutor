@@ -141,7 +141,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
   const m = lances[sel];
   const arrows = useMemo(() => (m ? moveArrows(m) : []), [m]);
   const lastMv = useMemo<[string, string] | undefined>(() => undefined, []);
-  const you = (c: 'w' | 'b') => (c === student ? ' (você)' : '');
+  const you = (c: 'w' | 'b') => (c === student && !input.casual ? ' (você)' : '');
   const orientation = student === 'w' ? 'white' : 'black';
 
   useVoltar(tutor && (() => setTutor(false)), PRIO.tela);
@@ -151,7 +151,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
     <div class="stack rv">
       <h1 class="screen-title">Análise</h1>
       <div class="row">
-        <span class="chip">{resultText(input.result)}</span>
+        <span class="chip">{resultText(input.result, input.casual, student)}</span>
         <span class="chip">{input.opponent}</span>
         <span class="chip">{lances.length} lances</span>
       </div>
@@ -194,7 +194,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
         {m && (
           <>
             <Board fen={view?.fen ?? m.fenBefore} orientation={orientation} arrows={view ? view.arrows : arrows} lastMove={view?.last ?? lastMv} label={view ? 'Variante do professor' : `Posição antes do lance ${pairLabel(m.ply)} ${sanPt(m.san)}`} />
-            <MoveDetail m={m} student={student} />
+            <MoveDetail m={m} student={student} casual={input.casual} />
             <ExplainPanel key={m.ply} m={m} onView={setView} />
             <div class="row rv__nav">
               <Button variant="secondary" onClick={() => setSel((s) => Math.max(0, s - 1))} disabled={sel === 0} aria-label="Lance anterior">‹ Anterior</Button>
@@ -236,8 +236,8 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
   );
 }
 
-function MoveDetail({ m, student }: { m: MoveReview; student: 'w' | 'b' }) {
-  const who = m.cor === student ? 'Você jogou' : 'Adversário jogou';
+function MoveDetail({ m, student, casual }: { m: MoveReview; student: 'w' | 'b'; casual?: boolean }) {
+  const who = casual ? (m.cor === 'w' ? 'Brancas jogaram' : 'Pretas jogaram') : m.cor === student ? 'Você jogou' : 'Adversário jogou';
   const best = m.bestMoveSan && m.bestMoveUci !== m.uci ? sanPt(m.bestMoveSan) : null;
   return (
     <div class="mdetail" aria-live="polite">
