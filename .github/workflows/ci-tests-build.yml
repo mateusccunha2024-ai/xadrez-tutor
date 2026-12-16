@@ -1,6 +1,8 @@
 name: Metchess CI (testes e build)
 
 on:
+  push:
+    branches: ['**']
   pull_request:
     branches: [main]
   workflow_dispatch:
