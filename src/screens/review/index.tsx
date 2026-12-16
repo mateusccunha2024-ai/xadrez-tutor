@@ -247,7 +247,7 @@ function MoveDetail({ m, student }: { m: MoveReview; student: 'w' | 'b' }) {
       </div>
       {m.livro && <p class="muted"><Icone de="book" size={16} class="ico-inline" /> Lance de livro: teoria de abertura conhecida. Não existe só 1.e4: d4, c4, Cf3 e outras também são ótimas.</p>}
       {m.livro ? null : best ? (
-        <p class="muted">O melhor era <strong>{best}</strong> (seta verde). A seta {m.classificacao === 'imprecisao' ? 'amarela' : m.classificacao === 'bom' || m.classificacao === 'otimo' ? 'azul' : 'vermelha'} é o lance jogado.</p>
+        <p class="muted">O melhor era <strong>{best}</strong> (seta verde). A seta {m.classificacao === 'imprecisao' ? 'amarela' : m.classificacao === 'bom' || m.classificacao === 'otimo' || m.classificacao === 'brilhante' ? 'azul' : 'vermelha'} é o lance jogado.</p>
       ) : (
         <p class="muted">Foi o lance preferido do motor.</p>
       )}

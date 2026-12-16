@@ -49,8 +49,8 @@ html.pc .topo-pc li a { font-size: var(--fs-sm); border-width: 2px; font-weight:
 html .hub-hero { padding: var(--s-3); gap: var(--s-2); }
 html .hub-hero__btn { min-height: var(--tap); padding-block: 6px; font-size: var(--fs-md); border-width: 1px; }
 html .coach .mascot-wrap, html .coach > .mascot2 { zoom: 0.75; }
-@media (max-width: 600px) { .shell__main:has(.play > .board, .on__tab) { padding-inline: var(--s-2); gap: var(--s-2); } }
-html .play:has(> .board) .mascot-wrap, html .play:has(> .board) .mascot2 { zoom: 0.65; }
+@media (max-width: 600px) { .shell__main:has(.play--mesa, .on__tab) { padding-inline: var(--s-2); gap: var(--s-2); } }
+html .play--mesa .mascot-wrap, html .play--mesa .mascot2 { zoom: 0.65; }
 html:not(.pc) .sino__btn { min-width: 44px; min-height: 44px; }
 
 /* exceções por tela */
