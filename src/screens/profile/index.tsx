@@ -1,4 +1,3 @@
-
 import { abrirGuia } from '../../tutorial/Host';
 import { GUIAS_CENTRAL } from '../../tutorial/logica';
 import { useEffect, useRef, useState } from 'preact/hooks';
