@@ -38,5 +38,7 @@ Os tabuleiros e os sons de lance do app são originais (SVG/WebAudio gerados em 
 | `plano/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
 | `geada/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
 | `brilho/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
+| `cine-marfim/` | Metchess (render 3D próprio, `scripts/arte/pecas3d.py`) | Original, uso livre no app |
+| `cine-metal/` | Metchess (render 3D próprio, `scripts/arte/pecas3d.py`) | Original, uso livre no app |
 | `bronze/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |
 | `entalhe/` | Metchess (desenho próprio, gerado por `scripts/gen-pieces.mjs`) | Original, uso livre no app |

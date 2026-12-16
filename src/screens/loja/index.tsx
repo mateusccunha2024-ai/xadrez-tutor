@@ -35,8 +35,8 @@ function Previa({ item }: { item: ItemVenda }) {
         </span>
       );
     }
-    case 'tabuleiros': return <span class="lj-prev lj-prev--tab" aria-hidden="true" style={{ backgroundImage: boardCss(item.ref) ?? boardImage('#f0d9b5', '#b58863') }} />;
-    case 'pecas': return <span class="lj-prev lj-prev--pecas" aria-hidden="true">{['wK', 'wQ', 'bN', 'bP'].map((f) => <img key={f} src={`${base}pieces/${item.ref}/${f}.svg`} alt="" width="26" height="26" loading="lazy" />)}</span>;
+    case 'tabuleiros': return <span class="lj-prev lj-prev--tab" aria-hidden="true" style={{ '--lj-tab': boardCss(item.ref) ?? boardImage('#f0d9b5', '#b58863'), backgroundImage: boardCss(item.ref) ?? boardImage('#f0d9b5', '#b58863') }} />;
+    case 'pecas': return <span class="lj-prev lj-prev--pecas" aria-hidden="true">{['wK', 'wQ', 'bN', 'bP'].map((f) => <img key={f} src={`${base}pieces/${item.ref}/${f}.svg`} alt="" width="38" height="38" loading="lazy" />)}</span>;
     case 'acessorios': {
       const a = ACESSORIOS_LOJA.find((x) => x.id === item.ref);
       return <span class="lj-prev lj-prev--acc" aria-hidden="true"><Mascot expression="feliz" size={64} acessorios={a ? ({ [a.slot]: a.id } as Equipados) : {}} decorative /></span>;
@@ -138,7 +138,7 @@ export default function Loja() {
     const on = tem && equipado(i);
     return (
       <li key={i.id} class={`lj-item${tem ? ' lj-item--meu' : ''}`}>
-        <Previa item={i} />
+        <span class={`lj-palco lj-palco--${i.secao}`}><Previa item={i} /></span>
         <span class="lj-item__nome">{i.nome}</span>
         {est.t === 'possuido' ? <span class="lj-item__preco">{on ? 'Em uso' : 'Seu'}</span> : <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {i.preco.toLocaleString('pt-BR')} moedas</span>}
         {est.t === 'possuido' && <button type="button" class="lj-btn" aria-pressed={on} aria-label={`${on ? 'Desequipar' : 'Equipar'} ${i.nome}`} onClick={() => equipar(i)}>{on ? 'Equipado' : 'Equipar'}</button>}

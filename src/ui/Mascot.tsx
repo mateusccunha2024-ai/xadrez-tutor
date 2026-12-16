@@ -91,7 +91,7 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
     >
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg estado={st} />
+          <HansSvg estado={st} size={size} />
           {Object.values(eq).some(Boolean) && <Acessorios equipados={eq} />}
         </span>
       </span>

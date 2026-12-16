@@ -37,7 +37,7 @@ describe('lista de temas e peças', () => {
   });
   it('conjuntos de peças originais vêm liberados', () => {
     const orig = PIECE_SETS.filter((p) => p.licenca === 'Original' && !p.id.startsWith('bx-')).map((p) => p.id);
-    expect(orig).toEqual(['lume', 'cristal', 'rubi', 'ouro', 'neon', 'pixel', 'contorno', 'plano', 'geada', 'brilho', 'bronze', 'entalhe']);
+    expect(orig).toEqual(['lume', 'cristal', 'rubi', 'ouro', 'neon', 'pixel', 'contorno', 'plano', 'geada', 'brilho', 'bronze', 'entalhe', 'cine-marfim', 'cine-metal']);
     for (const id of orig) expect([...FREE_PIECES, ...LOJA_PECAS]).toContain(id);
     // os dos baús (bx-*) só liberam pelo inventário
     for (const p of PIECE_SETS.filter((x) => x.id.startsWith('bx-'))) expect(FREE_PIECES).not.toContain(p.id);
