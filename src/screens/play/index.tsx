@@ -12,7 +12,7 @@ import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
 import { personalidadePorId, todasPersonalidades } from '../../bots/personalities';
-import { lanceComForca } from '../../bots/forca';
+import { lanceComForca, lanceDoBot, perfilDaPersonalidade, perfilDoNivel } from '../../bots/forca';
 import { BOTS_LIGA, idLiga, ligaLiberada, proximoDaLiga } from '../../bots/liga';
 import MenuBots from './MenuBots';
 import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
@@ -185,10 +185,10 @@ export default function Play() {
         const livro = perfil ? lanceDoLivro(perfil, fen, g.plies, new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))) : null;
         if (livro) uci = livro;
         else {
-        uci = await lanceComForca(await getEngine(), fen, pers.rating, pers.pesos);
+        uci = await lanceDoBot(await getEngine(), fen, perfilDaPersonalidade(pers));
         }
       } else {
-        uci = await lanceComForca(await getEngine(), fen, opponentRating(g.opponent));
+        uci = await lanceDoBot(await getEngine(), fen, perfilDoNivel(g.opponent.kind === 'stockfish' ? g.opponent.level : 0, opponentRating(g.opponent)));
       }
       if (!alive.current || myGen !== g.gen || fen !== g.fen) return;
       if (uci) moved = !!g.botMove(uci);

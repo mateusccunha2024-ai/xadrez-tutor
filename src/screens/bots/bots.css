@@ -1,5 +1,5 @@
 /* Liga de Bots: visual escuro próprio (inspirado no chess.com), cores por faixa. */
-.liga { --lg-bg: #262421; --lg-card: #312e2b; --lg-card-2: #3c3936; --lg-txt: #f2f0ec; --lg-mudo: #a7a39d; --lg-verde: #81b64c; --lg-verde-2: #5d8a32;
+.liga { --lg-bg: var(--surface, #1e2128); --lg-card: var(--surface-2, #272b34); --lg-card-2: var(--surface-3, #323744); --lg-txt: var(--text, #eceef2); --lg-mudo: var(--text-muted, #aab0bd); --lg-verde: var(--accent, #5fcf73); --lg-verde-2: var(--accent-strong, #3fae55);
   background: var(--lg-bg); color: var(--lg-txt); margin: calc(-1 * var(--s-3)); padding: var(--s-3); min-height: 100%; }
 .liga [data-faixa="0"], .liga [data-faixa="1"] { --fx: #8fbf5a; }
 .liga [data-faixa="2"], .liga [data-faixa="3"] { --fx: #4aa3df; }
@@ -45,3 +45,108 @@
 .liga--embed { margin: 0; border-radius: 16px; min-height: 0; }
 .liga__ver { grid-column: 1 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--lg-mudo); text-decoration: none; }
 .liga__bot:disabled { cursor: not-allowed; }
+
+/* ---------- Seleção de bots (Jogar e Liga): destaque, busca, filtros e cartões ---------- */
+.bmw { container-type: inline-size; container-name: bm; }
+.bm { display: grid; gap: var(--s-3); align-content: start; }
+.bm__destaque, .bm__lista { min-width: 0; }
+.bm__topo { margin-bottom: 0; }
+
+/* bot escolhido em destaque */
+.bt-dest { position: relative; display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: start; padding: var(--s-3); border-radius: var(--r-lg);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--fx, var(--lg-verde)) 22%, var(--lg-card)), var(--lg-card) 62%); border: 1px solid color-mix(in srgb, var(--fx, var(--lg-verde)) 40%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+.bt-dest.is-lock { background: var(--lg-card); border-color: transparent; }
+.bt-dest__av { width: 76px; height: 76px; border-radius: var(--r-lg); display: grid; place-items: center; font-size: 46px; line-height: 1;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--fx) 55%, #fff 0%), color-mix(in srgb, var(--fx) 35%, #000)); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.bt-dest.is-lock .bt-dest__av { background: var(--lg-card-2); color: var(--lg-mudo); }
+.bt-dest__info { min-width: 0; display: grid; gap: 6px; }
+.bt-dest__cat { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--lg-mudo); }
+.bt-dest__nome { margin: 0; font-size: 1.3rem; line-height: 1.15; overflow-wrap: anywhere; }
+.bt-dest__rating { margin-left: 4px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--lg-card-2); font-size: var(--fs-sm); color: var(--lg-txt); font-weight: 700; vertical-align: middle; }
+.bt-dest__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bt-dest__fala { margin: 0; font-size: var(--fs-sm); color: var(--lg-txt); background: var(--lg-card-2); border-radius: var(--r-md); padding: 8px 10px; }
+.bt-dest__tracos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.bt-dest__tracos li { font-size: var(--fs-xs); padding: 3px 9px; border-radius: var(--r-pill); border: 1px solid var(--border, #3a4050); color: var(--lg-mudo); }
+.bt-dest__aviso { margin: 0; font-size: var(--fs-sm); color: var(--lg-verde); font-weight: 700; }
+.bt-dest__nota { margin: 0; font-size: 11px; color: var(--lg-mudo); }
+.bt-dest__ver { grid-column: 1 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--lg-mudo); text-decoration: none; min-height: 28px; }
+.bt-dest .liga__jogar, .bt-dest .liga__aviso { grid-column: 1 / -1; justify-self: stretch; }
+.bt-pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 700; padding: 2px 9px; border-radius: var(--r-pill); background: var(--lg-card-2); color: var(--lg-txt); }
+.bt-pill--estilo { background: color-mix(in srgb, var(--fx, var(--lg-verde)) 30%, var(--lg-card-2)); }
+.bt-pill--venc { color: var(--lg-verde); }
+
+/* avatar pequeno e barrinhas de força */
+.bt-av { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 26px; line-height: 1; background: color-mix(in srgb, var(--fx, #888) 40%, #222); }
+.bt-av--lock { background: var(--lg-card-2); color: var(--lg-mudo); }
+.bt-forca { display: inline-flex; align-items: flex-end; gap: 2px; height: 24px; }
+.bt-forca i { display: block; width: 5px; border-radius: 2px; background: var(--lg-card-2); }
+.bt-forca i.on { background: var(--fx, var(--lg-verde)); }
+.bt-forca small { margin-left: 6px; align-self: center; font-size: var(--fs-xs); color: var(--lg-mudo); font-weight: 700; }
+
+/* busca e filtros */
+.bm__barra { display: grid; gap: var(--s-2); }
+.bm__busca { display: flex; align-items: center; gap: 8px; min-height: var(--tap, 44px); padding: 0 12px; border-radius: var(--r-md); background: var(--lg-card); border: 1px solid var(--border, #3a4050); color: var(--lg-mudo); }
+.bm__busca:focus-within { border-color: var(--lg-verde); }
+.bm__busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--lg-txt); font: inherit; min-height: 40px; }
+.bm__busca input::placeholder { color: var(--lg-mudo); }
+.bm__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bm__mais { justify-self: center; margin-top: var(--s-2); }
+.bm__chip { flex: none; max-width: 100%; min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border, #3a4050); background: var(--lg-card); color: var(--lg-txt); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.bm__chip[aria-pressed="true"] { background: var(--lg-verde); border-color: var(--lg-verde); color: var(--text-on-accent, #0b1a0e); }
+.bm__chips--cat .bm__chip { border-style: dashed; }
+.bm__chips--cat .bm__chip[aria-pressed="true"] { border-style: solid; }
+.bm__cont { margin: 0; font-size: var(--fs-xs); color: var(--lg-mudo); }
+.bm__vazio { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-5); border-radius: var(--r-md); background: var(--lg-card); color: var(--lg-mudo); text-align: center; }
+
+/* seções (Personalidades, Liga, Stockfish, Maia) e grades de cartões */
+.bm__sec { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+.bm__sec-t { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); padding-bottom: 6px; border-bottom: 2px solid var(--lg-card-2); }
+.bm__sec-t small { margin-left: auto; font-size: var(--fs-xs); color: var(--lg-mudo); font-weight: 700; }
+.bm__sec-d { margin: 0; font-size: var(--fs-xs); color: var(--lg-mudo); }
+.bm__grupo { display: grid; gap: 6px; }
+.bm__grupo-t { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--lg-mudo); text-transform: uppercase; letter-spacing: .05em; }
+.bm__grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+.bt-cart { position: relative; width: 100%; height: 100%; min-height: var(--tap, 44px); display: grid; gap: 8px; padding: 10px; text-align: left; border: 2px solid transparent; border-radius: var(--r-md);
+  background: var(--lg-card); color: var(--lg-txt); cursor: pointer; font: inherit; transition: transform .12s ease, border-color .12s ease; }
+.bt-cart:hover:not(:disabled) { border-color: color-mix(in srgb, var(--fx, var(--lg-verde)) 60%, transparent); transform: translateY(-1px); }
+.bt-cart.is-sel { border-color: var(--lg-verde); background: color-mix(in srgb, var(--lg-verde) 14%, var(--lg-card)); box-shadow: 0 0 0 1px var(--lg-verde); }
+.bt-cart.is-lock { opacity: .6; cursor: not-allowed; }
+.bt-cart:focus-visible { outline: 3px solid var(--focus, #8ec5ff); outline-offset: 2px; }
+.bt-cart__topo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bt-cart__txt { display: grid; min-width: 0; }
+.bt-cart__nome { font-weight: 800; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-cart__r { font-size: var(--fs-xs); color: var(--lg-mudo); font-weight: 700; }
+.bt-cart__base { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
+.bt-cart__tag { font-size: 11px; color: var(--lg-mudo); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bt-cart .bt-forca { height: 20px; } .bt-cart .bt-forca i { width: 4px; }
+.bt-cart__ok { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--lg-verde); color: var(--text-on-accent, #0b1a0e); }
+.bt-cart__ok--venc { background: var(--lg-card-2); color: var(--lg-verde); }
+
+/* dados por faixa de rating (cores) valem também nos novos blocos */
+.bt-dest[data-faixa], .bt-cart[data-faixa] { --fx: var(--lg-verde); }
+.liga .bt-dest[data-faixa="0"], .liga .bt-dest[data-faixa="1"], .liga .bt-cart[data-faixa="0"], .liga .bt-cart[data-faixa="1"] { --fx: #8fbf5a; }
+.liga .bt-dest[data-faixa="2"], .liga .bt-dest[data-faixa="3"], .liga .bt-cart[data-faixa="2"], .liga .bt-cart[data-faixa="3"] { --fx: #4aa3df; }
+.liga .bt-dest[data-faixa="4"], .liga .bt-dest[data-faixa="5"], .liga .bt-cart[data-faixa="4"], .liga .bt-cart[data-faixa="5"] { --fx: #a072e0; }
+.liga .bt-dest[data-faixa="6"], .liga .bt-dest[data-faixa="7"], .liga .bt-cart[data-faixa="6"], .liga .bt-cart[data-faixa="7"] { --fx: #e6a23c; }
+.liga .bt-dest[data-faixa="8"], .liga .bt-dest[data-faixa="9"], .liga .bt-cart[data-faixa="8"], .liga .bt-cart[data-faixa="9"] { --fx: #e2504c; }
+.bt-av[data-faixa], .bt-dest__av { --fx: inherit; }
+.liga .bt-av[data-faixa="0"], .liga .bt-av[data-faixa="1"] { --fx: #8fbf5a; } .liga .bt-av[data-faixa="2"], .liga .bt-av[data-faixa="3"] { --fx: #4aa3df; }
+.liga .bt-av[data-faixa="4"], .liga .bt-av[data-faixa="5"] { --fx: #a072e0; } .liga .bt-av[data-faixa="6"], .liga .bt-av[data-faixa="7"] { --fx: #e6a23c; }
+.liga .bt-av[data-faixa="8"], .liga .bt-av[data-faixa="9"] { --fx: #e2504c; }
+
+/* celular: cartões menores, destaque compacto */
+@container bm (max-width: 420px) {
+  .bm__grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bt-dest__av { width: 60px; height: 60px; font-size: 36px; }
+  .bt-dest__nome { font-size: 1.15rem; }
+}
+/* tela larga (desktop/tablet): destaque fixo à esquerda e lista rolando ao lado */
+@container bm (min-width: 680px) {
+  .bm { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+  .bm__topo { grid-column: 1 / -1; }
+  .bm__destaque { position: sticky; top: var(--s-3); }
+  .bt-dest { grid-template-columns: 1fr; justify-items: start; }
+  .bt-dest__ver { justify-self: start; }
+  .bm__grade { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .bt-cart { transition: none; } .bt-cart:hover:not(:disabled) { transform: none; } }

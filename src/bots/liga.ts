@@ -1,6 +1,7 @@
 // Liga de Bots: 100 adversários em sequência, do "acabei de aprender o cavalo" ao "impossível".
-// Lógica pura: tudo é gerado por uma curva de força (rating, skill, profundidade, distração).
+// Lógica pura: tudo sai da MESMA curva de força dos demais bots (forcaDoRating em forca.ts).
 import type { Estilo, Personalidade, Pesos } from './personalities';
+import { forcaDoRating } from './forca';
 
 const NOMES = [
   'Tito', 'Bia', 'Juca', 'Lulu', 'Pepe', 'Nina', 'Dudu', 'Mel', 'Caco', 'Zazá',
@@ -49,6 +50,7 @@ function gerar(n: number): Personalidade {
   const faixa = FAIXAS[Math.floor((n - 1) / 10)];
   const estilo = n === TOTAL_LIGA ? 'classico' : ESTILOS[(n - 1) % ESTILOS.length];
   const rating = Math.round((100 + t * 3100) / 10) * 10;
+  const f = forcaDoRating(rating);
   return {
     id: idLiga(n),
     nome: NOMES[n - 1],
@@ -57,12 +59,12 @@ function gerar(n: number): Personalidade {
     estilo,
     descricao: `${faixa.desc} Estilo ${NOME_ESTILO[estilo]}.`,
     pesos: PESOS[estilo],
-    multiPv: t < 0.9 ? 4 - Math.floor(t * 3) : 1,
-    tolerancia: Math.round(450 * (1 - t) ** 2),
-    distracao: Math.round(0.6 * (1 - t) ** 3 * 100) / 100,
-    skill: Math.round(20 * t),
-    depth: 1 + Math.round(19 * t),
-    movetimeMs: Math.round(100 + 2900 * t * t),
+    multiPv: f.multiPv,
+    tolerancia: f.tolerancia,
+    distracao: f.distracao,
+    skill: f.skill,
+    depth: f.depth,
+    movetimeMs: f.movetimeMs,
   };
 }
 

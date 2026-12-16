@@ -1,5 +1,13 @@
 # Changelog
 
+## Evolução dos bots (2026-12-16, branch feat/evolucao-bots)
+
+- **Inteligência**: um modelo só de força (`src/bots/forca.ts`). Antes, personalidades e Liga só usavam o rating e o estilo; `skill`, `depth`, `movetimeMs`, `multiPv`, `tolerancia` e `distracao` eram ignorados, e os 8 níveis do Stockfish nem liam `LEVELS`. Agora cada valor do perfil chega ao motor ou à escolha do lance (`perfilDaPersonalidade`, `perfilDoNivel`, `lanceDoBot`).
+- Bots fracos erram como iniciantes: sorteiam entre lances razoáveis e, às vezes, cometem um deslize plausível (captura, xeque, peça solta) com custo limitado, em vez de jogar ao acaso. Lance qualquer só até ~500 de rating e raro.
+- Liga gerada pela mesma curva de rating (progressão contínua de 100 a 3200); Maia preservado (só cai no Stockfish se o modelo não carregar, como antes).
+- **Seleção de bots** (`MenuBots`, Liga): bot escolhido em destaque, cartões com força e estilo, busca por nome/rating (`1500`, `1200-1600`), filtros por nível e por tipo (Personalidades, Liga, Stockfish, Maia), bloqueios visíveis, duas colunas no desktop.
+- Ratings são estimativas até validação em partidas reais (`docs/BOTS.md`).
+
 ## Computador, 2ª versão (2026-12-15, branch desktop-v2)
 
 - Barra lateral com os 12 destinos à vista (Online, Computador, Escola, Amigos e Loja saíram do "Mais").
