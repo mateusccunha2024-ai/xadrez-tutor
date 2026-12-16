@@ -88,11 +88,17 @@ export interface ResumoBot {
   comBrancas: { jogos: number; pontos: number };
   comPretas: { jogos: number; pontos: number };
   porFase: Record<Fase, { lances: number; perdaMedia: number; pctGraves: number }>;
+  /** Tempo médio por lance (ms) neste ambiente (Node; no celular será maior). */
+  msPorLance: number;
 }
 
 export interface ParAdjacente { menor: string; maior: string; jogos: number; pontosDoMaior: number; ic95: [number, number]; diffElo: number; distingue: boolean }
 
-export interface Agregado { bots: ResumoBot[]; adjacentes: ParAdjacente[]; brancas: { jogos: number; pontos: number }; motivos: Record<string, number>; plies: number; partidas: number }
+/** Par qualquer de bots (não só vizinhos). `inversao`: o de rating MENOR ganhou com folga. `indistinguivel`: ratings ≥ 200 distantes e sem diferença estatística. */
+export interface ParGeral { menor: string; maior: string; jogos: number; pontosDoMaior: number; ic95: [number, number]; inversao: boolean; indistinguivel: boolean }
+export interface PorAbertura { abertura: string; jogos: number; pontosBrancas: number; ic95: [number, number] }
+
+export interface Agregado { bots: ResumoBot[]; adjacentes: ParAdjacente[]; pares: ParGeral[]; aberturas: PorAbertura[]; msTotal: number; brancas: { jogos: number; pontos: number }; motivos: Record<string, number>; plies: number; partidas: number }
 
 function somar(a: MetricasLado, b: MetricasLado): MetricasLado {
   const porFase = {} as MetricasLado['porFase'];
@@ -112,7 +118,7 @@ export function agregar(partidas: readonly ResultadoPartida[], competidores: rea
   const mediaAnunciada = competidores.reduce((s, c) => s + c.anunciado, 0) / (competidores.length || 1);
   const bots: ResumoBot[] = competidores.map((c) => {
     let v = 0, e = 0, d = 0, jb = 0, jp = 0, pb = 0, pp = 0;
-    let m = vazio();
+    let m = vazio(); let ms = 0;
     for (const p of partidas) {
       if (p.brancas !== c.id && p.pretas !== c.id) continue;
       const branca = p.brancas === c.id;
@@ -120,6 +126,7 @@ export function agregar(partidas: readonly ResultadoPartida[], competidores: rea
       if (pts === 1) v++; else if (pts === 0.5) e++; else d++;
       if (branca) { jb++; pb += pts; } else { jp++; pp += pts; }
       m = somar(m, branca ? p.w : p.b);
+      ms += branca ? p.ms?.w ?? 0 : p.ms?.b ?? 0;
     }
     const n = v + e + d;
     const fase = {} as ResumoBot['porFase'];
@@ -129,7 +136,7 @@ export function agregar(partidas: readonly ResultadoPartida[], competidores: rea
       id: c.id, nome: c.nome, anunciado: c.anunciado, jogos: n, vitorias: v, empates: e, derrotas: d, pontuacao: n ? (v + e / 2) / n : 0,
       elo, erro: aj[c.id].erro, desvio: elo - c.anunciado, perdaMedia: perdaMedia(m), perdaDesvio: desvioPerda(m),
       pctErros: m.lances ? m.erros / m.lances : 0, pctGraves: m.lances ? m.graves / m.lances : 0, penduradasPorPartida: n ? m.penduradas / n : 0, ilegais: m.ilegais,
-      comBrancas: { jogos: jb, pontos: pb }, comPretas: { jogos: jp, pontos: pp }, porFase: fase,
+      comBrancas: { jogos: jb, pontos: pb }, comPretas: { jogos: jp, pontos: pp }, porFase: fase, msPorLance: m.lances ? ms / m.lances : 0,
     };
   });
   const ord = [...bots].sort((x, y) => x.anunciado - y.anunciado || x.id.localeCompare(y.id));
@@ -145,8 +152,27 @@ export function agregar(partidas: readonly ResultadoPartida[], competidores: rea
     const ic = intervaloPontuacao(pts, n);
     adjacentes.push({ menor: menor.id, maior: maior.id, jogos: n, pontosDoMaior: n ? pts / n : 0, ic95: ic, diffElo: n ? eloDaPontuacao(pts / n, n) : 0, distingue: n > 0 && ic[0] > 0.5 });
   }
+  const pares: ParGeral[] = [];
+  const acum = new Map<string, { n: number; pts: number; menor: ResumoBot; maior: ResumoBot }>();
+  const porId = new Map(ord.map((b) => [b.id, b]));
+  for (const p of partidas) {
+    const x = porId.get(p.brancas)!, y = porId.get(p.pretas)!;
+    const [menor, maior] = x.anunciado < y.anunciado || (x.anunciado === y.anunciado && x.id < y.id) ? [x, y] : [y, x];
+    const k = `${menor.id}|${maior.id}`;
+    const a = acum.get(k) ?? { n: 0, pts: 0, menor, maior };
+    a.n++; a.pts += p.brancas === maior.id ? p.pontosBrancas : 1 - p.pontosBrancas;
+    acum.set(k, a);
+  }
+  for (const a of acum.values()) {
+    const ic = intervaloPontuacao(a.pts, a.n);
+    pares.push({ menor: a.menor.id, maior: a.maior.id, jogos: a.n, pontosDoMaior: a.pts / a.n, ic95: ic, inversao: ic[1] < 0.5 && a.maior.anunciado > a.menor.anunciado, indistinguivel: a.n >= 20 && a.maior.anunciado - a.menor.anunciado >= 200 && ic[0] <= 0.5 });
+  }
+  const abert = new Map<string, { n: number; pts: number }>();
+  for (const p of partidas) { const a = abert.get(p.abertura) ?? { n: 0, pts: 0 }; a.n++; a.pts += p.pontosBrancas; abert.set(p.abertura, a); }
+  const aberturas: PorAbertura[] = [...abert].map(([abertura, a]) => ({ abertura, jogos: a.n, pontosBrancas: a.pts / a.n, ic95: intervaloPontuacao(a.pts, a.n) }));
+  let msTotal = 0; for (const p of partidas) msTotal += (p.ms?.w ?? 0) + (p.ms?.b ?? 0);
   const motivos: Record<string, number> = {};
   let plies = 0, pb = 0;
   for (const p of partidas) { motivos[p.motivo] = (motivos[p.motivo] ?? 0) + 1; plies += p.plies; pb += p.pontosBrancas; }
-  return { bots, adjacentes, brancas: { jogos: partidas.length, pontos: pb }, motivos, plies, partidas: partidas.length };
+  return { bots, adjacentes, pares, aberturas, msTotal, brancas: { jogos: partidas.length, pontos: pb }, motivos, plies, partidas: partidas.length };
 }

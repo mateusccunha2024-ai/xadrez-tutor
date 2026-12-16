@@ -52,7 +52,7 @@ describe('partida e torneio com bots de brinquedo', () => {
   it('joga lances legais, termina e é determinística', async () => {
     const r1 = await jogarPartida(comp[0], comp[1], material, { maxPlies: 40, semente: 3 });
     const r2 = await jogarPartida(comp[0], comp[1], material, { maxPlies: 40, semente: 3 });
-    expect(r1).toEqual(r2);
+    expect({ ...r1, ms: 0 }).toEqual({ ...r2, ms: 0 });
     expect(r1.w.ilegais + r1.b.ilegais).toBe(0);
   });
   it('planejamento é reproduzível, alterna cores e fatias cobrem tudo', () => {

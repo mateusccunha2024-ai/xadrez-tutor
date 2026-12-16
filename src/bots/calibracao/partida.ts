@@ -45,6 +45,8 @@ export interface ResultadoPartida {
   plies: number;
   abertura: string;
   lances: string[];
+  /** Tempo (ms) que cada lado passou escolhendo lances (sem contar a referência de qualidade). */
+  ms: { w: number; b: number };
   w: MetricasLado;
   b: MetricasLado;
 }
@@ -81,7 +83,7 @@ export async function jogarPartida(brancas: Competidor, pretas: Competidor, ref:
   const c = new Chess();
   const lances: string[] = [];
   const historico = [c.fen()];
-  const res: ResultadoPartida = { brancas: brancas.id, pretas: pretas.id, pontosBrancas: 0.5, motivo: 'limite', plies: 0, abertura: o.abertura?.nome ?? '', lances, w: metricasVazias(), b: metricasVazias() };
+  const res: ResultadoPartida = { brancas: brancas.id, pretas: pretas.id, pontosBrancas: 0.5, motivo: 'limite', plies: 0, abertura: o.abertura?.nome ?? '', lances, ms: { w: 0, b: 0 }, w: metricasVazias(), b: metricasVazias() };
   for (const san of o.abertura?.san ?? []) { const m = c.move(san); lances.push(uciDe(m)); historico.push(c.fen()); }
   const cache = new Map<string, number>();
   const avaliar = async (fen: string): Promise<number> => { let v = cache.get(fen); if (v === undefined) { v = await ref.avaliar(fen); cache.set(fen, v); } return v; };
@@ -105,7 +107,9 @@ export async function jogarPartida(brancas: Competidor, pretas: Competidor, ref:
     if (seguidosDecisivos >= 4) { res.pontosBrancas = brancasCp > 0 ? 1 : 0; res.motivo = 'adjudicado'; break; }
     if (ply >= maxPlies) { res.pontosBrancas = brancasCp >= 250 ? 1 : brancasCp <= -250 ? 0 : 0.5; res.motivo = Math.abs(brancasCp) >= 250 ? 'adjudicado' : 'limite'; break; }
 
+    const t0 = Date.now();
     let uci = await jogador.escolher({ fen: c.fen(), historico: [...historico], ply }, rng);
+    res.ms[vez] += Date.now() - t0;
     const legais = c.moves({ verbose: true });
     let escolhido = legais.find((x) => uciDe(x) === uci);
     if (!escolhido) { m.ilegais++; escolhido = legais[0]; uci = uciDe(escolhido); }

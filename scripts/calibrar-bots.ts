@@ -44,6 +44,15 @@ async function maiaNode(level: MaiaLevel): Promise<MaiaBot | null> {
   } catch { return null; }
 }
 
+/** Faixas de força (pelo rating anunciado) para a calibração estatística; todos contra todos dentro da faixa. */
+const FAIXAS_CAL: string[][] = [
+  ['liga-001', 'liga-005', 'sf1', 'liga-010', 'liga-015', 'pipo', 'sf2', 'liga-020'],
+  ['liga-025', 'sf3', 'dora', 'liga-030', 'maia1100', 'liga-035', 'sf4', 'rex'],
+  ['liga-040', 'liga-045', 'lia', 'maia1500', 'sf5', 'liga-050', 'nico', 'liga-055', 'sf6', 'maia1900', 'vera'],
+  ['liga-060', 'liga-065', 'liga-070', 'sf7', 'liga-075', 'liga-080'],
+  ['liga-085', 'liga-090', 'liga-095', 'liga-100', 'sf8'],
+];
+
 async function main() {
   const juntar = args.indexOf('--juntar');
   if (juntar >= 0) return juntarEGerar(juntar);
@@ -72,14 +81,22 @@ async function main() {
     if (!m) { console.error(`aviso: modelo Maia ${r} indisponível, fora do torneio`); continue; }
     comp.push({ id: `maia${r}`, nome: `Maia ${r}`, anunciado: r, escolher: async (c, rng) => (await m.pickMove(c.historico, { random: rng })).uci });
   }
-  const jogam = so ? comp.filter((c) => so.includes(c.id)) : comp;
-  const plano = fatia(planejar(jogam, { vizinhos, jogosPorPar, semente }), fi, fn);
+  const faixa = val('faixa');
+  const ids = so ?? (faixa ? FAIXAS_CAL[Number(faixa) - 1] : undefined);
+  const jogam = ids ? comp.filter((c) => ids.includes(c.id)) : comp;
+  // --cruzado A,B,C:D,E,F  →  só os pares entre os dois grupos (liga uma faixa à seguinte na mesma escala)
+  const cruzado = val('cruzado')?.split(':').map((g) => g.split(','));
+  let todos = planejar(jogam, { vizinhos, jogosPorPar, semente });
+  if (cruzado && cruzado.length === 2) todos = todos.filter((p) => (cruzado[0].includes(p.a) && cruzado[1].includes(p.b)) || (cruzado[1].includes(p.a) && cruzado[0].includes(p.b)));
+  const plano = fatia(todos, fi, fn);
   console.error(`${jogam.length} competidores, ${plano.length} partidas nesta fatia (${fi}/${fn})`);
   const t0 = Date.now();
-  const partidas = await executarPlano(plano, jogam, ref, (f, t, r) => { if (f % 5 === 0 || f === t) console.error(`  ${f}/${t}  ${((Date.now() - t0) / 60000).toFixed(1)} min  último: ${r.brancas} x ${r.pretas} = ${r.pontosBrancas} (${r.motivo}, ${r.plies})`); }, maxPlies);
   const saida = val('saida', '/tmp/calibracao.json')!;
   mkdirSync(dirname(saida), { recursive: true });
-  writeFileSync(saida, JSON.stringify({ meta: { semente, jogosPorPar, vizinhos, profRef, maxPlies }, competidores: jogam.map(({ id, nome, anunciado }) => ({ id, nome, anunciado })), partidas }));
+  const gravar = (ps: ResultadoPartida[]) => writeFileSync(saida, JSON.stringify({ meta: { semente, jogosPorPar, vizinhos, profRef, maxPlies }, competidores: jogam.map(({ id, nome, anunciado }) => ({ id, nome, anunciado })), partidas: ps }));
+  const acumuladas: ResultadoPartida[] = [];
+  const partidas = await executarPlano(plano, jogam, ref, (f, t, r) => { acumuladas.push(r); if (f % 3 === 0) gravar(acumuladas); if (f % 5 === 0 || f === t) console.error(`  ${f}/${t}  ${((Date.now() - t0) / 60000).toFixed(1)} min  último: ${r.brancas} x ${r.pretas} = ${r.pontosBrancas} (${r.motivo}, ${r.plies})`); }, maxPlies);
+  gravar(partidas);
   console.error(`gravado ${saida}`);
   motor.destroy();
   process.exit(0);
@@ -89,8 +106,13 @@ function juntarEGerar(i0: number) {
   const fim = args.findIndex((a, i) => i > i0 && a.startsWith('--'));
   const arquivos = args.slice(i0 + 1, fim < 0 ? undefined : fim);
   const dados = arquivos.map((f) => JSON.parse(readFileSync(f, 'utf8')) as { meta: { semente: number; jogosPorPar: number; vizinhos: number; profRef: number; maxPlies: number }; competidores: { id: string; nome: string; anunciado: number }[]; partidas: ResultadoPartida[] });
-  const competidores = dados[0].competidores;
-  const partidas = dados.flatMap((d) => d.partidas);
+  const excluir = (val('excluir', '') as string).split(',').filter(Boolean);
+  const so = (val('so', '') as string).split(',').filter(Boolean);
+  const mantem = (id: string) => !excluir.some((x) => id.startsWith(x)) && (so.length === 0 || so.includes(id));
+  const vistos = new Map<string, { id: string; nome: string; anunciado: number }>();
+  for (const d of dados) for (const c of d.competidores) vistos.set(c.id, c);
+  const competidores = [...vistos.values()].filter((c) => mantem(c.id));
+  const partidas = dados.flatMap((d) => d.partidas).filter((p) => mantem(p.brancas) && mantem(p.pretas));
   const ag = agregar(partidas, competidores);
   const meta = dados[0].meta;
   const md = gerarRelatorio({ titulo: val('titulo', 'Calibração dos bots')!, data: new Date().toISOString().slice(0, 10), semente: meta.semente, jogosPorPar: meta.jogosPorPar, vizinhos: meta.vizinhos, profundidadeRef: meta.profRef, motor: 'Stockfish 19 lite (single-thread, WASM em Node)', observacoes: (val('obs', '') as string).split('||').filter(Boolean) }, ag);
