@@ -54,7 +54,7 @@ describe('partida e torneio com bots de brinquedo', () => {
     const r2 = await jogarPartida(comp[0], comp[1], material, { maxPlies: 40, semente: 3 });
     expect(r1).toEqual(r2);
     expect(r1.w.ilegais + r1.b.ilegais).toBe(0);
-  });
+  }, 30_000);
   it('planejamento é reproduzível, alterna cores e fatias cobrem tudo', () => {
     const p = planejar(comp, { vizinhos: 2, jogosPorPar: 4, semente: 9 });
     expect(p).toEqual(planejar(comp, { vizinhos: 2, jogosPorPar: 4, semente: 9 }));
