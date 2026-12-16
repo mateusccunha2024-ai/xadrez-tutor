@@ -1,5 +1,3 @@
-
-
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { escolherPorForca, forcaDoPerfil, forcaDoRating, lanceComForca, lanceDoBot, lancesLegais, perfilDaPersonalidade, perfilDoNivel, RATING_HUMANO, type LinhaForca, type PerfilBot } from './forca';
