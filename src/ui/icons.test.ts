@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from 'vitest';
 import { IconHome, nomeIcone } from './icons';
 import { MEDALS } from '../platform/achievements';
