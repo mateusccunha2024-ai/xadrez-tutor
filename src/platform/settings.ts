@@ -1,4 +1,3 @@
-
 // Configurações do aparelho (localStorage). Nada sai do aparelho.
 import type { CompraPlay } from '../coachclient';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '../ui/themes';
