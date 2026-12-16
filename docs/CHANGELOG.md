@@ -1,5 +1,10 @@
 # Changelog
 
+## Arte nível cinema — pacote Clever Hans (2026-12-16)
+- Pipeline de arte com as ferramentas do tópico canva-alternative (`docs/ARTE.md`): recorte por IA local (U²-Net, receita do Doory Offline) e luz de contorno gravada (`scripts/arte/`).
+- Clever Hans em palco de estúdio: contra-luz fria, preenchimento quente, vinheta e aro; cabeça e chapéus saem pela borda do círculo; troca de expressão sem fantasma; feixe de luz ao comemorar.
+- Poses novas em `public/brand/cine/` (WebP com transparência, 320 e 640 px, ~15–40 KB).
+
 ## Calibração dos bots (branch feat/bots-calibracao)
 - Torneio automatizado entre bots (Stockfish 8 níveis, Maia 1100/1500/1900, personalidades, Liga amostrada) com sementes fixas, perda média, erros graves, peças penduradas, fases e Elo relativo; relatórios em `docs/calibracao/`.
 - Testes dos módulos de calibração e da integridade da Liga (100 bots).

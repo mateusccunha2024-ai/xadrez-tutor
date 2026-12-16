@@ -12,7 +12,7 @@ export function MascotPreview({ size = 64, acessorios }: { size?: number; acesso
     <span class="mascot-wrap mascot2 mascot-preview" style={{ width: size, height: size }} aria-hidden="true">
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg estado="parado" />
+          <HansSvg estado="parado" size={size} estatico />
           {Object.values(acessorios).some(Boolean) && <AcessoriosSvg equipados={acessorios} />}
         </span>
       </span>

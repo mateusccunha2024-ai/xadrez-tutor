@@ -11,3 +11,6 @@ public/models/*.onnx
 dist-update/
 coverage/
 android/app/google-services.json
+
+# arte (scripts/arte): modelo de recorte baixado
+.cache/
