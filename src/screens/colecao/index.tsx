@@ -25,12 +25,26 @@ import './colecao.css';
 
 type Aba = 'baus' | 'itens' | 'moedas';
 const ABAS: [Aba, string][] = [['baus', 'Baús'], ['itens', 'Inventário'], ['moedas', 'Moedas']];
-const TIPOS: [TipoSkin | '', string][] = [['', 'Tudo'], ['tabuleiro', 'Tabuleiros'], ['pecas', 'Peças'], ['hans', 'Hans'], ['fundo', 'Fundos']];
+const TIPOS: [TipoSkin | '', string][] = [
+  ['', 'Todos os itens'],
+  ['hans', 'Acessórios do Clever Hans'],
+  ['tabuleiro', 'Tabuleiros'],
+  ['fundo', 'Planos de fundo'],
+  ['pecas', 'Peças de jogo'],
+];
+const ICONE_TIPO: Record<TipoSkin | '', string> = { '': '▦', hans: '♘', tabuleiro: '▩', fundo: '▧', pecas: '♟' };
 const PLURAL: Record<RaridadeSkin, string> = { comum: 'Comuns', raro: 'Raros', epico: 'Épicos', mitico: 'Míticos', lendario: 'Lendários' };
-const NOME_TIPO: Record<TipoSkin, string> = { tabuleiro: 'Tabuleiro', pecas: 'Peças', hans: 'Clever Hans', fundo: 'Fundo' };
-const POR_PAGINA = 60; // celular fraco: a grade cresce sob demanda
+const NOME_TIPO: Record<TipoSkin, string> = { tabuleiro: 'Tabuleiro', pecas: 'Peças de jogo', hans: 'Acessório do Clever Hans', fundo: 'Plano de fundo' };
+const SLOT_NOME: Record<string, string> = { cabeca: 'Cabeça', rosto: 'Rosto', pescoco: 'Pescoço', moldura: 'Moldura', efeito: 'Efeito' };
+const POR_PAGINA = 60;
 const nomeColecao = (id?: string) => COLECOES.find((c) => c.id === id)?.nome;
 const pct = (decimos: number) => `${(decimos / 10).toLocaleString('pt-BR')}%`;
+
+function descricaoTipo(s: Skin): string {
+  if (s.tipo !== 'hans') return NOME_TIPO[s.tipo];
+  const a = acessorioPorId(s.ref);
+  return a ? `Clever Hans · ${SLOT_NOME[a.slot] ?? 'Especial'}` : 'Clever Hans';
+}
 
 function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
   return (
@@ -53,10 +67,10 @@ function Ficha({ s, meu, onClose }: { s: Skin; meu: boolean; onClose: () => void
   const fontes = TIPOS_BAU.filter((t) => BAUS[t].chances[s.r] > 0);
   return (
     <Modal title={s.nome} onClose={onClose} actions={<Button onClick={onClose}>Fechar</Button>}>
-      <div class={`cl-item${meu ? '' : ' cl-item--falta'} cl-detalhe cl-r-${s.r}`}>
-        <span class="cl-item__arte"><Amostra s={s} size={112} />{!meu && <Cadeado />}</span>
+      <div class={`cl-item cl-item--detalhe cl-r-${s.r}${meu ? '' : ' cl-item--falta'} cl-detalhe`}>
+        <span class="cl-item__arte"><Amostra s={s} size={s.tipo === 'hans' ? 152 : 132} />{!meu && <Cadeado />}</span>
         <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
-        <p>{NOME_TIPO[s.tipo]}{s.col && <> · {nomeColecao(s.col)}</>}</p>
+        <p class="cl-detalhe__tipo">{descricaoTipo(s)}{s.col && <> · {nomeColecao(s.col)}</>}</p>
         <p>Sai em: <b>{fontes.map((t) => BAUS[t].nome).join(' ou ')}</b></p>
         {s.saiba && <div class="cl-saiba"><b>Saiba mais</b><p>{s.saiba}</p></div>}
       </div>
@@ -131,7 +145,7 @@ export default function Colecao() {
     } catch (e) {
       setAbrindo(null);
       setErro(e instanceof ApiError ? e.message : 'Sem conexão. Tente de novo.');
-      void carregar(); // o servidor pode já ter aberto: o estado certo é o dele
+      void carregar();
     }
   }
 
@@ -189,39 +203,99 @@ export default function Colecao() {
 
       {aba === 'itens' && (
         <>
-          <div class="cl-total">
-            <span>Sua coleção</span><b>{tenho}/{SKINS.length}</b>
+          <div class="cl-total cl-total--premium">
+            <div class="cl-total__copy">
+              <span>Seu inventário</span>
+              <small>Itens conquistados, desbloqueados e em uso.</small>
+            </div>
+            <b>{tenho}<small> / {SKINS.length}</small></b>
             <progress max={SKINS.length} value={tenho} aria-label="Itens liberados" />
           </div>
-          <div class="cl-filtros" role="group" aria-label="Filtrar por coleção">
-            {[['', 'Todas as coleções'], ['originais', 'Originais'], ...COLECOES.map((c) => [c.id, c.nome])].map(([v, nome]) => (
-              <button key={v} type="button" class="chip" aria-pressed={colecao === v} onClick={() => { setColecao(v); setLimite(POR_PAGINA); }}>{nome}{v && ` ${contar(SKINS.filter((s) => (s.col ?? 'originais') === v))}`}</button>
-            ))}
-          </div>
-          <div class="cl-filtros" role="group" aria-label="Filtrar por tipo">
-            {TIPOS.map(([v, nome]) => <button key={v} type="button" class="chip" aria-pressed={tipo === v} onClick={() => setTipo(v)}>{nome}</button>)}
-          </div>
-          <div class="cl-filtros" role="group" aria-label="Filtrar por raridade">
-            <button type="button" class="chip" aria-pressed={raridade === ''} onClick={() => setRaridade('')}>Todas {contar(doTipo)}</button>
-            {RARIDADES_SKIN.map((r) => <button key={r} type="button" class={`chip cl-r-${r}`} aria-pressed={raridade === r} onClick={() => setRaridade(r)}><i class="cl-ponto" aria-hidden="true" />{PLURAL[r]} {contar(doTipo.filter((s) => s.r === r))}</button>)}
-          </div>
-          <ul class="cl-grade">
-            {lista.slice(0, limite).map((s) => {
-              const meu = inventario.includes(s.id);
-              const on = meu && emUso(s, eq);
-              return (
-                <li key={s.id} class={`cl-item cl-r-${s.r}${meu ? '' : ' cl-item--falta'}`}>
-                  <button type="button" aria-pressed={meu ? on : undefined} onClick={() => { if (!meu) { setFicha(s); return; } usar(s, inventario); redesenhar((x) => x + 1); }}>
-                    <span class="cl-item__arte"><Amostra s={s} />{!meu && <Cadeado />}</span>
-                    <span class="cl-item__nome">{s.nome}</span>
-                    <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
-                    <small>{on ? 'Em uso' : meu ? 'Toque para usar' : 'Bloqueado'}</small>
+
+          <div class="cl-bloco-filtros">
+            <div class="cl-filtros__titulo">
+              <b>Escolha uma categoria</b>
+              <small>{tipo ? TIPOS.find(([v]) => v === tipo)?.[1] : 'Visualize e equipe seus itens'}</small>
+            </div>
+            <div class="cl-filtros cl-filtros--tipos" role="group" aria-label="Filtrar por tipo">
+              {TIPOS.map(([v, nome]) => {
+                const itensCategoria = daColecao.filter((s) => !v || s.tipo === v);
+                const contaCategoria = contar(itensCategoria);
+                return (
+                  <button key={v} type="button" class="cl-filtro" data-ativo={tipo === v} aria-pressed={tipo === v}
+                    onClick={() => { setTipo(v); setLimite(POR_PAGINA); }}>
+                    <span class="cl-filtro__icone" aria-hidden="true">{ICONE_TIPO[v]}</span>
+                    <span class="cl-filtro__texto">{nome}</span>
+                    <small>{contaCategoria}</small>
                   </button>
-                  {s.saiba && <button type="button" class="cl-mais" onClick={() => setFicha(s)} aria-label={`Saiba mais: ${s.nome}`}>Saiba mais</button>}
-                </li>
-              );
-            })}
-          </ul>
+                );
+              })}
+            </div>
+          </div>
+
+          <div class="cl-bloco-filtros">
+            <div class="cl-filtros__titulo"><b>Filtrar por coleção</b></div>
+            <div class="cl-filtros cl-filtros--colecoes" role="group" aria-label="Filtrar por coleção">
+              {[['', 'Todas'], ['originais', 'Originais'], ...COLECOES.map((c) => [c.id, c.nome])].map(([v, nome]) => (
+                <button key={v} type="button" class="chip" aria-pressed={colecao === v}
+                  onClick={() => { setColecao(v); setLimite(POR_PAGINA); }}>
+                  {nome}{v && <small>{contar(SKINS.filter((s) => (s.col ?? 'originais') === v))}</small>}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="cl-bloco-filtros">
+            <div class="cl-filtros__titulo"><b>Raridade</b><small>As cores indicam o nível do item.</small></div>
+            <div class="cl-filtros cl-filtros--raridade" role="group" aria-label="Filtrar por raridade">
+              <button type="button" class="chip" aria-pressed={raridade === ''} onClick={() => { setRaridade(''); setLimite(POR_PAGINA); }}>
+                Todas <small>{contar(doTipo)}</small>
+              </button>
+              {RARIDADES_SKIN.map((r) => (
+                <button key={r} type="button" class={`chip cl-chip-raridade cl-r-${r}`} aria-pressed={raridade === r}
+                  onClick={() => { setRaridade(r); setLimite(POR_PAGINA); }}>
+                  <i class="cl-ponto" aria-hidden="true" />{PLURAL[r]} <small>{contar(doTipo.filter((s) => s.r === r))}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="cl-grade-topo">
+            <b>{TIPOS.find(([v]) => v === tipo)?.[1] ?? 'Todos os itens'}</b>
+            <span>{lista.length} {lista.length === 1 ? 'item' : 'itens'}</span>
+          </div>
+          {lista.length ? (
+            <ul class="cl-grade">
+              {lista.slice(0, limite).map((s) => {
+                const meu = inventario.includes(s.id);
+                const on = meu && emUso(s, eq);
+                return (
+                  <li key={s.id} class={`cl-item cl-item--${s.tipo}${meu ? ' cl-item--meu' : ' cl-item--falta'}${on ? ' cl-item--uso' : ''} cl-r-${s.r}`}>
+                    <button type="button" aria-pressed={meu ? on : undefined}
+                      aria-label={`${s.nome}, ${descricaoTipo(s)}, ${NOME_RARIDADE[s.r]}, ${on ? 'em uso' : meu ? 'disponível para equipar' : 'bloqueado'}`}
+                      onClick={() => { if (!meu) { setFicha(s); return; } usar(s, inventario); redesenhar((x) => x + 1); }}>
+                      <span class="cl-item__arte">
+                        <Amostra s={s} size={s.tipo === 'hans' ? 96 : 82} />
+                        {!meu && <Cadeado />}
+                        {on && <span class="cl-item__check" aria-hidden="true">✓</span>}
+                      </span>
+                      <span class="cl-item__nome">{s.nome}</span>
+                      <span class="cl-item__sub">{descricaoTipo(s)}</span>
+                      <span class="cl-item__rodape">
+                        <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
+                        <small class={`cl-item__status${on ? ' cl-item__status--uso' : meu ? ' cl-item__status--meu' : ''}`}>
+                          {on ? 'Em uso' : meu ? 'Possuído' : 'Bloqueado'}
+                        </small>
+                      </span>
+                    </button>
+                    {s.saiba && <button type="button" class="cl-mais" onClick={() => setFicha(s)} aria-label={`Saiba mais: ${s.nome}`}>Detalhes do item</button>}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div class="cl-vazio"><b>Nenhum item nesta combinação.</b><span>Troque a coleção, categoria ou raridade para ver outros itens.</span></div>
+          )}
           {lista.length > limite && <Button variant="secondary" full onClick={() => setLimite(limite + POR_PAGINA)}>Mostrar mais ({lista.length - limite})</Button>}
         </>
       )}
@@ -243,3 +317,5 @@ export default function Colecao() {
     </div>
   );
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
