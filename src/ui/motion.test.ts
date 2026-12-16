@@ -36,7 +36,9 @@ describe('fonte e layout', () => {
     expect(escalaDe(undefined, FONTE)).toBe(100);
     expect(escalaDe('x', FONTE)).toBe(100);
     expect(escalaDe(200, FONTE)).toBe(140);
-    expect(escalaDe(50, LAYOUT)).toBe(85);
+    expect(escalaDe(50, LAYOUT)).toBe(70);
+    expect(escalaDe(65, LAYOUT)).toBe(70);
+    expect(escalaDe(85, LAYOUT)).toBe(85);
     expect(escalaDe(112, FONTE)).toBe(110);
   });
   it('migra o tamanho antigo (Normal/Grande/Maior)', () => {

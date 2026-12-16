@@ -112,14 +112,15 @@ html:root, html:root body { font-size: calc(16px * var(--fs-k, 1)); }
 html:root {
   --s-1: calc(4px * var(--ui, 1)); --s-2: calc(8px * var(--ui, 1)); --s-3: calc(12px * var(--ui, 1)); --s-4: calc(16px * var(--ui, 1));
   --s-5: calc(20px * var(--ui, 1)); --s-6: calc(24px * var(--ui, 1)); --s-8: calc(32px * var(--ui, 1)); --s-10: calc(40px * var(--ui, 1));
-  --tap: max(40px, calc(44px * var(--ui, 1))); --nav-h: calc(64px * var(--ui, 1));
+  --r-sm: calc(8px * var(--ui, 1)); --r-md: calc(12px * var(--ui, 1)); --r-lg: calc(16px * var(--ui, 1)); --r-xl: calc(24px * var(--ui, 1));
+  --tap: max(36px, calc(44px * var(--ui, 1))); --nav-h: calc(56px * var(--ui, 1));
 }
-html.tablet:root { --tap: calc(52px * var(--ui, 1)); --nav-h: calc(72px * var(--ui, 1)); }
-/* 6 itens em 390 px: rótulo em px fixo (rem cresceria junto e as palavras se encavalavam) */
-html.tam-grande .bnav__item, html.tam-maior .bnav__item { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.tablet.tam-grande .bnav__item, html.tablet.tam-maior .bnav__item { font-size: 13px; }
-html.tam-grande { --rail-w: 100px; --board-sub: 160px; }
-html.tam-maior { --rail-w: 112px; --board-sub: 200px; }
+html.tablet:root { --tap: max(36px, calc(52px * var(--ui, 1))); --nav-h: calc(72px * var(--ui, 1)); }
+/* Bottom-nav labels follow the independent font-size setting. */
+html.tam-grande .bnav__item, html.tam-maior .bnav__item { font-size: calc(11px * var(--fs-k, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.tablet.tam-grande .bnav__item, html.tablet.tam-maior .bnav__item { font-size: calc(13px * var(--fs-k, 1)); }
+html.tam-grande { --rail-w: calc(100px * var(--ui, 1)); --board-sub: calc(160px * var(--ui, 1)); }
+html.tam-maior { --rail-w: calc(112px * var(--ui, 1)); --board-sub: calc(200px * var(--ui, 1)); }
 
 /* Plano de fundo do app: a cor do tema por baixo faz o véu. */
 html[data-fundo] body { background: transparent; }
