@@ -171,3 +171,10 @@ Interface e mecanismos
 
 ## Versão para computador (desktop) — lista separada em docs/DESKTOP.md
 - [ ] D1–D10. Metchess para Windows (depois Linux/macOS), instalador publicado no GitHub Releases. Começa depois da Fase M.
+
+## Arte nível cinema (2026-12-16) — docs/ARTE.md
+- [x] C1. Clever Hans: recorte por IA local, luz de contorno, palco de estúdio, troca de expressão sem fantasma.
+- [x] C2. Tabuleiros: 11 texturas geradas (madeira marchetada e pedras), luz de cena e moldura em todos.
+- [x] C3. Peças: Marfim e Ébano 3D e Prata e Ouro 3D renderizadas.
+- [x] C4. Itens: vitrine da Loja com palco, tabuleiro em perspectiva, brilho de entrada; sombra nos acessórios do Hans.
+- [ ] C5. Testar no aparelho (Android antigo): fluidez do Hans e da Loja (`npm run perf:anim`).

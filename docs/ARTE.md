@@ -64,3 +64,11 @@ python3 scripts/arte/pecas3d.py --saida public/pieces --so cine-metal --lado 256
 - Conjuntos: `cine-marfim` (Marfim e Ébano 3D) e `cine-metal` (Prata e Ouro 3D), grátis. Novo material = nova entrada em `MATERIAIS`.
 - Cada arquivo é `.svg` com a imagem WebP dentro, porque o app inteiro (tabuleiro, Coleção, Loja) já espera `.svg`.
 - Peças menores são aumentadas (`ESCALA`) para leitura no celular; a escala é uniforme, nada fica deformado.
+
+## Itens e animações
+
+- Loja (`loja.css`, `lj-palco`): cada item num palco com spot e sombra no chão; tabuleiro em perspectiva com a mesma
+  luz do jogo; peças maiores sobrepostas; brilho que passa uma vez ao aparecer; elevação ao tocar. Respeita "sem animação".
+- Acessórios do Hans com sombra de contato (`drop-shadow` parado no `<svg>`; desligado nas miniaturas).
+- Para cartões e banners novos (stories, loja), monte as cenas no OpenDesign (Fabric.js) com as poses de
+  `public/brand/cine/` e as texturas de `public/boards/`, e exporte PNG 2x.

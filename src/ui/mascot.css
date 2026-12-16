@@ -148,3 +148,7 @@ html.sem-animacao .mascot__acc.acc-cintila { animation: none; }
 .coach > :first-child { max-width: 30vw; max-height: 30vw; }
 .coach__body { align-self: center; }
 .coach__body::before { top: calc(50% - 6px); }
+
+/* Acessórios com sombra de contato na cabeça/roupa do Hans "cinema" (um filtro parado no <svg> inteiro). */
+.mascot__acc { filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
+.mascot-preview .mascot__acc { filter: none; } /* vitrines com dezenas de miniaturas ficam leves */

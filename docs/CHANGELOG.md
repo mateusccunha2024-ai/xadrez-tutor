@@ -6,6 +6,7 @@
 - Poses novas em `public/brand/cine/` (WebP com transparência, 320 e 640 px, ~15–40 KB).
 - Tabuleiros: 11 texturas cinema geradas (`scripts/arte/tabuleiros.py` → `public/boards/`): madeira marchetada e pedras; luz de cena (luz principal, vinheta, chanfro por casa) e moldura com sombra em todos os tabuleiros.
 - Peças: dois conjuntos renderizados em 3D (`scripts/arte/pecas3d.py`): Marfim e Ébano 3D e Prata e Ouro 3D, com luz de estúdio, reflexo, oclusão e sombra de contato; grátis na Coleção.
+- Itens: vitrine da Loja com palco de luz, tabuleiro em perspectiva, peças sobrepostas e brilho de entrada; acessórios do Hans com sombra de contato.
 
 ## Calibração dos bots (branch feat/bots-calibracao)
 - Torneio automatizado entre bots (Stockfish 8 níveis, Maia 1100/1500/1900, personalidades, Liga amostrada) com sementes fixas, perda média, erros graves, peças penduradas, fases e Elo relativo; relatórios em `docs/calibracao/`.
