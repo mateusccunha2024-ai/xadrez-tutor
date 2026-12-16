@@ -31,3 +31,20 @@ python3 scripts/arte/hans-cine.py .cache/arte/recorte --saida public/brand/cine
 - Cores do palco por tema: `--hans-fundo-1`, `--hans-fundo-2`, `--hans-luz-fria`, `--hans-luz-quente`, `--hans-aro`.
 
 Os originais em `public/brand/*.webp` ficam como fonte. Para trocar uma pose, edite o original e rode de novo.
+
+## Tabuleiros
+
+```bash
+python3 scripts/arte/tabuleiros.py --saida public/boards          # todos
+python3 scripts/arte/tabuleiros.py --saida public/boards --so mogno
+```
+
+- Texturas procedurais próprias (ruído fractal em numpy, sementes fixas), 1024 px, ~10–60 KB (granito ~215 KB):
+  madeira marchetada (`classica`, `madeira`, `nogueira`, `bordo`, `mogno`: cada casa é uma peça com veio, fase e tom
+  próprios, casas escuras com o veio girado e junta fina entre as peças) e pedras (`marmore`, `marmore-verde` com veios
+  ramificados por ruído de crista, `granito`, `ardosia`, `couro`, `pedra-sabao`).
+- Lista em `COM_FOTO` (`src/ui/boards.ts`); o SVG antigo continua como reserva e para as cores de contraste.
+- Luz de cena em **todos** os tabuleiros (`--board-luz` em `ui.css`): luz principal no alto à esquerda, vinheta e
+  chanfro em cada casa, como camada extra do fundo do `cg-board` (nenhum elemento novo). `html[data-board-luz='off']` desliga.
+- Moldura: aro escuro, fio de luz e sombra de contato (`box-shadow` do `.board`).
+- Veios das pedras são fracos de propósito: a peça precisa continuar fácil de ler.

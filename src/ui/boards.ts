@@ -13,7 +13,12 @@ export interface BoardDef {
   dark: string;
   /** SVG completo (viewBox 0 0 8 8) ou null = usa as cores do tema. */
   svg: (() => string) | null;
+  /** Textura "cinema" gerada por scripts/arte/tabuleiros.py (public/boards/<id>.webp); vence o SVG. */
+  foto?: boolean;
 }
+
+/** Tabuleiros com textura gerada (madeira marchetada e pedras); o SVG fica como reserva e para contraste. */
+export const COM_FOTO = new Set(['classica', 'madeira', 'nogueira', 'bordo', 'mogno', 'marmore', 'marmore-verde', 'granito', 'ardosia', 'couro', 'pedra-sabao']);
 
 function darkRects(): string {
   let r = '';
@@ -299,6 +304,8 @@ export const BOARDS: BoardDef[] = [
   ...COLECOES.flatMap((c) => c.tabuleiros.map(([slug, , nome, light, dark, motivo, cor]) => desenho(`bx-${c.id}-${slug}`, nome, light, dark, padrao8(motivo, cor)))),
 ];
 
+for (const b of BOARDS) if (COM_FOTO.has(b.id)) b.foto = true;
+
 export const DEFAULT_BOARD = 'tema';
 export const BOARD_IDS: string[] = BOARDS.map((b) => b.id);
 
@@ -312,5 +319,6 @@ export function isBoardId(v: unknown): v is string {
 /** Valor CSS (`url("data:...")`) do modelo, ou null para o modelo "Cores do tema". */
 export function boardCss(id: string): string | null {
   const b = getBoard(id);
+  if (b.foto) return `url("${(import.meta.env?.BASE_URL ?? '/')}boards/${b.id}.webp")`;
   return b.svg ? `url("data:image/svg+xml,${encodeURIComponent(b.svg())}")` : null;
 }

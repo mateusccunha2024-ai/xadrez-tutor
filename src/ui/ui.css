@@ -43,11 +43,23 @@ a.card, button.card { cursor: pointer; text-align: left; width: 100%; min-height
 .evalbar__label--right { right: 0; color: #fff; }
 
 /* Board */
-.board { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--r-sm); overflow: hidden; background: var(--board-light); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.board { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--r-sm); overflow: hidden; background: var(--board-light);
+  /* moldura: aro escuro fino, fio de luz e sombra de contato na mesa */
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .38), 0 0 0 3px rgba(255, 255, 255, .07), 0 16px 34px -14px rgba(0, 0, 0, .7); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 .board__host { position: absolute; inset: 0; }
 .board .cg-wrap { width: 100%; height: 100%; }
 /* casas pelo tema: a8 clara, a1 escura (vale nas duas orientações) */
-.board cg-board { background-color: var(--board-light); background-image: var(--board-image); background-size: 100% 100%; background-repeat: no-repeat; }
+/* Luz de cena por cima de qualquer tabuleiro (docs/ARTE.md): luz principal no alto à esquerda, vinheta nos
+   cantos e chanfro em cada casa (fio claro em cima/esquerda, sombra embaixo/direita). Só gradientes parados. */
+:root {
+  --board-chanfro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cpattern id='c' width='1' height='1' patternUnits='userSpaceOnUse'%3E%3Cpath d='M0 0H1V.018H.018V1H0Z' fill='%23fff' opacity='.16'/%3E%3Cpath d='M1 1H0V.982H.982V0H1Z' fill='%23000' opacity='.14'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='8' height='8' fill='url(%23c)'/%3E%3C/svg%3E");
+  --board-luz:
+    radial-gradient(ellipse 85% 70% at 22% 12%, rgba(255, 246, 225, .2), transparent 62%),
+    radial-gradient(ellipse 120% 120% at 50% 45%, transparent 58%, rgba(0, 0, 0, .26) 100%),
+    var(--board-chanfro);
+}
+html[data-board-luz='off'] { --board-luz: none; }
+.board cg-board { background-color: var(--board-light); background-image: var(--board-luz), var(--board-image); background-size: 100% 100%; background-repeat: no-repeat; }
 /* o chessground arredonda o tamanho para baixo (múltiplo de 8 px do aparelho) e sobrava uma faixa: ocupa a área toda */
 .board cg-container { width: 100% !important; height: 100% !important; }
 .promo { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-3); }

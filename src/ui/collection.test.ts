@@ -12,7 +12,10 @@ describe('tabuleiros', () => {
     for (const b of BOARDS) {
       const css = boardCss(b.id);
       if (b.id === 'tema') { expect(css).toBeNull(); continue; }
-      const svg = decodeURIComponent(css!.slice('url("data:image/svg+xml,'.length, -2));
+      // com textura cinema o CSS aponta para o WebP; o SVG continua como reserva e é conferido igual
+      if (b.foto) expect(css).toContain(`boards/${b.id}.webp`);
+      else expect(css!.startsWith('url("data:image/svg+xml,')).toBe(true);
+      const svg = b.svg!();
       expect(svg).toContain('viewBox="0 0 8 8"');
       expect(svg.match(/<rect x="\d" y="\d" width="1" height="1"\/>/g)!.length % 32).toBe(0);
     }

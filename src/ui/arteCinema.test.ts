@@ -16,3 +16,14 @@ describe('Clever Hans cinema', () => {
     }
   });
 });
+
+describe('tabuleiros com textura cinema', async () => {
+  const { BOARDS, COM_FOTO, boardCss } = await import('./boards');
+  it('cada id com foto existe e tem arquivo', () => {
+    for (const id of COM_FOTO) {
+      expect(BOARDS.some((b) => b.id === id)).toBe(true);
+      expect(existsSync(fileURLToPath(new URL(`../../public/boards/${id}.webp`, import.meta.url)))).toBe(true);
+      expect(boardCss(id)).toContain(`boards/${id}.webp`);
+    }
+  });
+});
