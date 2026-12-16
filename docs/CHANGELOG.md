@@ -1,5 +1,12 @@
 # Changelog
 
+## Computador, 2ª versão (2026-12-15, branch desktop-v2)
+
+- Barra lateral com os 12 destinos à vista (Online, Computador, Escola, Amigos e Loja saíram do "Mais").
+- Início: cartão da Escola; rating e XP no alto do painel direito.
+- Partida no computador: nome de cada lado, de quem é a vez e histórico de lances no painel.
+- Notebook com tela de toque conta como computador (`PC_MQ` com `any-hover`/`any-pointer`).
+
 ## Computador profissional: menu lateral e Início em três áreas (2026-12-15)
 
 - No computador, o menu do topo virou uma barra lateral recolhível (Início, Jogar, Treinar, Aberturas, Liga, Coleção, Mais, Perfil). No tablet ela começa recolhida e abre por cima. O celular não mudou.

@@ -23,6 +23,18 @@
 .cp-texto-girado { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .cp-deslize .cg-wrap piece::after { transition: none !important; } }
 
+/* jogadores e histórico: só no computador */
+.mesa-jog, .mesa-lances { display: none; }
+html.pc .mesa-jog { display: flex; align-items: baseline; gap: var(--s-2); min-height: 20px; font-size: 0.8125rem; }
+html.pc .mesa-jog span, html.pc .mesa-jog em { color: var(--text-muted); }
+html.pc .mesa-jog em { margin-left: auto; font-style: normal; }
+html.pc .mesa-jog--vez em { color: var(--accent); }
+html.pc .mesa-lances { display: grid; gap: 1px; max-height: 148px; overflow-y: auto; margin: 0; padding: var(--s-2); list-style: none; border-radius: var(--r-md); background: var(--surface-2); font-size: 0.8125rem; font-variant-numeric: tabular-nums; scrollbar-width: thin; }
+html.pc .mesa-lances li { display: grid; grid-template-columns: 2.4em 1fr 1fr; gap: var(--s-2); }
+html.pc .mesa-lances li > span { padding: 2px 4px; border-radius: 4px; }
+html.pc .mesa-lances li > span:first-child { color: var(--text-muted); }
+html.pc .mesa-lances__atual { background: var(--accent-soft); }
+
 /* revisão da partida: botão de destaque */
 .cp-revisao .btn { min-height: 48px; font-weight: 800; }
 
@@ -33,6 +45,7 @@
   .play.play--mesa { display: grid; grid-template-columns: auto minmax(300px, 360px); justify-content: center; align-items: start; gap: var(--s-6); width: 100%; }
   .play--mesa .play__tab { width: min(760px, calc(100dvh - 130px - var(--nav-h) - var(--safe-bottom)), calc(100vw - var(--sb-w, 0px) - 470px)); min-width: 280px; }
   html.sb-on .play--mesa .play__tab { width: min(860px, calc(100dvh - 130px), calc(100vw - var(--sb-w) - 470px)); }
+  html.pc .play--mesa .play__tab { width: min(860px, calc(100dvh - 178px), calc(100vw - var(--sb-w, 0px) - 470px)); }
   .play--mesa .play__lado { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); position: sticky; top: var(--s-4); }
 }
 .play--mesa .play__tab { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }

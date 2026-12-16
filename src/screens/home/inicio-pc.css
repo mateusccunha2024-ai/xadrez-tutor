@@ -26,7 +26,8 @@ html.pc .hp .hn-continuar__h { font-size: 1.05rem; }
 
 .hp-jogar, .hp-tres { display: grid; gap: 12px; }
 .hp-jogar { grid-template-columns: 1.25fr 1fr 1fr; }
-.hp-tres { grid-template-columns: 1.25fr 1fr 1fr; }
+.hp-tres { grid-template-columns: 1.25fr 1fr; }
+.hp-tres > .hn-puzzle, .hp-tres > .hn-linha { grid-row: span 3; }
 .hp-tres > .hn-linha { align-self: stretch; }
 .hp-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--text); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
 .hp-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
@@ -47,8 +48,8 @@ html.pc .hp .hn-puzzle { display: flex; flex-direction: column; align-items: str
 html.pc .hp .hn-puzzle .hn-tab { width: 100%; max-width: 280px; height: auto; aspect-ratio: 1 / 1; flex: none; align-self: center; border-radius: 6px; }
 html.pc .hp .hn-puzzle__txt { display: flex; flex-direction: column; gap: 6px; }
 .hp .hn-puzzle__txt p { margin: 0; }
-.hp-atalho { justify-content: center; padding: 18px !important; }
-.hp-atalho__ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; background: var(--accent-soft); }
+.hp-atalho { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 4px 12px; }
+.hp-atalho__ico { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); }
 
 html.pc .hp .hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 html.pc .hp .tile { border-radius: 10px; min-height: 0; padding: 10px; }
@@ -68,6 +69,8 @@ html.pc .hp .lesson__name { flex: 1 1 0; }
   .hp { grid-template-columns: minmax(0, 1fr) 256px; gap: 12px; }
   .hp-jogar, .hp-tres { grid-template-columns: 1fr 1fr; }
   .hp-jogar > :first-child, .hp-tres > .hn-puzzle { grid-column: 1 / -1; }
+  .hp-tres > .hn-puzzle, .hp-tres > .hn-linha { grid-row: auto; }
+  .hp-tres > .hp-atalho:last-child { grid-column: 1 / -1; }
   html.pc .hp .hn-puzzle { flex-direction: row; align-items: center; }
   html.pc .hp .hn-puzzle .hn-tab { width: 200px; }
   html.pc .hp .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -37,15 +37,20 @@ export function JogarPC() {
 export function AtalhosPC() {
   return (
     <>
+      <a class="card hp-card hp-atalho" href="#/train?aba=escola">
+        <span class="hp-atalho__ico" aria-hidden="true"><Icone de="graduation" size={24} /></span>
+        <span class="hp-h">Escola</span>
+        <span class="hp-s">Lições em faixas, do primeiro lance ao exame.</span>
+      </a>
       <a class="card hp-card hp-atalho" href="#/aberturas">
-        <span class="hp-atalho__ico" aria-hidden="true"><Icone de="book" size={28} /></span>
+        <span class="hp-atalho__ico" aria-hidden="true"><Icone de="book" size={24} /></span>
         <span class="hp-h">Aberturas</span>
         <span class="hp-s">Aprenda os primeiros lances e as ideias por trás deles.</span>
       </a>
       <a class="card hp-card hp-atalho" href="#/train">
-        <span class="hp-atalho__ico" aria-hidden="true"><Icone de="target" size={28} /></span>
+        <span class="hp-atalho__ico" aria-hidden="true"><Icone de="target" size={24} /></span>
         <span class="hp-h">Treinamento</span>
-        <span class="hp-s">Aulas, puzzles por tema, finais e revisão dos seus erros.</span>
+        <span class="hp-s">Puzzles por tema, finais e revisão dos seus erros.</span>
       </a>
     </>
   );

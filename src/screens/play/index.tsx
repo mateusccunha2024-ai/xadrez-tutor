@@ -572,6 +572,7 @@ export default function Play() {
     <div class="stack play play--mesa">
       {faixa && <ResultadoPalco tipo={faixa.tipo} motivo={faixa.motivo} onFechar={() => setFaixa(null)} />}
       <div class="play__tab">
+        <LinhaJogador orientacao={orientacao} topo amigo={friend} adversario={opponentName(game.opponent)} jogador={game.player} vez={over ? null : game.turn} />
         <DeslizeLances rev={rev} fen={rev.vista?.fen ?? game.fen} orientacao={orientacao} movable={quemMexe} girado={girado}>
           <Board
             fen={rev.vista?.fen ?? game.fen}
@@ -588,6 +589,7 @@ export default function Play() {
             label={friend ? `Tabuleiro. Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}.` : `Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
           />
         </DeslizeLances>
+        <LinhaJogador orientacao={orientacao} amigo={friend} adversario={opponentName(game.opponent)} jogador={game.player} vez={over ? null : game.turn} />
         {!friend && <EvalBar whitePercent={ev.pct} label={ev.label} />}
       </div>
       <div class="play__lado">
@@ -596,6 +598,7 @@ export default function Play() {
         <span class="chip">{opponentName(game.opponent)}</span>
       </div>
       <ControlesPartida rev={rev} ucis={ucis} onInverter={() => setFlipped((f) => !f)} onGirarPecas={friend ? () => setGiroManual((v) => !v) : undefined} />
+      <HistoricoLances san={game.chess.history().map(sanPt)} ply={rev.ply} />
       {over && <div class="cp-revisao"><Button size="lg" full onClick={() => void analyze()} disabled={busy || game.plies === 0}><Icone de="brain" size={20} /> Revisão da partida</Button></div>}
       {friend && !over && (
         <button type="button" role="switch" aria-checked={giroAuto} class="opt" onClick={() => { salvarGiroAuto(localStorage, !giroAuto); setGiroAuto(!giroAuto); setGiroManual(false); }}>
@@ -680,6 +683,36 @@ export default function Play() {
       {toast && <Toast message={toast} tone="warn" onClose={() => setToast('')} />}
       </div>
     </div>
+  );
+}
+
+/** Computador: quem joga de cada lado do tabuleiro e de quem é a vez. */
+function LinhaJogador({ orientacao, topo, amigo, adversario, jogador, vez }: { orientacao: 'white' | 'black'; topo?: boolean; amigo: boolean; adversario: string; jogador: 'w' | 'b'; vez: 'w' | 'b' | null }) {
+  const lado = (orientacao === 'white') !== !!topo ? 'w' as const : 'b' as const;
+  const cor = lado === 'w' ? 'Brancas' : 'Pretas';
+  const nome = amigo ? cor : lado === jogador ? 'Você' : adversario;
+  return (
+    <div class={`mesa-jog${vez === lado ? ' mesa-jog--vez' : ''}`}>
+      <b>{nome}</b>{!amigo && <span>{cor}</span>}{vez === lado && <em>na vez</em>}
+    </div>
+  );
+}
+
+/** Computador: lances da partida em pares, com o lance que está na tela marcado. */
+function HistoricoLances({ san, ply }: { san: string[]; ply: number }) {
+  const ref = useRef<HTMLOListElement>(null);
+  useEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight; }, [san.length]);
+  if (san.length === 0) return null;
+  const pares = Array.from({ length: Math.ceil(san.length / 2) }, (_, i) => i);
+  return (
+    <ol class="mesa-lances" ref={ref} aria-label="Histórico de lances">
+      {pares.map((i) => (
+        <li key={i}>
+          <span>{i + 1}.</span>
+          {[0, 1].map((k) => <span key={k} class={ply === i * 2 + k + 1 ? 'mesa-lances__atual' : undefined}>{san[i * 2 + k] ?? ''}</span>)}
+        </li>
+      ))}
+    </ol>
   );
 }
 

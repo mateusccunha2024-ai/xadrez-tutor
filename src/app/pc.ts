@@ -1,7 +1,8 @@
 // Site no computador (tela larga com mouse): menu lateral, colunas e atalhos. Celular e APK não entram aqui.
 import { useEffect, useState } from 'preact/hooks';
 
-export const PC_MQ = '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
+// `any-*`: notebook com tela de toque pode declarar o toque como ponteiro principal, mas tem mouse ou touchpad.
+export const PC_MQ = '(min-width: 1024px) and (any-hover: hover) and (any-pointer: fine)';
 
 /** Tablet (ou tela larga de toque): menu lateral recolhido. A altura mínima deixa de fora o celular deitado. */
 export const TABLET_MQ = '(min-width: 768px) and (min-height: 600px)';

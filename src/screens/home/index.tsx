@@ -336,12 +336,12 @@ function HomeScreen() {
           {b_formas}
         </div>
         <aside class="hp-lado" aria-label="Seu progresso">
+          <CartaoRatings />
+          {b_extras}
           {b_semana}
           {b_aula}
-          {b_extras}
           {ve('liga') && <LigaMini mini />}
           {ve('missoes') && <MissoesMini />}
-          <CartaoRatings />
           <AmigosPC />
         </aside>
         {festa}

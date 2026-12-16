@@ -8,10 +8,11 @@ html[data-vidro] .sb { background: color-mix(in srgb, var(--bg) 78%, transparent
 .sb--mini { width: 64px; }
 .sb__marca { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; color: var(--text); text-decoration: none; font-family: Georgia, serif; font-size: 1.2rem; font-weight: 700; white-space: nowrap; margin-bottom: 8px; }
 .sb__marca > span:first-child { width: 24px; flex: none; text-align: center; font-size: 1.5rem; color: var(--accent); }
-.sb__lista, .sb__sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sb__lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
 .sb__pe { margin-top: auto; padding-top: 8px; }
 .sb__item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: 600 0.875rem var(--font, inherit); text-align: left; text-decoration: none; white-space: nowrap; overflow: hidden; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
 .sb__item:hover { background: var(--surface-2); color: var(--text); }
+.sb__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .sb__item:active { background: var(--surface-3); }
 .sb__item[aria-current='page'], .sb__item--dentro { background: var(--accent-soft); color: var(--text); }
 .sb__item[aria-current='page']::before, .sb__item--dentro::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
@@ -22,8 +23,7 @@ html[data-vidro] .sb { background: color-mix(in srgb, var(--bg) 78%, transparent
 .sb__txt { overflow: hidden; text-overflow: ellipsis; transition: opacity 0.15s ease; }
 .sb--mini .sb__txt { opacity: 0; }
 .sb--mini .sb__item { gap: 24px; }
-.sb__sub { padding-top: 2px; }
-.sb:not(.sb--mini) .sb__sub .sb__item { padding-left: 24px; min-height: 36px; font-weight: 500; }
+@media (max-height: 860px) { html.pc .sb__item { min-height: 36px; } html.pc .sb__marca { margin-bottom: 0; } }
 .sb-veu { position: fixed; inset: 0; z-index: 29; background: rgb(0 0 0 / 0.45); }
 html.tablet:not(.pc) .sb__item { min-height: 48px; }
 html.kb:not(.pc) .sb { display: none; }
