@@ -1,4 +1,3 @@
-
 .pf-head { display: flex; align-items: center; gap: var(--s-4); }
 .pf-name { font-size: var(--fs-xl); font-weight: 800; }
 .pf-sub { color: var(--text-muted); font-size: var(--fs-sm); }
