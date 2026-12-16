@@ -1,4 +1,3 @@
-
 /* Conjunto único de ícones (src/ui/icons.tsx): traço fino, cor herdada. */
 .ico { display: inline-block; flex: none; vertical-align: middle; width: calc(var(--ico-width, 22px) * var(--ui, 1)); height: calc(var(--ico-height, 22px) * var(--ui, 1)); }
 .ico-inline { vertical-align: -0.2em; margin-right: 0.15em; }
