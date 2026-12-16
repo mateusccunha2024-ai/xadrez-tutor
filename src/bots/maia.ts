@@ -13,7 +13,17 @@ export interface MaiaPick {
   probs: Array<{ uci: string; p: number }>;
 }
 
-export const DEFAULT_TEMPERATURE = 0.2;
+/**
+ * Temperatura da amostragem softmax(logit / T). Medida em docs/calibracao/maia-temperatura.json
+ * (200 posições por modelo, scripts/maia-temperatura.ts): com T=0,2 o bot só sorteava um lance diferente do
+ * principal em 9–14% das posições (quase determinístico, partidas repetíveis); T=1 devolve a distribuição humana
+ * bruta (43–52% de desvios) mas dobra os erros graves. T=0,5 mantém a variedade (22–27%) com custo pequeno de qualidade.
+ * Os três modelos têm entropia quase igual para o mesmo T, então o mesmo valor serve; fica por modelo para ajuste futuro.
+ */
+export const TEMPERATURA_PADRAO: Record<MaiaLevel, number> = { 1100: 0.5, 1500: 0.5, 1900: 0.5 };
+export const DEFAULT_TEMPERATURE = 0.5;
+const TEMPERATURA_MIN = 0.05;
+const TEMPERATURA_MAX = 2;
 export const INPUT_NAME = '/input/planes';
 export const POLICY_OUTPUT = '/output/policy';
 
@@ -47,7 +57,8 @@ export class MaiaBot {
     history: string[],
     opts: { temperature?: number; random?: () => number } = {},
   ): Promise<MaiaPick> {
-    const temp = Math.max(opts.temperature ?? DEFAULT_TEMPERATURE, 1e-3);
+    const pedida = opts.temperature ?? TEMPERATURA_PADRAO[this.level] ?? DEFAULT_TEMPERATURE;
+    const temp = Math.min(TEMPERATURA_MAX, Math.max(Number.isFinite(pedida) ? pedida : DEFAULT_TEMPERATURE, TEMPERATURA_MIN));
     const rnd = opts.random ?? Math.random;
     const fen = history[history.length - 1];
     const chess = new Chess(fen);
@@ -62,7 +73,9 @@ export class MaiaBot {
       const i = uciToIndex(uci, black);
       return { uci, l: i >= 0 ? logits[i] : -Infinity };
     });
-    const max = Math.max(...scored.map((s) => s.l));
+    let max = Math.max(...scored.map((s) => s.l));
+    // saída inutilizável (lances fora do mapa ou logits inválidos): sorteia entre os legais em vez de gerar NaN
+    if (!Number.isFinite(max)) { for (const s of scored) s.l = 0; max = 0; }
     const exps = scored.map((s) => Math.exp((s.l - max) / temp));
     const sum = exps.reduce((a, b) => a + b, 0);
     const probs = scored

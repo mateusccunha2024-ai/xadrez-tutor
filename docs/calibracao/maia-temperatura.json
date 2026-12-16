@@ -1,0 +1,199 @@
+{
+  "posicoes": 200,
+  "temperaturas": [
+    0.1,
+    0.2,
+    0.35,
+    0.5,
+    0.75,
+    1
+  ],
+  "resultados": {
+    "maia1100": [
+      {
+        "temperatura": 0.1,
+        "posicoes": 200,
+        "probTopMedia": 0.958,
+        "entropiaBits": 0.16,
+        "sorteouOutroQueOTopo": 0.055,
+        "perdaEsperadaCp": 60.6,
+        "graves300": 0.04,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.2,
+        "posicoes": 200,
+        "probTopMedia": 0.906,
+        "entropiaBits": 0.37,
+        "sorteouOutroQueOTopo": 0.115,
+        "perdaEsperadaCp": 61,
+        "graves300": 0.05,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.35,
+        "posicoes": 200,
+        "probTopMedia": 0.827,
+        "entropiaBits": 0.69,
+        "sorteouOutroQueOTopo": 0.185,
+        "perdaEsperadaCp": 64.6,
+        "graves300": 0.08,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.5,
+        "posicoes": 200,
+        "probTopMedia": 0.752,
+        "entropiaBits": 1.03,
+        "sorteouOutroQueOTopo": 0.25,
+        "perdaEsperadaCp": 69.9,
+        "graves300": 0.08,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.75,
+        "posicoes": 200,
+        "probTopMedia": 0.636,
+        "entropiaBits": 1.61,
+        "sorteouOutroQueOTopo": 0.37,
+        "perdaEsperadaCp": 82.5,
+        "graves300": 0.105,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 1,
+        "posicoes": 200,
+        "probTopMedia": 0.535,
+        "entropiaBits": 2.17,
+        "sorteouOutroQueOTopo": 0.45,
+        "perdaEsperadaCp": 99.5,
+        "graves300": 0.13,
+        "ilegais": 0
+      }
+    ],
+    "maia1500": [
+      {
+        "temperatura": 0.1,
+        "posicoes": 200,
+        "probTopMedia": 0.945,
+        "entropiaBits": 0.19,
+        "sorteouOutroQueOTopo": 0.05,
+        "perdaEsperadaCp": 35.5,
+        "graves300": 0.03,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.2,
+        "posicoes": 200,
+        "probTopMedia": 0.896,
+        "entropiaBits": 0.37,
+        "sorteouOutroQueOTopo": 0.095,
+        "perdaEsperadaCp": 36.9,
+        "graves300": 0.025,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.35,
+        "posicoes": 200,
+        "probTopMedia": 0.827,
+        "entropiaBits": 0.66,
+        "sorteouOutroQueOTopo": 0.18,
+        "perdaEsperadaCp": 39.8,
+        "graves300": 0.025,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.5,
+        "posicoes": 200,
+        "probTopMedia": 0.76,
+        "entropiaBits": 0.97,
+        "sorteouOutroQueOTopo": 0.22,
+        "perdaEsperadaCp": 43.4,
+        "graves300": 0.025,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.75,
+        "posicoes": 200,
+        "probTopMedia": 0.653,
+        "entropiaBits": 1.52,
+        "sorteouOutroQueOTopo": 0.345,
+        "perdaEsperadaCp": 51.8,
+        "graves300": 0.055,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 1,
+        "posicoes": 200,
+        "probTopMedia": 0.559,
+        "entropiaBits": 2.03,
+        "sorteouOutroQueOTopo": 0.425,
+        "perdaEsperadaCp": 63.5,
+        "graves300": 0.07,
+        "ilegais": 0
+      }
+    ],
+    "maia1900": [
+      {
+        "temperatura": 0.1,
+        "posicoes": 200,
+        "probTopMedia": 0.951,
+        "entropiaBits": 0.18,
+        "sorteouOutroQueOTopo": 0.085,
+        "perdaEsperadaCp": 43.5,
+        "graves300": 0.02,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.2,
+        "posicoes": 200,
+        "probTopMedia": 0.901,
+        "entropiaBits": 0.36,
+        "sorteouOutroQueOTopo": 0.14,
+        "perdaEsperadaCp": 45.3,
+        "graves300": 0.02,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.35,
+        "posicoes": 200,
+        "probTopMedia": 0.827,
+        "entropiaBits": 0.66,
+        "sorteouOutroQueOTopo": 0.2,
+        "perdaEsperadaCp": 47,
+        "graves300": 0.025,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.5,
+        "posicoes": 200,
+        "probTopMedia": 0.758,
+        "entropiaBits": 0.96,
+        "sorteouOutroQueOTopo": 0.27,
+        "perdaEsperadaCp": 49.1,
+        "graves300": 0.025,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 0.75,
+        "posicoes": 200,
+        "probTopMedia": 0.651,
+        "entropiaBits": 1.48,
+        "sorteouOutroQueOTopo": 0.415,
+        "perdaEsperadaCp": 54.8,
+        "graves300": 0.03,
+        "ilegais": 0
+      },
+      {
+        "temperatura": 1,
+        "posicoes": 200,
+        "probTopMedia": 0.557,
+        "entropiaBits": 1.98,
+        "sorteouOutroQueOTopo": 0.525,
+        "perdaEsperadaCp": 63.9,
+        "graves300": 0.055,
+        "ilegais": 0
+      }
+    ]
+  }
+}

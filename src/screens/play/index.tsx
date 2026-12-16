@@ -11,12 +11,12 @@ import { LEVELS, EVAL_DEPTH, HINT_DEPTH } from '../../chess/levels';
 import { evalBarPercent, formatEval, toWhitePerspective } from '../../chess/eval';
 import { sanPt } from '../../coach';
 import { setReviewInput } from '../review/state';
-import { personalidadePorId, todasPersonalidades } from '../../bots/personalities';
-import { lanceComForca, lanceDoBot, perfilDaPersonalidade, perfilDoNivel } from '../../bots/forca';
+import { personalidadePorId } from '../../bots/personalities';
 import { BOTS_LIGA, idLiga, ligaLiberada, proximoDaLiga } from '../../bots/liga';
 import MenuBots from './MenuBots';
+import { lanceDoOponente, type DependenciasMotor } from './oponente';
 import { atualizarEspelho, carregarEspelho, perfilSalvo } from '../../bots/espelho';
-import { ID_ESPELHO, lanceDoLivro } from '../../bots/estilo';
+import { lanceDoLivro } from '../../bots/estilo';
 
 carregarEspelho();
 import {
@@ -40,6 +40,11 @@ import { ControlesPartida, DeslizeLances, useRevisao } from '../../ui/ControlesP
 import { lerGiroAuto, pecasGiradas, salvarGiroAuto } from '../../ui/navLances';
 
 const OPP_KEY = 'xt.opp';
+const depsMotor: DependenciasMotor = {
+  stockfish: () => getEngine(),
+  maia: (r) => getMaia(r),
+  livroEspelho: (fen, plies, legais) => { const perfil = perfilSalvo(); return perfil ? lanceDoLivro(perfil, fen, plies, legais) : null; },
+};
 const COLOR_KEY = 'xt.color';
 const LIVE_KEY = 'xt.live';
 /** Profundidade rápida do professor ao vivo. */
@@ -174,21 +179,11 @@ export default function Play() {
     setThinking(true);
     let moved = false;
     try {
-      let uci: string | null = null;
-      if (g.opponent.kind === 'maia') {
-        // Maia não carrega em alguns celulares (memória/WebView antigo): joga com a mesma força pelo Stockfish
-        try { uci = (await (await getMaia(g.opponent.rating)).pickMove(g.fenHistory())).uci; }
-        catch { uci = await lanceComForca(await getEngine(), fen, g.opponent.rating); }
-      } else if (g.opponent.kind === 'persona') {
-        const pers = personalidadePorId(g.opponent.id) ?? todasPersonalidades()[0];
-        const perfil = pers.id === ID_ESPELHO ? perfilSalvo() : null;
-        const livro = perfil ? lanceDoLivro(perfil, fen, g.plies, new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))) : null;
-        if (livro) uci = livro;
-        else {
-        uci = await lanceDoBot(await getEngine(), fen, perfilDaPersonalidade(pers));
-        }
-      } else {
-        uci = await lanceDoBot(await getEngine(), fen, perfilDoNivel(g.opponent.kind === 'stockfish' ? g.opponent.level : 0, opponentRating(g.opponent)));
+      const lance = await lanceDoOponente(g.opponent, depsMotor, { fen, historico: g.fenHistory(), plies: g.plies });
+      const uci = lance.uci;
+      if (lance.reserva && !g.reservaAvisada) {
+        g.reservaAvisada = true;
+        setToast('O bot humano não respondeu; esta jogada veio do Stockfish limitado.');
       }
       if (!alive.current || myGen !== g.gen || fen !== g.fen) return;
       if (uci) moved = !!g.botMove(uci);

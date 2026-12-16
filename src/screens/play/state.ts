@@ -73,6 +73,8 @@ export class PlayGame {
   /** Quem desistiu (só importa na partida entre amigos). */
   resignedSide: Side | null = null;
   hints = 0;
+  /** O Maia falhou e o Stockfish respondeu no lugar: já avisamos nesta partida. */
+  reservaAvisada = false;
   undos = 0;
   /** Professor ao vivo (F2): só contra bots; a partida deixa de valer rating. */
   live = false;

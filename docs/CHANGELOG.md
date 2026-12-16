@@ -1,5 +1,9 @@
 # Changelog
 
+## Pendências dos bots (branch fix/maia-oponente-motor)
+- Maia: temperatura padrão 0,5 (era 0,2, quase determinística), medida em partidas/posições reais; proteção contra temperatura inválida e saída inútil da rede.
+- Oponente escolhido = motor executado: `src/screens/play/oponente.ts`; persona desconhecida não vira outro bot; reserva do Maia agora avisa o jogador.
+
 ## Calibração dos bots (branch feat/bots-calibracao)
 - Torneio automatizado entre bots (Stockfish 8 níveis, Maia 1100/1500/1900, personalidades, Liga amostrada) com sementes fixas, perda média, erros graves, peças penduradas, fases e Elo relativo; relatórios em `docs/calibracao/`.
 - Testes dos módulos de calibração e da integridade da Liga (100 bots).
