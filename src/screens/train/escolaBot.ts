@@ -1,6 +1,6 @@
 // Escola (H3): escolhe o lance do bot de treino do nível. Só fala com o motor; a lógica de estilo fica em src/bots.
 import { personalidadePorId } from '../../bots/personalities';
-import { lanceComForca } from '../../bots/forca';
+import { lanceComForca, lanceDoBot, perfilDaPersonalidade } from '../../bots/forca';
 import type { BotTreino } from '../../bots/treino';
 import { getEngine, getMaia } from '../../services';
 import type { Avaliacao } from './escolaMetodoDados';
@@ -17,7 +17,7 @@ export async function lanceDoBotTreino(bot: BotTreino, historico: string[]): Pro
   }
   const engine = await getEngine();
   const pers = bot.motor === 'persona' && bot.persona ? personalidadePorId(bot.persona) : undefined;
-  if (pers) return lanceComForca(engine, fen, pers.rating, pers.pesos);
+  if (pers) return lanceDoBot(engine, fen, perfilDaPersonalidade(pers));
   return lanceComForca(engine, fen, bot.rating);
 }
 

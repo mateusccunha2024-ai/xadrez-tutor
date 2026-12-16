@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { lanceComForca } from '../../bots/forca';
+import { lanceDoBot, perfilDoNivel } from '../../bots/forca';
 import { STOCKFISH_RATING } from '../play/state';
 import { Chess } from 'chess.js';
 import { Button, Card, CoachBubble, ConquistaToast, Icone } from '../../ui';
@@ -267,7 +267,7 @@ function Jogar({ licao, me, startFen: fenFinal, onExit }: { licao: Licao; me: 'w
         m = g.move(livro);
       } else {
         const eng = await getEngine();
-        const uci = await lanceComForca(eng, g.fen(), STOCKFISH_RATING[lv.id] ?? 900);
+        const uci = await lanceDoBot(eng, g.fen(), perfilDoNivel(lv.id, STOCKFISH_RATING[lv.id] ?? 900));
         if (!alive.current || gen !== run.current.gen) return;
         if (!uci || !UCI_RE.test(uci)) { setErr('O motor não achou um lance. Reinicie.'); return; }
         m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
