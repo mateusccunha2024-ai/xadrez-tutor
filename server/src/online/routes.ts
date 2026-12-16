@@ -18,6 +18,8 @@ import { avisosDuelos } from '../social/duelo';
 import { handleSocial, limparRelacao, socDaAuth, suspensa } from '../social/routes';
 import type { SocRec } from '../social/soc';
 import { detectarMime } from '../social/midia';
+import { excluirConta } from '../admin/excluir';
+import { auditar } from '../admin/auditoria';
 
 const MAX_AVATAR_BYTES = 150_000;
 const AVATAR_PRESET_RE = /^[a-z]{2,10}-[a-z]{2,10}$/;
@@ -55,6 +57,8 @@ const MSGS: Record<string, string> = {
   senha_invalida: 'A senha precisa ter de 6 a 100 caracteres e o e-mail precisa ser válido.',
   senha_atual: 'A senha atual não confere.',
   login_invalido: 'Usuário ou senha incorretos.',
+  confirmar_apelido: 'Para excluir, digite o seu apelido exatamente como aparece.',
+  senha_errada: 'Senha incorreta.',
   conta_suspensa: 'Sua conta está suspensa pela moderação.',
   ja_em_partida: 'Você já está em uma partida.',
   renomear_cedo: 'Você trocou de apelido há pouco. Dá para trocar de novo 7 dias depois da última troca.',
@@ -200,6 +204,23 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // mensagens: teto por CONTA somando todas as conversas (o teto por IP acima não basta trocando de rede)
   if (ehMensagem && env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: `msg:${eu.id}` })).success) {
     return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  }
+
+  // ---- excluir a própria conta (LGPD art. 18 e regra da Play): vale até para conta suspensa ----
+  if (path === '/online/conta/excluir' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.confirmar !== 'string' || b.confirmar !== eu.apelido) return falha('confirmar_apelido', 400, cors);
+    if (!(await counterOp(env, `autoexcl:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 5, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    if (eu.temSenha) {
+      // quem tem senha confirma com ela (um token roubado sozinho não apaga a conta)
+      if (typeof b.senha !== 'string' || b.senha.length > 100) return falha('senha_errada', 403, cors);
+      if (!(await counterOp(env, `login:conta:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+      const r = await contaStub(env, eu.id).fetch('https://conta/login', { method: 'POST', body: JSON.stringify({ senha: b.senha }) });
+      if (r.status !== 200) return falha('senha_errada', 403, cors);
+    }
+    await excluirConta(env, eu, now);
+    await auditar(env, 'proprio-usuario', eu.id, 'autoexclusao', { apelido: eu.apelido }, null, now);
+    return resp({ ok: true }, 200, cors);
   }
 
   // conta suspensa: só consegue ver o próprio perfil (não entra na fila, no chat nem em ligação)
