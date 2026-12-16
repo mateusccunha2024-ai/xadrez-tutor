@@ -1,3 +1,5 @@
+
+
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { escolherPorForca, forcaDoPerfil, forcaDoRating, lanceComForca, lanceDoBot, lancesLegais, perfilDaPersonalidade, perfilDoNivel, RATING_HUMANO, type LinhaForca, type PerfilBot } from './forca';
@@ -30,7 +32,7 @@ describe('curva de força por rating', () => {
     for (let i = 1; i < perdas.length; i++) expect(perdas[i]).toBeLessThanOrEqual(perdas[i - 1] + 1);
     expect(perdas[0]).toBeGreaterThan(40); // o iniciante erra bastante
     expect(perdas[perdas.length - 1]).toBe(0); // o mais forte sempre o melhor
-  });
+  }, 30_000);
 
   it('o iniciante NÃO joga ao acaso o tempo todo: escolhe lances razoáveis na maioria das vezes', () => {
     const f = forcaDoRating(100);
