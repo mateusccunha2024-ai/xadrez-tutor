@@ -1,0 +1,8 @@
+/* "?" que reabre o guia da tela: canto de cima, por baixo de janelas e folhas. */
+.tut-ajuda { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 6px); right: calc(env(safe-area-inset-right, 0px) + 6px); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border, #3a3a40); background: var(--surface, #1f1f23); color: var(--text, #fff); font: inherit; font-size: .9rem; font-weight: 700; line-height: 1; cursor: pointer; opacity: .88; }
+.tut-ajuda::after { content: ''; position: absolute; inset: -7px; }
+.tut-ajuda:hover { opacity: 1; }
+html.pc .tut-ajuda { top: auto; bottom: 16px; right: 16px; }
+/* no Início o sino ocupa o canto: abre espaço para o "?" */
+html:not(.pc) body:has(.tut-ajuda[data-rota="/"]) .hn-topo { padding-right: 30px; }
+html:not(.pc) body:has(.tut-ajuda[data-rota="/aberturas"]) .ab-idioma { margin-right: 30px; }

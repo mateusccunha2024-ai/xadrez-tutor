@@ -13,6 +13,7 @@ export const SECOES: { id: string; nome: string; desc: string; ic: NomeIcone; ch
   { id: 'notif', nome: 'Notificações', desc: 'Avisos e lembrete diário', ic: 'bell', chaves: 'alertas avisos lances amizade popup mensagens vibrar vibração lembrete estatísticas' },
   { id: 'conta', nome: 'Conta', desc: 'Entrar e sincronizar', ic: 'diamond', chaves: 'conta login senha entrar sair' },
   { id: 'acesso', nome: 'Acessibilidade', desc: 'Letra, tamanho e animações', ic: 'book', chaves: 'tamanho da letra fonte layout animações contraste' },
+  { id: 'ajuda', nome: 'Como funciona', desc: 'Guias do app e tutorial', ic: 'graduation', chaves: 'ajuda tutorial guia rever liga rating baús missões xp escola aberturas pré-lance presencial' },
   { id: 'premium', nome: 'Premium', desc: 'Recursos extras', ic: 'diamond', chaves: 'assinatura' },
   { id: 'backup', nome: 'Backup e dados', desc: 'Salvar e restaurar progresso', ic: 'book', chaves: 'backup restaurar exportar progresso' },
   { id: 'atualizacao', nome: 'Atualização e sobre', desc: 'Versão e novidades', ic: 'repeat', chaves: 'versão atualizar' },

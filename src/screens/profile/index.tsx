@@ -1,3 +1,5 @@
+import { abrirGuia } from '../../tutorial/Host';
+import { GUIAS_CENTRAL } from '../../tutorial/logica';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { NomeIcone } from '../../ui';
@@ -125,6 +127,7 @@ export default function Profile() {
       {loc.query.cfg !== undefined && (
         <ConfigPanel secao={loc.query.cfg} onClose={() => location.replace('#/profile')}>
           {(sec) => sec === 'tabuleiro' ? <Card title="Tabuleiro e peças"><a class="pf-lojalink" href="#/aparencia">Escolher tabuleiro e peças em Aparência</a></Card>
+            : sec === 'ajuda' ? <ComoFunciona />
             : sec === 'premium' ? <PremiumCard setAviso={setAviso} />
             : sec === 'backup' ? <Backup setAviso={setAviso} onImported={reload} />
             : sec === 'atualizacao' ? <Updates />
@@ -395,6 +398,17 @@ function Notificacoes() {
       <div class="pf-note">Usado quando o Firebase não está disponível no aparelho: consulta o servidor a cada 5 min e deixa uma notificação fixa discreta.</div>
       {aviso && <div class="pf-note" role="status">{aviso}</div>}
     </>
+  );
+}
+
+function ComoFunciona() {
+  return (
+    <Card title="Como funciona">
+      <div class="stack">
+        {GUIAS_CENTRAL.map((g) => <Button key={g.id} variant="secondary" full onClick={() => abrirGuia(g.id)}>{g.nome}</Button>)}
+        <Button full onClick={() => { location.replace('#/'); setTimeout(() => abrirGuia('tour'), 700); }}>Rever tutorial</Button>
+      </div>
+    </Card>
   );
 }
 

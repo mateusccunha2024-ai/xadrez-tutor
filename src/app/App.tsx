@@ -19,6 +19,7 @@ import { ContaWatcher } from './ContaWatcher';
 import { PushPrompt } from './PushPrompt';
 import { VoltarAndroid } from './VoltarAndroid';
 import { PainelMais } from './PainelMais';
+import { TutorialHost } from '../tutorial/Host';
 import { TopoPC } from './TopoPC';
 import { ligarAtalhos, usePC } from './pc';
 import { useBarra } from './useBarra';
@@ -98,6 +99,7 @@ export function App() {
       <PushPrompt />
       <VoltarAndroid />
       <ReceberFigurinhas />
+      <TutorialHost path={route.path} query={query} />
       {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} pendente={socialPendente && barra.noMais.some((n) => n.key === 'profile')} />} />}
     </div>
   );
