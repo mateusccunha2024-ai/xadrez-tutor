@@ -515,7 +515,7 @@ function Settings({ onChange, secao }: { onChange: () => void; secao: string }) 
   </>);
   if (secao === 'acesso') return card('Acessibilidade', <>
     <Escala titulo="Tamanho da letra" valor={s.fonte} faixa={FONTE} onChange={(v) => store.update({ fonte: v })} />
-    <Escala titulo="Tamanho do layout" dica="Botões, espaços e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
+    <Escala titulo="Tamanho do layout" dica="Ícones, botões, cartões, espaçamentos e área de toque" valor={s.layout} faixa={LAYOUT} onChange={(v) => store.update({ layout: v })} />
     <div class="pf-escala__previa" aria-hidden="true">
       <b>Prévia</b>
       <span>Clever Hans: “Boa! Esse lance controla o centro.”</span>

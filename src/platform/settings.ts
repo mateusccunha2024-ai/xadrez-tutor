@@ -57,12 +57,12 @@ export interface Settings {
   damaSempre: boolean;
   /** Tamanho da letra em % (80–140, padrão 100). */
   fonte: number;
-  /** Tamanho do layout (botões, espaços, área de toque) em % (85–130, padrão 100). */
+  /** Layout size (icons, components, spacing and touch targets) in % (70-130, default 100). */
   layout: number;
 }
 
 export const FONTE = { min: 80, max: 140, passo: 5 } as const;
-export const LAYOUT = { min: 85, max: 130, passo: 5 } as const;
+export const LAYOUT = { min: 70, max: 130, passo: 5 } as const;
 /** Arredonda para o passo e limita à faixa; valor inválido vira 100. */
 export function escalaDe(v: unknown, f: { min: number; max: number; passo: number }): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return 100;
