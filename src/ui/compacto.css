@@ -33,16 +33,12 @@ html.tablet:not(.tam-grande) { --rail-w: 76px; }
 html.tablet .btn { font-size: var(--fs-md); }
 html.tablet .bnav__item { min-height: 60px; }
 html.pc:root { --tap: 36px; }
-html.pc .topo-pc { height: 46px; gap: var(--s-6); padding: 0 var(--s-6); border-bottom-color: color-mix(in srgb, var(--border) 45%, transparent); }
-html.pc .topo-pc__marca { font-size: 1.15rem; }
-html.pc .topo-pc ul { gap: var(--s-4); }
-html.pc .topo-pc li a { font-size: var(--fs-sm); border-width: 2px; font-weight: 600; }
 
 /* tabuleiro maior, painel mais estreito */
 @media (min-width: 900px) and (orientation: landscape) {
-  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live, .on__tab) { --board-sub: 80px; grid-template-columns: minmax(280px, min(calc(100dvh - var(--board-sub)), 66%)) minmax(0, 1fr); column-gap: var(--s-4); }
-  html.tablet .on__tab { width: min(900px, calc(100dvh - 170px - var(--safe-bottom)), calc(100vw - var(--rail-w) - 380px)); max-width: none; }
-  html.pc .on__tab { width: min(900px, calc(100dvh - 160px), calc(100vw - 380px)); }
+  html.tablet :has(> .board):not(.escola-lesson__board, .card, .modal, .pf-live, .on__tab, .play--mesa *) { --board-sub: 80px; grid-template-columns: minmax(280px, min(calc(100dvh - var(--board-sub)), 66%)) minmax(0, 1fr); column-gap: var(--s-4); }
+  html.tablet .on__tab { width: min(900px, calc(100dvh - 170px - var(--safe-bottom)), calc(100vw - var(--sb-w, var(--rail-w)) - 380px)); max-width: none; }
+  html.pc .on__tab { width: min(900px, calc(100dvh - 115px), calc(100vw - var(--sb-w, 0px) - 380px)); }
   html .on__lado { max-width: 320px; padding: var(--s-3); border-color: color-mix(in srgb, var(--border) 45%, transparent); }
 }
 

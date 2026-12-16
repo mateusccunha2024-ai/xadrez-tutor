@@ -31,7 +31,8 @@
 @media (min-width: 900px) and (orientation: landscape) {
   .shell__main:has(.play--mesa) { max-width: none; }
   .play.play--mesa { display: grid; grid-template-columns: auto minmax(300px, 360px); justify-content: center; align-items: start; gap: var(--s-6); width: 100%; }
-  .play--mesa .play__tab { width: min(760px, calc(100dvh - 130px - var(--nav-h) - var(--safe-bottom)), calc(100vw - 470px)); min-width: 280px; }
+  .play--mesa .play__tab { width: min(760px, calc(100dvh - 130px - var(--nav-h) - var(--safe-bottom)), calc(100vw - var(--sb-w, 0px) - 470px)); min-width: 280px; }
+  html.sb-on .play--mesa .play__tab { width: min(860px, calc(100dvh - 130px), calc(100vw - var(--sb-w) - 470px)); }
   .play--mesa .play__lado { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); position: sticky; top: var(--s-4); }
 }
 .play--mesa .play__tab { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }

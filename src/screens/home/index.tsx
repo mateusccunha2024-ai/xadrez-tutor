@@ -1,5 +1,5 @@
-import { useColunasPC, usePC } from '../../app/pc';
-import { RitmosPC } from './RitmosPC';
+import { usePC } from '../../app/pc';
+import { AtalhosPC, JogarPC } from './BlocosPC';
 import { BotaoRatings, CartaoRatings } from '../rankings/Ratings';
 import { AmigosPC } from './AmigosPC';
 import { useEffect, useState } from 'preact/hooks';
@@ -91,7 +91,6 @@ const FUNDO: [string, number, number, number][] = [
 
 function HomeScreen() {
   const pc = usePC();
-  const colunas = useColunasPC(pc);
   const [data, setData] = useState<Data | null>(null);
   const [erro, setErro] = useState(false);
   const [aula, setAula] = useState<AulaEstado>(() => lerAula(kv(), new Date()));
@@ -140,17 +139,8 @@ function HomeScreen() {
   const jornada = lerJornada();
   const xpHoje = jornada.dia === dayKey(new Date()) ? jornada.xpHoje : 0;
 
-  return (
-    <div class="stack home-vivo" ref={colunas}>
-      <div class="home-fundo" aria-hidden="true">
-        {FUNDO.map(([g, x, d, t], i) => <span key={i} style={{ '--x': `${x}%`, '--d': `${d}s`, '--t': `${t}s` }}>{g}</span>)}
-      </div>
-      <h1 class="sr-only">Início</h1>
-      <NewMedalToast snap={snap} />
-      <NovoTituloToast snap={snap} />
-      <JornadaFx />
-      {/* 1. topo: Clever Hans, saudação, uma frase e os dias seguidos */}
-      <div class="home-head hn-topo">
+  const b_topo = (
+    <div class="home-head hn-topo">
         <span class="hn-topo__av"><Mascot size={72} expression={g.mood} decorative /></span>
         <p class="hn-topo__oi">{oi}</p>
         {frase && <p class="hn-topo__frase">{COACH_NAME}: “{frase}”</p>}
@@ -159,34 +149,32 @@ function HomeScreen() {
         </span>}
         <SpeakButton text={g.text} />
         <Sino />
+        {pc && <a class="hp-perfil" href="#/profile" aria-label="Seu perfil" title="Seu perfil"><Icone de="profile" size={22} /></a>}
       </div>
-
-      {!pc && <BotaoRatings />}
-
-      {/* 2. continuar o estudo em um toque (docs/ESTRATEGIA-ESCOLA.md, etapa 1) */}
-      {ve('continuar') && <a class="hn-continuar entra" style={{ '--i': 0 }} href={passo.href} onClick={() => contarEvento('continuar')}>
+  );
+  const b_cont = (
+    ve('continuar') && <a class="hn-continuar entra" style={{ '--i': 0 }} href={passo.href} onClick={() => contarEvento('continuar')}>
         <span class="hn-continuar__faixa" style={{ '--faixa': faixa.cor }} aria-hidden="true" />
         <span class="hn-continuar__txt">
           <span class="hn-continuar__h"><Icone de="graduation" size={18} class="ico-inline" /> Continuar: {passo.titulo}</span>
           <span class="hn-s">{passo.contexto}</span>
           <span class="hn-barra" aria-hidden="true"><span style={{ width: `${Math.round((passo.feitas / Math.max(1, passo.total)) * 100)}%` }} /></span>
         </span>
-        <Icone de="play" size={22} />
-      </a>}
-
-      {/* 3. jogar em um toque */}
-      {ve('jogar') && <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
-        {pc && <RitmosPC />}
+        {pc ? <span class="hp-cta">Continuar aprendendo</span> : <Icone de="play" size={22} />}
+      </a>
+  );
+  const b_jogar = (
+    ve('jogar') && <section class="hn-jogar entra" style={{ '--i': 0 }} aria-label="Jogar">
         <a class="hn-jogar__btn" href="#/play"><Icone de="play" size={24} /> Jogar</a>
         <ul class="hn-modos" aria-label="Atalhos de partida">
           <li><a class="hn-modo" href={`#/online?ritmo=${encodeURIComponent('10+0')}`} aria-label="Partida online de 10 minutos"><Icone de="bolt" size={20} /><span>Online 10 min</span></a></li>
           <li><a class="hn-modo" href="#/bots"><Icone de="bot" size={20} /><span>Contra bot</span></a></li>
           <li><a class="hn-modo" href="#/play?opp=amigo" aria-label="Com amigo, dois jogadores no mesmo aparelho"><Icone de="handshake" size={20} /><span>Com amigo</span></a></li>
         </ul>
-      </section>}
-
-      {/* 3. puzzle do dia com a posição real */}
-      {!ve('puzzle') ? null : desafio ? (
+      </section>
+  );
+  const b_puzzle = (
+    !ve('puzzle') ? null : desafio ? (
         <section class="card hn-puzzle entra" style={{ '--i': 1 }} aria-labelledby="h-puz">
           <TabuleiroMini fen={desafio.fen} lado={desafio.color} label={`Posição do puzzle do dia. ${desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam.`} />
           <div class="hn-puzzle__txt">
@@ -199,26 +187,18 @@ function HomeScreen() {
         <a class="card hn-linha entra" style={{ '--i': 1 }} href="#/train?aba=puzzles">
           <Icone de="puzzle" size={22} /><span><b class="hn-h">Puzzles</b> <span class="hn-s">Treine táticas</span></span>
         </a>
-      )}
-
-      {/* 5. liga e missões lado a lado */}
-      <div class="hn-dupla entra" style={{ '--i': 3 }}>
-        {ve('liga') && <LigaMini mini />}
-        {ve('missoes') && <MissoesMini />}
-      </div>
-      {pc && <CartaoRatings />}
-      {pc && <AmigosPC />}
-
-      {/* 6. sua semana */}
-      {ve('semana') && semana.length === 7 && (
+      )
+  );
+  const b_semana = (
+    ve('semana') && semana.length === 7 && (
         <section class="card hn-semana entra" style={{ '--i': 4 }} aria-labelledby="h-semana">
           <h2 id="h-semana" class="hn-h">Sua semana</h2>
           <SemanaSequencia dias={semana} />
         </section>
-      )}
-
-      {/* o que a tela já tinha: meta de minutos e aula de hoje, XP, baú, moedas, ritmos online e computador */}
-      {ve('aula') && <section class="card card--accent hoje entra" style={{ '--i': 5 }} aria-labelledby="h-hoje">
+      )
+  );
+  const b_aula = (
+    ve('aula') && <section class="card card--accent hoje entra" style={{ '--i': 5 }} aria-labelledby="h-hoje">
         <div class="lesson">
           <div class="hoje__top">
             <ProgressRing value={pct} size={120} stroke={12} label={`Meta diária: ${Math.min(snap.hojeMin, meta)} de ${meta} minutos`}>
@@ -266,17 +246,19 @@ function HomeScreen() {
             <Button href="#/train" size="lg" full>Ir treinar</Button>
           )}
         </div>
-      </section>}
-
-      <div class="home-extras entra" style={{ '--i': 6 }}>
+      </section>
+  );
+  const b_extras = (
+    <div class="home-extras entra" style={{ '--i': 6 }}>
         <BarraXp compacta />
         <div class="home-extras__linha">
           <BauDiario />
           <div class="lj-home"><ContadorMoedas class="lj-moedas--home" /></div>
         </div>
       </div>
-
-      <section class="hub-hero hero-vivo entra" style={{ '--i': 7 }} aria-labelledby="h-online">
+  );
+  const b_hero = (
+    <section class="hub-hero hero-vivo entra" style={{ '--i': 7 }} aria-labelledby="h-online">
         <span class="hero-aurora" aria-hidden="true"><i /><i /><i /></span>
         <span class="hero-tab" aria-hidden="true"><span class="hero-tab__peca">♞</span><span class="hero-tab__alvo" /></span>
         <div class="hub-hero__top">
@@ -297,8 +279,9 @@ function HomeScreen() {
           <a class="hub-hero__btn hub-hero__btn--alt" href="#/online">Desafiar amigo</a>
         </div>
       </section>
-
-      <section class="hub-sec entra" style={{ '--i': 8 }} aria-labelledby="h-pc">
+  );
+  const b_niveis = (
+    <section class="hub-sec entra" style={{ '--i': 8 }} aria-labelledby="h-pc">
         <h2 id="h-pc" class="hub-sec__h">Jogar contra o computador</h2>
         <ul class="niveis" aria-label="Níveis do computador (deslize para ver mais)">
           {LEVELS.map((l) => (
@@ -307,8 +290,9 @@ function HomeScreen() {
           <li><a class="tile tile--mini" href="#/play"><span class="tile__ico" aria-hidden="true"><Icone de="bot" /></span><span class="tile__t">{COACH_NAME} e bots</span><span class="tile__s">Personagens</span></a></li>
         </ul>
       </section>
-
-      <section class="hub-sec entra" style={{ '--i': 9 }} aria-labelledby="h-more">
+  );
+  const b_formas = (
+    <section class="hub-sec entra" style={{ '--i': 9 }} aria-labelledby="h-more">
         <h2 id="h-more" class="hub-sec__h">Mais formas de jogar</h2>
         <ul class="hub-grid">
           <li><a class="tile" href="#/analise-livre"><span class="tile__ico" aria-hidden="true"><Icone de="search" /></span><span class="tile__t">Análise livre</span><span class="tile__s">Tabuleiro para estudar</span></a></li>
@@ -317,16 +301,76 @@ function HomeScreen() {
           <li><a class="tile" href="#/play?opp=amigo"><span class="tile__ico" aria-hidden="true"><Icone de="people" /></span><span class="tile__t">Amigo no aparelho</span><span class="tile__s">Dois jogadores, um celular</span></a></li>
         </ul>
       </section>
+  );
+  const festa = celebrar && (
+    <DiaFechado
+      sequencia={snap.streak}
+      faltaMin={cumpriu ? 0 : Math.ceil(meta - snap.hojeMin)}
+      xpHoje={xpHoje}
+      previa={previaAmanha(vencimentos, new Date())}
+      onClose={() => setCelebrar(false)}
+    />
+  );
+  const fixos = (
+    <>
+      <h1 class="sr-only">Início</h1>
+      <NewMedalToast snap={snap} />
+      <NovoTituloToast snap={snap} />
+      <JornadaFx />
+    </>
+  );
 
-      {celebrar && (
-        <DiaFechado
-          sequencia={snap.streak}
-          faltaMin={cumpriu ? 0 : Math.ceil(meta - snap.hojeMin)}
-          xpHoje={xpHoje}
-          previa={previaAmanha(vencimentos, new Date())}
-          onClose={() => setCelebrar(false)}
-        />
-      )}
+  if (pc) {
+    return (
+      <div class="home-vivo hp">
+        {fixos}
+        <div class="hp-main">
+          {b_topo}
+          {b_cont}
+          {ve('jogar') && <JogarPC />}
+          <div class="hp-tres">
+            {b_puzzle}
+            <AtalhosPC />
+          </div>
+          {b_niveis}
+          {b_formas}
+        </div>
+        <aside class="hp-lado" aria-label="Seu progresso">
+          {b_semana}
+          {b_aula}
+          {b_extras}
+          {ve('liga') && <LigaMini mini />}
+          {ve('missoes') && <MissoesMini />}
+          <CartaoRatings />
+          <AmigosPC />
+        </aside>
+        {festa}
+      </div>
+    );
+  }
+
+  return (
+    <div class="stack home-vivo">
+      <div class="home-fundo" aria-hidden="true">
+        {FUNDO.map(([g, x, d, t], i) => <span key={i} style={{ '--x': `${x}%`, '--d': `${d}s`, '--t': `${t}s` }}>{g}</span>)}
+      </div>
+      {fixos}
+      {b_topo}
+      <BotaoRatings />
+      {b_cont}
+      {b_jogar}
+      {b_puzzle}
+      <div class="hn-dupla entra" style={{ '--i': 3 }}>
+        {ve('liga') && <LigaMini mini />}
+        {ve('missoes') && <MissoesMini />}
+      </div>
+      {b_semana}
+      {b_aula}
+      {b_extras}
+      {b_hero}
+      {b_niveis}
+      {b_formas}
+      {festa}
     </div>
   );
 }

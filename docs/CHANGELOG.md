@@ -1,5 +1,12 @@
 # Changelog
 
+## Computador profissional: menu lateral e Início em três áreas (2026-12-15)
+
+- No computador, o menu do topo virou uma barra lateral recolhível (Início, Jogar, Treinar, Aberturas, Liga, Coleção, Mais, Perfil). No tablet ela começa recolhida e abre por cima. O celular não mudou.
+- Início no computador: conteúdo no centro (continuar, três jeitos de jogar, puzzle, aberturas, treinamento) e progresso no painel direito (semana, aula e meta, XP, Liga, missões, amigos).
+- Partida no computador: o tabuleiro ocupa a altura disponível (em 1366×768 foi de 421 para 638 px).
+- O tutorial aponta para os itens da barra lateral.
+
 ## Controles da partida (2026-12-15)
 - Rever lances (botões, setas do teclado, deslizar), inverter o tabuleiro e compartilhar os lances.
 - "Revisão da partida" em destaque no fim (bots, online, bot de espera, presencial).

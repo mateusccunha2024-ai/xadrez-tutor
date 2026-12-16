@@ -90,7 +90,6 @@ html[data-vidro] .shell__main { --surface: color-mix(in srgb, var(--bg) 34%, tra
 html[data-vidro] .shell__main :is(.card, .hn-jogar, .hn-continuar, .hub-hero, .hoje, .tile, .lesson__item, .so__item) { background: var(--surface); color: var(--text); }
 html[data-vidro] .shell__main .sopc > *, html[data-vidro] .shell__main .sopc .so--chat { background: var(--surface); }
 html[data-vidro] .modal { --surface: var(--surface-solida); --surface-2: var(--surface-2-solida); --surface-3: var(--surface-3-solida); }
-html[data-vidro] .topo-pc { background: color-mix(in srgb, var(--bg) 60%, transparent); }
 html[data-vidro] .shell__main :is(.hn-modo, .hn-modo *, .hn-jogar .hn-s) { color: var(--text); }
 html[data-vidro] .shell__main :is(.hn-modo) { background: var(--surface-2); border-color: var(--border); }
 html[data-vidro] .shell__main .hn-topo { background: var(--surface); }

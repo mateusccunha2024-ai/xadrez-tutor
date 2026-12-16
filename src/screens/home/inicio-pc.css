@@ -1,0 +1,76 @@
+/* Início no computador (só existe com html.pc): conteúdo no centro, progresso no painel direito. */
+html.pc .shell__main:has(> .hp), html.pc[data-estilo] .shell__main.shell__main:has(> .hp) { max-width: none; padding: var(--s-5) var(--s-6); }
+.hp { display: grid; grid-template-columns: minmax(0, 1fr) 284px; gap: 16px; align-items: start; width: 100%; max-width: 1520px; margin-inline: auto; font-size: 0.875rem; }
+.hp-main { display: grid; gap: 14px; min-width: 0; }
+.hp-main > *, .hp-lado > * { min-width: 0; margin: 0; }
+.hp-lado { display: grid; gap: 10px; min-width: 0; align-content: start; }
+html.pc .hp .card, html.pc .hp .hn-continuar { border-radius: 10px; box-shadow: none; }
+html.pc .hp .card { padding: 12px; }
+html.pc .hp :is(h2, .hn-h, .lesson__h, .hub-sec__h) { font-size: 0.875rem; margin: 0; }
+html.pc .hp .btn, html.pc .hp .btn--lg { min-height: 36px; padding-block: 4px; font-size: 0.8125rem; }
+
+html.pc .hp .hn-topo { display: flex; align-items: center; gap: 10px; }
+.hp .hn-topo__av > * { zoom: 0.65; }
+.hp .hn-topo__oi { margin: 0; }
+html.pc .hp .hn-topo .hn-topo__frase { flex: 1; margin: 0; min-width: 0; }
+.hp-perfil { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); transition: border-color 0.15s ease; }
+.hp-perfil:hover { border-color: var(--accent); }
+
+html.pc .hp .hn-continuar { padding: 16px; gap: 14px; }
+html.pc .hp .hn-continuar__h { font-size: 1.05rem; }
+.hp-cta, .hp-btn { display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 16px; border-radius: 8px; background: var(--accent); color: var(--text-on-accent); font-weight: 700; font-size: 0.8125rem; text-decoration: none; white-space: nowrap; transition: background-color 0.15s ease, transform 0.1s ease; }
+.hn-continuar:hover .hp-cta, .hp-btn:hover { background: var(--accent-strong); }
+.hp-btn:active { transform: scale(0.98); }
+.hp-btn--2 { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.hp-btn--2:hover { background: var(--surface-3); }
+
+.hp-jogar, .hp-tres { display: grid; gap: 12px; }
+.hp-jogar { grid-template-columns: 1.25fr 1fr 1fr; }
+.hp-tres { grid-template-columns: 1.25fr 1fr 1fr; }
+.hp-tres > .hn-linha { align-self: stretch; }
+.hp-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--text); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+.hp-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+a.hp-card:hover { transform: translateY(-2px); }
+html.pc .hp .card.hp-card--forte { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.hp-h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9375rem; font-weight: 700; }
+html.pc .hp .hp-card .hp-h { font-size: 0.9375rem; }
+.hp-h svg, .hp-atalho__ico { color: var(--accent); }
+.hp-s { margin: 0; flex: 1; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.4; }
+.hp-atalho .hp-s { flex: 0; }
+.hp-link { align-self: center; color: var(--text-muted); font-size: 0.75rem; padding: 4px; }
+.hp-link:hover { color: var(--text); }
+.hp-ritmos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.hp-ritmos button { min-height: 34px; padding: 0; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: 600 0.8125rem var(--font, inherit); cursor: pointer; transition: border-color 0.15s ease; }
+.hp-ritmos button[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+html.pc .hp .hn-puzzle { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+html.pc .hp .hn-puzzle .hn-tab { width: 100%; max-width: 280px; height: auto; aspect-ratio: 1 / 1; flex: none; align-self: center; border-radius: 6px; }
+html.pc .hp .hn-puzzle__txt { display: flex; flex-direction: column; gap: 6px; }
+.hp .hn-puzzle__txt p { margin: 0; }
+.hp-atalho { justify-content: center; padding: 18px !important; }
+.hp-atalho__ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; background: var(--accent-soft); }
+
+html.pc .hp .hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+html.pc .hp .tile { border-radius: 10px; min-height: 0; padding: 10px; }
+html.pc .hp .tile__ico { zoom: 0.75; }
+html.pc .hp .tile__t { font-size: 0.8125rem; }
+html.pc .hp .tile__s { font-size: 0.75rem; }
+html.pc .hp .niveis { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); overflow: visible; margin: 0; padding: 0; gap: 8px; }
+html.pc .hp .hub-sec { display: grid; gap: 8px; }
+html.pc .hp .hoje .lesson { gap: 8px; }
+html.pc .hp .hoje__top { zoom: 0.55; justify-content: flex-start; }
+html.pc .hp .lesson__list { gap: 4px; }
+html.pc .hp .lesson__item { min-height: 32px; padding: 2px 8px; }
+html.pc .hp .lesson__name { flex: 1 1 0; }
+.hp .home-extras { display: grid; gap: 8px; }
+
+@media (max-width: 1279px) {
+  .hp { grid-template-columns: minmax(0, 1fr) 256px; gap: 12px; }
+  .hp-jogar, .hp-tres { grid-template-columns: 1fr 1fr; }
+  .hp-jogar > :first-child, .hp-tres > .hn-puzzle { grid-column: 1 / -1; }
+  html.pc .hp .hn-puzzle { flex-direction: row; align-items: center; }
+  html.pc .hp .hn-puzzle .hn-tab { width: 200px; }
+  html.pc .hp .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) { .hp { grid-template-columns: minmax(0, 1fr) 328px; gap: 20px; } .hp-main { gap: 18px; } }
+@media (prefers-reduced-motion: reduce) { .hp * { transition: none !important; } a.hp-card:hover, .hp-btn:active { transform: none; } }

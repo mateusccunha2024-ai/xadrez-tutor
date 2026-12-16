@@ -11,7 +11,7 @@ export interface PassoGuia {
 }
 export interface Guia { passos: PassoGuia[] }
 
-const aba = (href: string) => [`.bnav a[href="${href}"]`, `.topo-pc a[href="${href}"]`, '.bnav button'];
+const aba = (href: string) => [`.bnav a[href="${href}"]`, `.sb a[href="${href}"]`, '.bnav button'];
 
 export const GUIAS: Record<GuiaId, Guia> = {
   tour: { passos: [

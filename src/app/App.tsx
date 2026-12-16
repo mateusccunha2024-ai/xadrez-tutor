@@ -20,8 +20,8 @@ import { PushPrompt } from './PushPrompt';
 import { VoltarAndroid } from './VoltarAndroid';
 import { PainelMais } from './PainelMais';
 import { TutorialHost } from '../tutorial/Host';
-import { TopoPC } from './TopoPC';
-import { ligarAtalhos, usePC } from './pc';
+import { SidebarPC } from './SidebarPC';
+import { ligarAtalhos, usePC, useTabletLargo } from './pc';
 import { useBarra } from './useBarra';
 import { ReceberFigurinhas } from './ReceberFigurinhas';
 import { autoBackup } from '../platform/backup';
@@ -45,6 +45,8 @@ export function App() {
   useEffect(() => { migrarVoz(); void autoBackup(); void iniciarAvisos(); void atualizarCarteira(); void reenviarPendentesAoAbrir(); }, []);
   useEffect(() => initDevice(), []);
   const pc = usePC();
+  const tabletLargo = useTabletLargo();
+  const lateral = (pc || tabletLargo) && !!route.nav;
   useEffect(() => {
     document.documentElement.classList.toggle('pc', pc);
     return pc ? ligarAtalhos(() => location.hash.slice(1).split('?')[0] || '/') : undefined;
@@ -82,7 +84,7 @@ export function App() {
 
   return (
     <div class="shell">
-      {pc && route.nav && <TopoPC path={route.path} aba={query.aba} pontos={{ '#/rankings': novidadeLiga, '#/amigos': socialPendente }} />}
+      {lateral && <SidebarPC path={route.path} aba={query.aba} tablet={!pc} pontos={{ '#/rankings': novidadeLiga, '#/amigos': socialPendente }} />}
       <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Pular para o conteúdo</a>
       <main key={route.path} id="main" class="shell__main xt-tela" tabIndex={-1} style={{ outline: 'none' }}>
         <Screen />
@@ -100,7 +102,7 @@ export function App() {
       <VoltarAndroid />
       <ReceberFigurinhas />
       <TutorialHost path={route.path} query={query} />
-      {!pc && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} pendente={socialPendente && barra.noMais.some((n) => n.key === 'profile')} />} />}
+      {!pc && !lateral && <BottomNav items={barra.naBarra.map((n) => ({ ...n, icon: ICONS[n.key], badge: (n.key === 'rankings' && novidadeLiga) || (n.key === 'profile' && socialPendente) }))} activeKey={route.nav} extra={<PainelMais fora={barra.noMais} pendente={socialPendente && barra.noMais.some((n) => n.key === 'profile')} />} />}
     </div>
   );
 }

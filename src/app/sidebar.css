@@ -1,0 +1,30 @@
+/* Menu lateral (html.sb-on): computador e tablet. O celular não monta nada disto. */
+html.sb-on { --sb-w: 208px; }
+html.sb-on.sb-mini { --sb-w: 64px; }
+html.sb-on .shell.shell { padding-left: var(--sb-w) !important; transition: padding-left 0.18s ease; }
+html.sb-on .toast-wrap.toast-wrap { padding-left: var(--sb-w); bottom: var(--s-4); }
+.sb { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: 208px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; padding: calc(10px + var(--safe-top, 0px)) 8px calc(10px + var(--safe-bottom, 0px)); background: var(--surface); border-right: 1px solid color-mix(in srgb, var(--border) 60%, transparent); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; transition: width 0.18s ease; }
+html[data-vidro] .sb { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.sb--mini { width: 64px; }
+.sb__marca { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; color: var(--text); text-decoration: none; font-family: Georgia, serif; font-size: 1.2rem; font-weight: 700; white-space: nowrap; margin-bottom: 8px; }
+.sb__marca > span:first-child { width: 24px; flex: none; text-align: center; font-size: 1.5rem; color: var(--accent); }
+.sb__lista, .sb__sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sb__pe { margin-top: auto; padding-top: 8px; }
+.sb__item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: 600 0.875rem var(--font, inherit); text-align: left; text-decoration: none; white-space: nowrap; overflow: hidden; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+.sb__item:hover { background: var(--surface-2); color: var(--text); }
+.sb__item:active { background: var(--surface-3); }
+.sb__item[aria-current='page'], .sb__item--dentro { background: var(--accent-soft); color: var(--text); }
+.sb__item[aria-current='page']::before, .sb__item--dentro::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.sb__item[aria-current='page'] .sb__ico { color: var(--accent); }
+.sb__ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; flex: none; }
+.sb__ico svg { width: 22px; height: 22px; }
+.sb__ponto { position: absolute; top: -1px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.sb__txt { overflow: hidden; text-overflow: ellipsis; transition: opacity 0.15s ease; }
+.sb--mini .sb__txt { opacity: 0; }
+.sb--mini .sb__item { gap: 24px; }
+.sb__sub { padding-top: 2px; }
+.sb:not(.sb--mini) .sb__sub .sb__item { padding-left: 24px; min-height: 36px; font-weight: 500; }
+.sb-veu { position: fixed; inset: 0; z-index: 29; background: rgb(0 0 0 / 0.45); }
+html.tablet:not(.pc) .sb__item { min-height: 48px; }
+html.kb:not(.pc) .sb { display: none; }
+@media (prefers-reduced-motion: reduce) { .sb, .sb__txt, .sb__item, html.sb-on .shell.shell { transition: none; } }
