@@ -16,7 +16,8 @@
     "e2e:fluido": "node e2e/fluido.cjs",
     "perf:anim": "node e2e/perf-animacoes.cjs",
     "admin:dev": "vite --config admin/vite.config.ts",
-    "admin:build": "tsc --noEmit -p admin && vite build --config admin/vite.config.ts"
+    "admin:build": "tsc --noEmit -p admin && vite build --config admin/vite.config.ts",
+    "calibrar": "tsx scripts/calibrar-bots.ts"
   },
   "repository": {
     "type": "git",

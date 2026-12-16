@@ -24,3 +24,6 @@ Só os ratings abaixo de ~500 têm chance (≤ 5%) de um lance legal qualquer.
 
 ## Testes
 `forca.test.ts` usa um motor de brinquedo (`testkit.ts`, material em 2 lances) e posições com semente fixa: confere progressão de força, legalidade, que o iniciante não joga ao acaso, estilos e os 8 níveis. Não substitui medir partidas reais.
+
+## Calibração por partidas reais
+Infraestrutura em `src/bots/calibracao/` + `scripts/calibrar-bots.ts` (`npm run calibrar`). Relatórios e dados em `docs/calibracao/` (ver o LEIA-ME de lá). O Elo medido é relativo e não substitui os ratings exibidos; nenhum rating foi alterado por falta de amostra.

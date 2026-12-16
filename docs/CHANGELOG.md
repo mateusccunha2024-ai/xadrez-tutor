@@ -1,5 +1,9 @@
 # Changelog
 
+## Calibração dos bots (branch feat/bots-calibracao)
+- Torneio automatizado entre bots (Stockfish 8 níveis, Maia 1100/1500/1900, personalidades, Liga amostrada) com sementes fixas, perda média, erros graves, peças penduradas, fases e Elo relativo; relatórios em `docs/calibracao/`.
+- Testes dos módulos de calibração e da integridade da Liga (100 bots).
+
 ## Evolução dos bots (2026-12-16, branch feat/evolucao-bots)
 
 - **Inteligência**: um modelo só de força (`src/bots/forca.ts`). Antes, personalidades e Liga só usavam o rating e o estilo; `skill`, `depth`, `movetimeMs`, `multiPv`, `tolerancia` e `distracao` eram ignorados, e os 8 níveis do Stockfish nem liam `LEVELS`. Agora cada valor do perfil chega ao motor ou à escolha do lance (`perfilDaPersonalidade`, `perfilDoNivel`, `lanceDoBot`).
