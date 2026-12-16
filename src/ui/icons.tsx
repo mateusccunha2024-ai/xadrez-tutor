@@ -4,8 +4,9 @@ import type { ComponentChildren, JSX } from 'preact';
 type P = { width?: number; height?: number; class?: string };
 const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true, focusable: 'false' } as const;
 const cls = (p: P) => (p.class ? `ico ${p.class}` : 'ico');
-const mk = (body: ComponentChildren) => (p: P) => (<svg {...base} width={p.width} height={p.height} class={cls(p)}>{body}</svg>);
-const mkFill = (body: ComponentChildren) => (p: P) => (<svg {...base} fill="currentColor" width={p.width} height={p.height} class={cls(p)}>{body}</svg>);
+const dimensoes = (p: P) => ({ '--ico-width': p.width === undefined ? undefined : p.width + 'px', '--ico-height': p.height === undefined ? undefined : p.height + 'px' });
+const mk = (body: ComponentChildren) => (p: P) => (<svg {...base} width={p.width} height={p.height} style={dimensoes(p)} class={cls(p)}>{body}</svg>);
+const mkFill = (body: ComponentChildren) => (p: P) => (<svg {...base} fill="currentColor" width={p.width} height={p.height} style={dimensoes(p)} class={cls(p)}>{body}</svg>);
 
 // Navegação
 export const IconHome = mk(<><path d="M3 11l9-8 9 8" /><path d="M5 10v10h5v-6h4v6h5V10" /></>);
