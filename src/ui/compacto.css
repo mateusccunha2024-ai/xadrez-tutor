@@ -1,9 +1,11 @@
+
 /* Interface compacta (PC e celular): escala menor, menos borda e sombra. No celular o toque segue em 44px. */
 :root {
-  --s-3: 10px; --s-4: 12px; --s-5: 16px; --s-6: 20px; --s-8: 24px; --s-10: 32px;
-  --r-md: 8px; --r-lg: 10px; --r-xl: 16px;
+  --s-3: calc(10px * var(--ui, 1)); --s-4: calc(12px * var(--ui, 1)); --s-5: calc(16px * var(--ui, 1));
+  --s-6: calc(20px * var(--ui, 1)); --s-8: calc(24px * var(--ui, 1)); --s-10: calc(32px * var(--ui, 1));
+  --r-md: calc(8px * var(--ui, 1)); --r-lg: calc(10px * var(--ui, 1)); --r-xl: calc(16px * var(--ui, 1));
   --fs-sm: 0.8125rem; --fs-md: 0.9375rem; --fs-lg: 1.0625rem; --fs-xl: 1.25rem; --fs-2xl: 1.625rem;
-  --nav-h: 56px;
+  --nav-h: calc(56px * var(--ui, 1));
 }
 body { font-size: var(--fs-md); line-height: 1.4; }
 html .ico { stroke-width: 1.6; }
@@ -15,24 +17,24 @@ html .card { border-color: color-mix(in srgb, var(--border) 45%, transparent); b
 html .card--accent { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 html .modal { padding: var(--s-4); gap: var(--s-3); }
 
-html .topbar { min-height: calc(48px + var(--safe-top)); border-bottom-color: color-mix(in srgb, var(--border) 45%, transparent); }
+html .topbar { min-height: calc(48px * var(--ui, 1) + var(--safe-top)); border-bottom-color: color-mix(in srgb, var(--border) 45%, transparent); }
 html .bnav { border-top-color: color-mix(in srgb, var(--border) 45%, transparent); }
-html .bnav__item svg { width: min(22px, 100%); height: 22px; }
-html .bnav__pill { height: 26px; }
-html .tile { min-height: 88px; padding: var(--s-2) var(--s-3); border-width: 1px; }
-html .tile__ico { font-size: 1.4rem; margin-bottom: var(--s-1); }
+html .bnav__item svg { width: min(calc(22px * var(--ui, 1)), 100%); height: calc(22px * var(--ui, 1)); }
+html .bnav__pill { height: calc(26px * var(--ui, 1)); }
+html .tile { min-height: calc(88px * var(--ui, 1)); padding: var(--s-2) var(--s-3); border-width: 1px; }
+html .tile__ico { font-size: calc(1.4rem * var(--ui, 1)); margin-bottom: var(--s-1); }
 
 /* partida: botões discretos e lances em linha fina */
 html .play__controls .btn--secondary, html .on__lado .btn--secondary { border-color: transparent; font-weight: 600; font-size: var(--fs-sm); }
 html .play__controls .ico, html .on__lado .ico { stroke-width: 1.4; }
-html .on__lances, html .on__lances-vazio { padding: 4px var(--s-3); border-radius: var(--r-md); }
+html .on__lances, html .on__lances-vazio { padding: calc(4px * var(--ui, 1)) var(--s-3); border-radius: var(--r-md); }
 
 /* tablet e PC */
-html.tablet:root { --tap: calc(46px * var(--ui, 1)); --nav-h: calc(60px * var(--ui, 1)); }
-html.tablet:not(.tam-grande) { --rail-w: 76px; }
+html.tablet:root { --tap: max(36px, calc(46px * var(--ui, 1))); --nav-h: calc(60px * var(--ui, 1)); }
+html.tablet:not(.tam-grande) { --rail-w: calc(76px * var(--ui, 1)); }
 html.tablet .btn { font-size: var(--fs-md); }
-html.tablet .bnav__item { min-height: 60px; }
-html.pc:root { --tap: 36px; }
+html.tablet .bnav__item { min-height: calc(60px * var(--ui, 1)); }
+html.pc:root { --tap: max(32px, calc(36px * var(--ui, 1))); }
 
 /* tabuleiro maior, painel mais estreito */
 @media (min-width: 900px) and (orientation: landscape) {
@@ -43,17 +45,17 @@ html.pc:root { --tap: 36px; }
 }
 
 html .hub-hero { padding: var(--s-3); gap: var(--s-2); }
-html .hub-hero__btn { min-height: var(--tap); padding-block: 6px; font-size: var(--fs-md); border-width: 1px; }
-html .coach .mascot-wrap, html .coach > .mascot2 { zoom: 0.75; }
+html .hub-hero__btn { min-height: var(--tap); padding-block: calc(6px * var(--ui, 1)); font-size: var(--fs-md); border-width: 1px; }
+html .coach .mascot-wrap, html .coach > .mascot2 { zoom: calc(0.75 * var(--ui, 1)); }
 @media (max-width: 600px) { .shell__main:has(.play--mesa, .on__tab) { padding-inline: var(--s-2); gap: var(--s-2); } }
-html .play--mesa .mascot-wrap, html .play--mesa .mascot2 { zoom: 0.65; }
-html:not(.pc) .sino__btn { min-width: 44px; min-height: 44px; }
+html .play--mesa .mascot-wrap, html .play--mesa .mascot2 { zoom: calc(0.65 * var(--ui, 1)); }
+html:not(.pc) .sino__btn { min-width: max(36px, calc(44px * var(--ui, 1))); min-height: max(36px, calc(44px * var(--ui, 1))); }
 
 /* exceções por tela */
-html .hn-jogar__btn, html .hn-modo, html .hub-hero__actions .hub-hero__btn:not(.hub-hero__btn--alt) { min-height: 48px; }
+html .hn-jogar__btn, html .hn-modo, html .hub-hero__actions .hub-hero__btn:not(.hub-hero__btn--alt) { min-height: calc(48px * var(--ui, 1)); }
 html .hub-hero__actions .hub-hero__btn:not(.hub-hero__btn--alt) { font-size: var(--fs-md); }
 html .jx-bau__btn, html .liga__jogar, html .lesson__item { min-height: var(--tap); }
-html .empty .mascot-wrap, html .empty .mascot2 { zoom: 0.75; }
+html .empty .mascot-wrap, html .empty .mascot2 { zoom: calc(0.75 * var(--ui, 1)); }
 /* PC: telas sem tabuleiro ficam numa coluna de leitura, sem linhas esticadas */
 html.pc[data-estilo] .shell__main.shell__main:not(:has(.home-vivo, .board, .sopc, .on__tab)) { max-width: 920px; }
 html.pc .pf-head { padding-block: var(--s-3); }
