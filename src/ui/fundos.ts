@@ -6,7 +6,7 @@ export interface FundoDef { id: string; nome: string; tom: 'claro' | 'escuro'; s
 
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
 /** URL de produção do asset; os SVGs antigos continuam como fallback para temas históricos. */
-export const fundoCss = (f: FundoDef): string => f.imagem ? `url("${f.imagem}")` : `url("data:image/svg+xml,${encodeURIComponent(f.svg())}")`;
+export const fundoCss = (f: FundoDef, baseURI: string = typeof document !== 'undefined' ? document.baseURI : 'https://metchess.invalid/'): string => f.imagem ? `url("${new URL(f.imagem, baseURI).href}")` : `url("data:image/svg+xml,${encodeURIComponent(f.svg())}")`;
 
 const W = 360, H = 720;
 /** Pseudoaleatório fixo: o mesmo desenho em todo aparelho. */
@@ -133,7 +133,7 @@ export function aplicarFundoDoApp(id: string, scheme: 'dark' | 'light', doc: Doc
   const f = FUNDOS.find((x) => x.id === id);
   const root = doc.documentElement;
   if (f) {
-    root.style.setProperty('--fundo-img', fundoCss(f));
+    root.style.setProperty('--fundo-img', fundoCss(f, doc.baseURI));
     root.style.setProperty('--fundo-forca', String(forcaDoFundo(f.tom, scheme)));
   }
   root.toggleAttribute('data-fundo', !!f);

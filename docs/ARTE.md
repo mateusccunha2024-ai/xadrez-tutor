@@ -84,3 +84,9 @@ python3 scripts/arte/pecas3d.py --saida public/pieces --so cine-metal --lado 256
 - Referência de produto: Chess.com documenta temas combináveis (fundo, tabuleiro, peças e sons), seleção prévia e personalização web/mobile. O Metchess adota a clareza da escolha e a variedade como referência, sem copiar imagens ou identidade proprietária.
 - Fontes externas: [OpenDesign](https://github.com/clawnify/OpenDesign), [Canvix](https://github.com/mir-ashiq/canvix), [GitHub Canva Alternatives](https://github.com/topics/canva-alternative), [Chess.com — personalizar fundo, tabuleiro e peças](https://support.chess.com/en/articles/8594320-how-do-i-change-my-background-board-and-pieces).
 - Capturas reais da mesma tela antes/depois: [desktop antes](fundos-before-desktop.png), [desktop depois](fundos-premium-desktop.png), [mobile antes](fundos-before-mobile.png), [mobile depois](fundos-premium-mobile.png).
+
+
+## Correção de aplicação dos fundos (12/2026)
+- A URL do fundo CSS é resolvida com `new URL(f.imagem, document.baseURI)` antes de entrar em `--fundo-img`. Isso mantém o mesmo caminho da miniatura tanto em Cloudflare Pages, GitHub Pages sob subcaminho, quanto no APK (`file://`).
+- Não usar a string relativa diretamente em `background-image`: o CSS resolve URLs relativas a partir de `/assets/*.css`, enquanto `<img src>` resolve a partir da URL do documento. Essa diferença fazia as miniaturas carregarem e o fundo aplicado falhar.
+- Testes de regressão cobrem URL absoluta web, caminho de APK e a variável efetivamente aplicada. Smoke test em build de produção local confirma HTTP 200, `image/svg+xml`, seleção e camada visual `html::before` (z-index 0) abaixo do conteúdo (`body` z-index 1).
