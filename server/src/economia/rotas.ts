@@ -9,6 +9,7 @@ import { permissoesEfetivas } from './carteira';
 import { EVENTOS_SERVIDOR, carregarEconomia, diaBR, eventoAtivo, missoesDeHoje, multiplicadorMoedas, nivelPorXp, proximoDiaBR, semanaBR, sortearBau, TIPOS_EVENTO, type Economia, type TipoEvento } from './catalogo';
 import { donoDaCompra } from './estorno';
 import { ofertasDaRodada, rodadaDe } from './vitrine';
+import { ehTipoBau, type TipoBau } from './skins';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -46,6 +47,7 @@ const MSGS: Record<string, string> = {
   copias_cheias: 'Você já tem o máximo de cópias deste item.',
   item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
   quantia_invalida: 'Quantidade inválida.',
+  rating_invalido: 'Bot inválido.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -86,7 +88,7 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
     missoes: { dia: diaBR(now), semana: semanaBR(now), diarias: d.missoes.diarias, semanais: d.missoes.semanais },
     evento: eventoPublico(e, now),
     // o jogador não vê o detalhe dos ajustes do ADM (fica na auditoria)
-    baus: d.baus as { madeira: number; real: number; semEpico: number; vitorias: number; gratisHoje: number },
+    baus: d.baus as Record<TipoBau, number> & { semEpico: number; vitorias: number; gratisHoje: number },
     moedasGanhas: d.moedasGanhas as number,
     bau: { abertoHoje: d.bauAberto === true, proximoEm: proximoDiaBR(now) },
     historicoMoedas: paraJogador ? (d.historicoMoedas as { motivo: string }[]).map((h) => (h.motivo.startsWith('adm:') ? { ...h, motivo: 'Ajuste da administração' } : h)) : d.historicoMoedas,
@@ -109,7 +111,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -195,9 +197,19 @@ export async function handleEconomia(
     return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
   }
 
+  if (path === '/online/bots/vitoria' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.rating !== 'number') return falha('corpo_invalido', 400, cors);
+    const eco = await carregarEconomia(env);
+    const r = await doConta(env, eu.id, 'bots/vitoria', { rating: b.rating, dia: diaBR(now), bots: eco.bots });
+    if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
+    const j = r.j;
+    return resp({ ok: true, faixa: j.faixa, moedas: j.moedas, bau: j.bau, vitoriasHoje: j.vitoriasHoje, porDia: j.porDia, limiteDia: j.limiteDia, saldo: j.saldo, moedasGanhas: j.moedasGanhas, baus: j.baus }, 200, cors);
+  }
+
   if ((path === '/online/baus/abrir' || path === '/online/baus/comprar') && metodo === 'POST') {
     const b = await corpo(request);
-    if (!b || (b.bau !== 'madeira' && b.bau !== 'real')) return falha('corpo_invalido', 400, cors);
+    if (!b || !ehTipoBau(b.bau)) return falha('corpo_invalido', 400, cors);
     const eco = path === '/online/baus/abrir' ? await carregarEconomia(env) : null;
     const r = await doConta(env, eu.id, path.slice('/online/'.length), { bau: b.bau, dia: diaBR(now), ...(eco ? { copias: eco.copias } : {}) });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);

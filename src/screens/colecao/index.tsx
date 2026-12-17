@@ -15,6 +15,8 @@ import {
   type RaridadeSkin, type Skin, type TipoBau, type TipoSkin,
 } from '../../../server/src/economia/skins';
 import { COLECOES } from '../../../server/src/economia/historia';
+import { BOTS_PADRAO, INICIO_FAIXA } from '../../../server/src/economia/bots';
+import { somCompra, somMoedas } from '../../platform/sound';
 import { usePosse } from '../loja/usePosse';
 import CompraMoedas from '../loja/CompraMoedas';
 import Abertura, { type Resultado } from './Abertura';
@@ -173,6 +175,7 @@ export default function Colecao() {
       setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
       setFicha(null);
       setErro('');
+      somMoedas(Math.min(6, 2 + qtd));
       setAviso(!eramExtras ? `${s.nome} foi desmanchado e virou ${r.moedas} moedas.`
         : qtd === 1 ? `Uma cópia extra de ${s.nome} virou ${r.moedas} moedas. O item continua na sua Coleção.`
           : `${qtd} cópias extras de ${s.nome} viraram ${r.moedas} moedas. O item continua na sua Coleção.`);
@@ -195,6 +198,7 @@ export default function Colecao() {
       const j = await economia.bauSkin(token, acao, bau);
       guardarPosse({ moedas: j.saldo, inventario: j.inventario });
       setCarteira((c) => c && { ...c, moedas: j.saldo, inventario: j.inventario, baus: j.baus, moedasGanhas: j.moedasGanhas, ...(j.copias ? { copias: normalizarCopias(j.copias) } : {}) });
+      if (acao === 'comprar') { somCompra(); setAviso(`${BAUS[bau].nome} comprado. Toque nele para abrir.`); }
       if (acao === 'abrir' && j.item && j.raridade) setAbrindo({ bau, r: { item: j.item, raridade: j.raridade, repetido: !!j.repetido, moedas: j.moedas ?? 0, garantido: j.garantido, copia: !!j.copia } });
     } catch (e) {
       setAbrindo(null);
@@ -230,7 +234,12 @@ export default function Colecao() {
               return (
                 <Card key={t} title={BAUS[t].nome}>
                   <div class="cl-bauitem">
-                    <BauArte tipo={t} />
+                    <button type="button" class="cl-bau-toque" data-tem={n > 0} disabled={!!abrindo}
+                      aria-label={n ? `Abrir ${BAUS[t].nome}. Você tem ${n}.` : `Ver as chances do ${BAUS[t].nome}. Você não tem nenhum.`}
+                      onClick={() => (n ? void agir('abrir', t) : setChances(t))}>
+                      <BauArte tipo={t} size={112} />
+                      {baus && <span class="cl-bau-toque__qtd" data-zero={!n} aria-hidden="true">×{n}</span>}
+                    </button>
                     <b class="cl-qtd">{baus ? `Você tem ${n}` : ''}</b>
                     <Button full disabled={!n || !!abrindo} onClick={() => void agir('abrir', t)}>Abrir</Button>
                     <Button full variant="secondary" disabled={!baus || (ganhas ?? 0) < BAUS[t].preco} onClick={() => void agir('comprar', t)}>Comprar por {BAUS[t].preco} moedas</Button>
@@ -247,6 +256,7 @@ export default function Colecao() {
             <ul class="cl-como">
               <li>Abra o baú diário do Início: vem 1 Baú de Madeira. A cada {DIAS_POR_BAU_REAL} abertos (não precisa ser seguido), 1 Baú Real.</li>
               <li>Vença {VITORIAS_POR_BAU} partidas{baus ? ` (você está em ${baus.vitorias % VITORIAS_POR_BAU}/${VITORIAS_POR_BAU})` : ''}: 1 Baú de Madeira.</li>
+              <li>Vença bots: cada vitória dá moedas (mais contra bots mais fortes, até {BOTS_PADRAO.porDia} vitórias por dia). A primeira vitória do dia contra um bot Avançado (rating {INICIO_FAIXA.avancado}+) dá 1 {BAUS.prata.nome}; contra um Mestre ({INICIO_FAIXA.mestre}+), 1 {BAUS.real.nome}.</li>
               <li>Complete todas as missões do dia: 1 Baú de Madeira.</li>
               <li>Cada missão da semana: 1 Baú Real.</li>
               <li>Pontue na Liga: no começo da semana seguinte chega um baú.</li>

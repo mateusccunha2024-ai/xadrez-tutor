@@ -10,7 +10,15 @@
 .cl-nota { color: var(--text-muted); font-size: var(--fs-sm); }
 .cl-erro { color: var(--text); border-left: 4px solid #ff4d6a; padding-left: var(--s-2); }
 .cl-como { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-.cl-baus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--s-3); }
+.cl-baus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-3); }
+/* o baú é o botão: área de toque grande (a arte inteira + margem), com a quantidade em cima */
+.cl-bau-toque { position: relative; display: grid; place-items: center; width: 100%; min-height: 132px; padding: var(--s-2); border: 0; border-radius: 16px; background: var(--surface-2); color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+.cl-bau-toque:active { transform: scale(.96); }
+.cl-bau-toque:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cl-bau-toque[data-tem="true"] .cl-bau { animation: cl-respira 2.4s ease-in-out infinite; }
+.cl-bau-toque__qtd { position: absolute; top: 8px; right: 8px; min-width: 30px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font-weight: 800; font-size: var(--fs-sm); }
+.cl-bau-toque__qtd[data-zero="true"] { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+@keyframes cl-respira { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .cl-bauitem { display: grid; justify-items: center; gap: var(--s-2); }
 .cl-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--s-2); }
 .cl-item { content-visibility: auto; contain-intrinsic-size: auto 170px; }
@@ -41,10 +49,14 @@
 
 /* abertura: só transform e opacity (leve no celular) */
 .cl-abre { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
-.cl-abre__palco { position: relative; width: 100%; height: 260px; overflow: hidden; border-radius: 16px; background: #12141f; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.cl-abre__palco { position: relative; width: 100%; height: 280px; overflow: hidden; border: 0; padding: 0; margin: 0; font: inherit; color: #fff; cursor: pointer; border-radius: 16px; background: #12141f; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cl-abre__palco:disabled { cursor: default; }
+.cl-abre__palco:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.cl-abre__dica { grid-area: 1 / 1; align-self: end; margin-bottom: 14px; z-index: 3; padding: 4px 12px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: var(--fs-sm); font-weight: 700; }
 .cl-abre__palco > span { grid-area: 1 / 1; }
 .cl-abre__bau { position: relative; z-index: 2; }
 .cl-abre:not(.cl-abre--aberto) .cl-bau { animation: cl-treme .45s ease-in-out infinite; }
+.cl-abre__palco:active:not(:disabled) .cl-abre__bau { transform: scale(.94); }
 .cl-abre .cl-bau__luz { opacity: 0; }
 .cl-bau__tampa { transform-box: view-box; transform-origin: 16px 54px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
 .cl-abre--aberto .cl-bau__tampa { transform: translateY(-22px) rotate(-14deg); }
@@ -65,10 +77,10 @@
 @keyframes cl-gira { to { transform: rotate(360deg); } }
 @keyframes cl-onda { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 @keyframes cl-voa { from { transform: rotate(var(--a)) translateY(0); opacity: 1; } to { transform: rotate(var(--a)) translateY(calc(-1 * var(--d))); opacity: 0; } }
-html.sem-animacao .cl-abre *, html.sem-animacao .cl-bau__tampa { animation: none !important; transition: none !important; }
+html.sem-animacao .cl-bau-toque .cl-bau, html.sem-animacao .cl-abre *, html.sem-animacao .cl-bau__tampa { animation: none !important; transition: none !important; }
 html.sem-animacao .cl-abre__p, html.sem-animacao .cl-abre__onda { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .cl-abre *, .cl-bau__tampa { animation: none !important; transition: none !important; }
+  .cl-bau-toque .cl-bau, .cl-abre *, .cl-bau__tampa { animation: none !important; transition: none !important; }
   .cl-abre__p, .cl-abre__onda { display: none; }
 }
 

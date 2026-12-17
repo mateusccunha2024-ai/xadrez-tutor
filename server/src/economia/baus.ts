@@ -4,7 +4,7 @@
  */
 import { creditar, debitar, pagasDe, saldoDe, MAX_INVENTARIO, type EcoCampos, type Falha } from './carteira';
 import {
-  BAUS, DIAS_POR_BAU_REAL, GARANTIA_EPICO, LIMITE_GRATIS_DIA, MOEDAS_REPETIDO, RARIDADES_SKIN, SKINS, VITORIAS_POR_BAU,
+  BAUS, DIAS_POR_BAU_REAL, TIPOS_BAU, GARANTIA_EPICO, LIMITE_GRATIS_DIA, MOEDAS_REPETIDO, RARIDADES_SKIN, SKINS, VITORIAS_POR_BAU,
   type RaridadeSkin, type TipoBau,
 } from './skins';
 import { guardarCopia, type CopiasDef } from './copias';
@@ -12,7 +12,9 @@ import { guardarCopia, type CopiasDef } from './copias';
 export interface RegistroBau { em: number; bau: TipoBau; item: string; repetido: boolean; moedas: number; garantido?: boolean; copia?: boolean }
 export interface BausRec {
   madeira: number;
+  prata: number;
   real: number;
+  mestre: number;
   /** Baús abertos em seguida sem Épico ou melhor. */
   semEpico: number;
   /** Vitórias que ainda não viraram baú. */
@@ -28,7 +30,12 @@ export interface BausRec {
 export const MAX_ESTOQUE = 99;
 export const MAX_LOG_BAUS = 30;
 
-export const bausDe = (c: EcoCampos): BausRec => (c.baus ??= { madeira: 0, real: 0, semEpico: 0, vitorias: 0, dia: '', gratisDia: 0, diarios: 0, log: [] });
+/** Estoque da conta. Contas de antes dos baús novos (ou com valor estranho) ganham 0 nos tipos que faltam. */
+export function bausDe(c: EcoCampos): BausRec {
+  const b = (c.baus ??= { madeira: 0, prata: 0, real: 0, mestre: 0, semEpico: 0, vitorias: 0, dia: '', gratisDia: 0, diarios: 0, log: [] });
+  for (const t of TIPOS_BAU) if (!Number.isInteger(b[t]) || b[t] < 0) b[t] = 0;
+  return b;
+}
 
 function virarDia(b: BausRec, dia: string) {
   if (b.dia !== dia) { b.dia = dia; b.gratisDia = 0; }

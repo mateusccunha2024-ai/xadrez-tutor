@@ -8,6 +8,7 @@ import { getEngine } from '../../services';
 import { lanceComForca } from '../../bots/forca';
 import { atrasoBot, BOT_ESPERA, lerNivelEspera, nivelNoRelogio, proximoNivel, salvarNivelEspera } from '../../bots/espera';
 import { registrarAcao, registrarPartidaBot } from '../../progress/jornadaServico';
+import RecompensaBot from '../play/RecompensaBot';
 import { parseRitmo, rotuloRitmo, type Ritmo } from '../../online/protocol';
 import { destinos, formatarRelogio, motivoTexto, type Cor } from '../../online/state';
 import { lancesSan, nivelTempo, paresDeLances } from '../../online/partidaView';
@@ -60,7 +61,7 @@ export default function BotEspera({ conta, ritmo, humano, onTrocar, onSair }: {
     const plies = jogo.current.history().length;
     salvarNivelEspera(conta.id, proximoNivel(nivel, f.resultado));
     if (plies >= 6) registrarAcao('partida', true); // XP (partida de 1 lance não rende)
-    if (plies >= 20) registrarPartidaBot(f.resultado === 1); // missões e Rankings de partidas contra bot
+    if (plies >= 20) registrarPartidaBot(f.resultado === 1, nivel.nivel); // missões, Rankings e recompensa de partidas contra bot
   }
 
   function aplicar(uci: string): boolean {
@@ -162,6 +163,7 @@ export default function BotEspera({ conta, ritmo, humano, onTrocar, onSair }: {
       </div>
       <div class="on__lado">
         <p class="on__note" role="status">Você continua na fila ({rotuloRitmo(ritmo)}). Esta partida é contra um bot: vale XP e missões, não vale rating online nem Liga.</p>
+        {fim && <RecompensaBot />}
         <p class={`on__turn${minhaVez ? ' on__turn--sua' : ''}`} role="status">{fim ? 'Partida encerrada' : minhaVez ? 'Sua vez' : `${BOT_ESPERA.nome} está pensando…`}</p>
         {san.length > 0 && (
           <ol class="on__lances" aria-label="Lances da partida">

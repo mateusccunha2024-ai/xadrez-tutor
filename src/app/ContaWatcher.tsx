@@ -3,9 +3,9 @@ import { api, lerConta } from '../online/api';
 import { registrar } from '../platform/sino';
 import { textoBanimento } from '../../server/src/social/banimento';
 import { Modal } from '../ui/Modal';
+import { BAUS } from '../../server/src/economia/skins';
 
 const INTERVALO_MS = 5 * 60_000;
-const NOME_BAU = { madeira: 'Baú de Madeira', real: 'Baú Real' } as const;
 
 /** Recados da administração sobre a conta: banimento (motivo e prazo) e baús de presente. */
 export function ContaWatcher() {
@@ -19,7 +19,7 @@ export function ContaWatcher() {
       ultimo = Date.now();
       try {
         const me = await api.me(conta.token);
-        if (me.presente) registrar({ id: 'bau-equipe', v: me.presente.em, titulo: 'Você recebeu um baú da equipe', corpo: `${me.presente.qtd}× ${NOME_BAU[me.presente.bau]}`, rota: '#/colecao' });
+        if (me.presente) registrar({ id: 'bau-equipe', v: me.presente.em, titulo: 'Você recebeu um baú da equipe', corpo: `${me.presente.qtd}× ${BAUS[me.presente.bau]?.nome ?? 'baú'}`, rota: '#/colecao' });
         if (me.suspensao) {
           const texto = textoBanimento(me.suspensao);
           registrar({ id: 'banimento', v: texto, titulo: 'Conta banida', corpo: texto });

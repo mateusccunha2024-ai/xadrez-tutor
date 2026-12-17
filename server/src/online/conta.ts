@@ -10,6 +10,7 @@ import { ehDiaria, poolDoRitmo, POOLS, type DiariaRef, type HistoricoItem, type 
 import { socFetch } from '../social/soc';
 import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
+import { botsDoCorpo, vitoriaBot } from '../economia/bots';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, estornarCompra, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
 import { comprarOferta, desmancharItem, vinculadosDe } from '../economia/vitrine';
@@ -142,7 +143,8 @@ function limitesDe(b: Record<string, any>): Record<string, { porChamada: number;
 /** O que o app vê do estoque de baús (o registro fica só no servidor). */
 function resumoBaus(c: ContaRec, dia: string) {
   const b = c.baus ?? bausDe({});
-  return { madeira: b.madeira, real: b.real, semEpico: b.semEpico, vitorias: b.vitorias, gratisHoje: b.dia === dia ? b.gratisDia : 0 };
+  const qtd = (t: TipoBau) => (Number.isInteger(b[t]) && b[t] > 0 ? b[t] : 0); // conta antiga: tipo novo ainda sem campo
+  return { madeira: qtd('madeira'), prata: qtd('prata'), real: qtd('real'), mestre: qtd('mestre'), semEpico: b.semEpico, vitorias: b.vitorias, gratisHoje: b.dia === dia ? b.gratisDia : 0 };
 }
 
 function defsDe(b: Record<string, any>): MissoesDoDia {
@@ -465,6 +467,13 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
         return jsonRes({ ...r, saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), baus: resumoBaus(c, String(b.dia)), inventario: c.inventario ?? [], copias: copiasDe(c) });
+      }
+      case '/eco/bots/vitoria': {
+        // {rating, dia, bots}: o app diz quem venceu; o servidor limita (teto do dia, intervalo, 1 baú por faixa)
+        const r = vitoriaBot(c, b.rating, botsDoCorpo(b.bots), String(b.dia), agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ ...r, saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), baus: resumoBaus(c, String(b.dia)) });
       }
       case '/eco/vitrine/comprar': {
         // {itemId, preco, presente}: a oferta vem do Worker (calculada pela rodada atual); débito e entrega sem await no meio

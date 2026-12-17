@@ -5,6 +5,7 @@
  */
 import { contarDiario, contarVitoriaBau, darGratis, darPremio, type BausRec } from './baus';
 import type { LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
+import type { BotsRec } from './bots';
 
 export interface Permissoes {
   ilimitado?: boolean;
@@ -50,6 +51,8 @@ export interface EcoCampos {
   vinculados?: string[];
   /** Cópias EXTRAS de cada item da coleção (além da que está em `inventario`); só as de baú. Ver economia/copias.ts. */
   copias?: Record<string, number>;
+  /** Vitórias contra bot pagas hoje (teto, intervalo e baú por faixa). Ver economia/bots.ts. */
+  bots?: BotsRec;
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;

@@ -5,6 +5,7 @@ import { Button, Card, Icone, Modal, Skeleton, dispararConfete } from '../../ui'
 import { ApiError, lerConta } from '../../online/api';
 import { economia, normalizarVitrine, temConta, type OfertaVitrine, type VitrineSrv } from '../../online/economia';
 import { guardarPosse } from '../../online/posse';
+import { somCompra } from '../../platform/sound';
 import { NOME_RARIDADE, skinPorId } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
 import '../colecao/colecao.css';
@@ -50,6 +51,7 @@ export default function Vitrine({ saldo, inventario, avisar }: { saldo: number |
       if (!vivo.current) return;
       setConf(null);
       avisar(o.presente ? `${s.nome} é seu, de presente. Ele está na sua Coleção.` : `Comprado: ${s.nome} por ${r.preco.toLocaleString('pt-BR')} moedas. Ele está na sua Coleção.`);
+      somCompra();
       dispararConfete({ origem: gatilho.current ?? undefined, quantidade: 22 });
     } catch (e) {
       if (!vivo.current) return;

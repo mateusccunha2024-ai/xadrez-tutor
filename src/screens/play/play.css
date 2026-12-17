@@ -34,6 +34,8 @@
 .persona { min-height: 112px; justify-content: center; border-radius: var(--r-lg); }
 .persona:disabled { opacity: .5; cursor: not-allowed; }
 .play__desbloqueio { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-weight: 700; }
+.play__recompensa { margin: 0; padding: var(--s-2) var(--s-3); border-radius: 12px; background: var(--surface-2); font-weight: 600; }
+.play__recompensa a { white-space: nowrap; }
 /* chips clicáveis: alvo de toque mínimo (o .chip só de leitura continua baixo) */
 button.chip, a.chip { min-height: var(--tap); }
 
