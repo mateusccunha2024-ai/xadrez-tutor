@@ -1,3 +1,5 @@
+import { readTextLimited } from '../body';
+
 /** Interfaces mínimas dos Durable Objects (para os testes poderem trocar por versões em memória). */
 export interface DOStorage2 {
   get<T>(key: string): Promise<T | undefined>;
