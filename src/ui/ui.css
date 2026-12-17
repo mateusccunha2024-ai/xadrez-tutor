@@ -274,7 +274,7 @@ html[data-fundo] body {
   background-color: var(--bg);
   background-image:
     linear-gradient(
-      color-mix(in srgb, var(--bg) calc((1 - var(--fundo-forca, .45)) * 100%), transparent),
+      color-mix(in srgb, var(--bg) 48%, transparent),
       color-mix(in srgb, var(--bg) calc((1 - var(--fundo-forca, .45)) * 100%), transparent)
     ),
     var(--fundo-img);
