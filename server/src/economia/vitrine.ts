@@ -6,6 +6,7 @@
 import { moedasGanhas } from './baus';
 import { creditar, debitar, MAX_INVENTARIO, pagasDe, saldoDe, type EcoCampos, type Falha } from './carteira';
 import { hash32 } from './catalogo';
+import { MAX_COPIAS_ITEM, tirarCopias } from './copias';
 import { MOEDAS_REPETIDO, SKINS, skinPorId, type RaridadeSkin, type Skin } from './skins';
 
 
@@ -83,16 +84,20 @@ export function comprarOferta(c: EcoCampos, o: Pick<Oferta, 'itemId' | 'preco' |
   return { ok: true, saldo: saldoDe(c), preso };
 }
 
-/** Desmancha um item da coleção: sai do inventário e vira moedas ganhas. Item preso à conta não desmancha. */
-export function desmancharItem(c: EcoCampos, itemId: string, now: number):
-  { ok: true; saldo: number; moedas: number; moedasGanhas: number } | Falha {
+/**
+ * Desmancha `qtd` cópias de um item da coleção: viram moedas ganhas (valor da raridade por cópia).
+ * Saem primeiro as cópias extras; a do inventário só sai se não estiver presa. Tudo ou nada.
+ */
+export function desmancharItem(c: EcoCampos, itemId: string, now: number, qtd = 1):
+  { ok: true; saldo: number; moedas: number; moedasGanhas: number; qtd: number } | Falha {
   const s = skinPorId(itemId);
   if (!s) return { ok: false, codigo: 'item_inexistente', status: 404 };
-  if (!(c.inventario ?? []).includes(itemId)) return { ok: false, codigo: 'nao_tem', status: 409 };
-  if (vinculadosDe(c).includes(itemId)) return { ok: false, codigo: 'item_preso', status: 409 };
-  const moedas = MOEDAS_DESMANCHE[s.r];
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_COPIAS_ITEM + 1) return { ok: false, codigo: 'quantia_invalida', status: 400 };
+  const moedas = MOEDAS_DESMANCHE[s.r] * qtd;
+  const antes = { inventario: c.inventario, copias: c.copias };
+  const t = tirarCopias(c, itemId, qtd);
+  if (!t.ok) return t;
   const r = creditar(c, moedas, `desmanche:${itemId}`, now);
-  if (!r.ok) return r;
-  c.inventario = (c.inventario ?? []).filter((x) => x !== itemId);
-  return { ok: true, saldo: r.saldo, moedas, moedasGanhas: moedasGanhas(c) };
+  if (!r.ok) { c.inventario = antes.inventario; c.copias = antes.copias; if (!c.copias) delete c.copias; return r; }
+  return { ok: true, saldo: r.saldo, moedas, moedasGanhas: moedasGanhas(c), qtd };
 }

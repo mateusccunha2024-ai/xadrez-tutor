@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Modal, Skeleton } from '../../ui';
 import { useLocation } from '../../app/router';
 import { ApiError, lerConta } from '../../online/api';
-import { economia, temConta, type Carteira } from '../../online/economia';
+import { economia, normalizarCopias, temConta, type Carteira } from '../../online/economia';
 import { atualizarCarteira } from '../../online/carteiraSync';
 import { guardarPosse } from '../../online/posse';
 import { getSettings } from '../../platform';
@@ -62,27 +62,36 @@ function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
   );
 }
 
-/** Ficha do item: o que é, de onde vem e a história dele. */
-function Ficha({ s, meu, preso, uso, onClose, onDesmanchar }: { s: Skin; meu: boolean; preso: boolean; uso: boolean; onClose: () => void; onDesmanchar: () => Promise<void> }) {
+/** Ficha do item: o que é, de onde vem e a história dele. `extras` = cópias além da que está na coleção. */
+function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar }: {
+  s: Skin; meu: boolean; preso: boolean; uso: boolean; extras: number; onClose: () => void; onDesmanchar: (qtd: number) => Promise<void>;
+}) {
   const fontes = TIPOS_BAU.filter((t) => BAUS[t].chances[s.r] > 0);
-  const [confirmar, setConfirmar] = useState(false);
+  const [confirmar, setConfirmar] = useState(0);
   const [ocupado, setOcupado] = useState(false);
-  const moedas = MOEDAS_REPETIDO[s.r];
-  const desmanchar = async () => { setOcupado(true); try { await onDesmanchar(); } finally { setOcupado(false); } };
+  const valor = MOEDAS_REPETIDO[s.r];
+  // com cópias extras, só elas saem (o item continua na coleção); sem extras, o próprio item sai, se não estiver preso nem em uso
+  const podeItem = meu && extras === 0 && !preso && !uso;
+  const desmanchar = async (qtd: number) => { setOcupado(true); try { await onDesmanchar(qtd); } finally { setOcupado(false); } };
   if (confirmar) {
+    const moedas = valor * confirmar;
     return (
-      <Modal title="Desmanchar item?" onClose={() => { if (!ocupado) setConfirmar(false); }}
+      <Modal title={extras ? 'Desmanchar cópias?' : 'Desmanchar item?'} onClose={() => { if (!ocupado) setConfirmar(0); }}
         actions={<>
-          <Button variant="ghost" disabled={ocupado} onClick={() => setConfirmar(false)}>Cancelar</Button>
-          <Button disabled={ocupado} onClick={() => void desmanchar()}>{ocupado ? 'Desmanchando…' : `Desmanchar por ${moedas} moedas`}</Button>
+          <Button variant="ghost" disabled={ocupado} onClick={() => setConfirmar(0)}>Cancelar</Button>
+          <Button disabled={ocupado} onClick={() => void desmanchar(confirmar)}>{ocupado ? 'Desmanchando…' : `Desmanchar por ${moedas} moedas`}</Button>
         </>}>
-        <p><b>{s.nome}</b> sai da sua Coleção e vira {moedas} moedas ganhas. Para ter o item de novo, só por baú ou vitrine.</p>
+        {extras
+          ? <p>{confirmar === 1 ? 'Uma cópia extra' : `${confirmar} cópias extras`} de <b>{s.nome}</b> {confirmar === 1 ? 'vira' : 'viram'} {moedas} moedas ganhas. O item continua na sua Coleção.</p>
+          : <p><b>{s.nome}</b> sai da sua Coleção e vira {moedas} moedas ganhas. Para ter o item de novo, só por baú ou vitrine.</p>}
       </Modal>
     );
   }
   return (
     <Modal title={s.nome} onClose={onClose} actions={<>
-      {meu && !preso && !uso && <Button variant="ghost" onClick={() => setConfirmar(true)}>Desmanchar ({moedas} moedas)</Button>}
+      {meu && extras > 0 && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar 1 cópia ({valor} moedas)</Button>}
+      {meu && extras > 1 && <Button variant="ghost" onClick={() => setConfirmar(extras)}>Desmanchar as {extras} cópias ({valor * extras} moedas)</Button>}
+      {podeItem && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar ({valor} moedas)</Button>}
       <Button onClick={onClose}>Fechar</Button>
     </>}>
       <div class={`cl-item cl-item--detalhe cl-r-${s.r}${meu ? '' : ' cl-item--falta'} cl-detalhe`}>
@@ -90,9 +99,10 @@ function Ficha({ s, meu, preso, uso, onClose, onDesmanchar }: { s: Skin; meu: bo
         <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
         <p class="cl-detalhe__tipo">{descricaoTipo(s)}{s.col && <> · {nomeColecao(s.col)}</>}</p>
         <p>Sai em: <b>{fontes.map((t) => BAUS[t].nome).join(' ou ')}</b></p>
+        {meu && extras > 0 && <p>Você tem <b>{extras + 1} cópias</b>: uma na coleção e {extras === 1 ? '1 extra' : `${extras} extras`}, que vieram de baús repetidos.</p>}
         {s.saiba && <div class="cl-saiba"><b>Saiba mais</b><p>{s.saiba}</p></div>}
-        {meu && preso && <p class="cl-nota">Este item está preso à sua conta (presente ou compra com moedas da Play) e não pode ser desmanchado.</p>}
-        {meu && !preso && uso && <p class="cl-nota">Tire o item de uso para poder desmanchá-lo.</p>}
+        {meu && preso && <p class="cl-nota">A cópia da sua coleção está presa à conta (presente, item dado pela equipe ou compra com moedas da Play) e não pode ser desmanchada.{extras > 0 && ' As cópias extras podem.'}</p>}
+        {meu && !preso && uso && extras === 0 && <p class="cl-nota">Tire o item de uso para poder desmanchá-lo.</p>}
       </div>
     </Modal>
   );
@@ -150,16 +160,22 @@ export default function Colecao() {
 
   const inventario = carteira?.inventario ?? posse.inventario;
 
-  const desmanchar = async (s: Skin) => {
+  const copias = carteira?.copias ?? {};
+  const extrasDe = (id: string) => copias[id] ?? 0;
+
+  const desmanchar = async (s: Skin, qtd: number) => {
     const token = lerConta()?.token;
     if (!token) return;
+    const eramExtras = extrasDe(s.id) >= qtd;
     try {
-      const r = await economia.desmanchar(token, s.id);
+      const r = await economia.desmanchar(token, s.id, qtd);
       guardarPosse({ moedas: r.saldo, inventario: r.inventario });
-      setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados } : c));
+      setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
       setFicha(null);
       setErro('');
-      setAviso(`${s.nome} foi desmanchado e virou ${r.moedas} moedas.`);
+      setAviso(!eramExtras ? `${s.nome} foi desmanchado e virou ${r.moedas} moedas.`
+        : qtd === 1 ? `Uma cópia extra de ${s.nome} virou ${r.moedas} moedas. O item continua na sua Coleção.`
+          : `${qtd} cópias extras de ${s.nome} viraram ${r.moedas} moedas. O item continua na sua Coleção.`);
     } catch (e) {
       setFicha(null);
       setErro(e instanceof ApiError && e.codigo === 'item_preso' ? 'Esse item está preso à sua conta e não pode ser desmanchado.' : 'Não deu para desmanchar agora. Nada mudou; tente de novo daqui a pouco.');
@@ -178,8 +194,8 @@ export default function Colecao() {
     try {
       const j = await economia.bauSkin(token, acao, bau);
       guardarPosse({ moedas: j.saldo, inventario: j.inventario });
-      setCarteira((c) => c && { ...c, moedas: j.saldo, inventario: j.inventario, baus: j.baus, moedasGanhas: j.moedasGanhas });
-      if (acao === 'abrir' && j.item && j.raridade) setAbrindo({ bau, r: { item: j.item, raridade: j.raridade, repetido: !!j.repetido, moedas: j.moedas ?? 0, garantido: j.garantido } });
+      setCarteira((c) => c && { ...c, moedas: j.saldo, inventario: j.inventario, baus: j.baus, moedasGanhas: j.moedasGanhas, ...(j.copias ? { copias: normalizarCopias(j.copias) } : {}) });
+      if (acao === 'abrir' && j.item && j.raridade) setAbrindo({ bau, r: { item: j.item, raridade: j.raridade, repetido: !!j.repetido, moedas: j.moedas ?? 0, garantido: j.garantido, copia: !!j.copia } });
     } catch (e) {
       setAbrindo(null);
       setErro(e instanceof ApiError ? e.message : 'Sem conexão. Tente de novo.');
@@ -308,15 +324,17 @@ export default function Colecao() {
               {lista.slice(0, limite).map((s) => {
                 const meu = inventario.includes(s.id);
                 const on = meu && emUso(s, eq);
+                const extras = meu ? extrasDe(s.id) : 0;
                 return (
                   <li key={s.id} class={`cl-item cl-item--${s.tipo}${meu ? ' cl-item--meu' : ' cl-item--falta'}${on ? ' cl-item--uso' : ''} cl-r-${s.r}`}>
                     <button type="button" aria-pressed={meu ? on : undefined}
-                      aria-label={`${s.nome}, ${descricaoTipo(s)}, ${NOME_RARIDADE[s.r]}, ${on ? 'em uso' : meu ? 'disponível para equipar' : 'bloqueado'}`}
+                      aria-label={`${s.nome}, ${descricaoTipo(s)}, ${NOME_RARIDADE[s.r]}, ${on ? 'em uso' : meu ? 'disponível para equipar' : 'bloqueado'}${extras ? `, ${extras + 1} cópias` : ''}`}
                       onClick={() => { if (!meu) { setFicha(s); return; } usar(s, inventario); redesenhar((x) => x + 1); }}>
                       <span class="cl-item__arte">
                         <Amostra s={s} size={s.tipo === 'hans' ? 96 : 82} />
                         {!meu && <Cadeado />}
                         {on && <span class="cl-item__check" aria-hidden="true">✓</span>}
+                        {extras > 0 && <span class="cl-item__copias" aria-hidden="true">×{extras + 1}</span>}
                       </span>
                       <span class="cl-item__nome">{s.nome}</span>
                       <span class="cl-item__sub">{descricaoTipo(s)}</span>
@@ -351,7 +369,7 @@ export default function Colecao() {
       )}
 
       {ficha && <Ficha s={ficha} meu={inventario.includes(ficha.id)} preso={(carteira?.vinculados ?? []).includes(ficha.id)} uso={inventario.includes(ficha.id) && emUso(ficha, lerEquipados(kv()))}
-        onClose={() => setFicha(null)} onDesmanchar={() => desmanchar(ficha)} />}
+        extras={inventario.includes(ficha.id) ? extrasDe(ficha.id) : 0} onClose={() => setFicha(null)} onDesmanchar={(qtd) => desmanchar(ficha, qtd)} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
       {abrindo && <Abertura bau={abrindo.bau} resultado={abrindo.r} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>

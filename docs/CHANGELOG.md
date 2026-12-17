@@ -1,5 +1,14 @@
 # Changelog
 
+## Economia, fase 2: cópias e itens presos à conta (2026-12-17, branch feat/economia-copias)
+- **Cópias extras** (`server/src/economia/copias.ts`): item repetido de baú agora vira uma cópia guardada na Coleção, em vez de moedas. Até 20 cópias por item (o ADM muda em `economia:v1` → `copias.maxPorItem`, de 1 a 99) e 500 no total; passou do teto, volta a pagar moedas como antes.
+- `copias.ativa: false` no `economia:v1` desliga tudo e o repetido volta a virar moedas.
+- **Desmanche por quantidade**: na ficha do item, "Desmanchar 1 cópia" ou "Desmanchar as N cópias". Cópias extras saem primeiro e o item continua na Coleção; a cópia da coleção só sai se não estiver presa nem em uso.
+- **Itens dados pela equipe** (ADM) agora ficam presos à conta, como presente e compra com moedas da Play. Itens dados antes desta mudança continuam soltos.
+- Contas antigas não perdem nada: `copias` é um campo novo e é reparado ao carregar (valores estranhos viram 0, ids sem item somem).
+- Coleção mostra "×N" no card de quem tem cópias extras e o texto da abertura do baú explica onde a cópia foi parar.
+- Testes: `server/test/copias.test.ts` (regras puras, rotas, ADM ligando e desligando, 12 aberturas em paralelo).
+
 ## Visual mais limpo: acessórios do Hans, peças e fundos (2026-12-17, branch design/acessorios-pecas-fundos)
 - **Acessórios do Clever Hans** redesenhados num estilo só: paleta fechada, contorno fino, sombra e luz chapadas. Chapéus, óculos e golas medidos no recorte do Hans, então encaixam na cabeça e no pescoço.
 - **Molduras** agora seguem a borda do palco do Hans e ficam atrás dos chapéus; molduras antigas foram reencaixadas.

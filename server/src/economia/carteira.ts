@@ -48,6 +48,8 @@ export interface EcoCampos {
   moedasPagas?: number;
   /** Itens presos à conta (comprados com moedas da Play ou ganhos de presente na vitrine): não desmancham nem vão para troca. */
   vinculados?: string[];
+  /** Cópias EXTRAS de cada item da coleção (além da que está em `inventario`); só as de baú. Ver economia/copias.ts. */
+  copias?: Record<string, number>;
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;
@@ -105,9 +107,17 @@ export function comprarItem(c: EcoCampos, itemId: string, preco: number, now: nu
   return { ok: true, saldo: saldoDe(c), jaTinha: false };
 }
 
+/** Ajuste do ADM. Item dado pelo ADM fica preso à conta; item tirado leva junto as cópias extras e a trava. */
 export function inventarioAjustar(c: EcoCampos, itemId: string, dar: boolean): string[] {
+  const tinha = (c.inventario ?? []).includes(itemId);
   const l = (c.inventario ?? []).filter((x) => x !== itemId);
   c.inventario = dar ? [...l, itemId].slice(-MAX_INVENTARIO) : l;
+  if (!dar) {
+    if (c.copias) { const m = { ...c.copias }; delete m[itemId]; if (Object.keys(m).length) c.copias = m; else delete c.copias; }
+    if (c.vinculados?.includes(itemId)) { c.vinculados = c.vinculados.filter((x) => x !== itemId); if (!c.vinculados.length) delete c.vinculados; }
+  } else if (!tinha) {
+    c.vinculados = [...(c.vinculados ?? []).filter((x) => x !== itemId), itemId].slice(-MAX_INVENTARIO);
+  }
   return c.inventario;
 }
 
