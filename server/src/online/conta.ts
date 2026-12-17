@@ -12,9 +12,10 @@ import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe 
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
 import { botsDoCorpo, vitoriaBot } from '../economia/bots';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, estornarCompra, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
-import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
+import { EVENTOS_SERVIDOR, PADRAO, TIPOS_EVENTO, diaBR, nivelPorXp, semanaBR, type CurvaNivel } from '../economia/catalogo';
 import { comprarOferta, desmancharItem, vinculadosDe } from '../economia/vitrine';
 import { copiasDe, copiasDoCorpo, repararCopias } from '../economia/copias';
+import { devolver, mercadoDoCorpo, motivoInelegivel, OP_RE, pagar, receber, reservar, resolver, vendiveisDe, type Perfil } from '../economia/mercado';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
 import type { SocRec } from '../social/soc';
@@ -158,6 +159,27 @@ const ROTAS_RANK = new Set(['/resultado', '/eco/progresso', '/eco/resgatar', '/e
 const MARCAS_JANELA_MS = 14 * 24 * 3600_000;
 
 /** A conta aparece nos rankings? (opção da pessoa; padrão: só quem disse ter 13+; nunca suspensa/oculta/com marcas recentes de fair play) */
+/** Curva de nível que o Worker manda no corpo (estranha = a padrão). */
+function curvaDoCorpo(v: unknown): CurvaNivel {
+  const o = v as CurvaNivel | null;
+  return o && typeof o === 'object' && Number.isInteger(o.base) && o.base >= 1 && Number.isInteger(o.passo) && o.passo >= 0 ? { base: o.base, passo: o.passo } : PADRAO.nivel;
+}
+
+/** Dados da conta que decidem se ela pode usar o mercado. `maior13` vem do Worker (lido do perfil social). */
+function perfilMercado(c: ContaRec, b: Record<string, unknown>, now: number): Perfil {
+  return {
+    suspenso: !!c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now),
+    maior13: typeof b.maior13 === 'boolean' ? b.maior13 : null,
+    temEmail: typeof c.email === 'string' && c.email.length > 0,
+    nivel: nivelPorXp(c.xp ?? 0, curvaDoCorpo(b.nivel)).nivel,
+    criadoEm: c.criadoEm,
+    partidas: c.partidas ?? 0,
+  };
+}
+
+/** O que o app precisa ver depois de um passo do mercado. */
+const posseMercado = (c: ContaRec) => ({ saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
+
 export function apareceNoRanking(c: ContaRec, maior13: boolean | null, now: number): boolean {
   if (c.rankOcultoAdm) return false;
   if (c.suspensao && (c.suspensao.ate === null || c.suspensao.ate > now)) return false;
@@ -489,6 +511,46 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo, moedas: r.moedas, qtd: r.qtd, moedasGanhas: r.moedasGanhas, inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
+      }
+      case '/eco/mercado/estado': {
+        // {mercado, maior13, nivel, dia}: quem pode usar, quantas compras hoje e o que dá para anunciar agora
+        const def = mercadoDoCorpo(b.mercado);
+        const now = agora(this.env);
+        const m = c.mercado;
+        const vendiveis = Object.fromEntries((c.inventario ?? []).map((id) => [id, vendiveisDe(c, id, now)]).filter(([, n]) => (n as number) > 0));
+        return jsonRes({ motivo: motivoInelegivel(perfilMercado(c, b, now), def, now), comprasHoje: m?.dia === String(b.dia) ? (m.compras ?? 0) : 0, vendiveis, ...posseMercado(c) });
+      }
+      case '/eco/mercado/reservar':
+      case '/eco/mercado/pagar': {
+        // passos de anunciar e comprar: só quem pode usar o mercado; id do passo deixa repetir sem cobrar duas vezes
+        if (typeof b.op !== 'string' || !OP_RE.test(b.op) || typeof b.itemId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const def = mercadoDoCorpo(b.mercado);
+        const now = agora(this.env);
+        const ja = c.mercado?.ops?.some((o) => o.id === b.op);
+        const motivo = ja ? null : motivoInelegivel(perfilMercado(c, b, now), def, now);
+        if (motivo) return jsonRes({ codigo: motivo }, 403);
+        const r = path === '/eco/mercado/reservar'
+          ? reservar(c, b.op, b.itemId, def.taxaAnuncio, now)
+          : pagar(c, b.op, b.itemId, b.preco as number, { comprasDia: def.comprasDia, esperaH: def.esperaH, maxPorItem: copiasDoCorpo(b.copias).maxPorItem, dia: String(b.dia) }, now);
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (!r.repetida) await this.gravar(c);
+        return jsonRes({ repetida: r.repetida, ...posseMercado(c) });
+      }
+      case '/eco/mercado/receber':
+      case '/eco/mercado/devolver': {
+        // pagamento do vendedor e devolução do item: só o DO do mercado chama, sem checar quem pode usar (é dinheiro/item dele)
+        if (typeof b.op !== 'string' || !OP_RE.test(b.op) || typeof b.itemId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const now = agora(this.env);
+        const r = path === '/eco/mercado/receber' ? receber(c, b.op, b.valor as number, b.itemId, now) : devolver(c, b.op, b.itemId, now);
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (!r.repetida) await this.gravar(c);
+        return jsonRes({ repetida: r.repetida, ...posseMercado(c) });
+      }
+      case '/eco/mercado/resolver': {
+        if (typeof b.op !== 'string' || !OP_RE.test(b.op)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const t = resolver(c, b.op, agora(this.env));
+        if (t === 'x') await this.gravar(c);
+        return jsonRes({ estado: t });
       }
       case '/eco/bau/estado':
         return jsonRes({ aberto: c.bauDia === String(b.dia) });

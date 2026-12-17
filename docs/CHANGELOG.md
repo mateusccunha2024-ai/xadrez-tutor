@@ -1,5 +1,14 @@
 # Changelog
 
+## Economia, fase 3: mercado entre jogadores (2026-12-17, branch feat/mercado)
+- **Mercado com preço fixo** (Loja → Mercado entre jogadores; anunciar pela ficha do item na Coleção → Vender no mercado). O item anunciado sai da Coleção e fica guardado pelo servidor; volta se o anúncio for cancelado ou ficar 48 horas sem venda.
+- **Taxas que tiram moedas do jogo**: 10% do preço na venda e 5 moedas por anúncio. Só moedas ganhas jogando compram e pagam a taxa; o vendedor recebe como moedas ganhas.
+- **Faixa de preço por raridade**: Comum 50–300, Raro 150–900, Épico 400–2.400, Mítico 1.000–6.000, Lendário 2.500–15.000. A Loja mostra a média de venda dos últimos 7 dias.
+- **Limites**: 5 anúncios no ar por pessoa, 10 compras por dia, item comprado espera 72 horas para ser revendido, 60 ações por hora. Itens presos à conta (presentes, pagos com moedas da Play) não vão ao mercado.
+- **Quem pode usar**: 13 anos ou mais, nível 10, conta com 7 dias, 3 partidas online e e-mail cadastrado. Tudo editável pelo ADM em `economia:v1` → `mercado` (`ativa: false` fecha o mercado).
+- Servidor: Durable Object novo `Mercado` (`server/src/economia/mercado-do.ts`, migração `v5` no `wrangler.toml`), regras puras da conta em `server/src/economia/mercado.ts`, rotas `GET /online/mercado` e `POST /online/mercado/{anunciar,comprar,cancelar}`. Cada passo na conta tem id próprio (repetir não cobra duas vezes) e o alarme do mercado conserta vendas que caíram no meio, expira anúncios e refaz pagamentos e devoluções.
+- Testes: `server/test/mercado.test.ts` (regras puras, compra em paralelo, cancelar e expirar, venda que caiu no meio, ADM fechando) e `src/screens/loja/Mercado.test.ts`.
+
 ## Baús novos, recompensa contra bots e sons (2026-12-17, branch feat/baus-reforma)
 - **Quatro baús**: Madeira (150), Prata (250, novo), Real (400) e Grande Mestre (1.000, novo, nunca dá Comum). Chances por raridade em `server/src/economia/skins.ts`; contas antigas ganham 0 nos baús novos ao carregar.
 - **Área de toque grande**: na Coleção o baú inteiro é um botão (abre se você tem, senão mostra as chances). Na abertura, toque no baú para abrir; sem abrir sozinho.

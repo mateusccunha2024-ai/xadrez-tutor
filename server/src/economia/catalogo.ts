@@ -7,6 +7,7 @@ import type { Env } from '../types';
 import { RARIDADES_SKIN, TIPOS_BAU, type RaridadeSkin } from './skins';
 import type { CopiasDef } from './copias';
 import type { BotsDef, FaixaBot } from './bots';
+import type { MercadoDef } from './mercado';
 
 export const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'] as const;
 export type TipoItem = (typeof TIPOS_ITEM)[number];
@@ -49,6 +50,8 @@ export interface Economia {
   copias: CopiasDef;
   /** Moedas e baús por vitória contra bot, por faixa de rating (ver economia/bots.ts). */
   bots: BotsDef;
+  /** Mercado entre jogadores: taxas, limites, faixas de preço e quem pode usar (ver economia/mercado.ts). */
+  mercado: MercadoDef;
 }
 
 export interface VitrineDef {
@@ -154,6 +157,12 @@ export const PADRAO: Economia = {
   copias: { ativa: true, maxPorItem: 20 },
   // = BOTS_PADRAO (economia/bots.ts); literal aqui para o catálogo não depender da carteira
   bots: { ativa: true, moedas: { iniciante: 5, intermediario: 10, avancado: 15, mestre: 25 }, porDia: 10, intervaloSeg: 60, baus: { avancado: 'prata', mestre: 'real' } },
+  // = MERCADO_PADRAO (economia/mercado.ts)
+  mercado: {
+    ativa: true, taxaPct: 10, taxaAnuncio: 5, duracaoH: 48, maxAtivos: 5, comprasDia: 10, esperaH: 72,
+    faixas: { comum: { min: 50, max: 300 }, raro: { min: 150, max: 900 }, epico: { min: 400, max: 2400 }, mitico: { min: 1000, max: 6000 }, lendario: { min: 2500, max: 15000 } },
+    nivelMin: 10, diasMin: 7, partidasMin: 3, exigeEmail: true,
+  },
 };
 
 // ---------------------------------------------------------------- validação
@@ -259,6 +268,20 @@ function bots(v: unknown, erros: string[]): BotsDef | null {
   return { ativa: v.ativa, moedas: Object.fromEntries(FAIXAS.map((f) => [f, m[f] as number])) as Record<FaixaBot, number>, porDia: v.porDia as number, intervaloSeg: v.intervaloSeg as number, baus: { ...b } as BotsDef['baus'] };
 }
 
+function mercado(v: unknown, erros: string[]): MercadoDef | null {
+  const f = ehObj(v) ? v.faixas : undefined;
+  if (!ehObj(v) || typeof v.ativa !== 'boolean' || !inteiro(v.taxaPct, 0, 50) || !inteiro(v.taxaAnuncio, 0, 1000) || !inteiro(v.duracaoH, 1, 168)
+    || !inteiro(v.maxAtivos, 1, 50) || !inteiro(v.comprasDia, 1, 100) || !inteiro(v.esperaH, 0, 720) || !inteiro(v.nivelMin, 0, 1000)
+    || !inteiro(v.diasMin, 0, 365) || !inteiro(v.partidasMin, 0, 10_000) || typeof v.exigeEmail !== 'boolean' || !ehObj(f)
+    || !RARIDADES_SKIN.every((r) => ehObj(f[r]) && inteiro(f[r].min, 1, 1_000_000) && inteiro(f[r].max, f[r].min as number, 1_000_000))) return (erros.push('mercado inválido'), null);
+  const faixas = Object.fromEntries(RARIDADES_SKIN.map((r) => { const x = f[r] as Record<string, number>; return [r, { min: x.min, max: x.max }]; })) as MercadoDef['faixas'];
+  return {
+    ativa: v.ativa, taxaPct: v.taxaPct as number, taxaAnuncio: v.taxaAnuncio as number, duracaoH: v.duracaoH as number, maxAtivos: v.maxAtivos as number,
+    comprasDia: v.comprasDia as number, esperaH: v.esperaH as number, faixas, nivelMin: v.nivelMin as number, diasMin: v.diasMin as number,
+    partidasMin: v.partidasMin as number, exigeEmail: v.exigeEmail,
+  };
+}
+
 /** Sorteia a recompensa do baú. `r1`/`r2` ∈ [0,1): escolhem a faixa (por peso) e o valor dentro dela. Puro e testável. */
 export function sortearBau(b: BauDef, r1: number, r2: number): { moedas: number; xp: number; raridade: Raridade } {
   const total = b.faixas.reduce((t, f) => t + f.peso, 0);
@@ -279,7 +302,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   const erros: string[] = [];
   if (!ehObj(raw)) return { ok: false, erros: ['economia: objeto esperado'] };
   const e: Economia = structuredClone(PADRAO);
-  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias', 'bots']);
+  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias', 'bots', 'mercado']);
   for (const k of Object.keys(raw)) if (!conhecidas.has(k)) erros.push(`campo desconhecido: ${k}`);
   if (raw.itens !== undefined) e.itens = itens(raw.itens, erros) ?? e.itens;
   if (raw.pacotes !== undefined) e.pacotes = pacotes(raw.pacotes, erros) ?? e.pacotes;
@@ -304,6 +327,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   if (raw.vitrine !== undefined) e.vitrine = vitrine(raw.vitrine, erros) ?? e.vitrine;
   if (raw.copias !== undefined) e.copias = copias(raw.copias, erros) ?? e.copias;
   if (raw.bots !== undefined) e.bots = bots(raw.bots, erros) ?? e.bots;
+  if (raw.mercado !== undefined) e.mercado = mercado(raw.mercado, erros) ?? e.mercado;
   if (raw.evento !== undefined) {
     const v = raw.evento;
     if (v === null) e.evento = null;

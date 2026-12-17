@@ -47,6 +47,11 @@ class_name = "Chat"
 name = "RANKING"
 class_name = "Ranking"
 
+# Mercado entre jogadores (economia fase 3): um só, "global", com os anúncios. Ver server/src/economia/mercado-do.ts.
+[[durable_objects.bindings]]
+name = "MERCADO"
+class_name = "Mercado"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Counter"]
@@ -62,6 +67,10 @@ new_sqlite_classes = ["Chat"]
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["Ranking"]
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Mercado"]
 
 # Rate Limiting nativo da Cloudflare: não conta no limite diário de Durable Objects (o contador em DO custava 2 chamadas por pedido).
 [[ratelimits]]

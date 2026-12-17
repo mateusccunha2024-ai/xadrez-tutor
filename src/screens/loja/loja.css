@@ -83,3 +83,18 @@ html.sem-animacao .lj-item, html.sem-animacao .lj-item::after { transition: none
 .lj-vitrine__item { border-color: color-mix(in srgb, var(--r, var(--border)) 55%, var(--border)); }
 .lj-vitrine__item .lj-palco { min-height: 96px; display: grid; place-items: center; }
 .lj-vitrine__fita { position: absolute; top: 8px; left: -28px; transform: rotate(-35deg); padding: 2px 32px; background: var(--accent, #3b9dff); color: #10131c; font-size: 10px; font-weight: 700; z-index: 1; }
+
+/* Mercado entre jogadores (preço fixo; o servidor guarda o item até vender ou voltar) */
+.lj-mc__filtros { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; }
+.lj-mc__chip { min-height: 44px; padding: 0 var(--s-3); border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.lj-mc__chip--on { background: var(--accent); border-color: var(--accent); color: #10131c; font-weight: 700; }
+.lj-mc__chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lj-mc__de, .lj-mc__media { font-size: var(--fs-xs, 12px); color: var(--text-muted); }
+.lj-mc__titulo { margin: var(--s-3) 0 var(--s-2); font-size: var(--fs-md, 16px); }
+.lj-mc__meus ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.lj-mc__meu { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2); border: 1px solid var(--border); border-radius: var(--r-md); }
+.lj-mc__meu-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); min-width: 0; }
+.lj-mc__meu-txt small { color: var(--text-muted); }
+.lj-mc__preco { display: flex; flex-direction: column; gap: var(--s-1, 4px); font-size: var(--fs-sm); width: 100%; }
+.lj-mc__preco input { min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 18px; }
+.lj-mc__preco input[aria-invalid="true"] { border-color: var(--danger, #e5484d); }

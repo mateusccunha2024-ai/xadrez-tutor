@@ -19,6 +19,7 @@ import { BOTS_PADRAO, INICIO_FAIXA } from '../../../server/src/economia/bots';
 import { somCompra, somMoedas } from '../../platform/sound';
 import { usePosse } from '../loja/usePosse';
 import CompraMoedas from '../loja/CompraMoedas';
+import VenderMercado from '../loja/VenderMercado';
 import Abertura, { type Resultado } from './Abertura';
 import Amostra from './Amostra';
 import BauArte from './BauArte';
@@ -65,8 +66,8 @@ function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
 }
 
 /** Ficha do item: o que é, de onde vem e a história dele. `extras` = cópias além da que está na coleção. */
-function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar }: {
-  s: Skin; meu: boolean; preso: boolean; uso: boolean; extras: number; onClose: () => void; onDesmanchar: (qtd: number) => Promise<void>;
+function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: {
+  s: Skin; meu: boolean; preso: boolean; uso: boolean; extras: number; onClose: () => void; onDesmanchar: (qtd: number) => Promise<void>; onVender: () => void;
 }) {
   const fontes = TIPOS_BAU.filter((t) => BAUS[t].chances[s.r] > 0);
   const [confirmar, setConfirmar] = useState(0);
@@ -94,6 +95,7 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar }: {
       {meu && extras > 0 && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar 1 cópia ({valor} moedas)</Button>}
       {meu && extras > 1 && <Button variant="ghost" onClick={() => setConfirmar(extras)}>Desmanchar as {extras} cópias ({valor * extras} moedas)</Button>}
       {podeItem && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar ({valor} moedas)</Button>}
+      {meu && (extras > 0 || podeItem) && <Button variant="ghost" onClick={onVender}>Vender no mercado</Button>}
       <Button onClick={onClose}>Fechar</Button>
     </>}>
       <div class={`cl-item cl-item--detalhe cl-r-${s.r}${meu ? '' : ' cl-item--falta'} cl-detalhe`}>
@@ -146,6 +148,7 @@ export default function Colecao() {
   const [tipo, setTipo] = useState<TipoSkin | ''>('');
   const [raridade, setRaridade] = useState<RaridadeSkin | ''>('');
   const [ficha, setFicha] = useState<Skin | null>(null);
+  const [vender, setVender] = useState<Skin | null>(null);
   const [colecao, setColecao] = useState('');
   const [limite, setLimite] = useState(POR_PAGINA);
   const [, redesenhar] = useState(0);
@@ -379,7 +382,15 @@ export default function Colecao() {
       )}
 
       {ficha && <Ficha s={ficha} meu={inventario.includes(ficha.id)} preso={(carteira?.vinculados ?? []).includes(ficha.id)} uso={inventario.includes(ficha.id) && emUso(ficha, lerEquipados(kv()))}
-        extras={inventario.includes(ficha.id) ? extrasDe(ficha.id) : 0} onClose={() => setFicha(null)} onDesmanchar={(qtd) => desmanchar(ficha, qtd)} />}
+        extras={inventario.includes(ficha.id) ? extrasDe(ficha.id) : 0} onClose={() => setFicha(null)} onDesmanchar={(qtd) => desmanchar(ficha, qtd)}
+        onVender={() => { setVender(ficha); setFicha(null); }} />}
+      {vender && <VenderMercado s={vender} onClose={() => setVender(null)} onAnunciado={(r, texto) => {
+        guardarPosse({ moedas: r.saldo, inventario: r.inventario });
+        setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
+        setVender(null);
+        setErro('');
+        setAviso(texto);
+      }} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
       {abrindo && <Abertura bau={abrindo.bau} resultado={abrindo.r} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>

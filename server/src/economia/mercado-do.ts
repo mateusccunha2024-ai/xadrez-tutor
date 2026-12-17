@@ -1,0 +1,270 @@
+/**
+ * Durable Object `Mercado` (um só, "global"): guarda os anúncios entre jogadores e conduz cada venda.
+ *
+ * Cada passo que mexe numa conta (tirar o item, cobrar o comprador, pagar o vendedor, devolver o item) vai ao
+ * Durable Object daquela conta com um id de passo, e lá roda sem `await` no meio (economia/mercado.ts).
+ * O anúncio muda de estado aqui ANTES de chamar a conta, sem `await` entre a checagem e a mudança, então
+ * duas compras ao mesmo tempo nunca levam o mesmo anúncio. Se uma chamada cair no meio, o alarme pergunta
+ * à conta se o passo aconteceu (`resolver`) e termina ou desfaz o anúncio; também expira anúncios vencidos
+ * (o item volta) e tenta de novo pagamentos e devoluções que falharam.
+ */
+import type { Env } from '../types';
+import { agora } from '../online/config';
+import { jsonRes, lerJson, type DOState2 } from '../online/do';
+import { contaStub } from '../online/jogos';
+import { liquidoDe, mercadoDoCorpo } from './mercado';
+import { skinPorId, type RaridadeSkin } from './skins';
+
+export type EstadoAnuncio = 'pendente' | 'ativo' | 'vendendo' | 'vendido' | 'expirado' | 'cancelado';
+export interface Anuncio {
+  id: string;
+  vendedor: string;
+  apelido: string;
+  itemId: string;
+  raridade: RaridadeSkin;
+  preco: number;
+  /** Taxa da venda no momento do anúncio (o vendedor recebe o que viu ao anunciar). */
+  taxaPct: number;
+  criado: number;
+  expira: number;
+  estado: EstadoAnuncio;
+  comprador?: string;
+  /** Tentativas de compra (cada uma tem seu id de passo na conta do comprador). */
+  tentativa: number;
+  travaEm?: number;
+  fimEm?: number;
+  pagoVendedor?: boolean;
+  devolvido?: boolean;
+}
+
+/** O que outros jogadores veem de um anúncio. */
+export interface AnuncioPublico { id: string; apelido: string; itemId: string; raridade: RaridadeSkin; preco: number; expira: number }
+/** O que o próprio vendedor vê. */
+export interface MeuAnuncio extends AnuncioPublico { estado: EstadoAnuncio; liquido: number; fimEm?: number }
+
+/** Depois disso um passo parado (pendente ou vendendo) é conferido com a conta. */
+export const TRAVA_MS = 2 * 60_000;
+/** Anúncios encerrados ficam este tempo (médias de preço e "meus anúncios") e depois somem. */
+export const GUARDAR_MS = 7 * 86_400_000;
+/** Teto de anúncios no ar no jogo todo. */
+export const MAX_ANUNCIOS = 5000;
+const LISTA_MAX = 200;
+
+const FINAIS: readonly EstadoAnuncio[] = ['vendido', 'expirado', 'cancelado'];
+const NO_AR: readonly EstadoAnuncio[] = ['pendente', 'ativo', 'vendendo'];
+const ID_ANUNCIO = /^[a-z0-9]{6,32}$/;
+
+const publico = (a: Anuncio): AnuncioPublico => ({ id: a.id, apelido: a.apelido, itemId: a.itemId, raridade: a.raridade, preco: a.preco, expira: a.expira });
+const meu = (a: Anuncio): MeuAnuncio => ({ ...publico(a), estado: a.estado, liquido: liquidoDe(a.preco, a.taxaPct), ...(a.fimEm ? { fimEm: a.fimEm } : {}) });
+const terminou = (a: Anuncio) => (a.estado === 'vendido' && a.pagoVendedor) || ((a.estado === 'expirado' || a.estado === 'cancelado') && a.devolvido);
+
+function novoId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(8));
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+export function mercadoStub(env: Env) {
+  return env.MERCADO!.get(env.MERCADO!.idFromName('global'));
+}
+
+type RespConta = { status: number; j: any };
+
+export class Mercado {
+  private mapa: Map<string, Anuncio> | null = null;
+
+  constructor(private state: DOState2, private env: Env) {}
+
+  private async carregar(): Promise<Map<string, Anuncio>> {
+    if (this.mapa) return this.mapa;
+    const lidos = (await this.state.storage.list?.<Anuncio>({ prefix: 'a:' })) ?? new Map<string, Anuncio>();
+    // outro pedido pode ter carregado enquanto este esperava: fica o primeiro (é ele que os outros já mudaram)
+    if (!this.mapa) this.mapa = new Map([...lidos.values()].map((a) => [a.id, a]));
+    return this.mapa;
+  }
+
+  /** Muda na memória na hora (os outros pedidos já veem) e grava. */
+  private async salvar(a: Anuncio) {
+    this.mapa!.set(a.id, a);
+    await this.state.storage.put(`a:${a.id}`, a);
+  }
+
+  private async apagar(id: string) {
+    this.mapa!.delete(id);
+    await this.state.storage.delete(`a:${id}`);
+  }
+
+  private async conta(id: string, rota: string, body: unknown): Promise<RespConta> {
+    try {
+      const r = await contaStub(this.env, id).fetch(`https://conta/eco/mercado/${rota}`, { method: 'POST', body: JSON.stringify(body) });
+      return { status: r.status, j: await r.json() };
+    } catch {
+      return { status: 0, j: null };
+    }
+  }
+
+  private async pagarVendedor(a: Anuncio) {
+    const r = await this.conta(a.vendedor, 'receber', { op: `v:${a.id}`, valor: liquidoDe(a.preco, a.taxaPct), itemId: a.itemId });
+    if (r.status === 200) { a.pagoVendedor = true; await this.salvar(a); }
+    return r;
+  }
+
+  private async devolverItem(a: Anuncio) {
+    const r = await this.conta(a.vendedor, 'devolver', { op: `d:${a.id}`, itemId: a.itemId });
+    if (r.status === 200) { a.devolvido = true; await this.salvar(a); }
+    return r;
+  }
+
+  /** Próximo alarme: o primeiro anúncio a vencer, um passo parado ou um pagamento/devolução a refazer. */
+  private async agendar() {
+    const now = agora(this.env);
+    let prox = Infinity;
+    for (const a of this.mapa!.values()) {
+      if (a.estado === 'ativo') prox = Math.min(prox, a.expira);
+      else if (a.estado === 'pendente') prox = Math.min(prox, a.criado + TRAVA_MS + 1000);
+      else if (a.estado === 'vendendo') prox = Math.min(prox, (a.travaEm ?? now) + TRAVA_MS + 1000);
+      else if (!terminou(a)) prox = Math.min(prox, now + 60_000);
+      else prox = Math.min(prox, (a.fimEm ?? now) + GUARDAR_MS);
+    }
+    if (prox < Infinity) await this.state.storage.setAlarm(Math.max(prox, now + 1000));
+    else await this.state.storage.deleteAlarm();
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    const b = await lerJson<Record<string, any>>(request);
+    if (!b) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+    const mapa = await this.carregar();
+    const now = agora(this.env);
+
+    switch (path) {
+      case '/listar': {
+        const eu = String(b.eu ?? '');
+        const ativos = [...mapa.values()].filter((a) => a.estado === 'ativo' && a.expira > now);
+        const outros = ativos.filter((a) => a.vendedor !== eu).sort((x, y) => x.preco - y.preco || x.criado - y.criado).slice(0, LISTA_MAX).map(publico);
+        const meus = [...mapa.values()].filter((a) => a.vendedor === eu && a.estado !== 'pendente').sort((x, y) => y.criado - x.criado).slice(0, 30).map(meu);
+        const soma = new Map<string, { total: number; vendas: number }>();
+        for (const a of mapa.values()) {
+          if (a.estado !== 'vendido' || !a.fimEm || now - a.fimEm > GUARDAR_MS) continue;
+          const s = soma.get(a.itemId) ?? { total: 0, vendas: 0 };
+          s.total += a.preco; s.vendas++;
+          soma.set(a.itemId, s);
+        }
+        const medias = Object.fromEntries([...soma].map(([id, s]) => [id, { media: Math.round(s.total / s.vendas), vendas: s.vendas }]));
+        return jsonRes({ anuncios: outros, meus, medias });
+      }
+
+      case '/anunciar': {
+        const def = mercadoDoCorpo(b.mercado);
+        if (!def.ativa) return jsonRes({ codigo: 'mercado_fechado' }, 403);
+        const vendedor = String(b.vendedor ?? '');
+        const s = typeof b.itemId === 'string' ? skinPorId(b.itemId) : undefined;
+        if (!vendedor || !s) return jsonRes({ codigo: 'item_inexistente' }, 404);
+        const faixa = def.faixas[s.r];
+        if (typeof b.preco !== 'number' || !Number.isInteger(b.preco) || b.preco < faixa.min || b.preco > faixa.max) return jsonRes({ codigo: 'preco_fora_da_faixa', faixa }, 400);
+        const noAr = [...mapa.values()].filter((a) => NO_AR.includes(a.estado));
+        if (noAr.filter((a) => a.vendedor === vendedor).length >= def.maxAtivos) return jsonRes({ codigo: 'limite_anuncios', max: def.maxAtivos }, 429);
+        if (noAr.length >= MAX_ANUNCIOS) return jsonRes({ codigo: 'mercado_cheio' }, 503);
+        const a: Anuncio = {
+          id: novoId(), vendedor, apelido: String(b.apelido ?? '').slice(0, 40), itemId: s.id, raridade: s.r, preco: b.preco, taxaPct: def.taxaPct,
+          criado: now, expira: now + def.duracaoH * 3_600_000, estado: 'pendente', tentativa: 0,
+        };
+        await this.salvar(a);
+        const r = await this.conta(vendedor, 'reservar', { op: `r:${a.id}`, itemId: a.itemId, mercado: b.mercado, maior13: b.maior13, nivel: b.nivel });
+        if (r.status === 200) {
+          a.estado = 'ativo';
+          await this.salvar(a);
+          await this.agendar();
+          return jsonRes({ anuncio: meu(a), ...r.j });
+        }
+        if (r.status >= 400 && r.status < 500) {
+          await this.apagar(a.id);
+          return jsonRes({ codigo: r.j?.codigo ?? 'erro' }, r.status);
+        }
+        await this.agendar(); // caiu no meio: o alarme confere com a conta e termina ou desfaz
+        return jsonRes({ codigo: 'tente_de_novo' }, 503);
+      }
+
+      case '/comprar': {
+        const def = mercadoDoCorpo(b.mercado);
+        if (!def.ativa) return jsonRes({ codigo: 'mercado_fechado' }, 403);
+        const comprador = String(b.comprador ?? '');
+        const a = typeof b.anuncioId === 'string' && ID_ANUNCIO.test(b.anuncioId) ? mapa.get(b.anuncioId) : undefined;
+        if (!comprador || !a || a.estado !== 'ativo' || a.expira <= now) return jsonRes({ codigo: 'anuncio_indisponivel' }, 409);
+        if (a.vendedor === comprador) return jsonRes({ codigo: 'proprio_anuncio' }, 409);
+        // trava antes de qualquer await: uma segunda compra ao mesmo tempo já vê "vendendo"
+        a.estado = 'vendendo';
+        a.comprador = comprador;
+        a.tentativa++;
+        a.travaEm = now;
+        await this.salvar(a);
+        const r = await this.conta(comprador, 'pagar', {
+          op: `p:${a.id}:${a.tentativa}`, itemId: a.itemId, preco: a.preco, mercado: b.mercado, maior13: b.maior13, nivel: b.nivel, dia: b.dia, copias: b.copias,
+        });
+        if (r.status === 200) {
+          a.estado = 'vendido';
+          a.fimEm = now;
+          await this.salvar(a);
+          await this.pagarVendedor(a);
+          await this.agendar();
+          return jsonRes({ anuncio: publico(a), ...r.j });
+        }
+        if (r.status >= 400 && r.status < 500) {
+          a.estado = 'ativo';
+          delete a.comprador;
+          delete a.travaEm;
+          await this.salvar(a);
+          return jsonRes({ codigo: r.j?.codigo ?? 'erro' }, r.status);
+        }
+        await this.agendar();
+        return jsonRes({ codigo: 'tente_de_novo' }, 503);
+      }
+
+      case '/cancelar': {
+        const vendedor = String(b.vendedor ?? '');
+        const a = typeof b.anuncioId === 'string' ? mapa.get(b.anuncioId) : undefined;
+        if (!a || a.vendedor !== vendedor) return jsonRes({ codigo: 'anuncio_inexistente' }, 404);
+        if (a.estado !== 'ativo') return jsonRes({ codigo: 'anuncio_indisponivel' }, 409);
+        a.estado = 'cancelado';
+        a.fimEm = now;
+        await this.salvar(a);
+        const r = await this.devolverItem(a);
+        await this.agendar();
+        return jsonRes({ anuncio: meu(a), devolvido: !!a.devolvido, ...(r.status === 200 ? r.j : {}) });
+      }
+
+      default:
+        return jsonRes({ codigo: 'nao_encontrado' }, 404);
+    }
+  }
+
+  async alarm() {
+    const mapa = await this.carregar();
+    const now = agora(this.env);
+    for (const a of [...mapa.values()]) {
+      if (a.estado === 'pendente' && now - a.criado >= TRAVA_MS) {
+        const r = await this.conta(a.vendedor, 'resolver', { op: `r:${a.id}` });
+        if (r.status === 200) {
+          if (r.j?.estado === 'res') { a.estado = 'ativo'; await this.salvar(a); }
+          else await this.apagar(a.id);
+        }
+        continue;
+      }
+      if (a.estado === 'vendendo' && now - (a.travaEm ?? 0) >= TRAVA_MS) {
+        const r = await this.conta(a.comprador!, 'resolver', { op: `p:${a.id}:${a.tentativa}` });
+        if (r.status !== 200) continue;
+        if (r.j?.estado === 'pag') { a.estado = 'vendido'; a.fimEm = now; }
+        else { a.estado = 'ativo'; delete a.comprador; delete a.travaEm; }
+        await this.salvar(a);
+      }
+      if (a.estado === 'ativo' && a.expira <= now) {
+        a.estado = 'expirado';
+        a.fimEm = now;
+        await this.salvar(a);
+      }
+      if (a.estado === 'vendido' && !a.pagoVendedor) await this.pagarVendedor(a);
+      else if ((a.estado === 'expirado' || a.estado === 'cancelado') && !a.devolvido) await this.devolverItem(a);
+      else if (FINAIS.includes(a.estado) && terminou(a) && now - (a.fimEm ?? now) > GUARDAR_MS) await this.apagar(a.id);
+    }
+    await this.agendar();
+  }
+}
