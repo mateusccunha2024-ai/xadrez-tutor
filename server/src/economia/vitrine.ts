@@ -1,0 +1,93 @@
+/**
+ * Vitrine da rodada: 6 ofertas de itens da coleção que trocam às 00h e às 12h (Brasília), iguais para todo mundo.
+ * Preço fixo e visível, sem sorteio na compra: o "sorteio" é só da seleção da rodada, determinístico pela data.
+ * Também o desmanche (item da coleção vira moedas ganhas). Tudo PURO: o DO `Conta` chama e grava de uma vez.
+ */
+import { moedasGanhas } from './baus';
+import { creditar, debitar, MAX_INVENTARIO, pagasDe, saldoDe, type EcoCampos, type Falha } from './carteira';
+import { hash32 } from './catalogo';
+import { MOEDAS_REPETIDO, SKINS, skinPorId, type RaridadeSkin, type Skin } from './skins';
+
+
+/** Moedas que o desmanche paga por raridade (o mesmo valor de um repetido no baú). */
+export const MOEDAS_DESMANCHE: Record<RaridadeSkin, number> = MOEDAS_REPETIDO;
+
+const BR_OFFSET_MS = 3 * 3600_000;
+export const RODADA_MS = 12 * 3600_000;
+export const VAGAS = 6;
+/** Itens presos à conta: não desmancham e (fases seguintes) não vão para troca nem mercado. */
+export const MAX_VINCULADOS = MAX_INVENTARIO;
+
+export interface Rodada { n: number; inicio: number; fim: number }
+/** Rodada de 12 h que contém `now`: começa às 00h ou às 12h de Brasília. */
+export function rodadaDe(now: number): Rodada {
+  const n = Math.floor((now - BR_OFFSET_MS) / RODADA_MS);
+  const inicio = n * RODADA_MS + BR_OFFSET_MS;
+  return { n, inicio, fim: inicio + RODADA_MS };
+}
+
+export interface Oferta { vaga: number; itemId: string; raridade: RaridadeSkin; preco: number; presente: boolean }
+
+/**
+ * Raridade de cada vaga a partir de um número em [0, 1000).
+ * Vaga 0: presente (comum, grátis). 1 a 3: comum ou raro. 4: destaque (épico ou mítico). 5: especial (chance de lendário).
+ */
+export function raridadeDaVaga(vaga: number, x: number): RaridadeSkin {
+  if (vaga === 0) return 'comum';
+  if (vaga <= 3) return x < 650 ? 'comum' : 'raro';
+  if (vaga === 4) return x < 750 ? 'epico' : 'mitico';
+  return x < 80 ? 'lendario' : x < 380 ? 'mitico' : 'epico';
+}
+
+/** As 6 ofertas da rodada `n` (mesma rodada = mesmas ofertas para todo mundo; nenhum item repete na rodada). */
+export function ofertasDaRodada(n: number, precos: Record<RaridadeSkin, number>, catalogo: readonly Skin[] = SKINS): Oferta[] {
+  const usados = new Set<string>();
+  const ofertas: Oferta[] = [];
+  for (let vaga = 0; vaga < VAGAS; vaga++) {
+    const raridade = raridadeDaVaga(vaga, hash32(`vitrine|${n}|${vaga}|r`) % 1000);
+    const opcoes = catalogo.filter((s) => s.r === raridade && !usados.has(s.id));
+    if (!opcoes.length) continue;
+    const ordem = [...opcoes].sort((a, b) => hash32(`vitrine|${n}|${vaga}|${a.id}`) - hash32(`vitrine|${n}|${vaga}|${b.id}`) || (a.id < b.id ? -1 : 1));
+    const s = ordem[0];
+    usados.add(s.id);
+    const presente = vaga === 0;
+    ofertas.push({ vaga, itemId: s.id, raridade, preco: presente ? 0 : precos[raridade], presente });
+  }
+  return ofertas;
+}
+
+export const vinculadosDe = (c: EcoCampos) => c.vinculados ?? [];
+
+/** Compra uma oferta da vitrine: debita e entrega numa operação só. Pago com moedas compradas (ou presente) = item preso à conta. */
+export function comprarOferta(c: EcoCampos, o: Pick<Oferta, 'itemId' | 'preco' | 'presente'>, now: number):
+  { ok: true; saldo: number; preso: boolean } | Falha {
+  if (!Number.isInteger(o.preco) || o.preco < 0) return { ok: false, codigo: 'corpo_invalido', status: 400 };
+  const inv = c.inventario ?? [];
+  if (inv.includes(o.itemId)) return { ok: false, codigo: 'ja_tem', status: 409 };
+  if (inv.length >= MAX_INVENTARIO) return { ok: false, codigo: 'inventario_cheio', status: 409 };
+  let usouPagas = false;
+  if (o.preco > 0) {
+    const antes = pagasDe(c);
+    const d = debitar(c, o.preco, `vitrine:${o.itemId}`, now);
+    if (!d.ok) return d;
+    usouPagas = pagasDe(c) < antes;
+  }
+  c.inventario = [...inv, o.itemId];
+  const preso = usouPagas || o.presente;
+  if (preso) c.vinculados = [...vinculadosDe(c).filter((x) => x !== o.itemId), o.itemId].slice(-MAX_VINCULADOS);
+  return { ok: true, saldo: saldoDe(c), preso };
+}
+
+/** Desmancha um item da coleção: sai do inventário e vira moedas ganhas. Item preso à conta não desmancha. */
+export function desmancharItem(c: EcoCampos, itemId: string, now: number):
+  { ok: true; saldo: number; moedas: number; moedasGanhas: number } | Falha {
+  const s = skinPorId(itemId);
+  if (!s) return { ok: false, codigo: 'item_inexistente', status: 404 };
+  if (!(c.inventario ?? []).includes(itemId)) return { ok: false, codigo: 'nao_tem', status: 409 };
+  if (vinculadosDe(c).includes(itemId)) return { ok: false, codigo: 'item_preso', status: 409 };
+  const moedas = MOEDAS_DESMANCHE[s.r];
+  const r = creditar(c, moedas, `desmanche:${itemId}`, now);
+  if (!r.ok) return r;
+  c.inventario = (c.inventario ?? []).filter((x) => x !== itemId);
+  return { ok: true, saldo: r.saldo, moedas, moedasGanhas: moedasGanhas(c) };
+}

@@ -8,6 +8,7 @@ import { sha256Hex } from '../util';
 import { permissoesEfetivas } from './carteira';
 import { EVENTOS_SERVIDOR, carregarEconomia, diaBR, eventoAtivo, missoesDeHoje, multiplicadorMoedas, nivelPorXp, proximoDiaBR, semanaBR, sortearBau, TIPOS_EVENTO, type Economia, type TipoEvento } from './catalogo';
 import { donoDaCompra } from './estorno';
+import { ofertasDaRodada, rodadaDe } from './vitrine';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -38,6 +39,12 @@ const MSGS: Record<string, string> = {
   so_moedas_ganhas: 'Baús só podem ser comprados com moedas ganhas jogando.',
   estoque_cheio: 'Abra alguns baús antes de comprar mais.',
   muitas_requisicoes: 'Calma! Muitas tentativas, espere um pouco.',
+  vitrine_fechada: 'A vitrine está fechada agora.',
+  vitrine_mudou: 'A vitrine acabou de mudar. Veja as ofertas novas.',
+  ja_tem: 'Esse item já é seu.',
+  nao_tem: 'Esse item não está na sua coleção.',
+  item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
+  quantia_invalida: 'Quantidade inválida.',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -70,6 +77,7 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
   return {
     moedas: d.moedas as number,
     inventario: d.inventario as string[],
+    vinculados: (d.vinculados ?? []) as string[],
     xp: d.xp as number,
     nivel: nivelPorXp(d.xp, e.nivel),
     permissoes: permissoesEfetivas(d.permissoes, now),
@@ -99,7 +107,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -118,6 +126,38 @@ export async function handleEconomia(
     const r = await doConta(env, eu.id, 'comprar', { itemId: item.id, preco: item.preco });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
     return resp({ ok: true, itemId: item.id, preco: item.preco, saldo: r.j.saldo, jaTinha: r.j.jaTinha, inventario: r.j.inventario }, 200, cors);
+  }
+
+  if (path === '/online/vitrine' && metodo === 'GET') {
+    const eco = await carregarEconomia(env);
+    if (!eco.vitrine.ativa) return falha('vitrine_fechada', 404, cors);
+    const r = rodadaDe(now);
+    return resp({ rodada: r.n, inicio: new Date(r.inicio).toISOString(), proximaEm: new Date(r.fim).toISOString(), ofertas: ofertasDaRodada(r.n, eco.vitrine.precos) }, 200, cors);
+  }
+
+  if (path === '/online/vitrine/comprar' && metodo === 'POST') {
+    // {vaga, itemId}: o app diz O QUE quer; preço e oferta saem da rodada atual, no servidor
+    const b = await corpo(request);
+    if (!b || !Number.isInteger(b.vaga) || typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+    const eco = await carregarEconomia(env);
+    if (!eco.vitrine.ativa) return falha('vitrine_fechada', 404, cors);
+    const r = rodadaDe(now);
+    const o = ofertasDaRodada(r.n, eco.vitrine.precos).find((x) => x.vaga === b.vaga);
+    if (!o || o.itemId !== b.itemId) return resp({ erro: MSGS.vitrine_mudou, codigo: 'vitrine_mudou', proximaEm: new Date(r.fim).toISOString() }, 409, cors);
+    const d = await doConta(env, eu.id, 'vitrine/comprar', { itemId: o.itemId, preco: o.preco, presente: o.presente });
+    if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
+    return resp({ ok: true, itemId: o.itemId, preco: o.preco, preso: d.j.preso, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados }, 200, cors);
+  }
+
+  if (path === '/online/colecao/desmanchar' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+    const eco = await carregarEconomia(env);
+    // item que também é vendido na Loja (pode ter sido pago com dinheiro) nunca vira moeda ganha
+    if (eco.itens.some((i) => i.id === b.itemId)) return falha('item_preso', 409, cors);
+    const d = await doConta(env, eu.id, 'desmanchar', { itemId: b.itemId });
+    if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
+    return resp({ ok: true, itemId: b.itemId, moedas: d.j.moedas, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados }, 200, cors);
   }
 
   if (path === '/online/missoes/progresso' && metodo === 'POST') {

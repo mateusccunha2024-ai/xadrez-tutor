@@ -78,3 +78,8 @@
 .lj-palco--pecas .lj-prev--pecas img:nth-child(3) { transform: translateY(2px); }
 html.sem-animacao .lj-item, html.sem-animacao .lj-item::after { transition: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .lj-item, .lj-item::after { transition: none; animation: none; } }
+
+/* Vitrine da rodada (itens da Coleção, trocam às 00h e às 12h) */
+.lj-vitrine__item { border-color: color-mix(in srgb, var(--r, var(--border)) 55%, var(--border)); }
+.lj-vitrine__item .lj-palco { min-height: 96px; display: grid; place-items: center; }
+.lj-vitrine__fita { position: absolute; top: 8px; left: -28px; transform: rotate(-35deg); padding: 2px 32px; background: var(--accent, #3b9dff); color: #10131c; font-size: 10px; font-weight: 700; z-index: 1; }
