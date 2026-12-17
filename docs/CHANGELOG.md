@@ -1,7 +1,7 @@
 # Changelog
 
 ## Clever Hans maior na fala e chapéus das coleções no lugar (2026-12-17, branch design/hans-maior)
-- **Retrato do Hans** na fala (`Mascot retrato`, usado no `CoachBubble`): rosto, ombros e começo do tronco num quadro de cantos redondos, como os professores do chess.com. Na partida ele passa de 73 px a 90 px e o rosto fica cerca de 1,4x maior, então as expressões aparecem.
+- **Retrato do Hans** na fala (`Mascot retrato`, usado no `CoachBubble`): rosto, ombros e começo do tronco num quadro de cantos redondos, como os professores do chess.com. Na partida ele passa de 73 px a 90 px e o rosto fica cerca de 1,3x maior, então as expressões aparecem.
 - Hans da fala menos encolhido nas telas compactas (zoom de 0,75 para 0,9; na partida de 0,65 para 0,8).
 - Itens das coleções: tricórnio, peruca, chapéu de palha, cartola e boina desciam fora da cabeça; agora assentam no cabelo.
 
