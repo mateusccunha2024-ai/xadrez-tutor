@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FUNDOS, forcaDoFundo, isFundoId } from './fundos';
 
@@ -10,6 +11,18 @@ describe('planos de fundo', () => {
       expect(s.length, f.id).toBeLessThan(60_000);
       expect(s, f.id).not.toContain('NaN');
       expect(isFundoId(f.id)).toBe(true);
+    }
+  });
+  it('assets premium têm dimensões vetoriais 2048×2048 e categoria', () => {
+    const assets = FUNDOS.filter((f) => f.imagem);
+    expect(assets).toHaveLength(22);
+    for (const f of assets) {
+      expect(f.categoria, f.id).toBeTruthy();
+      const partes = f.imagem!.split('/');
+      const nome = partes[partes.length - 1];
+      const conteudo = readFileSync(new URL('../../public/backgrounds/' + nome, import.meta.url), 'utf8');
+      expect(conteudo, f.id).toContain('width="2048" height="2048"');
+      expect(conteudo, f.id).toContain('<svg');
     }
   });
   it('véu mais forte quando o tom não combina com o tema', () => {
