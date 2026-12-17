@@ -50,6 +50,15 @@ describe('contadores atômicos (Durable Object)', () => {
     expect(codes).toEqual([401, 401, 429]);
     expect(keys[0]).toContain('5.5.5.5');
   });
+
+  it('mantém o limite exato do Durable Object mesmo com o Rate Limiting nativo ativo', async () => {
+    const keys: string[] = [];
+    const env = mkEnv({ RATE_LIMITER: { limit: async ({ key }) => (keys.push(key), { success: true }) } });
+    const results = await Promise.all(Array.from({ length: 5 }, () => ipRateLimit(env, '8.8.8.8', 'coach', 2, NOW)));
+    expect(results.filter(Boolean)).toHaveLength(2);
+    expect(results.filter((x) => !x)).toHaveLength(3);
+    expect(keys).toHaveLength(5); // a barreira nativa também foi consultada
+  });
 });
 
 describe('custo: installId novo não dá perguntas infinitas', () => {
