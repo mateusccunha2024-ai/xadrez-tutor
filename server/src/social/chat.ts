@@ -7,7 +7,7 @@ import { midiaValida } from './midia';
 import { readBytesLimited } from '../body';
 import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
-  APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
+  APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MAX_MIDIA_BYTES, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
   SOCIAL_FRASES, STUN, TEMPORARIAS_MS,
   type CodigoErroSocial, type Mensagem, type MembroInfo, type MsgSocialCliente, type MsgSocialServidor, type ResumoConversa, type Temporarias,
 } from './protocol';
