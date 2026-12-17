@@ -34,8 +34,8 @@ describe('planos de fundo', () => {
   });
   it('camada de fundo fica acima do canvas raiz e abaixo do conteúdo', () => {
     const css = readFileSync(new URL('./ui.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/html\\[data-fundo\\]::before[\\s\\S]*?z-index:\\s*0/);
-    expect(css).toMatch(/html\\[data-fundo\\] body[\\s\\S]*?z-index:\\s*1/);
+    expect(css).toMatch(/html\[data-fundo\]::before[\s\S]*?z-index:\s*0/);
+    expect(css).toMatch(/html\[data-fundo\] body[\s\S]*?z-index:\s*1/);
     expect(css).toContain('var(--fundo-img)');
   });
   it('véu mais forte quando o tom não combina com o tema', () => {
