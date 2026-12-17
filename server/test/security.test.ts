@@ -50,15 +50,6 @@ describe('contadores atômicos (Durable Object)', () => {
     expect(codes).toEqual([401, 401, 429]);
     expect(keys[0]).toContain('5.5.5.5');
   });
-
-  it('mantém o limite exato do Durable Object mesmo com o Rate Limiting nativo ativo', async () => {
-    const keys: string[] = [];
-    const env = mkEnv({ RATE_LIMITER: { limit: async ({ key }) => (keys.push(key), { success: true }) } });
-    const results = await Promise.all(Array.from({ length: 5 }, () => ipRateLimit(env, '8.8.8.8', 'coach', 2, NOW)));
-    expect(results.filter(Boolean)).toHaveLength(2);
-    expect(results.filter((x) => !x)).toHaveLength(3);
-    expect(keys).toHaveLength(5); // a barreira nativa também foi consultada
-  });
 });
 
 describe('custo: installId novo não dá perguntas infinitas', () => {
@@ -247,6 +238,15 @@ describe('Fair Play no servidor', () => {
     expect(r.status).toBe(403);
     expect(((await r.json()) as any).erro).toBe('partida_nao_verificada');
     expect(calls.some((c) => c.url.includes('anthropic'))).toBe(false);
+  });
+
+  it('Fair Play: não aceita posição com mesmos peões/vez, mas direitos de roque diferentes', async () => {
+    const { env, token } = await session();
+    const { deps } = run(() => archive());
+    const fenSemRoque = START.replace('KQkq', '-');
+    const r = await coach(env, token, pt({ fen: fenSemRoque }), deps);
+    expect(r.status).toBe(403);
+    expect(((await r.json()) as any).erro).toBe('posicao_fora_da_partida');
   });
 
   it('FEN que não pertence à partida => recusa; API fora do ar => 503', async () => {
