@@ -34,6 +34,6 @@ export async function readBytesLimited(request: Request, maxBytes: number): Prom
 export async function readTextLimited(request: Request, maxBytes: number): Promise<string | null> {
   const bytes = await readBytesLimited(request, maxBytes);
   if (!bytes) return null;
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes); }
   catch { return null; }
 }
