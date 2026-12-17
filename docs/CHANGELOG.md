@@ -8,6 +8,10 @@
 - **Quem pode usar**: 13 anos ou mais, nível 10, conta com 7 dias, 3 partidas online e e-mail cadastrado. Tudo editável pelo ADM em `economia:v1` → `mercado` (`ativa: false` fecha o mercado).
 - Servidor: Durable Object novo `Mercado` (`server/src/economia/mercado-do.ts`, migração `v5` no `wrangler.toml`), regras puras da conta em `server/src/economia/mercado.ts`, rotas `GET /online/mercado` e `POST /online/mercado/{anunciar,comprar,cancelar}`. Cada passo na conta tem id próprio (repetir não cobra duas vezes) e o alarme do mercado conserta vendas que caíram no meio, expira anúncios e refaz pagamentos e devoluções.
 - Testes: `server/test/mercado.test.ts` (regras puras, compra em paralelo, cancelar e expirar, venda que caiu no meio, ADM fechando) e `src/screens/loja/Mercado.test.ts`.
+## Chapéus das coleções no lugar (2026-12-17, branch design/chapeus-colecoes)
+- Tricórnio, cartola, fedora, boina e peruca das coleções (`src/ui/MascotHistoria.tsx`) redesenhados para assentar no cabelo do Hans; antes ficavam flutuando acima da cabeça.
+- Só a parte que faltava do PR 42. O tamanho do Hans e o encaixe dos acessórios já vieram no PR 67.
+
 
 ## Baús novos, recompensa contra bots e sons (2026-12-17, branch feat/baus-reforma)
 - **Quatro baús**: Madeira (150), Prata (250, novo), Real (400) e Grande Mestre (1.000, novo, nunca dá Comum). Chances por raridade em `server/src/economia/skins.ts`; contas antigas ganham 0 nos baús novos ao carregar.
