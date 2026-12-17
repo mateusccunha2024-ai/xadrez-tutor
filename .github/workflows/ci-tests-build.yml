@@ -39,7 +39,7 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Instalar dependências do backend
-        run: npm ci --prefix server --no-audit --no-fund
+        run: npm install --prefix server --ignore-scripts --no-audit --no-fund
 
       - name: Auditar dependências do backend
         run: npm audit --prefix server --audit-level=high
