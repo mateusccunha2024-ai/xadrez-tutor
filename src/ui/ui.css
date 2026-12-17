@@ -266,20 +266,17 @@ body { overflow-wrap: break-word; }
 /* pergunta do voltar do Android: acima da tela de ligação */
 .voltar-pergunta .modal-back { z-index: 1100; }
 
-/* Fundo da aplicação: camada própria, fora do fluxo e atrás da interface.
-   O background do html/body e os estilos visuais das telas não podem apagá-lo. */
+/* Fundo da aplicação: camada própria, acima do canvas do documento e atrás do app.
+   z-index negativo no body::before ficava atrás do background do elemento raiz e
+   tornava os fundos invisíveis em navegadores desktop. */
 html[data-fundo] {
   background-color: var(--bg);
 }
-html[data-fundo] body {
-  min-height: 100%;
-  background: transparent !important;
-}
-html[data-fundo] body::before {
+html[data-fundo]::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background-color: var(--bg);
   background-image:
@@ -292,8 +289,9 @@ html[data-fundo] body::before {
   background-size: cover;
   background-repeat: no-repeat;
 }
-@media (max-width: 899px) {
-  html[data-fundo] body::before {
-    position: fixed;
-  }
+html[data-fundo] body {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  background: transparent !important;
 }
