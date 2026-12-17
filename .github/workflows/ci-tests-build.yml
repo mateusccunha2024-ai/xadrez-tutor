@@ -31,7 +31,10 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Auditar dependências do app (diagnóstico temporário)
+      - name: Auditar dependências de produção do app
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Diagnosticar dependências de desenvolvimento do app
         continue-on-error: true
         run: npm audit --audit-level=high
 
