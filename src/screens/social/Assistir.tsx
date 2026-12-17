@@ -11,7 +11,7 @@ import './social.css';
 
 const voltar = () => { location.hash = '#/amigos'; };
 
-/** Tela "Assistindo": tabuleiro só de leitura, sem chat, sem motor/dicas (fair play). Polling a cada ~3 s. */
+/** Tela "Assistindo": tabuleiro só de leitura, sem chat, ao vivo. Polling a cada ~3 s. */
 export default function Assistir() {
   const { query } = useLocation();
   const jogoId = query.j ?? '';

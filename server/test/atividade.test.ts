@@ -92,7 +92,7 @@ describe('atividade dos amigos', () => {
 });
 
 describe('assistir partida de amigo', () => {
-  it('atraso de 2 meios-lances, só amigos, bloqueio e opção desligada', async () => {
+  it('ao vivo, sem atraso, só amigos, bloqueio e opção desligada', async () => {
     const s = setup();
     const a = await s.conta('Alfa1'); const b = await s.conta('Beta1'); const c = await s.conta('Gama1'); const x = await s.conta('Xis1');
     await s.amigos(a, c);
@@ -106,10 +106,10 @@ describe('assistir partida de amigo', () => {
     const r = await ver(c.token);
     expect(r.status).toBe(200);
     expect(r.j.ply).toBe(JOGADAS.length - ATRASO_PLIES);
-    expect(r.j.atrasado).toBe(true);
+    expect(r.j.atrasado).toBe(false);
     expect(r.j.fim).toBeUndefined();
-    expect(r.j.fen.startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR')).toBe(true); // só 1.e4 e5
-    expect(r.j.pgn).not.toContain('Nf3');
+    expect(r.j.fen.startsWith('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R')).toBe(true); // 1.e4 e5 2.Nf3 Nc6
+    expect(r.j.pgn).toContain('Nf3');
     expect(r.j.ids).toBeUndefined();
     // opção desligada por um jogador (o amigo): some para o espectador
     await a.api('POST', '/atividade/opcao', { mostrar: false });
@@ -138,11 +138,12 @@ describe('assistir partida de amigo', () => {
 
 describe('estadoEspectador (puro)', () => {
   const l = (uci: string) => ({ uci, san: uci });
-  it('sem lances ou poucos lances não vaza nada', () => {
+  it('mostra todos os lances ao vivo, sem atraso', () => {
     const base = { id: 'x', ritmo: '3+2', brancas: 'A', pretas: 'B', relogio: { b: 1, p: 2 } };
-    expect(estadoEspectador({ ...base, lances: [l('e2e4')] }).ply).toBe(0);
-    expect(estadoEspectador({ ...base, lances: [l('e2e4'), l('e7e5')] }).ply).toBe(0);
+    expect(estadoEspectador({ ...base, lances: [l('e2e4')] }).ply).toBe(1);
+    expect(estadoEspectador({ ...base, lances: [l('e2e4'), l('e7e5')] }).ply).toBe(2);
     expect(estadoEspectador({ ...base, lances: [l('e2e4'), l('e7e5'), l('g1f3')] }).vez).toBe('p');
+    expect(estadoEspectador({ ...base, lances: [l('e2e4')] }).ultimo).toBe('e2e4');
     expect(estadoEspectador({ ...base, lances: [l('e2e4'), l('e7e5')], fim: { resultado: '1/2-1/2', motivo: 'empate-acordado' } }).ply).toBe(2);
   });
 });

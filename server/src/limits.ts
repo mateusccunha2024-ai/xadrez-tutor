@@ -16,8 +16,8 @@ export async function counterOp(env: Env, name: string, body: CounterOp): Promis
 
 /** Limite por IP/minuto: Rate Limiting nativo (se houver binding) + contador atômico no DO. */
 export async function ipRateLimit(env: Env, ip: string, bucket: string, max: number, nowMs: number): Promise<boolean> {
-  // com o limitador nativo, não gasta chamada de Durable Object (limite diário do plano grátis)
-  if (env.RATE_LIMITER) return (await env.RATE_LIMITER.limit({ key: `${bucket}:${ip}` })).success;
+  // O limitador nativo é uma barreira rápida e aproximada; o DO continua aplicando o limite exato de cada rota.
+  if (env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: `${bucket}:${ip}` })).success) return false;
   const r = await counterOp(env, `ip:${bucket}:${ip}:${Math.floor(nowMs / 60_000)}`, { op: 'incr', limit: max, ttl: 180 });
   return r.ok;
 }

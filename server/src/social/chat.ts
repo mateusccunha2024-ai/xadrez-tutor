@@ -4,9 +4,10 @@ import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2, type WsLike } from '../online/do';
 import { limparTexto, nomeGrupoValido } from './filtro';
 import { midiaValida } from './midia';
+import { readBytesLimited } from '../body';
 import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
-  APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
+  APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MAX_MIDIA_BYTES, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
   SOCIAL_FRASES, STUN, TEMPORARIAS_MS,
   type CodigoErroSocial, type Mensagem, type MembroInfo, type MsgSocialCliente, type MsgSocialServidor, type ResumoConversa, type Temporarias,
 } from './protocol';
@@ -498,7 +499,8 @@ export class Chat {
       case '/midia': {
         if (m.fechada) return resp(falha('conversa_fechada', 403));
         if (this.restrita(m)) return resp(falha('menor_restrito', 403));
-        const bytes = new Uint8Array(await request.arrayBuffer());
+        const bytes = await readBytesLimited(request, MAX_MIDIA_BYTES);
+        if (!bytes) return resp(falha('midia_grande', 413));
         const v = midiaValida(bytes, request.headers.get('x-tipo'), request.headers.get('x-dur'));
         if (!v.ok) return resp(falha(v.codigo, v.codigo === 'midia_grande' ? 413 : 400));
         const mid = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, '0')).join('');

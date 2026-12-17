@@ -6,7 +6,7 @@ import type { AtividadeAmigo, AmigoInfo, EstadoAssistir } from './protocol';
 export const ATIVIDADE_INTERVALO_MS = 60_000;
 /** Tela "Assistindo": polling a cada ~3 s. */
 export const ASSISTIR_POLL_MS = 3_000;
-export const AVISO_ATRASO = 'Ao vivo com atraso de 1 lance (fair play)';
+export const AVISO_ATRASO = 'Ao vivo';
 
 const CHAVE_OPCAO = 'metchess.atividade.mostrar';
 

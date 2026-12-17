@@ -240,6 +240,15 @@ describe('Fair Play no servidor', () => {
     expect(calls.some((c) => c.url.includes('anthropic'))).toBe(false);
   });
 
+  it('Fair Play: não aceita posição com mesmos peões/vez, mas direitos de roque diferentes', async () => {
+    const { env, token } = await session();
+    const { deps } = run(() => archive());
+    const fenSemRoque = START.replace('KQkq', '-');
+    const r = await coach(env, token, pt({ fen: fenSemRoque }), deps);
+    expect(r.status).toBe(403);
+    expect(((await r.json()) as any).erro).toBe('posicao_fora_da_partida');
+  });
+
   it('FEN que não pertence à partida => recusa; API fora do ar => 503', async () => {
     const { env, token } = await session();
     const a = run(() => archive());

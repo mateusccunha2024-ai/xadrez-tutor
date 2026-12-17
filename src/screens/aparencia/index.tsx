@@ -55,6 +55,7 @@ export default function Aparencia() {
   const [s, setS] = useState(store.get());
   const [games, setGames] = useState<Parameters<typeof earnedPrizes>[0]>([]);
   const [pronto, setPronto] = useState(false);
+  const [categoriaFundo, setCategoriaFundo] = useState('Todos');
   const { inventario } = usePosse();
   useEffect(() => store.subscribe(() => setS(store.get())), []);
   useEffect(() => { loadSnapshot(getProgress()).then((sn) => setGames(sn.games)).catch(() => {}).finally(() => setPronto(true)); }, []);
@@ -74,6 +75,9 @@ export default function Aparencia() {
   const earned = earnedPrizes(games);
   const boards = unlockedBoards(earned, inventario);
   const pieces = unlockedPieces(earned, inventario);
+  const categoriasFundos = ['Todos', ...Array.from(new Set(FUNDOS.map((f) => f.categoria).filter((v): v is string => !!v)))];
+  const categoriaCurta = (categoria?: string): string => ({ Cinematográficos: 'Cinema', Minimalistas: 'Minimalismo', Colecionáveis: 'Coleção', Atmosferas: 'Atmosfera', Futuristas: 'Futurismo', Clássicos: 'Clássico' }[categoria ?? ''] ?? categoria ?? 'Original');
+  const fundosVisiveis = FUNDOS.filter((f) => (!f.id.startsWith('bx-') || inventario.includes(`fundo-${f.id}`)) && (categoriaFundo === 'Todos' || f.categoria === categoriaFundo));
   const th = getTheme(s.tema).palette;
   const fundo = (id: string) => boardCss(id) ?? boardImage(th['board-light'], th['board-dark']);
   const marcas = marcasDaPrevia(s);
@@ -128,14 +132,24 @@ export default function Aparencia() {
         {amostras('tema', 'Fundo do app', (t) => t.palette.bg)}
       </Card>
 
-      <Card title="Desenho de fundo">
-        <div class="pf-themes" role="radiogroup" aria-label="Desenho de fundo">
-          {[{ id: '', nome: 'Sem desenho', svg: null }, ...FUNDOS.filter((f) => !f.id.startsWith('bx-') || inventario.includes(`fundo-${f.id}`))].map((f) => (
-            <button key={f.id} type="button" role="radio" aria-checked={s.papel === f.id} class="pf-opt" onClick={() => store.update({ papel: f.id })}>
-              <span class="pf-prev ap-papel" aria-hidden="true" style={f.svg ? { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(f.svg())}")` } : undefined} />
-              <span class="pf-opt__n">{f.nome}</span>
-            </button>
-          ))}
+      <Card title={`Coleção de fundos · ${fundosVisiveis.length}`}>
+        <div class="ap-fundos__categorias" role="group" aria-label="Filtrar fundos por categoria">
+          {categoriasFundos.map((cat) => <button key={cat} type="button" class="chip" aria-pressed={categoriaFundo === cat} onClick={() => setCategoriaFundo(cat)}>{cat}</button>)}
+        </div>
+        <div class="pf-themes ap-fundos" role="radiogroup" aria-label="Desenho de fundo">
+          {[null, ...fundosVisiveis].map((f) => {
+            const id = f?.id ?? '';
+            const selecionado = s.papel === id;
+            const src = f ? (f.imagem ?? `data:image/svg+xml,${encodeURIComponent(f.svg())}`) : undefined;
+            return (
+              <button key={id || 'sem-desenho'} type="button" role="radio" aria-checked={selecionado} class={`pf-opt ap-fundo${selecionado ? ' is-selected' : ''}`} onClick={() => store.update({ papel: id })}>
+                <span class="ap-fundo__visual" aria-hidden="true">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span class="ap-fundo__vazio">Aa</span>}</span>
+                <span class="pf-opt__n">{f?.nome ?? 'Sem desenho'}</span>
+                <small class="ap-fundo__categoria">{categoriaCurta(f?.categoria)}</small>
+                {selecionado && <small class="ap-fundo__ativo">Selecionado</small>}
+              </button>
+            );
+          })}
         </div>
         <Switch label="Caixas transparentes" dica="Os painéis ficam quase transparentes e o fundo aparece por trás" checked={s.caixasVidro} onChange={(v) => store.update({ caixasVidro: v })} />
       </Card>
@@ -198,6 +212,7 @@ export default function Aparencia() {
           <Switch label="Coordenadas" dica="Letras e números nas bordas do tabuleiro" checked={s.coordenadas} onChange={(v) => store.update({ coordenadas: v })} />
           <Switch label="Destacar o último lance" dica="Pinta as casas de saída e de chegada" checked={s.ultimoLance} onChange={(v) => store.update({ ultimoLance: v })} />
           <Switch label="Mostrar lances possíveis" dica="Pontos nas casas para onde a peça pode ir" checked={s.lancesPossiveis} onChange={(v) => store.update({ lancesPossiveis: v })} />
+          <Switch label="Classificação dos lances no tabuleiro" dica="Exibe a faixa com os lances e suas avaliações durante a análise da partida" checked={s.mostrarLancesNoTabuleiro} onChange={(v) => store.update({ mostrarLancesNoTabuleiro: v })} />
           {!s.som && s.somLance !== 'off' && <small class="ap-nota">O som geral está desligado em Perfil &gt; Configurações &gt; Som e voz.</small>}
         </div>
       </Card>

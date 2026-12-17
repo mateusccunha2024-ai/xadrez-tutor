@@ -84,7 +84,7 @@ export type AtividadeAmigo =
 export interface AtividadeReq { nivel: number; licao: string }
 /** POST /atividade/opcao {mostrar} */
 export interface AtividadeOpcaoReq { mostrar: boolean }
-/** GET /assistir/<jogoId>: estado atrasado (fair play) da partida de um amigo. */
+/** GET /assistir/<jogoId>: estado ao vivo da partida de um amigo. */
 export interface EstadoAssistir {
   jogoId: string; ritmo: string; brancas: string; pretas: string; fen: string; pgn: string; ply: number;
   vez: 'b' | 'p'; ultimo?: string; relogio: { b: number; p: number }; atrasado: boolean;
