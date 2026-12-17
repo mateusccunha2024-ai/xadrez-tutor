@@ -29,7 +29,7 @@ jobs:
       - name: Testes e typecheck do backend (sem credenciais)
         working-directory: server
         run: |
-          npm ci --no-audit --no-fund
+          npm install --ignore-scripts --no-audit --no-fund
           npx tsc --noEmit
           npx vitest run
 
