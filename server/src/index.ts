@@ -13,6 +13,7 @@ import type { Deps, Env, Plan } from './types';
 import { FALLBACK, parseCoachRequest } from './validate';
 import { intVar, safeEqual, sha256Hex } from './util';
 import { validarEnvio, gravar as gravarMetricas } from './metricas';
+import { readTextLimited } from './body';
 
 const MAX_BODY = 32 * 1024;
 const SESSION_TTL_S = 12 * 3600;
@@ -41,8 +42,8 @@ function json(data: unknown, status: number, extra: Record<string, string> = {})
 async function readJson(request: Request): Promise<unknown | Response> {
   const len = Number.parseInt(request.headers.get('content-length') ?? '0', 10);
   if (len > MAX_BODY) return json({ erro: 'corpo_grande' }, 413);
-  const text = await request.text();
-  if (text.length > MAX_BODY) return json({ erro: 'corpo_grande' }, 413);
+  const text = await readTextLimited(request, MAX_BODY);
+  if (text === null) return json({ erro: 'corpo_grande' }, 413);
   try {
     return JSON.parse(text);
   } catch {
@@ -231,8 +232,8 @@ function withCors(res: Response, cors: Record<string, string>): Response {
 }
 
 async function handleMetricas(request: Request, env: Env, deps: Deps, cors: Record<string, string>): Promise<Response> {
-  const txt = await request.text();
-  if (txt.length > 8_000) return json({ erro: 'grande_demais' }, 413, cors);
+  const txt = await readTextLimited(request, 8_000);
+  if (txt === null) return json({ erro: 'grande_demais' }, 413, cors);
   let corpo: unknown;
   try { corpo = JSON.parse(txt); } catch { return json({ erro: 'invalido' }, 400, cors); }
   const linhas = validarEnvio(corpo, deps.now());
