@@ -8,7 +8,7 @@ const NOME_FAIXA: Record<RespVitoriaBot['faixa'], string> = { iniciante: 'Inicia
 
 export function textoRecompensa(r: RespVitoriaBot): string | null {
   if (r.limiteDia && !r.moedas && !r.bau) return r.porDia ? `Você já recebeu as ${r.porDia} recompensas de vitória contra bots de hoje. Amanhã tem mais.` : null;
-  const partes = [r.moedas > 0 ? `${r.moedas} moedas` : '', r.bau ? `1 ${BAUS[r.bau]?.nome ?? 'baú'}` : ''].filter(Boolean);
+  const partes = [r.moedas > 0 ? `${r.moedas} Gold` : '', r.bau ? `1 ${BAUS[r.bau]?.nome ?? 'baú'}` : ''].filter(Boolean);
   if (!partes.length) return null;
   return `Vitória contra um bot ${NOME_FAIXA[r.faixa]}: você ganhou ${partes.join(' e ')}.${r.bau ? ' O baú está na sua Coleção.' : ''}`;
 }

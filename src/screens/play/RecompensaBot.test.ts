@@ -6,8 +6,8 @@ const base: RespVitoriaBot = { faixa: 'avancado', moedas: 15, bau: null, vitoria
 
 describe('textoRecompensa', () => {
   it('moedas e baú', () => {
-    expect(textoRecompensa({ ...base, bau: 'prata' })).toBe('Vitória contra um bot Avançado: você ganhou 15 moedas e 1 Baú de Prata. O baú está na sua Coleção.');
-    expect(textoRecompensa(base)).toBe('Vitória contra um bot Avançado: você ganhou 15 moedas.');
+    expect(textoRecompensa({ ...base, bau: 'prata' })).toBe('Vitória contra um bot Avançado: você ganhou 15 Gold e 1 Baú de Prata. O baú está na sua Coleção.');
+    expect(textoRecompensa(base)).toBe('Vitória contra um bot Avançado: você ganhou 15 Gold.');
   });
   it('teto do dia e nada ganho', () => {
     expect(textoRecompensa({ ...base, moedas: 0, limiteDia: true })).toContain('10 recompensas');

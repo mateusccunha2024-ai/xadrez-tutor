@@ -1,4 +1,4 @@
-// "Comprar moedas": pacotes consumíveis pela Google Play. Só no Android, com conta e 13+. Preço em R$ vem da Play.
+// "Comprar Fragmentos": pacotes consumíveis pela Google Play. Só no Android, com conta e 13+. Preço em R$ vem da Play.
 // Nada aleatório e nenhuma urgência: preço fixo, sem contagem regressiva, sem "últimas unidades".
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, dispararConfete } from '../../ui';
@@ -7,7 +7,7 @@ import { precosMoedas } from '../../platform/billing';
 import { PACOTES_PADRAO, TEXTO_BLOQUEIO, bloqueioAtual, comprarMoedasReal, lerPendentes, reenviarPendentesAoAbrir } from '../../online/moedas';
 import type { PacoteSrv } from '../../online/economia';
 
-const PADRAO: PacoteSrv[] = PACOTES_PADRAO.map((id) => ({ productId: id, nome: `${id.replace('moedas_', '')} moedas`, moedas: Number(id.replace('moedas_', '')) || 0 }));
+const PADRAO: PacoteSrv[] = PACOTES_PADRAO.map((id) => ({ productId: id, nome: `${id.replace('moedas_', '')} Fragmentos`, moedas: Number(id.replace('moedas_', '')) || 0 }));
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 
 export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null }) {
@@ -38,7 +38,7 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
       if (!vivo.current) return;
       setMsg(r.message);
       if (r.ok && r.moedas) dispararConfete({ origem: el, quantidade: 14 });
-    } catch { if (vivo.current) setMsg('Não foi possível concluir a compra agora. Se você foi cobrado, as moedas chegam sozinhas.'); }
+    } catch { if (vivo.current) setMsg('Não foi possível concluir a compra agora. Se você foi cobrado, os Fragmentos chegam sozinhos.'); }
     finally { if (vivo.current) { setOcupado(null); setPend(lerPendentes(undefined, lerConta()?.id ?? null).length); } }
   };
   const tentarAgora = async () => {
@@ -46,14 +46,14 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
     try {
       await reenviarPendentesAoAbrir();
       const resta = lerPendentes(undefined, lerConta()?.id ?? null).length;
-      if (vivo.current) setMsg(resta ? 'Ainda não deu. Tentamos de novo daqui a pouco.' : 'Tudo certo: as moedas foram creditadas.');
+      if (vivo.current) setMsg(resta ? 'Ainda não deu. Tentamos de novo daqui a pouco.' : 'Tudo certo: os Fragmentos foram creditados.');
     } catch { if (vivo.current) setMsg('Não deu para tentar agora. Tentamos de novo daqui a pouco.'); }
     finally { if (vivo.current) { setOcupado(null); setPend(lerPendentes(undefined, lerConta()?.id ?? null).length); } }
   };
 
   return (
     <section class="lj-sec" aria-labelledby="lj-moedas-t">
-      <h2 id="lj-moedas-t" class="hub-sec__h">Comprar moedas</h2>
+      <h2 id="lj-moedas-t" class="hub-sec__h">Comprar Fragmentos</h2>
       {bloqueio ? (
         <p class="lj-nota" data-bloqueio={bloqueio}>
           {TEXTO_BLOQUEIO[bloqueio]}
@@ -62,7 +62,7 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
         </p>
       ) : (
         <>
-          <p class="lj-nota">Pacotes de preço fixo, pagos pela Google Play. Moedas também vêm de graça nas missões e no baú diário.</p>
+          <p class="lj-nota">Fragmentos são a moeda da Loja: pacotes de preço fixo, pagos pela Google Play. Compram qualquer item da Loja do jogo, mas não vão para outros jogadores nem abrem baús. Gold vem de graça nas missões e no baú diário.</p>
           {pend > 0 && (
             <p class="lj-nota lj-nota--aviso" role="status">
               Uma compra sua ainda não foi creditada. Ela não se perde: reenviamos sozinhos.{' '}
@@ -74,9 +74,9 @@ export default function CompraMoedas({ pacotes }: { pacotes: PacoteSrv[] | null 
               const preco = precos[p.productId];
               return (
                 <li key={p.productId} class="lj-pacote">
-                  <span class="lj-pacote__n">{fmt(p.moedas)} moedas</span>
+                  <span class="lj-pacote__n">{fmt(p.moedas)} Fragmentos</span>
                   <span class="lj-pacote__p">{preco ?? 'Preço indisponível'}</span>
-                  <Button size="sm" disabled={!preco || !!ocupado} aria-label={`Comprar ${fmt(p.moedas)} moedas${preco ? ` por ${preco}` : ''}`} onClick={(e) => void comprar(p, e.currentTarget as HTMLElement)}>
+                  <Button size="sm" disabled={!preco || !!ocupado} aria-label={`Comprar ${fmt(p.moedas)} Fragmentos${preco ? ` por ${preco}` : ''}`} onClick={(e) => void comprar(p, e.currentTarget as HTMLElement)}>
                     {ocupado === p.productId ? 'Abrindo a Play…' : 'Comprar'}
                   </Button>
                 </li>

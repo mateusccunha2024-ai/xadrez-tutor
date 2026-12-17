@@ -72,7 +72,7 @@ export function possuido(i: ItemApp, c: ContextoPosse): boolean {
 }
 
 export type EstadoItem = { t: 'possuido' } | { t: 'sem-conta' } | { t: 'sem-saldo'; faltam: number } | { t: 'comprar' };
-/** Botão do cartão: Equipar (já tem) / Comprar / "Faltam N moedas" / "Entre na conta para comprar". */
+/** Botão do cartão: Equipar (já tem) / Comprar / "Faltam N" / "Entre na conta para comprar". */
 export function estadoItem(o: { possuido: boolean; logado: boolean; saldo: number | null; preco: number }): EstadoItem {
   if (o.possuido) return { t: 'possuido' };
   if (!o.logado) return { t: 'sem-conta' };
@@ -82,5 +82,5 @@ export function estadoItem(o: { possuido: boolean; logado: boolean; saldo: numbe
 
 /** Texto do aviso de compra para o leitor de tela e para a tela. */
 export function textoCompra(nome: string, preco: number, jaTinha: boolean): string {
-  return jaTinha ? `${nome} já era seu. Nada foi cobrado.` : `Comprado: ${nome} por ${preco} moedas. Já pode equipar!`;
+  return jaTinha ? `${nome} já era seu. Nada foi cobrado.` : `Comprado: ${nome} por ${preco}. Já pode equipar!`;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { liquidoVenda, normalizarMercado, rotuloMotivo } from '../../online/economia';
 import { MERCADO_PADRAO, liquidoDe } from '../../../server/src/economia/mercado';
-import { textoRequisitos } from './Mercado';
+import { textoRequisitos, passosAnunciar } from './Mercado';
 import { precoSugerido } from './VenderMercado';
 
 const regras = { ...MERCADO_PADRAO } as const;
@@ -35,5 +35,17 @@ describe('mercado no app', () => {
     expect(rotuloMotivo('mercado:venda:x', () => 'Menta')).toBe('Venda no mercado: Menta');
     expect(rotuloMotivo('mercado:compra:x')).toBe('Compra no mercado: x');
     expect(rotuloMotivo('mercado:anuncio:x', () => 'Menta')).toBe('Anúncio no mercado: Menta');
+  });
+});
+
+describe('passo a passo para anunciar', () => {
+  it('cinco passos, com a taxa, a porcentagem e a duração do servidor', () => {
+    const p = passosAnunciar({ taxaAnuncio: 5, taxaPct: 10, duracaoH: 48 });
+    expect(p).toHaveLength(5);
+    expect(p[0]).toMatch(/Coleção/);
+    expect(p[1]).toMatch(/Vender no mercado/);
+    expect(p[3]).toMatch(/Custa 5 Gold/);
+    expect(p[4]).toMatch(/menos 10%/);
+    expect(p[4]).toMatch(/48 horas/);
   });
 });

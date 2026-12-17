@@ -1,5 +1,7 @@
-// Loja (Fase M4): temas, tabuleiros, peças, roupas do Clever Hans e títulos, comprados com moedas. Preço fixo e visível,
-// confirmação antes de comprar. A posse vem do servidor (inventário); sem conta a Loja é só para ver.
+// Loja: duas moedas. Gold é ganho jogando e é a única que circula entre jogadores; Fragmentos são comprados na Play e
+// valem só na Loja do jogo. Itens da Loja aceitam as duas (Fragmentos primeiro). Preço fixo e visível, confirmação
+// antes de comprar. A posse vem do servidor (inventário); sem conta a Loja é só para ver.
+// Ordem: Loja do jogo (vitrine e seções fixas), Comprar Fragmentos e a seção única Entre jogadores (mercado, trocas, envio).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button, Card, Icone, Modal, Mascot, Skeleton, dispararConfete } from '../../ui';
 import { boardCss } from '../../ui/boards';
@@ -16,7 +18,8 @@ import { guardarPosse } from '../../online/posse';
 import { atualizarCarteira } from '../../online/carteiraSync';
 import { lerEquipado, salvarEquipado } from '../../progress/titulos';
 import { SeloTitulo, sincronizarTitulo } from '../profile/Titulos';
-import { ContadorMoedas, useSaldo } from './ContadorMoedas';
+import { ContadorMoedas, useSaldos } from './ContadorMoedas';
+import { textoDepois, textoPagamento } from './pagamento';
 import CompraMoedas from './CompraMoedas';
 import Vitrine from './Vitrine';
 import Mercado from './Mercado';
@@ -51,8 +54,9 @@ function Previa({ item }: { item: ItemVenda }) {
 
 export default function Loja() {
   const logado = temConta();
-  const { inventario, moedas } = usePosse();
-  const saldo = useSaldo(false) ?? moedas;
+  const { inventario } = usePosse();
+  const saldos = useSaldos(false);
+  const saldo = saldos ? saldos.gold + saldos.fragmentos : null;
   const [loja, setLoja] = useState<LojaSrv | null>(null);
   const [carregando, setCarregando] = useState(logado);
   const [erro, setErro] = useState(false);
@@ -122,7 +126,7 @@ export default function Loja() {
     setOcupado(true);
     try {
       const r = await economia.comprarItem(token, item.id);
-      guardarPosse({ moedas: r.saldo, inventario: r.inventario });
+      guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
       if (!vivo.current) return;
       setConf(null);
       setMsg(textoCompra(item.nome, r.preco, r.jaTinha));
@@ -131,9 +135,16 @@ export default function Loja() {
       if (!vivo.current) return;
       const st = e instanceof ApiError ? e.status : 0;
       setConf(null);
-      setMsg(st === 402 ? 'Você não tem moedas suficientes. Nada foi cobrado.' : st === 404 ? 'Esse item não está mais à venda.' : 'Não deu para comprar agora. Nada foi cobrado; tente de novo daqui a pouco.');
+      setMsg(st === 402 ? 'Você não tem Gold e Fragmentos suficientes. Nada foi cobrado.' : st === 404 ? 'Esse item não está mais à venda.' : 'Não deu para comprar agora. Nada foi cobrado; tente de novo daqui a pouco.');
       void atualizarCarteira();
     } finally { if (vivo.current) setOcupado(false); }
+  };
+
+  const irPara = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
   };
 
   const cartao = (i: ItemVenda) => {
@@ -144,10 +155,10 @@ export default function Loja() {
       <li key={i.id} class={`lj-item${tem ? ' lj-item--meu' : ''}`}>
         <span class={`lj-palco lj-palco--${i.secao}`}><Previa item={i} /></span>
         <span class="lj-item__nome">{i.nome}</span>
-        {est.t === 'possuido' ? <span class="lj-item__preco">{on ? 'Em uso' : 'Seu'}</span> : <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {i.preco.toLocaleString('pt-BR')} moedas</span>}
+        {est.t === 'possuido' ? <span class="lj-item__preco">{on ? 'Em uso' : 'Seu'}</span> : <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {i.preco.toLocaleString('pt-BR')}</span>}
         {est.t === 'possuido' && <button type="button" class="lj-btn" aria-pressed={on} aria-label={`${on ? 'Desequipar' : 'Equipar'} ${i.nome}`} onClick={() => equipar(i)}>{on ? 'Equipado' : 'Equipar'}</button>}
-        {est.t === 'comprar' && <button type="button" class="lj-btn lj-btn--comprar" aria-label={`Comprar ${i.nome} por ${i.preco} moedas`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; setConf(i); }}>Comprar</button>}
-        {est.t === 'sem-saldo' && <button type="button" class="lj-btn" disabled aria-label={`${i.nome}: faltam ${est.faltam} moedas`}>Faltam {est.faltam.toLocaleString('pt-BR')}</button>}
+        {est.t === 'comprar' && <button type="button" class="lj-btn lj-btn--comprar" aria-label={`Comprar ${i.nome} por ${i.preco}, em Gold ou Fragmentos`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; setConf(i); }}>Comprar</button>}
+        {est.t === 'sem-saldo' && <button type="button" class="lj-btn" disabled aria-label={`${i.nome}: faltam ${est.faltam}`}>Faltam {est.faltam.toLocaleString('pt-BR')}</button>}
         {est.t === 'sem-conta' && <button type="button" class="lj-btn" disabled aria-label={`${i.nome}: entre na conta para comprar`}>Só ver</button>}
       </li>
     );
@@ -162,34 +173,58 @@ export default function Loja() {
       {!logado && <p class="lj-nota lj-nota--aviso">Entre na conta para comprar. <a href="#/profile">Ir para o Perfil</a>. Por enquanto você pode olhar tudo; os preços abaixo são de referência.</p>}
       {logado && erro && <p class="lj-nota lj-nota--aviso" role="alert">Não consegui falar com o servidor. Você vê o que já é seu; <button type="button" class="jx-link lj-link" onClick={() => void carregar()}>tentar de novo</button>.</p>}
       {logado && loja?.evento && <p class="jx-evento">Evento: {loja.evento.nome}</p>}
+      <nav class="lj-atalhos" aria-label="Partes da Loja">
+        <button type="button" class="lj-mc__chip" onClick={() => irPara('lj-jogo')}>Loja do jogo</button>
+        <button type="button" class="lj-mc__chip" onClick={() => irPara('lj-moedas-t')}>Comprar Fragmentos</button>
+        {logado && <button type="button" class="lj-mc__chip" onClick={() => irPara('lj-entre')}>Entre jogadores</button>}
+      </nav>
+      <details class="lj-passos lj-moedas-info">
+        <summary>Gold e Fragmentos: qual é a diferença?</summary>
+        <ul>
+          <li><b>Gold</b> você ganha jogando: missões, baú diário, vitórias e desmanche. Compra tudo da Loja, abre baús e é a moeda entre jogadores (mercado e envio).</li>
+          <li><b>Fragmentos</b> são comprados na Google Play. Compram tudo da Loja do jogo, mas ficam só com você: não vão para outros jogadores e não abrem baús.</li>
+          <li>Numa compra da Loja, os Fragmentos são usados primeiro e o Gold completa o que faltar. Você vê antes de confirmar.</li>
+        </ul>
+      </details>
       {carregando && <Skeleton height="120px" label="Carregando a Loja" />}
-      {logado && <Vitrine saldo={saldo} inventario={inventario} avisar={setMsg} />}
-      {logado && <Mercado avisar={setMsg} />}
-      {logado && <Trocas avisar={setMsg} />}
-      {logado && <Envio avisar={setMsg} />}
+      <section class="lj-sec" aria-labelledby="lj-jogo">
+        <h2 id="lj-jogo" class="hub-sec__h" tabIndex={-1}>Loja do jogo</h2>
+        <p class="lj-nota">Vale Gold e Fragmentos.</p>
+        {logado && <Vitrine saldos={saldos} inventario={inventario} avisar={setMsg} />}
+        {SECOES.map((sec) => {
+          const itens = vitrine.filter((i) => i.secao === sec.id);
+          if (!itens.length) return null;
+          return (
+            <Card key={sec.id} title={sec.nome}>
+              <ul class="lj-grade" aria-label={sec.nome}>{itens.map(cartao)}</ul>
+            </Card>
+          );
+        })}
+        <p class="lj-nota">Nas seções fixas, preço fixo, sem sorteio e sem pressa: o que está aqui continua aqui. Comprou, é seu.</p>
+      </section>
       <CompraMoedas pacotes={loja?.pacotes ?? null} />
-      {SECOES.map((sec) => {
-        const itens = vitrine.filter((i) => i.secao === sec.id);
-        if (!itens.length) return null;
-        return (
-          <Card key={sec.id} title={sec.nome}>
-            <ul class="lj-grade" aria-label={sec.nome}>{itens.map(cartao)}</ul>
-          </Card>
-        );
-      })}
-      <p class="lj-nota">Nas seções fixas, preço fixo, sem sorteio e sem pressa: o que está aqui continua aqui. Comprou, é seu.</p>
+      {logado && (
+        <section class="lj-sec lj-entre" aria-labelledby="lj-entre">
+          <h2 id="lj-entre" class="hub-sec__h" tabIndex={-1}>Entre jogadores</h2>
+          <p class="lj-nota">Tudo o que passa de um jogador para outro fica aqui, e só com Gold: anunciar e comprar itens no mercado, trocar itens com amigos e enviar Gold. Fragmentos não circulam entre contas.</p>
+          <Mercado avisar={setMsg} />
+          <Trocas avisar={setMsg} />
+          <Envio avisar={setMsg} />
+        </section>
+      )}
       <div class="sr-only" role="status" aria-live="polite">{msg}</div>
       {msg && <p class="lj-msg" aria-hidden="true">{msg}</p>}
       {conf && (
         <Modal title="Confirmar compra" onClose={() => { if (!ocupado) setConf(null); }}
           actions={<>
             <Button variant="ghost" disabled={ocupado} onClick={() => setConf(null)}>Cancelar</Button>
-            <Button disabled={ocupado} onClick={() => void comprar()}>{ocupado ? 'Comprando…' : `Comprar por ${conf.preco.toLocaleString('pt-BR')} moedas`}</Button>
+            <Button disabled={ocupado} onClick={() => void comprar()}>{ocupado ? 'Comprando…' : `Comprar por ${conf.preco.toLocaleString('pt-BR')}`}</Button>
           </>}>
           <div class="lj-conf">
             <Previa item={conf} />
             <p><b>{conf.nome}</b></p>
-            <p>Custa {conf.preco.toLocaleString('pt-BR')} moedas. Seu saldo: {(saldo ?? 0).toLocaleString('pt-BR')}; depois da compra: {Math.max(0, (saldo ?? 0) - conf.preco).toLocaleString('pt-BR')}.</p>
+            <p>Custa {conf.preco.toLocaleString('pt-BR')}. {saldos && textoPagamento(conf.preco, saldos)}</p>
+            {saldos && <p class="lj-nota">{textoDepois(conf.preco, saldos)}</p>}
           </div>
         </Modal>
       )}

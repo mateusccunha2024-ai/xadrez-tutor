@@ -34,7 +34,7 @@ export default function EscolaAlbum() {
         ) : (
           <p class="muted">{album.ultimoBau === dia ? 'O baú de hoje já foi aberto. Amanhã tem outro, se você fechar a aula do dia.' : 'Feche a aula de hoje no Início para abrir o baú.'}</p>
         )}
-        <p class="album__chances muted">Chances do baú: {(Object.keys(CHANCES) as Raridade[]).map((r) => `${RARIDADE_NOME[r]} ${CHANCES[r]}%`).join(' · ')}. Sem compra e sem moedas: só estudando.</p>
+        <p class="album__chances muted">Chances do baú: {(Object.keys(CHANCES) as Raridade[]).map((r) => `${RARIDADE_NOME[r]} ${CHANCES[r]}%`).join(' · ')}. Sem compra e sem Gold: só estudando.</p>
       </section>
 
       <section aria-labelledby="al-mestre">

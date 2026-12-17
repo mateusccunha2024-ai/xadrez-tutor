@@ -149,12 +149,12 @@ export async function precosMoedas(productIds: string[]): Promise<Record<string,
 
 /** Abre a compra do pacote na Play. Não acknowledge e não consome: quem faz isso é o servidor, depois de creditar. */
 export async function comprarPacoteMoedas(productId: string): Promise<ResultadoCompraPlay> {
-  if (!isNativeAndroid()) return { ok: false, message: 'Compra de moedas só no app Android.' };
+  if (!isNativeAndroid()) return { ok: false, message: 'Compra de Fragmentos só no app Android.' };
   try {
     const { NativePurchases, PURCHASE_TYPE } = await plugin();
     const tx = await NativePurchases.purchaseProduct({ productIdentifier: productId, productType: PURCHASE_TYPE.INAPP, isConsumable: false, autoAcknowledgePurchases: false });
     if (!tx.purchaseToken) return { ok: false, message: 'A loja não devolveu o comprovante. Nada foi cobrado.' };
-    if (tx.purchaseState && tx.purchaseState !== 'PURCHASED' && tx.purchaseState !== '1') return { ok: false, pendente: true, message: 'Pagamento pendente. Assim que a Google confirmar, as moedas chegam.' };
+    if (tx.purchaseState && tx.purchaseState !== 'PURCHASED' && tx.purchaseState !== '1') return { ok: false, pendente: true, message: 'Pagamento pendente. Assim que a Google confirmar, os Fragmentos chegam.' };
     return { ok: true, compra: { productId: tx.productIdentifier || productId, purchaseToken: tx.purchaseToken } };
   } catch (e) {
     const msg = String((e as { message?: string })?.message ?? e).toLowerCase();

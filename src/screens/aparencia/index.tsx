@@ -89,10 +89,10 @@ export default function Aparencia() {
         const ok = temaLiberado(t.id, inventario);
         return (
           <button key={t.id} type="button" role="radio" aria-checked={s[campo] === t.id} class="pf-theme" disabled={!ok}
-            aria-label={ok ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} moedas`} onClick={() => store.update({ [campo]: t.id })}>
+            aria-label={ok ? undefined : `${t.nome}: bloqueado, compre na Loja por ${t.preco} Gold ou Fragmentos`} onClick={() => store.update({ [campo]: t.id })}>
             <span class="pf-theme__sw ap-cor" aria-hidden="true" style={{ background: cor(t) }} />
             <span class="pf-theme__n">{t.nome}</span>
-            {t.acesso === 'loja' && (ok ? <span class="pf-theme__loja">Seu (Loja)</span> : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> {t.preco} moedas</span>)}
+            {t.acesso === 'loja' && (ok ? <span class="pf-theme__loja">Seu (Loja)</span> : <span class="pf-theme__loja"><Icone de="lock" size={14} class="ico-inline" /> {t.preco}</span>)}
           </button>
         );
       })}

@@ -2,6 +2,11 @@
 .lj-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .lj-moedas { display: inline-flex; align-items: center; gap: var(--s-1); font-weight: 800; padding: var(--s-1) var(--s-3); min-height: var(--tap); border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
 .lj-moedas--link:hover { border-color: var(--accent); }
+.lj-moeda { display: inline-flex; align-items: center; gap: var(--s-1); }
+.lj-moeda + .lj-moeda { margin-left: var(--s-2); padding-left: var(--s-2); border-left: 1px solid var(--border); }
+.lj-moeda--gold .ico-inline { color: var(--gold, #e0b23a); }
+.lj-moeda--frag .ico-inline { color: var(--accent); }
+.lj-moeda__nome { font-weight: 600; font-size: .85em; color: var(--muted, inherit); }
 .lj-moedas--link:focus-visible, .lj-btn:focus-visible, .lj-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .lj-nota { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .lj-nota a { color: var(--accent); font-weight: 700; }
@@ -121,3 +126,12 @@ html.sem-animacao .lj-item, html.sem-animacao .lj-item::after { transition: none
 .lj-en__busca .lj-mc__preco { flex: 1; }
 .lj-en__alvo { flex-wrap: wrap; margin-bottom: var(--s-2); }
 .lj-en__nao { flex-basis: 100%; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* Gold e Fragmentos: atalhos, explicação e passo a passo */
+.lj-atalhos { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.lj-passos { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md, 12px); padding: var(--s-2) var(--s-3); }
+.lj-passos > summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: flex; align-items: center; }
+.lj-passos > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lj-passos ol, .lj-passos ul { margin: var(--s-2) 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: var(--s-1); }
+.lj-passos__ir { display: inline-flex; align-items: center; text-decoration: none; margin-top: var(--s-1); }
+.lj-entre { padding-top: var(--s-2); border-top: 1px solid var(--border); }

@@ -37,11 +37,11 @@ export const GUIAS: Record<GuiaId, Guia> = {
   baus: { passos: [
     { titulo: 'Como ganhar baús', texto: 'Abrindo o baú do dia e vencendo partidas (a cada 3 vitórias), até 3 baús grátis por dia. A Liga também dá baú, e a cada 7 baús diários vem um Baú Real.' },
     { titulo: 'Cinco raridades', texto: 'Comum, Raro, Épico, Mítico e Lendário. O Baú Real tem chances melhores; o botão “Chances” mostra os números. Depois de 10 baús sem Épico ou melhor, o próximo garante um.' },
-    { titulo: 'Item repetido', texto: 'Se vier algo que você já tem, ele fica como cópia extra na Coleção, e você pode desmanchar a cópia por moedas.' },
-    { titulo: 'Nunca com dinheiro real', texto: 'Baú só se compra com moedas que você ganhou jogando. E os itens são só visuais: ninguém joga melhor por ter um.' },
+    { titulo: 'Item repetido', texto: 'Se vier algo que você já tem, ele fica como cópia extra na Coleção, e você pode desmanchar a cópia por Gold.' },
+    { titulo: 'Nunca com dinheiro real', texto: 'Baú só se compra com Gold, a moeda que você ganha jogando. Fragmentos não abrem baú. E os itens são só visuais: ninguém joga melhor por ter um.' },
   ] },
   missoes: { passos: [
-    { titulo: 'Missões', texto: 'Você recebe 3 missões por dia e 3 por semana, como resolver puzzles ou vencer uma partida. Cada uma paga moedas e XP.' },
+    { titulo: 'Missões', texto: 'Você recebe 3 missões por dia e 3 por semana, como resolver puzzles ou vencer uma partida. Cada uma paga Gold e XP.' },
     { titulo: 'XP e nível', texto: 'Lições, provas, puzzles e partidas dão XP, e o XP sobe o seu nível. Acertos seguidos fazem combo e rendem mais.' },
     { titulo: 'Sem maratona', texto: 'Existe um teto de XP por dia. Estudar um pouco todo dia ensina mais do que dez horas no domingo. Palavra de professor.' },
   ] },

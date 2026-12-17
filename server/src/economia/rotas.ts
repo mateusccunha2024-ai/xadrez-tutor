@@ -25,7 +25,7 @@ const resp = (data: unknown, status: number, cors: Cors) =>
 const MSGS: Record<string, string> = {
   corpo_invalido: 'Pedido inválido.',
   item_inexistente: 'Esse item não está à venda.',
-  saldo_insuficiente: 'Você não tem moedas suficientes.',
+  saldo_insuficiente: 'Você não tem Gold e Fragmentos suficientes.',
   inventario_cheio: 'Seu inventário está cheio.',
   n_invalido: 'Quantidade inválida.',
   tipo_somente_servidor: 'Esse tipo de evento é contado pelo servidor.',
@@ -34,17 +34,17 @@ const MSGS: Record<string, string> = {
   missao_inexistente: 'Missão não encontrada para hoje.',
   ja_resgatada: 'Essa missão já foi resgatada.',
   missao_incompleta: 'A missão ainda não foi concluída.',
-  produto_invalido: 'Pacote de moedas inválido.',
+  produto_invalido: 'Pacote de Fragmentos inválido.',
   compra_invalida: 'Compra não encontrada na Google Play.',
   compra_nao_concluida: 'A compra ainda não foi concluída na Google Play.',
   compra_ja_usada: 'Essa compra já foi usada.',
   verificacao_indisponivel: 'Não foi possível verificar a compra agora. Tente de novo mais tarde.',
   google_indisponivel: 'A Google Play não respondeu. Tente de novo mais tarde.',
-  menor_de_13: 'Menores de 13 anos não podem comprar moedas. Você pode ganhar moedas jogando!',
-  idade_nao_informada: 'Informe sua idade no perfil para comprar moedas.',
+  menor_de_13: 'Menores de 13 anos não podem comprar Fragmentos. Você pode ganhar Gold jogando!',
+  idade_nao_informada: 'Informe sua idade no perfil para comprar Fragmentos.',
   ja_aberto: 'O baú de hoje já foi aberto. Volte amanhã!',
   sem_bau: 'Você não tem esse baú.',
-  so_moedas_ganhas: 'Baús só podem ser comprados com moedas ganhas jogando.',
+  so_moedas_ganhas: 'Baús só podem ser comprados com Gold, a moeda ganha jogando.',
   estoque_cheio: 'Abra alguns baús antes de comprar mais.',
   muitas_requisicoes: 'Calma! Muitas tentativas, espere um pouco.',
   vitrine_fechada: 'A vitrine está fechada agora.',
@@ -122,10 +122,10 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
     case 'conta_nova': return `O mercado abre quando sua conta tiver ${d.diasMin} dias.`;
     case 'poucas_partidas': return `Jogue ${d.partidasMin} partidas online para usar o mercado.`;
     case 'conta_suspensa': return 'Sua conta está suspensa.';
-    case 'so_moedas_ganhas': return 'No mercado só valem moedas ganhas jogando.';
+    case 'so_moedas_ganhas': return 'No mercado só vale Gold, a moeda ganha jogando.';
     case 'item_em_espera': return `Item comprado no mercado pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
     case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao mercado.';
-    case 'preco_fora_da_faixa': return `O preço precisa ficar entre ${extra.faixa?.min ?? '?'} e ${extra.faixa?.max ?? '?'} moedas.`;
+    case 'preco_fora_da_faixa': return `O preço precisa ficar entre ${extra.faixa?.min ?? '?'} e ${extra.faixa?.max ?? '?'} Gold.`;
     case 'limite_anuncios': return `Você já tem ${d.maxAtivos} anúncios no ar.`;
     case 'limite_compras': return `Você já fez ${d.comprasDia} compras no mercado hoje. Volte amanhã!`;
     case 'mercado_cheio': return 'O mercado está lotado agora. Tente mais tarde.';
@@ -194,22 +194,22 @@ function msgTrocas(codigo: string, d: TrocasDef): string {
 
 function msgEnvio(codigo: string, d: EnvioDef): string {
   switch (codigo) {
-    case 'envio_fechado': return 'O envio de moedas está fechado agora.';
-    case 'envio_bloqueado': return 'O envio de moedas está bloqueado na sua conta. Fale com o suporte.';
-    case 'valor_minimo': return `O menor envio é de ${d.minimo} moedas.`;
-    case 'limite_envio_dia': return `Você pode enviar até ${d.porDia} moedas por dia.`;
-    case 'limite_envio_semana': return `Você pode enviar até ${d.porSemana} moedas por semana.`;
-    case 'limite_recebimento': return 'Essa pessoa já recebeu o máximo de moedas por hoje. As moedas voltaram para você.';
-    case 'moedas_travadas': return `Moedas recebidas só podem ser enviadas de novo ${d.travaH} horas depois.`;
-    case 'so_moedas_ganhas': return 'Só dá para enviar moedas ganhas jogando.';
-    case 'destino_indisponivel': return 'Essa pessoa não pode receber moedas agora. As moedas voltaram para você.';
-    case 'destino_nao_pode': return 'Essa pessoa não pode receber moedas agora.';
+    case 'envio_fechado': return 'O envio de Gold está fechado agora.';
+    case 'envio_bloqueado': return 'O envio de Gold está bloqueado na sua conta. Fale com o suporte.';
+    case 'valor_minimo': return `O menor envio é de ${d.minimo} Gold.`;
+    case 'limite_envio_dia': return `Você pode enviar até ${d.porDia} Gold por dia.`;
+    case 'limite_envio_semana': return `Você pode enviar até ${d.porSemana} Gold por semana.`;
+    case 'limite_recebimento': return 'Essa pessoa já recebeu o máximo de Gold por hoje. O Gold voltou para você.';
+    case 'moedas_travadas': return `Gold recebido só pode ser enviado de novo ${d.travaH} horas depois.`;
+    case 'so_moedas_ganhas': return 'Só dá para enviar Gold. Fragmentos ficam na sua conta.';
+    case 'destino_indisponivel': return 'Essa pessoa não pode receber Gold agora. O Gold voltou para você.';
+    case 'destino_nao_pode': return 'Essa pessoa não pode receber Gold agora.';
     case 'destino_inexistente': return 'Jogador não encontrado.';
-    case 'proprio_usuario': return 'Você não pode enviar moedas para você mesmo.';
+    case 'proprio_usuario': return 'Você não pode enviar Gold para você mesmo.';
     case 'em_andamento': return 'O envio ainda está sendo concluído. Confira o comprovante em alguns minutos.';
     case 'trocas_cheias': return 'O envio está lotado agora. Tente mais tarde.';
     case 'operacao_encerrada': return 'Esse envio já foi usado. Tente de novo.';
-    default: return msgRequisito(codigo, d, 'O envio de moedas') ?? MSGS[codigo] ?? codigo;
+    default: return msgRequisito(codigo, d, 'O envio de Gold') ?? MSGS[codigo] ?? codigo;
   }
 }
 
@@ -269,7 +269,7 @@ export async function handleEconomia(
     if (!item || (!item.ativo && !eu.inventario?.includes(item.id))) return falha('item_inexistente', 404, cors);
     const r = await doConta(env, eu.id, 'comprar', { itemId: item.id, preco: item.preco });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, itemId: item.id, preco: item.preco, saldo: r.j.saldo, jaTinha: r.j.jaTinha, inventario: r.j.inventario }, 200, cors);
+    return resp({ ok: true, itemId: item.id, preco: item.preco, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, jaTinha: r.j.jaTinha, inventario: r.j.inventario }, 200, cors);
   }
 
   if (path === '/online/vitrine' && metodo === 'GET') {
@@ -323,7 +323,7 @@ export async function handleEconomia(
     const eco = await carregarEconomia(env);
     const r = await doConta(env, eu.id, 'resgatar', { ...ctxMissoes(eco, now), missaoId: b.missaoId, mult: multiplicadorMoedas(eco, now), teto: eco.tetoMoedasDia });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, limitadoPeloTeto: r.j.limitadoPeloTeto, ganhou: r.j.ganhou, saldo: r.j.saldo, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), multiplicador: multiplicadorMoedas(eco, now), missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
+    return resp({ ok: true, limitadoPeloTeto: r.j.limitadoPeloTeto, ganhou: r.j.ganhou, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), multiplicador: multiplicadorMoedas(eco, now), missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
   }
 
   if (path === '/online/bau' && metodo === 'POST') {
@@ -334,7 +334,7 @@ export async function handleEconomia(
     const proximoEm = proximoDiaBR(now);
     if (r.status === 409) return resp({ erro: MSGS.ja_aberto, codigo: 'ja_aberto', proximoEm }, 409, cors);
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
+    return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
   }
 
   if (path === '/online/mercado' || path.startsWith('/online/mercado/')) {
@@ -525,7 +525,7 @@ export async function handleEconomia(
         await env.KV.put(marca, JSON.stringify({ productId: pacote.productId, em: now }), { expirationTtl: 7 * 86_400 });
       }
     };
-    const jaCreditado = async () => { await confirmar(); return resp({ ok: true, creditado: false, jaCreditado: true, saldo: (await montarCarteira(env, eu.id, now, eco)).moedas }, 200, cors); };
+    const jaCreditado = async () => { await confirmar(); const cart = await montarCarteira(env, eu.id, now, eco); return resp({ ok: true, creditado: false, jaCreditado: true, saldo: cart.moedas, moedasGanhas: cart.moedasGanhas }, 200, cors); };
     if (await tem()) return jaCreditado();
     const v = await verifyConsumable(env, deps, b.purchaseToken, pacote.productId);
     if (!v.ok) return falha(v.erro, v.status, cors);
@@ -546,7 +546,7 @@ export async function handleEconomia(
     await env.KV.put(donoDaCompra(hash), JSON.stringify({ conta: eu.id, qtd: pacote.moedas }));
     // confirma a compra na Play (sem isso a Google estorna em 3 dias e as moedas ficariam); falha aqui não desfaz o crédito
     await confirmar();
-    return resp({ ok: true, creditado: r.j.creditado, moedas: pacote.moedas, saldo: r.j.saldo }, 200, cors);
+    return resp({ ok: true, creditado: r.j.creditado, moedas: pacote.moedas, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas }, 200, cors);
   }
 
   return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);

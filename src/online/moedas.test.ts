@@ -9,7 +9,7 @@ const OKPLAY = async () => ({ ok: true as const, compra: C });
 describe('bloqueio da compra de moedas', () => {
   it('fora do Android: só no app (mensagem do dono)', () => {
     expect(bloqueioCompraMoedas({ android: false, conta: true, maior13: true })).toBe('web');
-    expect(TEXTO_BLOQUEIO.web).toBe('Compra de moedas só no app Android; moedas também vêm das missões e do baú.');
+    expect(TEXTO_BLOQUEIO.web).toBe('Fragmentos só se compram no app Android. Gold vem de graça nas missões e no baú.');
   });
   it('sem conta, idade não informada e menor de 13 bloqueiam; 13+ com conta libera', () => {
     expect(bloqueioCompraMoedas({ android: true, conta: false, maior13: true })).toBe('sem-conta');

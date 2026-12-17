@@ -92,7 +92,7 @@ export function LigaCard({ token }: { token: string }) {
             <button type="button" class="jx-link" onClick={() => void navigator.share({ text: textoCompartilhar(l)! }).catch(() => {})}>Compartilhar minha posição</button>
           )}
           {l.ultimo?.bau && !l.ultimo.bauPego && <Button onClick={() => void abrirBau()}><Icone de="trophy" size={18} /> Abrir baú da liga ({l.ultimo.pos}º lugar)</Button>}
-          {bau !== null && <p class="rk-quase" role="status">+{bau} moedas do baú da liga!</p>}
+          {bau !== null && <p class="rk-quase" role="status">+{bau} Gold do baú da liga!</p>}
         </div>
       </Card>
       {aberto && promo && l.ultimo && (

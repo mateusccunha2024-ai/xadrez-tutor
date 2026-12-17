@@ -27,7 +27,7 @@ import '../loja/loja.css';
 import './colecao.css';
 
 type Aba = 'baus' | 'itens' | 'moedas';
-const ABAS: [Aba, string][] = [['baus', 'Baús'], ['itens', 'Inventário'], ['moedas', 'Moedas']];
+const ABAS: [Aba, string][] = [['baus', 'Baús'], ['itens', 'Inventário'], ['moedas', 'Carteira']];
 const TIPOS: [TipoSkin | '', string][] = [
   ['', 'Todos os itens'],
   ['hans', 'Acessórios do Clever Hans'],
@@ -56,7 +56,7 @@ function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
         <thead><tr><th>Raridade</th><th>Chance</th><th>Repetido vira</th></tr></thead>
         <tbody>
           {RARIDADES_SKIN.map((r) => (
-            <tr key={r} class={`cl-r-${r}`}><td><span class="cl-selo">{NOME_RARIDADE[r]}</span></td><td>{pct(BAUS[tipo].chances[r])}</td><td>{MOEDAS_REPETIDO[r]} moedas</td></tr>
+            <tr key={r} class={`cl-r-${r}`}><td><span class="cl-selo">{NOME_RARIDADE[r]}</span></td><td>{pct(BAUS[tipo].chances[r])}</td><td>{MOEDAS_REPETIDO[r]} Gold</td></tr>
           ))}
         </tbody>
       </table>
@@ -82,19 +82,19 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: 
       <Modal title={extras ? 'Desmanchar cópias?' : 'Desmanchar item?'} onClose={() => { if (!ocupado) setConfirmar(0); }}
         actions={<>
           <Button variant="ghost" disabled={ocupado} onClick={() => setConfirmar(0)}>Cancelar</Button>
-          <Button disabled={ocupado} onClick={() => void desmanchar(confirmar)}>{ocupado ? 'Desmanchando…' : `Desmanchar por ${moedas} moedas`}</Button>
+          <Button disabled={ocupado} onClick={() => void desmanchar(confirmar)}>{ocupado ? 'Desmanchando…' : `Desmanchar por ${moedas} Gold`}</Button>
         </>}>
         {extras
-          ? <p>{confirmar === 1 ? 'Uma cópia extra' : `${confirmar} cópias extras`} de <b>{s.nome}</b> {confirmar === 1 ? 'vira' : 'viram'} {moedas} moedas ganhas. O item continua na sua Coleção.</p>
-          : <p><b>{s.nome}</b> sai da sua Coleção e vira {moedas} moedas ganhas. Para ter o item de novo, só por baú ou vitrine.</p>}
+          ? <p>{confirmar === 1 ? 'Uma cópia extra' : `${confirmar} cópias extras`} de <b>{s.nome}</b> {confirmar === 1 ? 'vira' : 'viram'} {moedas} Gold. O item continua na sua Coleção.</p>
+          : <p><b>{s.nome}</b> sai da sua Coleção e vira {moedas} Gold. Para ter o item de novo, só por baú ou vitrine.</p>}
       </Modal>
     );
   }
   return (
     <Modal title={s.nome} onClose={onClose} actions={<>
-      {meu && extras > 0 && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar 1 cópia ({valor} moedas)</Button>}
-      {meu && extras > 1 && <Button variant="ghost" onClick={() => setConfirmar(extras)}>Desmanchar as {extras} cópias ({valor * extras} moedas)</Button>}
-      {podeItem && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar ({valor} moedas)</Button>}
+      {meu && extras > 0 && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar 1 cópia ({valor} Gold)</Button>}
+      {meu && extras > 1 && <Button variant="ghost" onClick={() => setConfirmar(extras)}>Desmanchar as {extras} cópias ({valor * extras} Gold)</Button>}
+      {podeItem && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar ({valor} Gold)</Button>}
       {meu && (extras > 0 || podeItem) && <Button variant="ghost" onClick={onVender}>Vender no mercado</Button>}
       <Button onClick={onClose}>Fechar</Button>
     </>}>
@@ -105,7 +105,7 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: 
         <p>Sai em: <b>{fontes.map((t) => BAUS[t].nome).join(' ou ')}</b></p>
         {meu && extras > 0 && <p>Você tem <b>{extras + 1} cópias</b>: uma na coleção e {extras === 1 ? '1 extra' : `${extras} extras`}, que vieram de baús repetidos.</p>}
         {s.saiba && <div class="cl-saiba"><b>Saiba mais</b><p>{s.saiba}</p></div>}
-        {meu && preso && <p class="cl-nota">A cópia da sua coleção está presa à conta (presente, item dado pela equipe ou compra com moedas da Play) e não pode ser desmanchada.{extras > 0 && ' As cópias extras podem.'}</p>}
+        {meu && preso && <p class="cl-nota">A cópia da sua coleção está presa à conta (presente, item dado pela equipe ou compra com Fragmentos) e não pode ser desmanchada.{extras > 0 && ' As cópias extras podem.'}</p>}
         {meu && !preso && uso && extras === 0 && <p class="cl-nota">Tire o item de uso para poder desmanchá-lo.</p>}
       </div>
     </Modal>
@@ -174,14 +174,14 @@ export default function Colecao() {
     const eramExtras = extrasDe(s.id) >= qtd;
     try {
       const r = await economia.desmanchar(token, s.id, qtd);
-      guardarPosse({ moedas: r.saldo, inventario: r.inventario });
+      guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
       setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
       setFicha(null);
       setErro('');
       somMoedas(Math.min(6, 2 + qtd));
-      setAviso(!eramExtras ? `${s.nome} foi desmanchado e virou ${r.moedas} moedas.`
-        : qtd === 1 ? `Uma cópia extra de ${s.nome} virou ${r.moedas} moedas. O item continua na sua Coleção.`
-          : `${qtd} cópias extras de ${s.nome} viraram ${r.moedas} moedas. O item continua na sua Coleção.`);
+      setAviso(!eramExtras ? `${s.nome} foi desmanchado e virou ${r.moedas} Gold.`
+        : qtd === 1 ? `Uma cópia extra de ${s.nome} virou ${r.moedas} Gold. O item continua na sua Coleção.`
+          : `${qtd} cópias extras de ${s.nome} viraram ${r.moedas} Gold. O item continua na sua Coleção.`);
     } catch (e) {
       setFicha(null);
       setErro(e instanceof ApiError && e.codigo === 'item_preso' ? 'Esse item está preso à sua conta e não pode ser desmanchado.' : 'Não deu para desmanchar agora. Nada mudou; tente de novo daqui a pouco.');
@@ -199,7 +199,7 @@ export default function Colecao() {
     if (acao === 'abrir') setAbrindo({ bau, r: null });
     try {
       const j = await economia.bauSkin(token, acao, bau);
-      guardarPosse({ moedas: j.saldo, inventario: j.inventario });
+      guardarPosse({ moedas: j.saldo, moedasGanhas: j.moedasGanhas, inventario: j.inventario });
       setCarteira((c) => c && { ...c, moedas: j.saldo, inventario: j.inventario, baus: j.baus, moedasGanhas: j.moedasGanhas, ...(j.copias ? { copias: normalizarCopias(j.copias) } : {}) });
       if (acao === 'comprar') { somCompra(); setAviso(`${BAUS[bau].nome} comprado. Toque nele para abrir.`); }
       if (acao === 'abrir' && j.item && j.raridade) setAbrindo({ bau, r: { item: j.item, raridade: j.raridade, repetido: !!j.repetido, moedas: j.moedas ?? 0, garantido: j.garantido, copia: !!j.copia } });
@@ -245,7 +245,7 @@ export default function Colecao() {
                     </button>
                     <b class="cl-qtd">{baus ? `Você tem ${n}` : ''}</b>
                     <Button full disabled={!n || !!abrindo} onClick={() => void agir('abrir', t)}>Abrir</Button>
-                    <Button full variant="secondary" disabled={!baus || (ganhas ?? 0) < BAUS[t].preco} onClick={() => void agir('comprar', t)}>Comprar por {BAUS[t].preco} moedas</Button>
+                    <Button full variant="secondary" disabled={!baus || (ganhas ?? 0) < BAUS[t].preco} onClick={() => void agir('comprar', t)}>Comprar por {BAUS[t].preco} Gold</Button>
                     <button type="button" class="chip" onClick={() => setChances(t)}>Chances</button>
                   </div>
                 </Card>
@@ -253,13 +253,13 @@ export default function Colecao() {
             })}
           </div>
           {baus && (
-            <p class="cl-nota">Moedas ganhas jogando: <b>{ganhas}</b>. Baús grátis hoje: {baus.gratisHoje}/{LIMITE_GRATIS_DIA}. Próximo Épico garantido em até {Math.max(1, GARANTIA_EPICO + 1 - baus.semEpico)} baús.</p>
+            <p class="cl-nota">Seu Gold: <b>{ganhas}</b>. Baús grátis hoje: {baus.gratisHoje}/{LIMITE_GRATIS_DIA}. Próximo Épico garantido em até {Math.max(1, GARANTIA_EPICO + 1 - baus.semEpico)} baús.</p>
           )}
           <Card title="Como ganhar baús">
             <ul class="cl-como">
               <li>Abra o baú diário do Início: vem 1 Baú de Madeira. A cada {DIAS_POR_BAU_REAL} abertos (não precisa ser seguido), 1 Baú Real.</li>
               <li>Vença {VITORIAS_POR_BAU} partidas{baus ? ` (você está em ${baus.vitorias % VITORIAS_POR_BAU}/${VITORIAS_POR_BAU})` : ''}: 1 Baú de Madeira.</li>
-              <li>Vença bots: cada vitória dá moedas (mais contra bots mais fortes, até {BOTS_PADRAO.porDia} vitórias por dia). A primeira vitória do dia contra um bot Avançado (rating {INICIO_FAIXA.avancado}+) dá 1 {BAUS.prata.nome}; contra um Mestre ({INICIO_FAIXA.mestre}+), 1 {BAUS.real.nome}.</li>
+              <li>Vença bots: cada vitória dá Gold (mais contra bots mais fortes, até {BOTS_PADRAO.porDia} vitórias por dia). A primeira vitória do dia contra um bot Avançado (rating {INICIO_FAIXA.avancado}+) dá 1 {BAUS.prata.nome}; contra um Mestre ({INICIO_FAIXA.mestre}+), 1 {BAUS.real.nome}.</li>
               <li>Complete todas as missões do dia: 1 Baú de Madeira.</li>
               <li>Cada missão da semana: 1 Baú Real.</li>
               <li>Pontue na Liga: no começo da semana seguinte chega um baú.</li>
@@ -372,9 +372,13 @@ export default function Colecao() {
 
       {aba === 'moedas' && (
         <>
-          <Card title="Suas moedas">
-            <p>Saldo: <b>{carteira?.moedas ?? posse.moedas ?? 0}</b>{ganhas !== undefined && <> · ganhas jogando: <b>{ganhas}</b></>}</p>
-            <p class="cl-nota">Só moedas ganhas jogando abrem baús. Moedas compradas valem para os itens de preço fixo da Loja.</p>
+          <Card title="Sua carteira">
+            {(() => {
+              const total = carteira?.moedas ?? posse.moedas ?? 0;
+              const gold = Math.min(total, ganhas ?? total);
+              return <p>Gold: <b>{gold.toLocaleString('pt-BR')}</b> · Fragmentos: <b>{(total - gold).toLocaleString('pt-BR')}</b></p>;
+            })()}
+            <p class="cl-nota">Gold você ganha jogando: abre baús, compra na Loja e no mercado, e pode ser enviado a outros jogadores. Fragmentos são comprados na Play e compram tudo da Loja do jogo, mas ficam só com você.</p>
             <Button variant="secondary" href="#/loja">Abrir a Loja</Button>
           </Card>
           <CompraMoedas pacotes={null} />
@@ -385,7 +389,7 @@ export default function Colecao() {
         extras={inventario.includes(ficha.id) ? extrasDe(ficha.id) : 0} onClose={() => setFicha(null)} onDesmanchar={(qtd) => desmanchar(ficha, qtd)}
         onVender={() => { setVender(ficha); setFicha(null); }} />}
       {vender && <VenderMercado s={vender} onClose={() => setVender(null)} onAnunciado={(r, texto) => {
-        guardarPosse({ moedas: r.saldo, inventario: r.inventario });
+        guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
         setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
         setVender(null);
         setErro('');

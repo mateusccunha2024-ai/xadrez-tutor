@@ -149,7 +149,7 @@ export function BauDiario() {
           const c = normalizarCarteira(await economia.carteira(lerConta()!.token));
           if (!vivo.current || !c) return;
           setAberto(!!c.bau?.abertoHoje);
-          setSaldo(c.moedas);
+          setSaldo(c.moedasGanhas ?? c.moedas);
         } catch { /* offline: o botão tenta na hora */ }
         if (vivo.current) setCarregado(true);
       })();
@@ -167,9 +167,10 @@ export function BauDiario() {
         const r = await economia.bau(token);
         if (!vivo.current) return;
         setAberto(true);
-        setSaldo(r.saldo);
+        setSaldo(r.moedasGanhas ?? r.saldo);
+        guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
         setRar(r.ganhou.raridade);
-        setMsg(`Baú ${ROTULO_RARIDADE[r.ganhou.raridade] ?? ''}: você ganhou ${r.ganhou.moedas} moedas e ${r.ganhou.xp} XP!`);
+        setMsg(`Baú ${ROTULO_RARIDADE[r.ganhou.raridade] ?? ''}: você ganhou ${r.ganhou.moedas} Gold e ${r.ganhou.xp} XP!`);
         setPremio(r); // o baú abre no Palco; confete e "+N" voando vêm ao fechar
         creditarXpServidor(r.xp, r.ganhou.xp); // se subir de nível, a tela de nível espera o baú na fila
       } catch (e) {
@@ -187,7 +188,7 @@ export function BauDiario() {
     if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: document.querySelector('.lj-moedas--home') ?? `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
     if (btn.current && r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: btn.current, para: `#${ID_BARRA_XP}`, tom: 'xp' });
   };
-  const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia: moedas, XP e um baú de skins (até 3 grátis por dia).');
+  const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia: Gold, XP e um baú de skins (até 3 grátis por dia).');
   return (
     <section class="jx-bau" aria-labelledby="jx-bau-t">
       <button ref={btn} type="button" class={`jx-bau__btn${abrindo ? ' jx-bau__btn--abrindo' : ''}${aberto ? ' jx-bau__btn--aberto' : ''}${rar ? ` jx-bau__btn--${rar}` : ''}`} onClick={abrir} disabled={!conta || aberto || abrindo || !carregado}
@@ -200,7 +201,7 @@ export function BauDiario() {
         {conta && aberto && <a class="jx-bau__s" href="#/colecao">Ver seus baús na Coleção</a>}
       </div>
       {premio && <BauPalco raridade={premio.ganhou.raridade} moedas={premio.ganhou.moedas} xp={premio.ganhou.xp} onFechar={fecharPremio} />}
-      {saldo !== null && <span class="jx-moedas" id={ID_MOEDAS_BAU} aria-label={`${saldo} moedas`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={saldo} /></span>}
+      {saldo !== null && <span class="jx-moedas" id={ID_MOEDAS_BAU} aria-label={`${saldo} Gold`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={saldo} /></span>}
     </section>
   );
 }
@@ -218,7 +219,7 @@ function Cartao({ m, ocupada, onResgatar }: { m: MissaoServidor; ocupada: boolea
       <div class="jx-missao__corpo">
         <span class="jx-missao__t">{m.texto}</span>
         <div class="jx-barra__trilho jx-missao__trilho" role="progressbar" aria-valuemin={0} aria-valuemax={m.meta} aria-valuenow={p} aria-label={`${m.texto}: ${p} de ${m.meta}`}><i style={{ width: `${pct}%` }} /></div>
-        <span class="jx-missao__s">{p}/{m.meta} · {m.recompensa.moedas} moedas e {m.recompensa.xp} XP</span>
+        <span class="jx-missao__s">{p}/{m.meta} · {m.recompensa.moedas} Gold e {m.recompensa.xp} XP</span>
       </div>
       <button type="button" class="jx-missao__btn" disabled={!pronta || ocupada} onClick={(e) => onResgatar(m, e.currentTarget as HTMLElement)}
         aria-label={resgatada(m) ? `${m.texto}: já resgatada` : `Resgatar: ${m.texto}`}>
@@ -247,7 +248,7 @@ export function PainelMissoes() {
       if (!vivo.current) return;
       if (!c) { setEst({ t: 'offline' }); return; }
       gravarXpServidor(c.xp);
-      guardarPosse({ moedas: c.moedas, inventario: c.inventario });
+      guardarPosse({ moedas: c.moedas, moedasGanhas: c.moedasGanhas, inventario: c.inventario });
       setEst({ t: 'ok', c });
     } catch { if (vivo.current) setEst({ t: 'offline' }); }
   };
@@ -265,10 +266,10 @@ export function PainelMissoes() {
       const r = await economia.resgatar(token, m.id);
       if (!vivo.current) return;
       setEst((e) => (e.t === 'ok' ? { t: 'ok', c: { ...e.c, moedas: r.saldo, xp: r.xp, nivel: r.nivel, missoes: normalizarCarteira({ ...e.c, missoes: r.missoes })!.missoes } } : e));
-      guardarPosse({ moedas: r.saldo });
+      guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
       if (r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: el, para: `#${ID_MOEDAS}`, tom: 'moeda' });
       if (r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: el, para: `#${ID_BARRA_XP}`, tom: 'xp' });
-      setMsg(`Missão resgatada: ${r.ganhou.moedas} moedas e ${r.ganhou.xp} XP.`);
+      setMsg(`Missão resgatada: ${r.ganhou.moedas} Gold e ${r.ganhou.xp} XP.`);
       creditarXpServidor(r.xp, r.ganhou.xp); // atualiza a barra e abre a tela de nível, se subiu
     } catch (e) {
       const mot = motivoResgate(e);
@@ -290,10 +291,10 @@ export function PainelMissoes() {
         {est.t === 'ok' && <ContadorMoedas />}
       </div>
       {est.t === 'carregando' && <p class="muted" aria-busy="true">Carregando missões…</p>}
-      {est.t === 'sem-conta' && <p class="muted">Entre na sua conta (Perfil) para ver as missões e ganhar moedas. Seu estudo continua valendo XP e fica guardado.</p>}
+      {est.t === 'sem-conta' && <p class="muted">Entre na sua conta (Perfil) para ver as missões e ganhar Gold. Seu estudo continua valendo XP e fica guardado.</p>}
       {est.t === 'offline' && <p class="muted">Sem conexão com o servidor agora. Seu progresso fica guardado e é enviado depois. <button type="button" class="jx-link" onClick={() => void carregar()}>Tentar de novo</button></p>}
       {est.t === 'ok' && (<>
-        {est.c.evento && <p class="jx-evento">Evento: {est.c.evento.nome} (moedas x{est.c.evento.multiplicador})</p>}
+        {est.c.evento && <p class="jx-evento">Evento: {est.c.evento.nome} (Gold x{est.c.evento.multiplicador})</p>}
         {lista('Do dia', est.c.missoes.diarias)}
         {lista('Da semana', est.c.missoes.semanais)}
       </>)}
