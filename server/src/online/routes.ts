@@ -196,14 +196,18 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- tudo abaixo exige token ----
   const eu = await autenticar(request, url, env);
   if (!eu) return falha('nao_autorizado', 401, cors);
-  // limite por conta: 90 pedidos/min (a fila pergunta a cada ~3 s)
-  if (!ehMensagem && !(env.RATE_LIMITER ? (await env.RATE_LIMITER.limit({ key: `acc:${eu.id}` })).success : (await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok)) {
-    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  // O limitador nativo é a barreira rápida; o DO mantém o teto exato por conta mesmo quando o binding existe.
+  if (!ehMensagem) {
+    const nativo = !env.RATE_LIMITER || (await env.RATE_LIMITER.limit({ key: `acc:${eu.id}` })).success;
+    const exato = (await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok;
+    if (!nativo || !exato) return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
-  // mensagens: teto por CONTA somando todas as conversas (o teto por IP acima não basta trocando de rede)
-  if (ehMensagem && env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: `msg:${eu.id}` })).success) {
-    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  // Mensagens têm teto próprio por conta, somando todas as conversas e redes utilizadas.
+  if (ehMensagem) {
+    const nativo = !env.RATE_LIMITER || (await env.RATE_LIMITER.limit({ key: `msg:${eu.id}` })).success;
+    const exato = (await counterOp(env, `online:msg:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 120, ttl: 180 })).ok;
+    if (!nativo || !exato) return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
   // ---- excluir a própria conta (LGPD art. 18 e regra da Play): vale até para conta suspensa ----
