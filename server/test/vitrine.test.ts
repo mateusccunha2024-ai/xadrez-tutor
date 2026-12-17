@@ -5,7 +5,6 @@ import { MOEDAS_REPETIDO, SKINS, skinPorId } from '../src/economia/skins';
 import { comprarOferta, desmancharItem, ofertasDaRodada, raridadeDaVaga, rodadaDe, VAGAS } from '../src/economia/vitrine';
 import { handle, jsonRes, mkDeps, mkEnvOnline, type MemKV } from './helpers';
 
-const H = 3600_000;
 /** 17/12/2026 às 10h de Brasília (13h UTC). */
 const NOW = Date.UTC(2026, 11, 17, 13);
 const precos = PADRAO.vitrine.precos;

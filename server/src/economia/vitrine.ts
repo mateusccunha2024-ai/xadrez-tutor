@@ -45,10 +45,15 @@ export function ofertasDaRodada(n: number, precos: Record<RaridadeSkin, number>,
   const ofertas: Oferta[] = [];
   for (let vaga = 0; vaga < VAGAS; vaga++) {
     const raridade = raridadeDaVaga(vaga, hash32(`vitrine|${n}|${vaga}|r`) % 1000);
-    const opcoes = catalogo.filter((s) => s.r === raridade && !usados.has(s.id));
-    if (!opcoes.length) continue;
-    const ordem = [...opcoes].sort((a, b) => hash32(`vitrine|${n}|${vaga}|${a.id}`) - hash32(`vitrine|${n}|${vaga}|${b.id}`) || (a.id < b.id ? -1 : 1));
-    const s = ordem[0];
+    // o item de menor hash entre os da raridade (uma passada só, sem ordenar a lista)
+    let s: Skin | undefined;
+    let menor = Infinity;
+    for (const x of catalogo) {
+      if (x.r !== raridade || usados.has(x.id)) continue;
+      const h = hash32(`vitrine|${n}|${vaga}|${x.id}`);
+      if (h < menor || (h === menor && s && x.id < s.id)) { menor = h; s = x; }
+    }
+    if (!s) continue;
     usados.add(s.id);
     const presente = vaga === 0;
     ofertas.push({ vaga, itemId: s.id, raridade, preco: presente ? 0 : precos[raridade], presente });
