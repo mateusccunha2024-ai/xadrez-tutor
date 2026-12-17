@@ -97,6 +97,19 @@ export const FUNDOS: FundoDef[] = [
   { id: 'vulcao', nome: 'Reino vulcânico', tom: 'escuro', categoria: 'Fantasia', imagem: `${BASE}backgrounds/vulcao.svg`, svg: () => svg(cheio('#160f17')) },
   { id: 'travertino', nome: 'Travertino romano', tom: 'claro', categoria: 'Materiais', imagem: `${BASE}backgrounds/travertino.svg`, svg: () => svg(cheio('#d8cbb6')) },
   { id: 'ametista', nome: 'Ametista facetada', tom: 'escuro', categoria: 'Fantasia', imagem: `${BASE}backgrounds/ametista.svg`, svg: () => svg(cheio('#33254f')) },
+  // ---------- expansão premium: materiais e ambientes autorais ----------
+  { id: 'mogno', nome: 'Mogno brasileiro', tom: 'escuro', categoria: 'Materiais', imagem: `${BASE}backgrounds/mogno.svg`, svg: () => svg(cheio('#d18b68')) },
+  { id: 'ebano', nome: 'Ébano acetinado', tom: 'escuro', categoria: 'Materiais', imagem: `${BASE}backgrounds/ebano.svg`, svg: () => svg(cheio('#8e9aa5')) },
+  { id: 'marmore-verde', nome: 'Verde serpentino', tom: 'escuro', categoria: 'Materiais', imagem: `${BASE}backgrounds/marmore-verde.svg`, svg: () => svg(cheio('#b9cbb0')) },
+  { id: 'onix', nome: 'Ônix negro', tom: 'escuro', categoria: 'Materiais', imagem: `${BASE}backgrounds/onix.svg`, svg: () => svg(cheio('#d5b77c')) },
+  { id: 'sala-torneio', nome: 'Grande salão', tom: 'escuro', categoria: 'Cinematográficos', imagem: `${BASE}backgrounds/sala-torneio.svg`, svg: () => svg(cheio('#e2b77d')) },
+  { id: 'clube-privado', nome: 'Clube reservado', tom: 'escuro', categoria: 'Cinematográficos', imagem: `${BASE}backgrounds/clube-privado.svg`, svg: () => svg(cheio('#d4a45e')) },
+  { id: 'estudio-cinema', nome: 'Estúdio noir', tom: 'escuro', categoria: 'Cinematográficos', imagem: `${BASE}backgrounds/estudio-cinema.svg`, svg: () => svg(cheio('#b5d4e8')) },
+  { id: 'azul-petroleo', nome: 'Azul petróleo', tom: 'escuro', categoria: 'Atmosferas', imagem: `${BASE}backgrounds/azul-petroleo.svg`, svg: () => svg(cheio('#9ce2dc')) },
+  { id: 'carmesim', nome: 'Seda carmesim', tom: 'escuro', categoria: 'Atmosferas', imagem: `${BASE}backgrounds/carmesim.svg`, svg: () => svg(cheio('#ef9b9e')) },
+  { id: 'ouro-noturno', nome: 'Ouro noturno', tom: 'escuro', categoria: 'Minimalistas', imagem: `${BASE}backgrounds/ouro-noturno.svg`, svg: () => svg(cheio('#f0d69a')) },
+  { id: 'gotico', nome: 'Catedral gótica', tom: 'escuro', categoria: 'Cinematográficos', imagem: `${BASE}backgrounds/gotico.svg`, svg: () => svg(cheio('#c5d9e7')) },
+  { id: 'couro', nome: 'Couro artesanal', tom: 'escuro', categoria: 'Materiais', imagem: `${BASE}backgrounds/couro.svg`, svg: () => svg(cheio('#d4a17c')) },
   // ---------- fundos dos baús (ids bx-*, liberados pelo inventário) ----------
   { id: 'bx-colinas', categoria: 'Colecionáveis', nome: 'Colinas', tom: 'claro', svg: () => svg(`${cheio('#cfeeff')}${circ(280, 130, 46, '#ffe27a')}`
     + [['#a9dc8c', 470], ['#7cc26a', 560], ['#559e4f', 640]].map(([c, y]) => `<path fill="${c}" d="M0 ${y}q90 -90 180 0t180 0V720H0z"/>`).join('')) },

@@ -15,7 +15,7 @@ describe('planos de fundo', () => {
   });
   it('assets premium têm dimensões vetoriais 2048×2048 e categoria', () => {
     const assets = FUNDOS.filter((f) => f.imagem);
-    expect(assets).toHaveLength(22);
+    expect(assets).toHaveLength(34);
     for (const f of assets) {
       expect(f.categoria, f.id).toBeTruthy();
       const partes = f.imagem!.split('/');
