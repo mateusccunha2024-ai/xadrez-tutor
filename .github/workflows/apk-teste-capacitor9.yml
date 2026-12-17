@@ -1,0 +1,38 @@
+# TEMPORÁRIO: só confere se o APK compila com o Capacitor 9. Não publica nada e não usa segredos.
+# Apagar antes de juntar na main.
+name: APK de teste (Capacitor 9)
+
+on:
+  push:
+    branches: [deps/capacitor-9]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build web e sync
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+          git status --short android
+      - name: Compilar APK (debug e release sem assinatura)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease
+          ls -la app/build/outputs/apk/*/
