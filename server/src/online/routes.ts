@@ -20,6 +20,7 @@ import type { SocRec } from '../social/soc';
 import { detectarMime } from '../social/midia';
 import { excluirConta } from '../admin/excluir';
 import { auditar } from '../admin/auditoria';
+import { readTextLimited } from '../body';
 
 const MAX_AVATAR_BYTES = 150_000;
 const AVATAR_PRESET_RE = /^[a-z]{2,10}-[a-z]{2,10}$/;
@@ -85,8 +86,8 @@ function codigoAleatorio(): string {
 
 async function corpo(request: Request, max = 4096): Promise<Record<string, any> | null> {
   try {
-    const t = await request.text();
-    if (t.length > max) return null;
+    const t = await readTextLimited(request, max);
+    if (t === null) return null;
     const v = t ? JSON.parse(t) : {};
     return v && typeof v === 'object' ? v : null;
   } catch {
@@ -196,14 +197,18 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- tudo abaixo exige token ----
   const eu = await autenticar(request, url, env);
   if (!eu) return falha('nao_autorizado', 401, cors);
-  // limite por conta: 90 pedidos/min (a fila pergunta a cada ~3 s)
-  if (!ehMensagem && !(env.RATE_LIMITER ? (await env.RATE_LIMITER.limit({ key: `acc:${eu.id}` })).success : (await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok)) {
-    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  // O limitador nativo é a barreira rápida; o DO mantém o teto exato por conta mesmo quando o binding existe.
+  if (!ehMensagem) {
+    const nativo = !env.RATE_LIMITER || (await env.RATE_LIMITER.limit({ key: `acc:${eu.id}` })).success;
+    const exato = (await counterOp(env, `online:acc:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 90, ttl: 180 })).ok;
+    if (!nativo || !exato) return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
-  // mensagens: teto por CONTA somando todas as conversas (o teto por IP acima não basta trocando de rede)
-  if (ehMensagem && env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: `msg:${eu.id}` })).success) {
-    return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
+  // Mensagens têm teto próprio por conta, somando todas as conversas e redes utilizadas.
+  if (ehMensagem) {
+    const nativo = !env.RATE_LIMITER || (await env.RATE_LIMITER.limit({ key: `msg:${eu.id}` })).success;
+    const exato = (await counterOp(env, `online:msg:${eu.id}:${minuto(now)}`, { op: 'incr', limit: 120, ttl: 180 })).ok;
+    if (!nativo || !exato) return resp({ erro: MSGS.muitas_requisicoes, codigo: 'muitas_requisicoes' }, 429, { ...cors, 'retry-after': '60' });
   }
 
   // ---- excluir a própria conta (LGPD art. 18 e regra da Play): vale até para conta suspensa ----
@@ -249,7 +254,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       // ?base=<em> = versão do progresso que o aparelho conhece; a conta recusa (409) se a dela for mais nova
       const base = url.searchParams.get('base');
       const alvo = base !== null && /^\d{1,15}$/.test(base) ? `https://conta/prog/set?base=${base}` : 'https://conta/prog/set';
-      const r = await contaStub(env, eu.id).fetch(alvo, { method: 'POST', body: await request.text() });
+      const progresso = await readTextLimited(request, 1_600_000);
+      if (progresso === null) return falha('corpo_invalido', 413, cors);
+      const r = await contaStub(env, eu.id).fetch(alvo, { method: 'POST', body: progresso });
       const j = (await r.json()) as Record<string, unknown>;
       return r.status === 409 ? resp({ erro: MSGS.progresso_desatualizado, ...j }, 409, cors) : resp(j, r.status, cors);
     }

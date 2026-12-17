@@ -43,3 +43,17 @@ button.chip, a.chip { min-height: var(--tap); }
 .perguntas-hans { display: flex; flex-wrap: wrap; gap: var(--s-2, 8px); align-items: center; }
 .perguntas-hans .chipbtn { min-height: 44px; }
 .perguntas-hans__aviso { flex-basis: 100%; margin: 0; font-size: var(--fs-xs); }
+
+
+/* Refinamento UI: agrupa preferências da partida e mantém a ação principal claramente destacada. */
+.play__setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: stretch; }
+.play__setup-card { min-width: 0; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--r-lg); background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.play__setup-card .seg { gap: 2px; padding: 3px; }
+.play__setup-card .seg__btn { padding-inline: 3px; font-size: var(--fs-sm); }
+.play__setup-card .opt { min-width: 0; padding-inline: var(--s-2); gap: var(--s-1); }
+.play__setup-card .opt__sub { line-height: 1.25; }
+.play__setup-cta { grid-column: 1 / -1; min-width: 0; }
+@media (max-width: 379px) {
+  .play__setup { grid-template-columns: minmax(0, 1fr); }
+  .play__setup-cta { grid-column: auto; }
+}

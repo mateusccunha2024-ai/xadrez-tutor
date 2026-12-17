@@ -31,6 +31,25 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Auditar dependências de produção do app
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Diagnosticar dependências de desenvolvimento do app
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Instalar dependências do backend
+        run: npm install --prefix server --ignore-scripts --no-audit --no-fund
+
+      - name: Auditar dependências do backend
+        run: npm audit --prefix server --audit-level=high
+
+      - name: Testar backend
+        run: npm --prefix server test
+
+      - name: Verificar tipos do backend
+        run: npm --prefix server run typecheck
+
       - name: Baixar modelos Maia
         run: node scripts/fetch-maia.mjs
 

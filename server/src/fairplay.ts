@@ -13,7 +13,8 @@ const FINISHED = new Set([
 ]);
 const CACHE_TTL_S = 24 * 3600;
 
-const posKey = (fen: string) => fen.split(' ').slice(0, 2).join(' ');
+// Identidade da posição: peças, vez, direitos de roque e en passant. Contadores de lance não alteram a posição.
+const posKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
 
 interface RawGame { url?: unknown; pgn?: unknown; rules?: unknown; white?: { result?: unknown }; black?: { result?: unknown } }
 

@@ -22,6 +22,7 @@ import { admDoPedido } from './auth';
 import { auditar, listarAuditoria, auditarLeitura } from './auditoria';
 import { excluirConta } from './excluir';
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
+import { readTextLimited } from '../body';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -36,8 +37,8 @@ const MOTIVO_MIN = 3;
 
 async function corpo(request: Request, max = MAX_CORPO): Promise<Record<string, any> | null> {
   try {
-    const t = await request.text();
-    if (t.length > max) return null;
+    const t = await readTextLimited(request, max);
+    if (t === null) return null;
     const v = t ? JSON.parse(t) : {};
     return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
   } catch {

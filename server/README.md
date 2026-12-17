@@ -46,6 +46,8 @@ Com `REQUIRE_INTEGRITY = "true"`, `POST /v1/session` sem compra válida só abre
 (o app pede o token com esse nonce; o `coachclient` calcula). Cada token vale uma vez; o atestado do installId é lembrado 30 dias (renovar a sessão não pede token novo).
 Premium (compra válida) não precisa de atestado.
 
+**Estado da integração Android:** o cliente `src/coachclient` aceita um callback opcional `getIntegrityToken`, mas `src/platform/coach.ts` ainda não fornece um provedor nativo Play Integrity. Portanto, mantenha `REQUIRE_INTEGRITY = "false"` até o plugin Android/Capacitor ser implementado, conectado ao callback e validado em aparelho real. Ligar a variável antes disso bloqueia a abertura de novas sessões grátis (403 `integridade_obrigatoria`).
+
 ## O que o dono precisa criar
 1. **Conta Cloudflare** (plano grátis serve para começar) e `npm i` dentro de `server/`.
 2. **Chave da API Anthropic** em console.anthropic.com (com limite de gasto mensal configurado lá).

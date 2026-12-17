@@ -24,6 +24,7 @@ import { devolver, mercadoDoCorpo, motivoInelegivel, OP_RE, pagar, receber, rese
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
 import type { SocRec } from '../social/soc';
+import { readTextLimited } from '../body';
 
 export interface Bloqueado {
   id: string;
@@ -256,10 +257,10 @@ export class Conta {
     if (bk) return bk;
     // progresso do app (grande: vai em pedaços, cada valor do storage tem limite de 128 KiB)
     if (path === '/prog/set') {
-      const t = await request.text(); // lê o corpo ANTES de ler a conta (await fora do storage entre ler e gravar perderia escritas)
+      const t = await readTextLimited(request, PROG_MAX); // limite aplicado em streaming antes de ler/gravar a conta
+      if (t === null) return jsonRes({ codigo: 'progresso_grande' }, 413);
       const c0 = await this.ler();
       if (!c0) return jsonRes({ codigo: 'conta_inexistente' }, 404);
-      if (t.length > PROG_MAX) return jsonRes({ codigo: 'progresso_grande' }, 413);
       // ?base=<em>: o aparelho só substitui o progresso que ele conhece; se outro aparelho guardou um mais novo, recusa
       const base = new URL(request.url).searchParams.get('base');
       if (base !== null && c0.progEm !== undefined && c0.progEm > Number(base)) return jsonRes({ codigo: 'progresso_desatualizado', em: c0.progEm }, 409);
