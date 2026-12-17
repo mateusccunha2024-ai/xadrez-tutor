@@ -16,8 +16,15 @@ import { MOEDAS_DESMANCHE } from './vitrine';
 import { RARIDADES_SKIN, skinPorId, type RaridadeSkin } from './skins';
 
 export interface FaixaPreco { min: number; max: number }
-export interface MercadoDef {
+/** Quem pode usar o mercado, as trocas e o envio de moedas. Menor de 13 nunca usa. */
+export interface Requisitos {
   ativa: boolean;
+  nivelMin: number;
+  diasMin: number;
+  partidasMin: number;
+  exigeEmail: boolean;
+}
+export interface MercadoDef extends Requisitos {
   /** % do preço que fica com o jogo na venda (some de circulação). */
   taxaPct: number;
   /** Moedas para anunciar (não volta se o anúncio expirar ou for cancelado). */
@@ -32,11 +39,6 @@ export interface MercadoDef {
   esperaH: number;
   /** Preço mínimo e máximo por raridade. */
   faixas: Record<RaridadeSkin, FaixaPreco>;
-  /** Quem pode usar: nível, dias de conta, partidas online e e-mail. Menor de 13 nunca usa. */
-  nivelMin: number;
-  diasMin: number;
-  partidasMin: number;
-  exigeEmail: boolean;
 }
 
 export const MERCADO_PADRAO: MercadoDef = {
@@ -84,11 +86,18 @@ export function emEspera(c: EcoCampos & { mercado?: MercadoRec }, item: string, 
   return (c.mercado?.espera ?? []).filter((e) => e.item === item && e.ate > now).length;
 }
 
+/** Marca uma cópia recém-recebida (compra no mercado ou troca) para só sair da conta depois de `horas`. */
+export function marcarEspera(c: EcoCampos & { mercado?: MercadoRec }, item: string, horas: number, now: number) {
+  if (horas <= 0) return;
+  const m = recDe(c);
+  m.espera = [...(m.espera ?? []).filter((e) => e.ate > now), { item, ate: now + horas * 3_600_000 }].slice(-200);
+}
+
 /** Cópias que podem ir ao mercado agora (livres e fora da espera). */
 export const vendiveisDe = (c: EcoCampos & { mercado?: MercadoRec }, item: string, now: number) => Math.max(0, livresDe(c, item) - emEspera(c, item, now));
 
 /** Débito só das moedas ganhas (as compradas na Play não entram no mercado). */
-function debitarGanhas(c: EcoCampos, n: number, motivo: string, now: number): { ok: true } | Falha {
+export function debitarGanhas(c: EcoCampos, n: number, motivo: string, now: number): { ok: true } | Falha {
   if (n <= 0) return { ok: true };
   if (moedasGanhas(c) < n) return falha(saldoDe(c) >= n ? 'so_moedas_ganhas' : 'saldo_insuficiente', 402);
   const pagas = pagasDe(c);
@@ -100,9 +109,9 @@ function debitarGanhas(c: EcoCampos, n: number, motivo: string, now: number): { 
 
 export interface Perfil { suspenso: boolean; maior13: boolean | null; temEmail: boolean; nivel: number; criadoEm: number; partidas: number }
 
-/** null = pode usar o mercado; senão, o código do motivo. */
-export function motivoInelegivel(p: Perfil, def: MercadoDef, now: number): string | null {
-  if (!def.ativa) return 'mercado_fechado';
+/** null = pode usar; senão, o código do motivo. `fechado` = código quando a função está desligada no ADM. */
+export function motivoInelegivel(p: Perfil, def: Requisitos, now: number, fechado = 'mercado_fechado'): string | null {
+  if (!def.ativa) return fechado;
   if (p.suspenso) return 'conta_suspensa';
   if (p.maior13 !== true) return p.maior13 === false ? 'menor_de_13' : 'idade_nao_informada';
   if (def.exigeEmail && !p.temEmail) return 'sem_email';
@@ -152,7 +161,7 @@ export function pagar(
   const r = debitarGanhas(c, preco, `mercado:compra:${itemId}`, now);
   if (!r.ok) { c.inventario = antes.inventario; c.copias = antes.copias; if (!c.copias) delete c.copias; return r; }
   m.compras = (m.compras ?? 0) + 1;
-  if (o.esperaH > 0) m.espera = [...(m.espera ?? []).filter((e) => e.ate > now), { item: itemId, ate: now + o.esperaH * 3_600_000 }].slice(-200);
+  marcarEspera(c, itemId, o.esperaH, now);
   anotar(m, op, 'pag', now);
   return { ok: true, repetida: false };
 }

@@ -7,6 +7,7 @@ import { contarDiario, contarVitoriaBau, darGratis, darPremio, type BausRec } fr
 import type { LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
 import type { BotsRec } from './bots';
 import type { MercadoRec } from './mercado';
+import type { TrocasRec } from './trocas';
 
 export interface Permissoes {
   ilimitado?: boolean;
@@ -56,6 +57,10 @@ export interface EcoCampos {
   bots?: BotsRec;
   /** Mercado entre jogadores: passos já feitos (idempotência), espera para revender e compras do dia. Ver economia/mercado.ts. */
   mercado?: MercadoRec;
+  /** Fichas de troca: ganhas só jogando (missão semanal, Liga, Baú Real); cada troca direta gasta 1 de cada lado. */
+  fichas?: number;
+  /** Trocas diretas e envio de moedas: passos já feitos, contadores do dia/semana e moedas recebidas travadas. Ver economia/trocas.ts. */
+  trocas?: TrocasRec;
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;
@@ -67,6 +72,14 @@ export type Falha = { ok: false; codigo: string; status: number };
 const falha = (codigo: string, status = 409): Falha => ({ ok: false, codigo, status });
 
 export const saldoDe = (c: EcoCampos) => c.moedas ?? 0;
+
+/** Teto de fichas de troca guardadas. */
+export const MAX_FICHAS = 20;
+export const fichasDe = (c: EcoCampos) => (Number.isInteger(c.fichas) && c.fichas! > 0 ? Math.min(MAX_FICHAS, c.fichas!) : 0);
+/** Dá fichas de troca (até o teto). */
+export function darFicha(c: EcoCampos, n = 1) {
+  c.fichas = Math.min(MAX_FICHAS, fichasDe(c) + n);
+}
 /** Moedas compradas ainda no saldo. Conta antiga com compra e sem o campo: tudo conta como comprado. */
 export const pagasDe = (c: EcoCampos) => Math.min(saldoDe(c), c.moedasPagas ?? (c.compras?.length ? saldoDe(c) : 0));
 const fixarPagas = (c: EcoCampos) => { if (c.moedasPagas === undefined && c.compras?.length) c.moedasPagas = saldoDe(c); };
@@ -286,7 +299,7 @@ export function resgatarMissao(
   a.est.resgatada = true;
   if (moedas > 0) creditar(c, moedas, `missao:${id}`, now);
   // baú: cada missão da semana dá um Real; completar todas as do dia dá um de Madeira
-  if (defs.semanais.some((d) => d.id === id)) darPremio(c, 'real');
+  if (defs.semanais.some((d) => d.id === id)) { darPremio(c, 'real'); darFicha(c); } // missão da semana também dá 1 ficha de troca
   else if (defs.diarias.every((d) => m.diarias.find((x) => x.id === d.id)?.resgatada)) darGratis(c, dia);
   const xpTotal = (c.xp = (c.xp ?? 0) + a.def.xp);
   return { ok: true, moedas, xp: a.def.xp, saldo: saldoDe(c), xpTotal, limitado: moedas < devido };

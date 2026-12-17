@@ -184,6 +184,15 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
         await aud(alvo, `moedas:${b.delta > 0 ? '+' : ''}${b.delta}`, { moedas: c.moedas ?? 0 }, { moedas: j.saldo, motivo: b.motivo.trim() });
         return resp({ saldo: j.saldo }, 200, cors);
       }
+      case 'trocas': {
+        // fraude: bloqueia (ou libera) trocas com amigos e envio de moedas desta conta
+        if (typeof b.bloquear !== 'boolean' || !motivoOk(b.motivo)) return invalido(cors);
+        const r = await pedir('eco/trocas/bloquear', { bloquear: b.bloquear });
+        if (r.status !== 200) return resp(await r.json().catch(() => ({})), r.status, cors);
+        const antes = !!(c as { trocas?: { bloqueado?: boolean } }).trocas?.bloqueado;
+        await aud(alvo, `trocas:${b.bloquear ? 'bloquear' : 'liberar'}`, { bloqueado: antes }, { bloqueado: b.bloquear, motivo: b.motivo.trim() });
+        return resp({ bloqueado: b.bloquear }, 200, cors);
+      }
       case 'xp': {
         if (!inteiro(b.delta, 10_000_000) || b.delta === 0 || !motivoOk(b.motivo)) return invalido(cors, 'xp_invalido');
         const r = await pedir('eco/xp', { n: b.delta });

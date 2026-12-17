@@ -2,7 +2,7 @@
  * Baús de skins (PURO): estoque, prêmios por jogar, compra com moedas ganhas e sorteio.
  * O Durable Object `Conta` chama estas funções sem `await` no meio e grava uma vez (atômico).
  */
-import { creditar, debitar, pagasDe, saldoDe, MAX_INVENTARIO, type EcoCampos, type Falha } from './carteira';
+import { creditar, darFicha, debitar, pagasDe, saldoDe, MAX_INVENTARIO, type EcoCampos, type Falha } from './carteira';
 import {
   BAUS, DIAS_POR_BAU_REAL, TIPOS_BAU, GARANTIA_EPICO, LIMITE_GRATIS_DIA, MOEDAS_REPETIDO, RARIDADES_SKIN, SKINS, VITORIAS_POR_BAU,
   type RaridadeSkin, type TipoBau,
@@ -76,6 +76,7 @@ export function premiarLiga(c: EcoCampos, semanaDosPontos: string, pontos: numbe
   if (b.ligaSemana && b.ligaSemana >= semanaDosPontos) return;
   b.ligaSemana = semanaDosPontos;
   somar(b, pontos >= 100 ? 'real' : 'madeira');
+  darFicha(c); // quem pontuou na Liga ganha 1 ficha de troca
 }
 
 /** Moedas que vieram do jogo (as compradas não abrem baú). */
@@ -107,7 +108,7 @@ export function sortearRaridade(tipo: TipoBau, r: number, garantido = false): Ra
 }
 
 /** `copia`: o repetido virou uma cópia extra na coleção (em vez de moedas). */
-export interface Abertura { item: string; raridade: RaridadeSkin; repetido: boolean; moedas: number; garantido: boolean; copia: boolean }
+export interface Abertura { item: string; raridade: RaridadeSkin; repetido: boolean; moedas: number; garantido: boolean; copia: boolean; ficha: boolean }
 
 /**
  * Abre um baú do estoque. `rnd` devolve [0,1) (no servidor: gerador criptográfico).
@@ -129,5 +130,7 @@ export function abrirBauSkin(c: EcoCampos, tipo: TipoBau, rnd: () => number, now
   if (moedas > 0) creditar(c, moedas, `repetido:${skin.id}`, now);
   else if (!repetido) c.inventario = [...inv, skin.id];
   b.log = [{ em: now, bau: tipo, item: skin.id, repetido, moedas, ...(garantido ? { garantido } : {}), ...(copia ? { copia } : {}) }, ...b.log].slice(0, MAX_LOG_BAUS);
-  return { ok: true, item: skin.id, raridade, repetido, moedas, garantido, copia };
+  const ficha = tipo === 'real'; // Baú Real também traz 1 ficha de troca
+  if (ficha) darFicha(c);
+  return { ok: true, item: skin.id, raridade, repetido, moedas, garantido, copia, ficha };
 }

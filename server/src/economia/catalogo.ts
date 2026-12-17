@@ -8,6 +8,7 @@ import { RARIDADES_SKIN, TIPOS_BAU, type RaridadeSkin } from './skins';
 import type { CopiasDef } from './copias';
 import type { BotsDef, FaixaBot } from './bots';
 import type { MercadoDef } from './mercado';
+import type { EnvioDef, TrocasDef } from './trocas';
 
 export const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'] as const;
 export type TipoItem = (typeof TIPOS_ITEM)[number];
@@ -52,6 +53,10 @@ export interface Economia {
   bots: BotsDef;
   /** Mercado entre jogadores: taxas, limites, faixas de preço e quem pode usar (ver economia/mercado.ts). */
   mercado: MercadoDef;
+  /** Trocas diretas entre amigos com fichas (ver economia/trocas.ts). */
+  trocas: TrocasDef;
+  /** Envio de moedas entre jogadores: limites, taxa e quem pode usar (ver economia/trocas.ts). */
+  envio: EnvioDef;
 }
 
 export interface VitrineDef {
@@ -163,6 +168,9 @@ export const PADRAO: Economia = {
     faixas: { comum: { min: 50, max: 300 }, raro: { min: 150, max: 900 }, epico: { min: 400, max: 2400 }, mitico: { min: 1000, max: 6000 }, lendario: { min: 2500, max: 15000 } },
     nivelMin: 10, diasMin: 7, partidasMin: 3, exigeEmail: true,
   },
+  // = TROCAS_PADRAO e ENVIO_PADRAO (economia/trocas.ts)
+  trocas: { ativa: true, amizadeDias: 3, proporcao: 3, maxItens: 6, maxAbertas: 3, duracaoH: 24, esperaH: 72, nivelMin: 10, diasMin: 7, partidasMin: 3, exigeEmail: true },
+  envio: { ativa: true, minimo: 10, porDia: 500, porSemana: 2000, recebeDia: 1000, taxaPct: 5, travaH: 24, nivelMin: 10, diasMin: 7, partidasMin: 3, exigeEmail: true },
 };
 
 // ---------------------------------------------------------------- validação
@@ -282,6 +290,28 @@ function mercado(v: unknown, erros: string[]): MercadoDef | null {
   };
 }
 
+const requisitosOk = (v: Record<string, unknown>) =>
+  typeof v.ativa === 'boolean' && inteiro(v.nivelMin, 0, 1000) && inteiro(v.diasMin, 0, 365) && inteiro(v.partidasMin, 0, 10_000) && typeof v.exigeEmail === 'boolean';
+const requisitosDe = (v: Record<string, unknown>) => ({ ativa: v.ativa as boolean, nivelMin: v.nivelMin as number, diasMin: v.diasMin as number, partidasMin: v.partidasMin as number, exigeEmail: v.exigeEmail as boolean });
+
+function trocas(v: unknown, erros: string[]): TrocasDef | null {
+  if (!ehObj(v) || !requisitosOk(v) || !inteiro(v.amizadeDias, 0, 365) || !inteiro(v.proporcao, 2, 10) || !inteiro(v.maxItens, 1, 10)
+    || !inteiro(v.maxAbertas, 1, 20) || !inteiro(v.duracaoH, 1, 168) || !inteiro(v.esperaH, 0, 720)) return (erros.push('trocas inválida'), null);
+  return {
+    ...requisitosDe(v), amizadeDias: v.amizadeDias as number, proporcao: v.proporcao as number, maxItens: v.maxItens as number,
+    maxAbertas: v.maxAbertas as number, duracaoH: v.duracaoH as number, esperaH: v.esperaH as number,
+  };
+}
+
+function envio(v: unknown, erros: string[]): EnvioDef | null {
+  if (!ehObj(v) || !requisitosOk(v) || !inteiro(v.minimo, 1, 100_000) || !inteiro(v.porDia, 1, 1_000_000) || !inteiro(v.porSemana, 1, 10_000_000)
+    || !inteiro(v.recebeDia, 1, 1_000_000) || !inteiro(v.taxaPct, 0, 50) || !inteiro(v.travaH, 0, 720)) return (erros.push('envio inválido'), null);
+  return {
+    ...requisitosDe(v), minimo: v.minimo as number, porDia: v.porDia as number, porSemana: v.porSemana as number,
+    recebeDia: v.recebeDia as number, taxaPct: v.taxaPct as number, travaH: v.travaH as number,
+  };
+}
+
 /** Sorteia a recompensa do baú. `r1`/`r2` ∈ [0,1): escolhem a faixa (por peso) e o valor dentro dela. Puro e testável. */
 export function sortearBau(b: BauDef, r1: number, r2: number): { moedas: number; xp: number; raridade: Raridade } {
   const total = b.faixas.reduce((t, f) => t + f.peso, 0);
@@ -302,7 +332,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   const erros: string[] = [];
   if (!ehObj(raw)) return { ok: false, erros: ['economia: objeto esperado'] };
   const e: Economia = structuredClone(PADRAO);
-  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias', 'bots', 'mercado']);
+  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias', 'bots', 'mercado', 'trocas', 'envio']);
   for (const k of Object.keys(raw)) if (!conhecidas.has(k)) erros.push(`campo desconhecido: ${k}`);
   if (raw.itens !== undefined) e.itens = itens(raw.itens, erros) ?? e.itens;
   if (raw.pacotes !== undefined) e.pacotes = pacotes(raw.pacotes, erros) ?? e.pacotes;
@@ -328,6 +358,8 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   if (raw.copias !== undefined) e.copias = copias(raw.copias, erros) ?? e.copias;
   if (raw.bots !== undefined) e.bots = bots(raw.bots, erros) ?? e.bots;
   if (raw.mercado !== undefined) e.mercado = mercado(raw.mercado, erros) ?? e.mercado;
+  if (raw.trocas !== undefined) e.trocas = trocas(raw.trocas, erros) ?? e.trocas;
+  if (raw.envio !== undefined) e.envio = envio(raw.envio, erros) ?? e.envio;
   if (raw.evento !== undefined) {
     const v = raw.evento;
     if (v === null) e.evento = null;

@@ -27,6 +27,7 @@ export { Fila } from './online/fila';
 export { Chat } from './social/chat';
 export { Ranking } from './ranking/ranking';
 export { Mercado } from './economia/mercado-do';
+export { Trocas } from './economia/trocas-do';
 
 const defaultDeps: Deps = { fetch: (...a) => fetch(...a), now: () => Date.now() };
 
