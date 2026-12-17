@@ -35,3 +35,18 @@ html[data-lendario] .cg-wrap::after { content: ''; position: absolute; inset: 0;
 @keyframes brilho-lendario { 0%, 70%, 100% { opacity: 0; } 85% { opacity: 1; } }
 html.sem-animacao[data-lendario] .cg-wrap::after { display: none; }
 @media (prefers-reduced-motion: reduce) { html[data-lendario] .cg-wrap::after { display: none; } }
+
+
+/* Faixa horizontal de avaliações dentro do tabuleiro na tela de análise. */
+.mv-ribbon { position:absolute; z-index:30; top:8px; left:8px; right:8px; display:flex; align-items:center; gap:6px; min-height:38px; padding:4px 6px; border:1px solid rgba(255,255,255,.16); border-radius:999px; color:#f6f7fa; background:rgba(12,18,27,.88); box-shadow:0 5px 18px rgba(0,0,0,.28); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); pointer-events:auto; }
+.mv-ribbon__nav { flex:0 0 24px; width:24px; height:28px; border:0; border-radius:50%; background:transparent; color:inherit; font-size:22px; line-height:1; cursor:pointer; }
+.mv-ribbon__items { display:flex; align-items:center; gap:5px; min-width:0; overflow-x:auto; scrollbar-width:none; flex:1; }
+.mv-ribbon__items::-webkit-scrollbar { display:none; }
+.mv-ribbon__item { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; min-height:27px; padding:2px 7px; border:1px solid transparent; border-radius:7px; background:rgba(255,255,255,.07); color:inherit; font:700 12px/1.2 inherit; cursor:pointer; white-space:nowrap; }
+.mv-ribbon__item[aria-pressed=true] { border-color:#75bfff; background:rgba(40,130,220,.3); }
+.mv-ribbon__num { color:rgba(255,255,255,.58); font-weight:500; }
+.mv-ribbon__tag { font-size:10px; opacity:.9; }
+.mv-ribbon__item[data-kind=brilhante] .mv-ribbon__tag { color:#6ce6e0; }
+.mv-ribbon__item[data-kind=imprecisao] .mv-ribbon__tag { color:#f6df62; }
+.mv-ribbon__item[data-kind=erro], .mv-ribbon__item[data-kind=capivarada] .mv-ribbon__tag { color:#ff927e; }
+@media (max-width:520px) { .mv-ribbon { top:5px; left:5px; right:5px; min-height:34px; padding:3px 4px; gap:3px; } .mv-ribbon__nav { flex-basis:20px; width:20px; } .mv-ribbon__item { min-height:25px; padding:2px 5px; font-size:11px; } }

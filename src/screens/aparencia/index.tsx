@@ -198,6 +198,7 @@ export default function Aparencia() {
           <Switch label="Coordenadas" dica="Letras e números nas bordas do tabuleiro" checked={s.coordenadas} onChange={(v) => store.update({ coordenadas: v })} />
           <Switch label="Destacar o último lance" dica="Pinta as casas de saída e de chegada" checked={s.ultimoLance} onChange={(v) => store.update({ ultimoLance: v })} />
           <Switch label="Mostrar lances possíveis" dica="Pontos nas casas para onde a peça pode ir" checked={s.lancesPossiveis} onChange={(v) => store.update({ lancesPossiveis: v })} />
+          <Switch label="Classificação dos lances no tabuleiro" dica="Exibe a faixa com os lances e suas avaliações durante a análise da partida" checked={s.mostrarLancesNoTabuleiro} onChange={(v) => store.update({ mostrarLancesNoTabuleiro: v })} />
           {!s.som && s.somLance !== 'off' && <small class="ap-nota">O som geral está desligado em Perfil &gt; Configurações &gt; Som e voz.</small>}
         </div>
       </Card>
