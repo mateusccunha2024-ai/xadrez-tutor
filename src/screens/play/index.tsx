@@ -491,25 +491,29 @@ export default function Play() {
             ? <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida. <button type="button" class="btn btn--secondary btn--full" onClick={() => setOpp({ kind: 'persona', id: idLiga(Math.min(ligaLib, 100)) })}>Jogar contra um bot</button></p>
             : <MenuBots opp={opp} ligaLib={ligaLib} onEscolher={setOpp} />}
         </section>
-        {opp.kind !== 'amigo' && <section class="stack" aria-labelledby="color-h">
-          <h2 id="color-h" class="hub-sec__h">Sua cor</h2>
-          <div class="seg" role="radiogroup" aria-label="Sua cor">
-            {([['w', 'Brancas'], ['b', 'Pretas'], ['r', 'Sorteio']] as const).map(([k, label]) => (
-              <button key={k} type="button" role="radio" aria-checked={colorPref === k} class="seg__btn" onClick={() => setColorPref(k)}>{label}</button>
-            ))}
+        <div class="play__setup" role="group" aria-label="Configurações da partida">
+          {opp.kind !== 'amigo' && <>
+            <section class="stack play__setup-card" aria-labelledby="color-h">
+              <h2 id="color-h" class="hub-sec__h">Sua cor</h2>
+              <div class="seg" role="radiogroup" aria-label="Sua cor">
+                {([['w', 'Brancas'], ['b', 'Pretas'], ['r', 'Sorteio']] as const).map(([k, label]) => (
+                  <button key={k} type="button" role="radio" aria-checked={colorPref === k} class="seg__btn" onClick={() => setColorPref(k)}>{label}</button>
+                ))}
+              </div>
+            </section>
+            <section class="stack play__setup-card" aria-labelledby="live-h">
+              <h2 id="live-h" class="hub-sec__h">Professor ao vivo</h2>
+              <button type="button" role="switch" aria-checked={liveOn} class="opt" onClick={() => setLiveOn((v) => !v)}>
+                <span class="opt__main">{liveOn ? 'Ligado' : 'Desligado'}</span>
+                <span class="opt__sub">avisa de ameaças e lances ruins</span>
+              </button>
+              {liveOn && <p class="muted">O Clever Hans comenta durante a partida e deixa você voltar um lance ruim. Essa partida não vale rating.</p>}
+            </section>
+          </>}
+          <div class="play__setup-cta">
+            <Button size="lg" full onClick={() => void start()}>Começar a partida</Button>
           </div>
-        </section>}
-        {opp.kind !== 'amigo' && (
-          <section class="stack" aria-labelledby="live-h">
-            <h2 id="live-h" class="hub-sec__h">Professor ao vivo</h2>
-            <button type="button" role="switch" aria-checked={liveOn} class="opt" onClick={() => setLiveOn((v) => !v)}>
-              <span class="opt__main">{liveOn ? 'Ligado' : 'Desligado'}</span>
-              <span class="opt__sub">avisa de ameaças e lances ruins</span>
-            </button>
-            {liveOn && <p class="muted">O Clever Hans comenta durante a partida e deixa você voltar um lance ruim. Essa partida não vale rating.</p>}
-          </section>
-        )}
-        <Button size="lg" full onClick={() => void start()}>Começar a partida</Button>
+        </div>
         <section class="stack" aria-labelledby="daily-h">
           <h2 id="daily-h" class="hub-sec__h">Partidas diárias</h2>
           <p class="muted">Um lance por dia contra o bot, no seu ritmo. Até {MAX_DIARIAS} partidas ao mesmo tempo.</p>

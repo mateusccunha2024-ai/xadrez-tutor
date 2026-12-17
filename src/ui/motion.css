@@ -31,13 +31,14 @@
 .xt-tela :has(.board) { animation-name: none !important; }
 
 /* botões, chips, cartões clicáveis, abas */
-.btn, .chip, .chipbtn, .tile, .pf-theme, .seg__btn, .tabs__tab, .so__tab, a.card, button.card {
+.btn, .chip, .chipbtn, .tile, .pf-theme, .seg__btn, .tabs__tab, .so__tab, .opt, .cp__b, a.card, button.card {
   transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), filter var(--dur-fast), opacity var(--dur);
 }
-.btn:active, .chip:active, .chipbtn:active, .tile:active, .pf-theme:active, .seg__btn:active, .tabs__tab:active, .so__tab:active, a.card:active, button.card:active { transform: scale(.97); }
+.btn:active, .chip:active, .chipbtn:active, .tile:active, .pf-theme:active, .seg__btn:active, .tabs__tab:active, .so__tab:active, .opt:active, .cp__b:active:not(:disabled), a.card:active, button.card:active { transform: scale(.97); }
 @media (hover: hover) {
   .btn--primary:hover { transform: translateY(-1px); }
   .tile:hover, a.card:hover, button.card:hover, .pf-theme:hover { transform: translateY(-2px); }
+  .opt:hover:not(:disabled), .cp__b:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
   .tile:active, a.card:active, button.card:active, .pf-theme:active, .btn:active { transform: scale(.97); }
 }
 :focus-visible { transition: outline-offset var(--dur-fast) var(--ease-out); }
