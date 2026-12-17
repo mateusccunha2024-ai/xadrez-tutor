@@ -1,5 +1,9 @@
 # Changelog
 
+## Chapéus das coleções no lugar (2026-12-17, branch design/chapeus-colecoes)
+- Tricórnio, cartola, fedora, boina e peruca das coleções (`src/ui/MascotHistoria.tsx`) redesenhados para assentar no cabelo do Hans; antes ficavam flutuando acima da cabeça.
+- Só a parte que faltava do PR 42. O tamanho do Hans e o encaixe dos acessórios já vieram no PR 67.
+
 ## Baús novos, recompensa contra bots e sons (2026-12-17, branch feat/baus-reforma)
 - **Quatro baús**: Madeira (150), Prata (250, novo), Real (400) e Grande Mestre (1.000, novo, nunca dá Comum). Chances por raridade em `server/src/economia/skins.ts`; contas antigas ganham 0 nos baús novos ao carregar.
 - **Área de toque grande**: na Coleção o baú inteiro é um botão (abre se você tem, senão mostra as chances). Na abertura, toque no baú para abrir; sem abrir sozinho.
