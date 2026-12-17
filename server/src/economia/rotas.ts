@@ -10,6 +10,8 @@ import { EVENTOS_SERVIDOR, carregarEconomia, diaBR, eventoAtivo, missoesDeHoje, 
 import { donoDaCompra } from './estorno';
 import { ofertasDaRodada, rodadaDe } from './vitrine';
 import { ehTipoBau, type TipoBau } from './skins';
+import { mercadoStub } from './mercado-do';
+import type { MercadoDef } from './mercado';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -104,6 +106,47 @@ async function idadeDe(env: Env, id: string): Promise<boolean | null> {
   }
 }
 
+/** Mensagem dos códigos do mercado (alguns citam a regra atual). */
+function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = {}): string {
+  switch (codigo) {
+    case 'mercado_fechado': return 'O mercado está fechado agora.';
+    case 'menor_de_13': return 'O mercado é só para quem tem 13 anos ou mais.';
+    case 'idade_nao_informada': return 'Informe sua idade no perfil para usar o mercado.';
+    case 'sem_email': return 'Cadastre um e-mail na sua conta para usar o mercado.';
+    case 'nivel_baixo': return `O mercado abre no nível ${d.nivelMin}.`;
+    case 'conta_nova': return `O mercado abre quando sua conta tiver ${d.diasMin} dias.`;
+    case 'poucas_partidas': return `Jogue ${d.partidasMin} partidas online para usar o mercado.`;
+    case 'conta_suspensa': return 'Sua conta está suspensa.';
+    case 'so_moedas_ganhas': return 'No mercado só valem moedas ganhas jogando.';
+    case 'item_em_espera': return `Item comprado no mercado pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
+    case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao mercado.';
+    case 'preco_fora_da_faixa': return `O preço precisa ficar entre ${extra.faixa?.min ?? '?'} e ${extra.faixa?.max ?? '?'} moedas.`;
+    case 'limite_anuncios': return `Você já tem ${d.maxAtivos} anúncios no ar.`;
+    case 'limite_compras': return `Você já fez ${d.comprasDia} compras no mercado hoje. Volte amanhã!`;
+    case 'mercado_cheio': return 'O mercado está lotado agora. Tente mais tarde.';
+    case 'anuncio_indisponivel': return 'Esse anúncio não está mais disponível.';
+    case 'anuncio_inexistente': return 'Anúncio não encontrado.';
+    case 'proprio_anuncio': return 'Esse anúncio é seu.';
+    case 'ja_tem': return 'Esse item já é seu.';
+    case 'tente_de_novo': return 'O mercado demorou para responder. Confira em alguns minutos se deu certo.';
+    default: return MSGS[codigo] ?? codigo;
+  }
+}
+const falhaMercado = (codigo: string, status: number, d: MercadoDef, cors: Cors, extra: Record<string, any> = {}) =>
+  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.faixa ? { faixa: extra.faixa } : {}) }, status, cors);
+
+/** Regras do mercado que o app mostra. */
+const regrasMercado = (d: MercadoDef) => ({
+  taxaPct: d.taxaPct, taxaAnuncio: d.taxaAnuncio, duracaoH: d.duracaoH, maxAtivos: d.maxAtivos, comprasDia: d.comprasDia, esperaH: d.esperaH,
+  faixas: d.faixas, nivelMin: d.nivelMin, diasMin: d.diasMin, partidasMin: d.partidasMin, exigeEmail: d.exigeEmail,
+});
+const ID_ANUNCIO_RE = /^[a-z0-9]{6,32}$/;
+
+async function mercadoDo(env: Env, rota: string, body: unknown) {
+  const r = await mercadoStub(env).fetch(`https://mercado/${rota}`, post(body));
+  return { status: r.status, j: (await r.json()) as any };
+}
+
 /** Devolve a resposta se a rota for da economia; null se não for. `corpo` lê o JSON do pedido (null = inválido). */
 export async function handleEconomia(
   request: Request, env: Env, deps: Deps, cors: Cors, eu: ContaInfo, now: number,
@@ -111,7 +154,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -195,6 +238,44 @@ export async function handleEconomia(
     if (r.status === 409) return resp({ erro: MSGS.ja_aberto, codigo: 'ja_aberto', proximoEm }, 409, cors);
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
     return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
+  }
+
+  if (path === '/online/mercado' || path.startsWith('/online/mercado/')) {
+    const eco = await carregarEconomia(env);
+    const d = eco.mercado;
+    if (!env.MERCADO) return falhaMercado('mercado_fechado', 503, d, cors);
+    if (path === '/online/mercado' && metodo === 'GET') {
+      const maior13 = await idadeDe(env, eu.id);
+      const [e, l] = await Promise.all([
+        doConta(env, eu.id, 'mercado/estado', { mercado: d, maior13, nivel: eco.nivel, dia: diaBR(now) }),
+        mercadoDo(env, 'listar', { eu: eu.id }),
+      ]);
+      if (e.status !== 200 || l.status !== 200) return falha('erro_interno', 502, cors);
+      const motivo = e.j.motivo as string | null;
+      return resp({
+        aberto: d.ativa, regras: regrasMercado(d), podeUsar: motivo === null, motivo, mensagem: motivo ? msgMercado(motivo, d) : null,
+        comprasHoje: e.j.comprasHoje, vendiveis: e.j.vendiveis, saldo: e.j.saldo, moedasGanhas: e.j.moedasGanhas,
+        anuncios: l.j.anuncios, meus: l.j.meus, medias: l.j.medias,
+      }, 200, cors);
+    }
+    if (metodo !== 'POST') return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
+    const b = await corpo(request);
+    if (!b) return falha('corpo_invalido', 400, cors);
+    if (!(await counterOp(env, `mercado:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    let r: { status: number; j: any };
+    if (path === '/online/mercado/anunciar') {
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId) || typeof b.preco !== 'number' || !Number.isInteger(b.preco)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'anunciar', { vendedor: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel });
+    } else if (path === '/online/mercado/comprar') {
+      if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'comprar', { comprador: eu.id, anuncioId: b.anuncioId, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, dia: diaBR(now), copias: eco.copias });
+    } else if (path === '/online/mercado/cancelar') {
+      if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'cancelar', { vendedor: eu.id, anuncioId: b.anuncioId });
+    } else return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
+    if (r.status !== 200) return falhaMercado(r.j?.codigo ?? 'erro_interno', r.status || 502, d, cors, r.j ?? {});
+    const { repetida: _r, ...resto } = r.j;
+    return resp({ ok: true, ...resto }, 200, cors);
   }
 
   if (path === '/online/bots/vitoria' && metodo === 'POST') {

@@ -6,6 +6,7 @@
 import { contarDiario, contarVitoriaBau, darGratis, darPremio, type BausRec } from './baus';
 import type { LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
 import type { BotsRec } from './bots';
+import type { MercadoRec } from './mercado';
 
 export interface Permissoes {
   ilimitado?: boolean;
@@ -53,6 +54,8 @@ export interface EcoCampos {
   copias?: Record<string, number>;
   /** Vitórias contra bot pagas hoje (teto, intervalo e baú por faixa). Ver economia/bots.ts. */
   bots?: BotsRec;
+  /** Mercado entre jogadores: passos já feitos (idempotência), espera para revender e compras do dia. Ver economia/mercado.ts. */
+  mercado?: MercadoRec;
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;

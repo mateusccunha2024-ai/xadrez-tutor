@@ -58,6 +58,22 @@ export interface RespCompraVitrine { ok: boolean; itemId: string; preco: number;
 export interface RespDesmanche { ok: boolean; itemId: string; qtd?: number; moedas: number; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
 
+// ---- Mercado entre jogadores (fase 3): anúncios com preço fixo, item guardado pelo servidor até vender ou voltar
+export interface FaixaPrecoSrv { min: number; max: number }
+export interface RegrasMercado {
+  taxaPct: number; taxaAnuncio: number; duracaoH: number; maxAtivos: number; comprasDia: number; esperaH: number;
+  faixas: Record<RaridadeSkinSrv, FaixaPrecoSrv>; nivelMin: number; diasMin: number; partidasMin: number; exigeEmail: boolean;
+}
+export interface AnuncioSrv { id: string; apelido: string; itemId: string; raridade: RaridadeSkinSrv; preco: number; expira: number }
+export type EstadoAnuncioSrv = 'ativo' | 'vendendo' | 'vendido' | 'expirado' | 'cancelado';
+export interface MeuAnuncioSrv extends AnuncioSrv { estado: EstadoAnuncioSrv; liquido: number; fimEm?: number }
+export interface MercadoSrv {
+  aberto: boolean; regras: RegrasMercado; podeUsar: boolean; motivo: string | null; mensagem: string | null;
+  comprasHoje: number; vendiveis: Record<string, number>; saldo: number; moedasGanhas: number;
+  anuncios: AnuncioSrv[]; meus: MeuAnuncioSrv[]; medias: Record<string, { media: number; vendas: number }>;
+}
+export interface RespMercado { ok: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number>; devolvido?: boolean; anuncio?: AnuncioSrv | MeuAnuncioSrv }
+
 export const economia = {
   loja: (token: string) => chamar<LojaSrv>('GET', '/online/loja', undefined, token),
   comprarItem: (token: string, itemId: string) => chamar<RespCompraItem>('POST', '/online/loja/comprar', { itemId }, token),
@@ -71,6 +87,10 @@ export const economia = {
   vitrine: (token: string) => chamar<VitrineSrv>('GET', '/online/vitrine', undefined, token),
   comprarVitrine: (token: string, vaga: number, itemId: string) => chamar<RespCompraVitrine>('POST', '/online/vitrine/comprar', { vaga, itemId }, token),
   desmanchar: (token: string, itemId: string, qtd = 1) => chamar<RespDesmanche>('POST', '/online/colecao/desmanchar', { itemId, qtd }, token),
+  mercado: (token: string) => chamar<MercadoSrv>('GET', '/online/mercado', undefined, token),
+  anunciar: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/anunciar', { itemId, preco: Math.round(preco) }, token),
+  comprarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/comprar', { anuncioId }, token),
+  cancelarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/cancelar', { anuncioId }, token),
 };
 
 const numero = (v: unknown, pad = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : pad);
@@ -126,6 +146,37 @@ export function normalizarVitrine(raw: unknown): VitrineSrv | null {
   return { rodada: numero(v.rodada), inicio: typeof v.inicio === 'string' ? v.inicio : '', proximaEm: v.proximaEm, ofertas };
 }
 
+const RARIDADES_APP: readonly RaridadeSkinSrv[] = ['comum', 'raro', 'epico', 'mitico', 'lendario'];
+const ESTADOS_ANUNCIO: readonly string[] = ['ativo', 'vendendo', 'vendido', 'expirado', 'cancelado'];
+function anuncioOk(x: unknown): x is AnuncioSrv {
+  const a = x as Partial<AnuncioSrv> | null;
+  return !!a && typeof a === 'object' && typeof a.id === 'string' && typeof a.itemId === 'string' && RARIDADES_APP.includes(a.raridade as RaridadeSkinSrv)
+    && Number.isInteger(a.preco) && (a.preco as number) > 0 && typeof a.apelido === 'string';
+}
+
+/** Valida a resposta de GET /online/mercado (anúncios malformados saem; regras ausentes = mercado fechado). */
+export function normalizarMercado(raw: unknown): MercadoSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const m = raw as Partial<MercadoSrv>;
+  const r = m.regras as Partial<RegrasMercado> | undefined;
+  if (!r || typeof r !== 'object' || !r.faixas || !RARIDADES_APP.every((x) => Number.isInteger(r.faixas?.[x]?.min) && Number.isInteger(r.faixas?.[x]?.max))) return null;
+  const vendiveis: Record<string, number> = {};
+  for (const [id, n] of Object.entries(m.vendiveis ?? {})) if (Number.isInteger(n) && n > 0) vendiveis[id] = n;
+  const medias: Record<string, { media: number; vendas: number }> = {};
+  for (const [id, v] of Object.entries(m.medias ?? {})) if (v && Number.isFinite(v.media) && Number.isFinite(v.vendas)) medias[id] = { media: v.media, vendas: v.vendas };
+  return {
+    aberto: m.aberto === true, regras: r as RegrasMercado, podeUsar: m.podeUsar === true, motivo: typeof m.motivo === 'string' ? m.motivo : null,
+    mensagem: typeof m.mensagem === 'string' ? m.mensagem : null, comprasHoje: Math.max(0, numero(m.comprasHoje)), vendiveis,
+    saldo: Math.max(0, numero(m.saldo)), moedasGanhas: Math.max(0, numero(m.moedasGanhas)),
+    anuncios: Array.isArray(m.anuncios) ? m.anuncios.filter(anuncioOk) : [],
+    meus: Array.isArray(m.meus) ? m.meus.filter((a): a is MeuAnuncioSrv => anuncioOk(a) && ESTADOS_ANUNCIO.includes((a as MeuAnuncioSrv).estado) && Number.isFinite((a as MeuAnuncioSrv).liquido)) : [],
+    medias,
+  };
+}
+
+/** Quanto o vendedor recebe por uma venda (a taxa arredonda para cima, como no servidor). */
+export const liquidoVenda = (preco: number, taxaPct: number) => preco - Math.ceil((preco * taxaPct) / 100);
+
 /** Valida a resposta de GET /online/loja (ignora entradas malformadas). */
 export function normalizarLoja(raw: unknown): LojaSrv | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -158,6 +209,14 @@ export function normalizarHistorico(h: unknown): MovMoeda[] {
 export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string | undefined): string {
   if (motivo.startsWith('loja:')) { const id = motivo.slice(5); return `Compra na Loja: ${nomeItem?.(id) ?? id}`; }
   if (motivo.startsWith('vitrine:')) { const id = motivo.slice(8); return `Compra na vitrine: ${nomeItem?.(id) ?? id}`; }
+  if (motivo.startsWith('mercado:')) {
+    const [, tipo, id = ''] = motivo.split(':');
+    const nome = nomeItem?.(id) ?? id;
+    if (tipo === 'compra') return `Compra no mercado: ${nome}`;
+    if (tipo === 'venda') return `Venda no mercado: ${nome}`;
+    if (tipo === 'anuncio') return `Anúncio no mercado: ${nome}`;
+    if (tipo === 'devolucao') return `Anúncio devolvido: ${nome}`;
+  }
   if (motivo.startsWith('desmanche:')) { const id = motivo.slice(10); return `Item desmanchado: ${nomeItem?.(id) ?? id}`; }
   if (motivo.startsWith('compra:')) return 'Compra de moedas';
   if (motivo.startsWith('missao:')) return 'Missão resgatada';
