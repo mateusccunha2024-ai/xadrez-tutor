@@ -42,7 +42,7 @@ html.sem-animacao[data-lendario] .cg-wrap::after { display: none; }
 .mv-ribbon__nav { flex:0 0 24px; width:24px; height:28px; border:0; border-radius:50%; background:transparent; color:inherit; font-size:22px; line-height:1; cursor:pointer; }
 .mv-ribbon__items { display:flex; align-items:center; gap:5px; min-width:0; overflow-x:auto; scrollbar-width:none; flex:1; }
 .mv-ribbon__items::-webkit-scrollbar { display:none; }
-.mv-ribbon__item { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; min-height:27px; padding:2px 7px; border:1px solid transparent; border-radius:7px; background:rgba(255,255,255,.07); color:inherit; font:700 12px/1.2 inherit; cursor:pointer; white-space:nowrap; }
+.mv-ribbon__item { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; min-height:27px; padding:2px 7px; border:1px solid transparent; border-radius:7px; background:rgba(255,255,255,.07); color:inherit; font-family:inherit; font-size:12px; font-weight:700; line-height:1.2; cursor:pointer; white-space:nowrap; }
 .mv-ribbon__item[aria-pressed=true] { border-color:#75bfff; background:rgba(40,130,220,.3); }
 .mv-ribbon__num { color:rgba(255,255,255,.58); font-weight:500; }
 .mv-ribbon__tag { font-size:10px; opacity:.9; }
