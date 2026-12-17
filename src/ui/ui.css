@@ -266,25 +266,34 @@ body { overflow-wrap: break-word; }
 /* pergunta do voltar do Android: acima da tela de ligação */
 .voltar-pergunta .modal-back { z-index: 1100; }
 
-
-/* Fundos escolhidos: o estado e as variáveis eram aplicados no <html>, mas faltava
-   uma regra que realmente pintasse o <body>. No PC isso deixava a página inteira
-   na cor sólida do tema, ocultando todos os fundos SVG e fotos personalizados. */
+/* Fundo da aplicação: camada própria, fora do fluxo e atrás da interface.
+   O background do html/body e os estilos visuais das telas não podem apagá-lo. */
+html[data-fundo] {
+  background-color: var(--bg);
+}
 html[data-fundo] body {
+  min-height: 100%;
+  background: transparent !important;
+}
+html[data-fundo] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: var(--bg);
   background-image:
     linear-gradient(
-      color-mix(in srgb, var(--bg) 48%, transparent),
-      color-mix(in srgb, var(--bg) calc((1 - var(--fundo-forca, .45)) * 100%), transparent)
+      color-mix(in srgb, var(--bg) 55%, transparent),
+      color-mix(in srgb, var(--bg) 55%, transparent)
     ),
     var(--fundo-img);
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
 }
-@media (min-width: 900px) {
-  html[data-fundo] body { background-attachment: fixed; }
-}
 @media (max-width: 899px) {
-  html[data-fundo] body { background-attachment: scroll; }
+  html[data-fundo] body::before {
+    position: fixed;
+  }
 }
