@@ -12,6 +12,7 @@ import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe 
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, estornarCompra, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, TIPOS_EVENTO, diaBR, semanaBR } from '../economia/catalogo';
+import { comprarOferta, desmancharItem, vinculadosDe } from '../economia/vitrine';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
 import type { SocRec } from '../social/soc';
@@ -365,7 +366,7 @@ export class Conta {
         const m = absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
         this.premiarSemanaPassada(c);
         if (JSON.stringify(c) !== antes) await this.gravar(c); // só consultar a carteira (o comum) não grava nada
-        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c) });
+        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c) });
       }
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
@@ -462,6 +463,21 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
         return jsonRes({ ...r, saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), baus: resumoBaus(c, String(b.dia)), inventario: c.inventario ?? [] });
+      }
+      case '/eco/vitrine/comprar': {
+        // {itemId, preco, presente}: a oferta vem do Worker (calculada pela rodada atual); débito e entrega sem await no meio
+        if (typeof b.itemId !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(b.itemId) || typeof b.preco !== 'number' || typeof b.presente !== 'boolean') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = comprarOferta(c, { itemId: b.itemId, preco: b.preco, presente: b.presente }, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo, saldo: saldoDe(c) }, r.status);
+        await this.gravar(c);
+        return jsonRes({ saldo: r.saldo, preso: r.preso, moedasGanhas: moedasGanhas(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c) });
+      }
+      case '/eco/desmanchar': {
+        if (typeof b.itemId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = desmancharItem(c, b.itemId, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ saldo: r.saldo, moedas: r.moedas, moedasGanhas: r.moedasGanhas, inventario: c.inventario ?? [], vinculados: vinculadosDe(c) });
       }
       case '/eco/bau/estado':
         return jsonRes({ aberto: c.bauDia === String(b.dia) });

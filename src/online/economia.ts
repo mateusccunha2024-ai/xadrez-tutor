@@ -20,6 +20,8 @@ export interface Carteira {
   moedasGanhas?: number;
   moedas: number;
   inventario: string[];
+  /** Itens presos à conta (pagos com moedas compradas ou ganhos de presente): não desmancham. */
+  vinculados?: string[];
   xp: number;
   nivel: NivelServidor;
   permissoes?: Record<string, boolean>;
@@ -44,6 +46,11 @@ export interface PacoteSrv { productId: string; nome: string; moedas: number }
 export interface LojaSrv { itens: ItemLojaSrv[]; pacotes: PacoteSrv[]; evento: EventoGlobalSrv | null }
 export interface RespCompraItem { ok: boolean; itemId: string; preco: number; saldo: number; jaTinha: boolean; inventario: string[] }
 export interface RespCompraMoedas { ok: boolean; creditado?: boolean; jaCreditado?: boolean; moedas?: number; saldo: number }
+export type RaridadeSkinSrv = 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario';
+export interface OfertaVitrine { vaga: number; itemId: string; raridade: RaridadeSkinSrv; preco: number; presente: boolean }
+export interface VitrineSrv { rodada: number; inicio: string; proximaEm: string; ofertas: OfertaVitrine[] }
+export interface RespCompraVitrine { ok: boolean; itemId: string; preco: number; preso: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[] }
+export interface RespDesmanche { ok: boolean; itemId: string; moedas: number; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[] }
 export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
 
 export const economia = {
@@ -55,6 +62,9 @@ export const economia = {
   bau: (token: string) => chamar<RespBau>('POST', '/online/bau', undefined, token),
   bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: 'madeira' | 'real') => chamar<RespBauSkin>('POST', `/online/baus/${acao}`, { bau }, token),
   resgatar: (token: string, missaoId: string) => chamar<RespResgate>('POST', '/online/missoes/resgatar', { missaoId }, token),
+  vitrine: (token: string) => chamar<VitrineSrv>('GET', '/online/vitrine', undefined, token),
+  comprarVitrine: (token: string, vaga: number, itemId: string) => chamar<RespCompraVitrine>('POST', '/online/vitrine/comprar', { vaga, itemId }, token),
+  desmanchar: (token: string, itemId: string) => chamar<RespDesmanche>('POST', '/online/colecao/desmanchar', { itemId }, token),
 };
 
 const numero = (v: unknown, pad = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : pad);
@@ -81,6 +91,7 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
   const n = (c.nivel ?? {}) as Partial<NivelServidor>;
   return {
     moedas: Math.max(0, numero(c.moedas)), inventario: Array.isArray(c.inventario) ? c.inventario.filter((x): x is string => typeof x === 'string') : [], xp: Math.max(0, numero(c.xp)),
+    vinculados: Array.isArray(c.vinculados) ? c.vinculados.filter((x): x is string => typeof x === 'string') : [],
     nivel: { nivel: Math.max(1, numero(n.nivel, 1)), xp: numero(n.xp), xpNoNivel: numero(n.xpNoNivel), xpDoNivel: numero(n.xpDoNivel), xpProximo: n.xpProximo ?? null, faltam: n.faltam ?? null },
     permissoes: c.permissoes, missoes: normalizarMissoes(c.missoes), evento: c.evento && typeof c.evento === 'object' ? c.evento : null,
     historicoMoedas: Array.isArray(c.historicoMoedas) ? c.historicoMoedas : [],
@@ -88,6 +99,17 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
     moedasGanhas: Math.max(0, numero(c.moedasGanhas)),
     bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
   };
+}
+
+/** Valida a resposta de GET /online/vitrine (ofertas malformadas saem). */
+export function normalizarVitrine(raw: unknown): VitrineSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const v = raw as Partial<VitrineSrv>;
+  if (typeof v.proximaEm !== 'string' || !Array.isArray(v.ofertas)) return null;
+  const RAR: readonly string[] = ['comum', 'raro', 'epico', 'mitico', 'lendario'];
+  const ofertas = v.ofertas.filter((o): o is OfertaVitrine => !!o && typeof o === 'object' && Number.isInteger(o.vaga) && typeof o.itemId === 'string'
+    && RAR.includes(o.raridade) && Number.isInteger(o.preco) && o.preco >= 0 && typeof o.presente === 'boolean');
+  return { rodada: numero(v.rodada), inicio: typeof v.inicio === 'string' ? v.inicio : '', proximaEm: v.proximaEm, ofertas };
 }
 
 /** Valida a resposta de GET /online/loja (ignora entradas malformadas). */
@@ -121,6 +143,8 @@ export function normalizarHistorico(h: unknown): MovMoeda[] {
 /** Texto amigável do motivo de uma movimentação ("loja:tema-neon" -> "Compra na Loja: tema-neon"). */
 export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string | undefined): string {
   if (motivo.startsWith('loja:')) { const id = motivo.slice(5); return `Compra na Loja: ${nomeItem?.(id) ?? id}`; }
+  if (motivo.startsWith('vitrine:')) { const id = motivo.slice(8); return `Compra na vitrine: ${nomeItem?.(id) ?? id}`; }
+  if (motivo.startsWith('desmanche:')) { const id = motivo.slice(10); return `Item desmanchado: ${nomeItem?.(id) ?? id}`; }
   if (motivo.startsWith('compra:')) return 'Compra de moedas';
   if (motivo.startsWith('missao:')) return 'Missão resgatada';
   if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';

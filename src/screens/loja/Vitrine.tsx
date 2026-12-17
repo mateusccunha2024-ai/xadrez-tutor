@@ -1,0 +1,114 @@
+// Vitrine da rodada: 6 itens da coleção com preço fixo, trocados às 00h e às 12h (Brasília) e iguais para todo mundo.
+// Público com menores: sem contagem regressiva correndo; só o horário da próxima troca, e os itens voltam em outras rodadas.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Button, Card, Icone, Modal, Skeleton, dispararConfete } from '../../ui';
+import { ApiError, lerConta } from '../../online/api';
+import { economia, normalizarVitrine, temConta, type OfertaVitrine, type VitrineSrv } from '../../online/economia';
+import { guardarPosse } from '../../online/posse';
+import { NOME_RARIDADE, skinPorId } from '../../../server/src/economia/skins';
+import Amostra from '../colecao/Amostra';
+import '../colecao/colecao.css';
+
+const hora = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+};
+
+export default function Vitrine({ saldo, inventario, avisar }: { saldo: number | null; inventario: string[]; avisar: (t: string) => void }) {
+  const [v, setV] = useState<VitrineSrv | null>(null);
+  const [carregando, setCarregando] = useState(temConta());
+  const [erro, setErro] = useState(false);
+  const [conf, setConf] = useState<OfertaVitrine | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const gatilho = useRef<HTMLElement | null>(null);
+  const vivo = useRef(true);
+
+  const carregar = async () => {
+    const token = lerConta()?.token;
+    if (!temConta() || !token) { setCarregando(false); return; }
+    setCarregando(true); setErro(false);
+    try {
+      const r = normalizarVitrine(await economia.vitrine(token));
+      if (!vivo.current) return;
+      if (r) setV(r); else setErro(true);
+    } catch (e) {
+      // vitrine desligada pela administração: some sem alarde
+      if (vivo.current) { if (e instanceof ApiError && e.codigo === 'vitrine_fechada') setV(null); else setErro(true); }
+    }
+    if (vivo.current) setCarregando(false);
+  };
+  useEffect(() => { vivo.current = true; void carregar(); return () => { vivo.current = false; }; }, []);
+
+  const comprar = async (o: OfertaVitrine) => {
+    const token = lerConta()?.token;
+    const s = skinPorId(o.itemId);
+    if (!token || !s || ocupado) return;
+    setOcupado(true);
+    try {
+      const r = await economia.comprarVitrine(token, o.vaga, o.itemId);
+      guardarPosse({ moedas: r.saldo, inventario: r.inventario });
+      if (!vivo.current) return;
+      setConf(null);
+      avisar(o.presente ? `${s.nome} é seu, de presente. Ele está na sua Coleção.` : `Comprado: ${s.nome} por ${r.preco.toLocaleString('pt-BR')} moedas. Ele está na sua Coleção.`);
+      dispararConfete({ origem: gatilho.current ?? undefined, quantidade: 22 });
+    } catch (e) {
+      if (!vivo.current) return;
+      setConf(null);
+      const cod = e instanceof ApiError ? e.codigo : undefined;
+      if (cod === 'vitrine_mudou') { avisar('A vitrine acabou de mudar. Nada foi cobrado; veja as ofertas novas.'); void carregar(); }
+      else if (cod === 'saldo_insuficiente') avisar('Você não tem moedas suficientes. Nada foi cobrado.');
+      else if (cod === 'ja_tem') avisar(`${s.nome} já era seu. Nada foi cobrado.`);
+      else avisar('Não deu para comprar agora. Nada foi cobrado; tente de novo daqui a pouco.');
+    } finally { if (vivo.current) setOcupado(false); }
+  };
+
+  if (!temConta()) return null;
+  if (carregando && !v) return <Skeleton height="120px" label="Carregando a vitrine" />;
+  if (erro && !v) return null; // o aviso de conexão da Loja já aparece logo acima
+  if (!v || !v.ofertas.length) return null;
+
+  const cartao = (o: OfertaVitrine) => {
+    const s = skinPorId(o.itemId);
+    if (!s) return null;
+    const tem = inventario.includes(o.itemId);
+    const falta = Math.max(0, o.preco - (saldo ?? 0));
+    return (
+      <li key={o.vaga} class={`lj-item lj-vitrine__item cl-r-${o.raridade}${tem ? ' lj-item--meu' : ''}`}>
+        {o.presente && <span class="lj-vitrine__fita">Presente</span>}
+        <span class="lj-palco"><Amostra s={s} size={s.tipo === 'hans' ? 84 : 76} /></span>
+        <span class="lj-item__nome">{s.nome}</span>
+        <span class="cl-selo">{NOME_RARIDADE[o.raridade]}</span>
+        {tem ? <span class="lj-item__preco">Seu</span>
+          : o.presente ? <span class="lj-item__preco">Grátis</span>
+            : <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {o.preco.toLocaleString('pt-BR')} moedas</span>}
+        {tem ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: já é seu`}>Na Coleção</button>
+          : o.presente ? <button type="button" class="lj-btn lj-btn--comprar" disabled={ocupado} aria-label={`Pegar ${s.nome} de presente`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; void comprar(o); }}>Pegar</button>
+            : falta > 0 ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: faltam ${falta} moedas`}>Faltam {falta.toLocaleString('pt-BR')}</button>
+              : <button type="button" class="lj-btn lj-btn--comprar" aria-label={`Comprar ${s.nome} por ${o.preco} moedas`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; setConf(o); }}>Comprar</button>}
+      </li>
+    );
+  };
+
+  const sc = conf ? skinPorId(conf.itemId) : undefined;
+  return (
+    <Card title="Vitrine da rodada">
+      <p class="lj-nota">Seis itens da Coleção com preço fixo. A vitrine muda às 00h e às 12h; a próxima chega às {hora(v.proximaEm)}. Os itens voltam em outras rodadas.</p>
+      <ul class="lj-grade" aria-label="Vitrine da rodada">{v.ofertas.map(cartao)}</ul>
+      <p class="lj-nota">O presente e os itens comprados com moedas da Play ficam presos à sua conta: não podem ser desmanchados.</p>
+      {conf && sc && (
+        <Modal title="Confirmar compra" onClose={() => { if (!ocupado) setConf(null); }}
+          actions={<>
+            <Button variant="ghost" disabled={ocupado} onClick={() => setConf(null)}>Cancelar</Button>
+            <Button disabled={ocupado} onClick={() => void comprar(conf)}>{ocupado ? 'Comprando…' : `Comprar por ${conf.preco.toLocaleString('pt-BR')} moedas`}</Button>
+          </>}>
+          <div class="lj-conf">
+            <Amostra s={sc} size={120} />
+            <p><b>{sc.nome}</b> · {NOME_RARIDADE[conf.raridade]}</p>
+            <p>Custa {conf.preco.toLocaleString('pt-BR')} moedas. Seu saldo: {(saldo ?? 0).toLocaleString('pt-BR')}; depois da compra: {Math.max(0, (saldo ?? 0) - conf.preco).toLocaleString('pt-BR')}.</p>
+            <p class="lj-nota">Se a compra usar moedas compradas na Play, o item fica preso à sua conta.</p>
+          </div>
+        </Modal>
+      )}
+    </Card>
+  );
+}

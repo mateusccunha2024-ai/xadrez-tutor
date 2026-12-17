@@ -63,16 +63,36 @@ function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
 }
 
 /** Ficha do item: o que é, de onde vem e a história dele. */
-function Ficha({ s, meu, onClose }: { s: Skin; meu: boolean; onClose: () => void }) {
+function Ficha({ s, meu, preso, uso, onClose, onDesmanchar }: { s: Skin; meu: boolean; preso: boolean; uso: boolean; onClose: () => void; onDesmanchar: () => Promise<void> }) {
   const fontes = TIPOS_BAU.filter((t) => BAUS[t].chances[s.r] > 0);
+  const [confirmar, setConfirmar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const moedas = MOEDAS_REPETIDO[s.r];
+  const desmanchar = async () => { setOcupado(true); try { await onDesmanchar(); } finally { setOcupado(false); } };
+  if (confirmar) {
+    return (
+      <Modal title="Desmanchar item?" onClose={() => { if (!ocupado) setConfirmar(false); }}
+        actions={<>
+          <Button variant="ghost" disabled={ocupado} onClick={() => setConfirmar(false)}>Cancelar</Button>
+          <Button disabled={ocupado} onClick={() => void desmanchar()}>{ocupado ? 'Desmanchando…' : `Desmanchar por ${moedas} moedas`}</Button>
+        </>}>
+        <p><b>{s.nome}</b> sai da sua Coleção e vira {moedas} moedas ganhas. Para ter o item de novo, só por baú ou vitrine.</p>
+      </Modal>
+    );
+  }
   return (
-    <Modal title={s.nome} onClose={onClose} actions={<Button onClick={onClose}>Fechar</Button>}>
+    <Modal title={s.nome} onClose={onClose} actions={<>
+      {meu && !preso && !uso && <Button variant="ghost" onClick={() => setConfirmar(true)}>Desmanchar ({moedas} moedas)</Button>}
+      <Button onClick={onClose}>Fechar</Button>
+    </>}>
       <div class={`cl-item cl-item--detalhe cl-r-${s.r}${meu ? '' : ' cl-item--falta'} cl-detalhe`}>
         <span class="cl-item__arte"><Amostra s={s} size={s.tipo === 'hans' ? 152 : 132} />{!meu && <Cadeado />}</span>
         <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
         <p class="cl-detalhe__tipo">{descricaoTipo(s)}{s.col && <> · {nomeColecao(s.col)}</>}</p>
         <p>Sai em: <b>{fontes.map((t) => BAUS[t].nome).join(' ou ')}</b></p>
         {s.saiba && <div class="cl-saiba"><b>Saiba mais</b><p>{s.saiba}</p></div>}
+        {meu && preso && <p class="cl-nota">Este item está preso à sua conta (presente ou compra com moedas da Play) e não pode ser desmanchado.</p>}
+        {meu && !preso && uso && <p class="cl-nota">Tire o item de uso para poder desmanchá-lo.</p>}
       </div>
     </Modal>
   );
@@ -108,6 +128,7 @@ export default function Colecao() {
   const [carteira, setCarteira] = useState<Carteira | null>(null);
   const [carregando, setCarregando] = useState(temConta());
   const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState('');
   const [chances, setChances] = useState<TipoBau | null>(null);
   const [abrindo, setAbrindo] = useState<{ bau: TipoBau; r: Resultado | null } | null>(null);
   const [tipo, setTipo] = useState<TipoSkin | ''>('');
@@ -128,6 +149,23 @@ export default function Colecao() {
   }, [query.demo, query.tipo]);
 
   const inventario = carteira?.inventario ?? posse.inventario;
+
+  const desmanchar = async (s: Skin) => {
+    const token = lerConta()?.token;
+    if (!token) return;
+    try {
+      const r = await economia.desmanchar(token, s.id);
+      guardarPosse({ moedas: r.saldo, inventario: r.inventario });
+      setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados } : c));
+      setFicha(null);
+      setErro('');
+      setAviso(`${s.nome} foi desmanchado e virou ${r.moedas} moedas.`);
+    } catch (e) {
+      setFicha(null);
+      setErro(e instanceof ApiError && e.codigo === 'item_preso' ? 'Esse item está preso à sua conta e não pode ser desmanchado.' : 'Não deu para desmanchar agora. Nada mudou; tente de novo daqui a pouco.');
+      void carregar();
+    }
+  };
   const baus = carteira?.baus;
   const ganhas = carteira?.moedasGanhas;
   const eq = lerEquipados(kv());
@@ -163,6 +201,7 @@ export default function Colecao() {
         {ABAS.map(([id, nome]) => <button key={id} type="button" role="tab" aria-selected={aba === id} class="chip" onClick={() => setAba(id)}>{nome}</button>)}
       </div>
       {erro && <p class="cl-erro" role="alert">{erro}</p>}
+      {aviso && <p class="cl-nota" role="status">{aviso}</p>}
 
       {aba === 'baus' && (
         <>
@@ -288,7 +327,7 @@ export default function Colecao() {
                         </small>
                       </span>
                     </button>
-                    {s.saiba && <button type="button" class="cl-mais" onClick={() => setFicha(s)} aria-label={`Saiba mais: ${s.nome}`}>Detalhes do item</button>}
+                    {(s.saiba || meu) && <button type="button" class="cl-mais" onClick={() => setFicha(s)} aria-label={`Detalhes: ${s.nome}`}>Detalhes do item</button>}
                   </li>
                 );
               })}
@@ -311,7 +350,8 @@ export default function Colecao() {
         </>
       )}
 
-      {ficha && <Ficha s={ficha} meu={inventario.includes(ficha.id)} onClose={() => setFicha(null)} />}
+      {ficha && <Ficha s={ficha} meu={inventario.includes(ficha.id)} preso={(carteira?.vinculados ?? []).includes(ficha.id)} uso={inventario.includes(ficha.id) && emUso(ficha, lerEquipados(kv()))}
+        onClose={() => setFicha(null)} onDesmanchar={() => desmanchar(ficha)} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
       {abrindo && <Abertura bau={abrindo.bau} resultado={abrindo.r} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>

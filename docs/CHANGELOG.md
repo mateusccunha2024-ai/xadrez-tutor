@@ -1,5 +1,13 @@
 # Changelog
 
+## Economia, fase 1: vitrine de 12 em 12 horas e desmanche (2026-12-17, branch feat/vitrine-12h)
+- **Vitrine da rodada** na Loja (`server/src/economia/vitrine.ts`): 6 itens da Coleção, iguais para todo mundo, trocados às 00h e às 12h de Brasília. Vaga 1 é presente grátis (comum); 3 vagas comuns ou raras; 1 destaque épico ou mítico; 1 especial com ~8% de chance de lendário.
+- Preço fixo por raridade, editável pelo ADM em `economia:v1` (`vitrine.precos`, padrão 100 / 300 / 800 / 2.000 / 5.000) e com `vitrine.ativa` para desligar.
+- O app manda só a vaga e o item; o servidor calcula a oferta da rodada atual, confere e debita no Durable Object sem `await` no meio. Oferta de rodada passada é recusada (`vitrine_mudou`).
+- **Itens presos à conta** (`vinculados`): o presente e o que for pago com moedas da Play. Não desmancham e, nas próximas fases, não vão para troca nem mercado. Assim moeda paga nunca vira moeda ganha, que abre baú.
+- **Desmanche** na Coleção (Detalhes do item): item da Coleção vira moedas ganhas pelo valor de repetido (20 / 50 / 120 / 300 / 800). Item preso, item em uso e item que também é vendido na Loja não desmancham.
+- Sem contagem regressiva correndo: a vitrine só diz o horário da próxima troca e que os itens voltam em outras rodadas.
+
 ## Arte nível cinema — pacote Clever Hans (2026-12-16)
 - Pipeline de arte com as ferramentas do tópico canva-alternative (`docs/ARTE.md`): recorte por IA local (U²-Net, receita do Doory Offline) e luz de contorno gravada (`scripts/arte/`).
 - Clever Hans em palco de estúdio: contra-luz fria, preenchimento quente, vinheta e aro; cabeça e chapéus saem pela borda do círculo; troca de expressão sem fantasma; feixe de luz ao comemorar.

@@ -18,6 +18,7 @@ import { lerEquipado, salvarEquipado } from '../../progress/titulos';
 import { SeloTitulo, sincronizarTitulo } from '../profile/Titulos';
 import { ContadorMoedas, useSaldo } from './ContadorMoedas';
 import CompraMoedas from './CompraMoedas';
+import Vitrine from './Vitrine';
 import { SECOES, catalogoLocal, estadoItem, montarVitrine, possuido, textoCompra, type ItemVenda } from './catalogo';
 import { usePosse } from './usePosse';
 import './loja.css';
@@ -159,6 +160,7 @@ export default function Loja() {
       {logado && erro && <p class="lj-nota lj-nota--aviso" role="alert">Não consegui falar com o servidor. Você vê o que já é seu; <button type="button" class="jx-link lj-link" onClick={() => void carregar()}>tentar de novo</button>.</p>}
       {logado && loja?.evento && <p class="jx-evento">Evento: {loja.evento.nome}</p>}
       {carregando && <Skeleton height="120px" label="Carregando a Loja" />}
+      {logado && <Vitrine saldo={saldo} inventario={inventario} avisar={setMsg} />}
       <CompraMoedas pacotes={loja?.pacotes ?? null} />
       {SECOES.map((sec) => {
         const itens = vitrine.filter((i) => i.secao === sec.id);
@@ -169,7 +171,7 @@ export default function Loja() {
           </Card>
         );
       })}
-      <p class="lj-nota">Preço fixo, sem sorteio e sem pressa: o que está aqui continua aqui. Comprou, é seu.</p>
+      <p class="lj-nota">Nas seções fixas, preço fixo, sem sorteio e sem pressa: o que está aqui continua aqui. Comprou, é seu.</p>
       <div class="sr-only" role="status" aria-live="polite">{msg}</div>
       {msg && <p class="lj-msg" aria-hidden="true">{msg}</p>}
       {conf && (

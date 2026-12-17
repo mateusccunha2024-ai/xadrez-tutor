@@ -4,6 +4,7 @@
  * que é validado: se estiver inválido, vale o padrão.
  */
 import type { Env } from '../types';
+import { RARIDADES_SKIN, type RaridadeSkin } from './skins';
 
 export const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'] as const;
 export type TipoItem = (typeof TIPOS_ITEM)[number];
@@ -40,6 +41,14 @@ export interface Economia {
   evento: EventoGlobal | null;
   /** Baú diário grátis: 1 por dia, recompensa variável (não conta no teto de missões nem no evento "dobro"). */
   bau: BauDef;
+  /** Vitrine de 12 em 12 horas (itens da coleção com preço fixo). */
+  vitrine: VitrineDef;
+}
+
+export interface VitrineDef {
+  ativa: boolean;
+  /** Preço de cada raridade (moedas). O presente da rodada sai de graça. */
+  precos: Record<RaridadeSkin, number>;
 }
 
 export const CHAVE_ECONOMIA = 'economia:v1';
@@ -135,6 +144,7 @@ export const PADRAO: Economia = {
       { peso: 1, min: 100, max: 100, raridade: 'lendaria' },
     ],
   },
+  vitrine: { ativa: true, precos: { comum: 100, raro: 300, epico: 800, mitico: 2000, lendario: 5000 } },
 };
 
 // ---------------------------------------------------------------- validação
@@ -218,6 +228,12 @@ function bau(v: unknown, erros: string[]): BauDef | null {
   return { xp: v.xp as number, faixas };
 }
 
+function vitrine(v: unknown, erros: string[]): VitrineDef | null {
+  const p = ehObj(v) ? v.precos : undefined;
+  if (!ehObj(v) || typeof v.ativa !== 'boolean' || !ehObj(p) || !RARIDADES_SKIN.every((r) => inteiro(p[r], 1, 1_000_000))) return (erros.push('vitrine inválida'), null);
+  return { ativa: v.ativa, precos: Object.fromEntries(RARIDADES_SKIN.map((r) => [r, p[r] as number])) as Record<RaridadeSkin, number> };
+}
+
 /** Sorteia a recompensa do baú. `r1`/`r2` ∈ [0,1): escolhem a faixa (por peso) e o valor dentro dela. Puro e testável. */
 export function sortearBau(b: BauDef, r1: number, r2: number): { moedas: number; xp: number; raridade: Raridade } {
   const total = b.faixas.reduce((t, f) => t + f.peso, 0);
@@ -238,7 +254,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   const erros: string[] = [];
   if (!ehObj(raw)) return { ok: false, erros: ['economia: objeto esperado'] };
   const e: Economia = structuredClone(PADRAO);
-  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau']);
+  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine']);
   for (const k of Object.keys(raw)) if (!conhecidas.has(k)) erros.push(`campo desconhecido: ${k}`);
   if (raw.itens !== undefined) e.itens = itens(raw.itens, erros) ?? e.itens;
   if (raw.pacotes !== undefined) e.pacotes = pacotes(raw.pacotes, erros) ?? e.pacotes;
@@ -260,6 +276,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
     else erros.push('nivel inválido');
   }
   if (raw.bau !== undefined) e.bau = bau(raw.bau, erros) ?? e.bau;
+  if (raw.vitrine !== undefined) e.vitrine = vitrine(raw.vitrine, erros) ?? e.vitrine;
   if (raw.evento !== undefined) {
     const v = raw.evento;
     if (v === null) e.evento = null;
@@ -327,7 +344,7 @@ export function semanaBR(now: number): string {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)).toISOString().slice(0, 10);
 }
 
-function hash32(s: string): number {
+export function hash32(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);

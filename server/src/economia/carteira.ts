@@ -46,6 +46,8 @@ export interface EcoCampos {
   baus?: BausRec;
   /** Parte de `moedas` que veio de compra na Play (não abre baú). */
   moedasPagas?: number;
+  /** Itens presos à conta (comprados com moedas da Play ou ganhos de presente na vitrine): não desmancham nem vão para troca. */
+  vinculados?: string[];
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;
