@@ -1,5 +1,10 @@
 # Changelog
 
+## Clever Hans maior na fala e chapéus das coleções no lugar (2026-12-17, branch design/hans-maior)
+- **Retrato do Hans** na fala (`Mascot retrato`, usado no `CoachBubble`): close no rosto num quadro de cantos redondos, como os professores do chess.com. Na partida ele passa de 73 px a 90 px e o rosto fica cerca de 1,7x maior, então as expressões aparecem.
+- Hans da fala menos encolhido nas telas compactas (zoom de 0,75 para 0,9; na partida de 0,65 para 0,8).
+- Itens das coleções: tricórnio, peruca, chapéu de palha, cartola e boina desciam fora da cabeça; agora assentam no cabelo.
+
 ## Economia, fase 2: cópias e itens presos à conta (2026-12-17, branch feat/economia-copias)
 - **Cópias extras** (`server/src/economia/copias.ts`): item repetido de baú agora vira uma cópia guardada na Coleção, em vez de moedas. Até 20 cópias por item (o ADM muda em `economia:v1` → `copias.maxPorItem`, de 1 a 99) e 500 no total; passou do teto, volta a pagar moedas como antes.
 - `copias.ativa: false` no `economia:v1` desliga tudo e o repetido volta a virar moedas.

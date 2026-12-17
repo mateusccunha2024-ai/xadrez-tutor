@@ -18,6 +18,8 @@ export interface MascotProps {
   decorative?: boolean;
   /** Acessórios a mostrar; padrão = os escolhidos pelo aluno no Perfil. */
   acessorios?: Equipados;
+  /** Retrato: rosto e ombros em close, num quadro de cantos redondos (fala do Hans, como os professores do chess.com). */
+  retrato?: boolean;
 }
 
 const STAR = 'M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z';
@@ -68,7 +70,7 @@ function Efeitos() {
 }
 
 /** Mascote "Clever Hans" com estados animados e troca suave entre eles. */
-export function Mascot({ expression = 'neutro', estado, size = 64, decorative = false, acessorios }: MascotProps) {
+export function Mascot({ expression = 'neutro', estado, size = 64, decorative = false, acessorios, retrato = false }: MascotProps) {
   const eq = acessorios ?? lerEquipados(typeof localStorage === 'undefined' ? null : localStorage);
   const st = estado ?? estadoDeExpressao(expression);
   // as animações só começam com a imagem pronta e a tela já assentada: se começarem no meio da
@@ -82,7 +84,7 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
   const pisca = useVida(st);
   return (
     <span
-      class={`mascot-wrap mascot2${pronto ? ' mascot2--pronto' : ''}`}
+      class={`mascot-wrap mascot2${pronto ? ' mascot2--pronto' : ''}${retrato ? ' mascot2--retrato' : ''}`}
       data-estado={st}
       data-pisca={pisca ? '' : undefined}
       style={{ width: size, height: size }}
@@ -91,8 +93,17 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
     >
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg estado={st} size={size} />
-          {Object.values(eq).some(Boolean) && <Acessorios equipados={eq} />}
+          {retrato ? (
+            <span class="mascot2__janela"><span class="mascot2__zoom">
+              <HansSvg estado={st} size={size} />
+              {Object.values(eq).some(Boolean) && <Acessorios equipados={eq} />}
+            </span></span>
+          ) : (
+            <>
+              <HansSvg estado={st} size={size} />
+              {Object.values(eq).some(Boolean) && <Acessorios equipados={eq} />}
+            </>
+          )}
         </span>
       </span>
       <Efeitos />

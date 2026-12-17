@@ -112,7 +112,7 @@ export function CoachBubble({ text, mood = 'neutro', tipo, thinking, options, on
 
   return (
     <div class="coach" data-estado={estado}>
-      <Mascot estado={estado} size={112} decorative />
+      <Mascot estado={estado} size={112} retrato decorative />
       <div class="coach__body">
         <div class="coach__head">
           <div class="coach__name">{name}</div>

@@ -45,9 +45,9 @@ html.pc:root { --tap: max(32px, calc(36px * var(--ui, 1))); }
 
 html .hub-hero { padding: var(--s-3); gap: var(--s-2); }
 html .hub-hero__btn { min-height: var(--tap); padding-block: calc(6px * var(--ui, 1)); font-size: var(--fs-md); border-width: 1px; }
-html .coach .mascot-wrap, html .coach > .mascot2 { zoom: calc(0.75 * var(--ui, 1)); }
+html .coach .mascot-wrap, html .coach > .mascot2 { zoom: calc(0.9 * var(--ui, 1)); }
 @media (max-width: 600px) { .shell__main:has(.play--mesa, .on__tab) { padding-inline: var(--s-2); gap: var(--s-2); } }
-html .play--mesa .mascot-wrap, html .play--mesa .mascot2 { zoom: calc(0.65 * var(--ui, 1)); }
+html .play--mesa .mascot-wrap, html .play--mesa .mascot2 { zoom: calc(0.8 * var(--ui, 1)); }
 html:not(.pc) .sino__btn { min-width: max(36px, calc(44px * var(--ui, 1))); min-height: max(36px, calc(44px * var(--ui, 1))); }
 
 /* exceções por tela */

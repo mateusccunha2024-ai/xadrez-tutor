@@ -145,7 +145,16 @@ html.sem-animacao .mascot__acc.acc-cintila { animation: none; }
 @keyframes acc-onda { 0%, 100% { transform: skewX(0) scaleY(1); } 50% { transform: skewX(-4deg) scaleY(1.03); } }
 
 /* Hans grande ao lado da fala (pedido do Mateus); encolhe em tela estreita. */
-.coach > :first-child { max-width: 30vw; max-height: 30vw; }
+.coach > :first-child { max-width: 32vw; max-height: 32vw; }
+/* Retrato (fala do Hans): close no rosto, como os professores do chess.com. O rosto fica ~1,7x maior que no
+   palco inteiro; o quadro de cantos redondos corta o que sobra. Efeitos ficam fora do quadro. */
+.mascot2__janela {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 22%;
+  background: radial-gradient(circle at 50% 40%, #1d2d4a, #070b14 80%);
+  box-shadow: inset 0 0 0 1.5px rgba(170, 215, 255, .35), 0 6px 16px -8px rgba(0, 0, 0, .55);
+}
+.mascot2__zoom { position: absolute; inset: 0; transform: scale(1.32); transform-origin: 50% 47%; }
+.mascot2--retrato .hans__palco { box-shadow: none; }
 .coach__body { align-self: center; }
 .coach__body::before { top: calc(50% - 6px); }
 
