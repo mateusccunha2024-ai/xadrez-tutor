@@ -29,8 +29,8 @@ export function jsonRes(data: unknown, status = 200): Response {
 
 export async function lerJson<T = any>(request: Request, max = 8192): Promise<T | null> {
   try {
-    const t = await request.text();
-    if (t.length > max) return null;
+    const t = await readTextLimited(request, max);
+    if (t === null) return null;
     return JSON.parse(t) as T;
   } catch {
     return null;
