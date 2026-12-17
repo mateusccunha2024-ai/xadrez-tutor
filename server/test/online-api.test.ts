@@ -80,6 +80,15 @@ describe('contas', () => {
     expect(ultimo).toBe(429);
   });
 
+  it('mantém o limite exato por conta mesmo com Rate Limiting nativo permissivo', async () => {
+    const s = setup({ RATE_LIMITER: { limit: async () => ({ success: true }) } });
+    const c = await s.conta('ContaLimite1');
+    const codes: number[] = [];
+    for (let i = 0; i < 95; i++) codes.push((await s.req('GET', '/online/me', undefined, c.token, '7.7.7.7')).status);
+    expect(codes.filter((x) => x === 200)).toHaveLength(90);
+    expect(codes.filter((x) => x === 429)).toHaveLength(5);
+  });
+
   it('sem os bindings do online, as rotas respondem 503 explicando', async () => {
     const s = setup();
     s.env.FILA = undefined;

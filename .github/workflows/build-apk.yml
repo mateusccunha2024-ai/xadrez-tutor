@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -23,6 +25,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Testes e typecheck do backend (sem credenciais)
+        working-directory: server
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npx tsc --noEmit
+          npx vitest run
 
       - name: Publicar servidor online na Cloudflare (se configurado)
         env:
@@ -38,9 +47,6 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Sem CLOUDFLARE_API_TOKEN: online fica desligado."; exit 0; fi
           cd server
-          npm install --no-audit --no-fund
-          npx tsc --noEmit
-          npx vitest run
           kvid() { npx wrangler kv namespace list 2>/dev/null | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const l=JSON.parse(d.slice(d.indexOf("[")));const n=l.find(x=>/^(xadrez-tutor-server-)?KV$/.test(x.title));if(n)console.log(n.id)}catch{}})'; }
           ID=$(kvid); [ -z "$ID" ] && { npx wrangler kv namespace create KV || true; ID=$(kvid); }
           if [ -z "$ID" ]; then echo "::error::Não consegui criar o KV na Cloudflare (confira as permissões da chave)."; exit 1; fi
