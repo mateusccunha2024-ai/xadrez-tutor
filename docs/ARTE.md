@@ -72,3 +72,9 @@ python3 scripts/arte/pecas3d.py --saida public/pieces --so cine-metal --lado 256
 - Acessórios do Hans com sombra de contato (`drop-shadow` parado no `<svg>`; desligado nas miniaturas).
 - Para cartões e banners novos (stories, loja), monte as cenas no OpenDesign (Fabric.js) com as poses de
   `public/brand/cine/` e as texturas de `public/boards/`, e exporte PNG 2x.
+
+## Acessórios, peças em SVG e fundos (estilo limpo, 2026-12-17)
+- **Acessórios do Hans** (`src/ui/MascotAcessorios.tsx`): todos no mesmo estilo de ícone plano. Paleta fechada `C` (base, sombra, luz, borda), contorno fino de 1,6, uma camada de sombra e uma de luz, sem degradê e sem `id` de `<defs>` (tem vários Hans na mesma página). Medidas tiradas do recorte do Hans: topo do cabelo y≈36, cabelo x 81..171, olhos em (109,106) e (145,106) nas coordenadas dos acessórios.
+- **Molduras** ficam na borda do palco (centro 128,146, raio 110) e são desenhadas antes dos chapéus, que passam por cima. Molduras antigas da História são reencaixadas no palco por escala. O SVG dos acessórios tem `overflow: visible` para a moldura não ser cortada embaixo.
+- **Peças em SVG** (`scripts/gen-pieces.mjs`): silhuetas no estilo Staunton com base de dois degraus, colar fino e corpo afunilado; cavalo novo, desenho próprio. Os materiais dos conjuntos não mudaram. Rode `node scripts/gen-pieces.mjs` depois de mexer nas formas (o conjunto pixel não muda).
+- **Fundos grátis** (`src/ui/fundos.ts`): degradês suaves sem emenda de ladrilho, poucos elementos, vinheta leve. Só a Sala de jogos mantém grão fino de feltro.

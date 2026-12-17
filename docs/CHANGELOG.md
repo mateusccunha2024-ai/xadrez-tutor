@@ -1,5 +1,11 @@
 # Changelog
 
+## Visual mais limpo: acessórios do Hans, peças e fundos (2026-12-17, branch design/acessorios-pecas-fundos)
+- **Acessórios do Clever Hans** redesenhados num estilo só: paleta fechada, contorno fino, sombra e luz chapadas. Chapéus, óculos e golas medidos no recorte do Hans, então encaixam na cabeça e no pescoço.
+- **Molduras** agora seguem a borda do palco do Hans e ficam atrás dos chapéus; molduras antigas foram reencaixadas.
+- **Peças em SVG** (11 conjuntos gerados por `scripts/gen-pieces.mjs`): silhuetas novas estilo Staunton, mais finas e fáceis de ler; cavalo redesenhado. Materiais e o conjunto pixel iguais.
+- **Fundos grátis** (13): sem emenda de ladrilho no mármore, aço e tábuas; jornal e folhas mais calmos; Sala de jogos sem a moldura dourada, com luz de abajur e vinheta.
+
 ## Economia, fase 1: vitrine de 12 em 12 horas e desmanche (2026-12-17, branch feat/vitrine-12h)
 - **Vitrine da rodada** na Loja (`server/src/economia/vitrine.ts`): 6 itens da Coleção, iguais para todo mundo, trocados às 00h e às 12h de Brasília. Vaga 1 é presente grátis (comum); 3 vagas comuns ou raras; 1 destaque épico ou mítico; 1 especial com ~8% de chance de lendário.
 - Preço fixo por raridade, editável pelo ADM em `economia:v1` (`vitrine.precos`, padrão 100 / 300 / 800 / 2.000 / 5.000) e com `vitrine.ativa` para desligar.

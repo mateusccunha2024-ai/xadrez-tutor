@@ -235,7 +235,7 @@ html.tablet .bnav__item { font-size: var(--fs-sm); }
   html.tablet .toast-wrap { bottom: var(--s-4); padding-left: var(--rail-w, 92px); }
 }
 .mascot-wrap { position: relative; display: inline-block; flex: none; line-height: 0; }
-.mascot__acc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mascot__acc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 
 /* tela baixando sob demanda (lazyTela): segura o espaço sem piscar */
 .xt-carregando { min-height: 60vh; padding: 24px; color: var(--text-muted, inherit); }
