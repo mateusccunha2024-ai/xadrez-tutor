@@ -144,8 +144,8 @@ html.sem-animacao .mascot__acc.acc-cintila { animation: none; }
 @keyframes acc-brilho { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
 @keyframes acc-onda { 0%, 100% { transform: skewX(0) scaleY(1); } 50% { transform: skewX(-4deg) scaleY(1.03); } }
 
-/* Hans grande ao lado da fala (pedido do Mateus); encolhe em tela estreita. */
-.coach > :first-child { max-width: 30vw; max-height: 30vw; }
+/* Hans em destaque ao lado da fala; escala uniforme e responsiva, sem alterar miniaturas. */
+.coach > :first-child { max-width: min(34vw, 168px); max-height: min(34vw, 168px); }
 .coach__body { align-self: center; }
 .coach__body::before { top: calc(50% - 6px); }
 
@@ -161,5 +161,4 @@ html.sem-animacao .mascot__acc.acc-cintila { animation: none; }
   pointer-events: none;
   filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45));
 }
-.mascot-preview .mascot__acc { filter: none; } /* vitrines com dezenas de miniaturas ficam leves */
 .mascot-preview .mascot__acc { filter: none; } /* vitrines com dezenas de miniaturas ficam leves */
