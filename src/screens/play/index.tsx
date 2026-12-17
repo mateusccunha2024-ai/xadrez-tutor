@@ -491,7 +491,7 @@ export default function Play() {
             ? <p class="muted">Dois jogadores no mesmo aparelho: brancas e pretas se revezam no tabuleiro. Sem dica e sem rating. Ao final, o professor analisa a partida. <button type="button" class="btn btn--secondary btn--full" onClick={() => setOpp({ kind: 'persona', id: idLiga(Math.min(ligaLib, 100)) })}>Jogar contra um bot</button></p>
             : <MenuBots opp={opp} ligaLib={ligaLib} onEscolher={setOpp} />}
         </section>
-        <div class="play__setup" aria-label="Configurações da partida">
+        <div class="play__setup" role="group" aria-label="Configurações da partida">
           {opp.kind !== 'amigo' && <>
             <section class="stack play__setup-card" aria-labelledby="color-h">
               <h2 id="color-h" class="hub-sec__h">Sua cor</h2>
