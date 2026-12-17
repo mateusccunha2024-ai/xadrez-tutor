@@ -26,42 +26,62 @@ const textura = (freq: string, matriz: string, seed: number) =>
   `<filter id="t" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="3" seed="${seed}" stitchTiles="stitch"/><feColorMatrix type="matrix" values="${matriz}"/></filter>`
   + `<pattern id="p" width="180" height="180" patternUnits="userSpaceOnUse"><rect width="180" height="180" filter="url(#t)"/></pattern>`;
 
+/** Brilho redondo e macio (gradiente radial que some na borda): luz, nuvem, bokeh sem filtro de desfoque. */
+const brilho = (id: string, cor: string, op = 1) => `<radialGradient id="${id}"><stop offset="0" stop-color="${cor}" stop-opacity="${op}"/><stop offset="0.55" stop-color="${cor}" stop-opacity="${n(op * 0.45 * 100) / 100}"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient>`;
+const mancha = (x: number, y: number, rx: number, ry: number, fill: string, op = 1, rot = 0) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}" opacity="${n(op * 100) / 100}"${rot ? ` transform="rotate(${rot} ${n(x)} ${n(y)})"` : ''}/>`;
+/** Vinheta: escurece as bordas para o centro (onde fica o tabuleiro) respirar. */
+const vinheta = (cor = '#000', op = 0.35) => `<radialGradient id="vh" cx="0.5" cy="0.45" r="0.75"><stop offset="0.55" stop-color="${cor}" stop-opacity="0"/><stop offset="1" stop-color="${cor}" stop-opacity="${op}"/></radialGradient>`;
+
 export const FUNDOS: FundoDef[] = [
-  { id: 'nuvens', nome: 'Céu com nuvens', tom: 'claro', svg: () => svg(`<defs>${grad('g', '#5aa7e8', '#a9d6f7', '#e8f6ff')}</defs>${cheio('url(#g)')}`
-    + vezes(9, 11, (r, i) => { const x = r() * W, y = i * 80 + r() * 40, s = 18 + r() * 16; return `<g fill="#fff" opacity="0.85"><ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(s * 2.6)}" ry="${n(s * 0.8)}"/><circle cx="${n(x - s)}" cy="${n(y - s * 0.5)}" r="${n(s)}"/><circle cx="${n(x + s * 0.6)}" cy="${n(y - s * 0.7)}" r="${n(s * 1.2)}"/></g>`; })) },
-  { id: 'cosmos', nome: 'Cosmos estrelado', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#0b0930', '#1b1046', '#05040f')}<radialGradient id="n"><stop offset="0" stop-color="#8a4bd8" stop-opacity="0.7"/><stop offset="1" stop-color="#8a4bd8" stop-opacity="0"/></radialGradient></defs>${cheio('url(#g)')}`
-    + circ(90, 190, 170, 'url(#n)') + circ(300, 520, 200, 'url(#n)', 0.7)
-    + vezes(150, 23, (r) => circ(r() * W, r() * H, r() < 0.05 ? 2.2 : 0.4 + r(), '#fff', 0.4 + r() * 0.6))) },
-  { id: 'mar', nome: 'Fundo do mar', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#2aa7c9', '#0d5a86', '#04263f')}</defs>${cheio('url(#g)')}`
-    + vezes(5, 5, (r, i) => `<path d="M${40 + i * 70} -10l${n(20 + r() * 25)} 0l${n(-60 - r() * 60)} 460l-20 0z" fill="#dffaff" opacity="0.08"/>`)
-    + vezes(16, 9, (r, i) => { const x = i * 24 + r() * 12, h = 60 + r() * 130; return `<path d="M${n(x)} ${H}q${n(-22 + r() * 44)} ${n(-h / 2)} 0 ${n(-h)}" stroke="#1f8f6e" stroke-width="${n(5 + r() * 6)}" stroke-linecap="round" fill="none"/>`; })
-    + vezes(34, 31, (r) => `<circle cx="${n(r() * W)}" cy="${n(r() * H)}" r="${n(2 + r() * 7)}" fill="none" stroke="#bff3ff" opacity="0.6"/>`)) },
-  { id: 'lua', nome: 'Noite de lua', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#1a1030', '#3a1f4d', '#12081c')}</defs>${cheio('url(#g)')}`
-    + circ(268, 120, 74, '#f4e9c1', 0.18) + circ(268, 120, 52, '#f4e9c1') + circ(252, 108, 9, '#d9cc9c') + circ(284, 136, 13, '#d9cc9c')
-    + vezes(60, 7, (r) => circ(r() * W, r() * 420, 0.5 + r(), '#fff', 0.7))
-    + `<path fill="#0a0512" d="M0 720V560l24-6v-50l12-34 12 34v60l30 8v-96h14v-22h10v22h14v-22h10v22h14v96l34-10v-40l22-52 22 52v60l40-6v-86l10-30 10 30v92l42 4v-44h34v-30l12-20 12 20v80V720z"/>`
-    + vezes(10, 3, (r) => `<rect x="${n(92 + r() * 46)}" y="${n(500 + r() * 70)}" width="4" height="8" fill="#ffc75e"/>`)) },
-  { id: 'marmore', nome: 'Mármore claro', tom: 'claro', svg: () => svg(`<defs>${textura('0.012 0.03', '0 0 0 0 0.45  0 0 0 0 0.47  0 0 0 0 0.52  0 0 0 2.6 -1.15', 4)}</defs>${cheio('#eeecea')}${cheio('url(#p)')}`) },
-  { id: 'aco', nome: 'Aço escovado', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#59616b', '#3a4048', '#22262c')}${textura('0.005 0.6', '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.55', 8)}</defs>${cheio('url(#g)')}${cheio('url(#p)')}`) },
-  { id: 'feixes', nome: 'Feixes de neon', tom: 'escuro', svg: () => svg(cheio('#0a0718')
-    + vezes(14, 41, (r, i) => { const x = r() * 520 - 80, cor = ['#19e3ff', '#ff3fd0', '#8b5cff'][i % 3]; const d = `M${n(x)} -10L${n(x - 190)} ${H + 10}`; return `<path d="${d}" stroke="${cor}" stroke-width="14" opacity="0.14"/><path d="${d}" stroke="${cor}" stroke-width="2" opacity="0.85"/>`; })) },
-  { id: 'bolhas', nome: 'Bolhas rosa', tom: 'claro', svg: () => svg(`<defs>${grad('g', '#ffd1e8', '#ffb3d9', '#e7a6f2')}</defs>${cheio('url(#g)')}`
-    + vezes(46, 17, (r, i) => circ(r() * W, r() * H, 10 + r() * 42, ['#fff', '#ff6fb5', '#c77dff'][i % 3], 0.18 + r() * 0.25))) },
-  { id: 'tabuas', nome: 'Tábuas de madeira', tom: 'escuro', svg: () => svg(`<defs>${textura('0.12 0.006', '0 0 0 0 0.16  0 0 0 0 0.07  0 0 0 0 0.02  0 0 0 2 -0.75', 6)}</defs>${cheio('#8a5a32')}${cheio('url(#p)')}`
-    + vezes(8, 13, (r, i) => `<rect x="${i * 48}" y="0" width="2" height="${H}" fill="#2c1608" opacity="0.7"/><rect x="${i * 48}" y="${n(r() * H)}" width="48" height="2" fill="#2c1608" opacity="0.7"/>`)) },
-  { id: 'feltro', nome: 'Sala de jogos', tom: 'escuro', svg: () => svg(`<defs><radialGradient id="g" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#2f8a57"/><stop offset="1" stop-color="#0d3a24"/></radialGradient>${textura('0.8', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.2 -0.45', 2)}</defs>${cheio('url(#g)')}${cheio('url(#p)')}<rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="26" fill="none" stroke="#d8b76a" stroke-width="3" opacity="0.6"/>`) },
+  // Fundos grátis, redesenho de 12/2026: calmos, de pouco contraste e sem emenda de ladrilho (só o feltro usa grão fino).
+  { id: 'nuvens', nome: 'Céu com nuvens', tom: 'claro', svg: () => svg(`<defs>${grad('g', '#7fb8ea', '#b9dbf6', '#eef7ff')}${brilho('c', '#ffffff', 0.95)}${brilho('s', '#fff6e0', 0.8)}</defs>${cheio('url(#g)')}`
+    + mancha(300, 70, 150, 150, 'url(#s)')
+    + vezes(7, 11, (r, i) => { const x = (i % 2 ? 250 : 90) + (r() - 0.5) * 120, y = 110 + i * 95 + r() * 30, s = 60 + r() * 40; return mancha(x, y, s * 1.9, s * 0.55, 'url(#c)', 0.9) + mancha(x + s * 0.4, y - s * 0.25, s, s * 0.5, 'url(#c)', 0.8); })) },
+  { id: 'cosmos', nome: 'Cosmos estrelado', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#0c0b2a', '#15123a', '#06050f')}${brilho('n', '#7a4fd0', 0.55)}${brilho('m', '#2f6fd0', 0.4)}${brilho('e', '#ffffff', 1)}</defs>${cheio('url(#g)')}`
+    + mancha(70, 210, 230, 160, 'url(#n)', 1, -20) + mancha(300, 540, 240, 170, 'url(#m)', 1, 25)
+    + vezes(70, 23, (r) => circ(r() * W, r() * H, 0.4 + r() * 0.8, '#fff', 0.25 + r() * 0.45))
+    + [[62, 120], [292, 210], [120, 470], [250, 640]].map(([x, y]) => mancha(x, y, 7, 7, 'url(#e)') + circ(x, y, 1.3, '#fff')).join('')) },
+  { id: 'mar', nome: 'Fundo do mar', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#1f86a8', '#0b4d72', '#041c30')}<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dffaff" stop-opacity="0.22"/><stop offset="1" stop-color="#dffaff" stop-opacity="0"/></linearGradient>${brilho('l', '#bff3ff', 0.35)}</defs>${cheio('url(#g)')}`
+    + mancha(180, -20, 260, 120, 'url(#l)')
+    + vezes(4, 5, (r, i) => `<path d="M${n(70 + i * 70 + r() * 20)} -10h${n(26 + r() * 20)}l${n(-90 - r() * 40)} 520h-30z" fill="url(#f)"/>`)
+    + `<path d="M0 720V640Q90 610 180 632T360 618V720Z" fill="#03131f" opacity="0.55"/>`
+    + vezes(14, 31, (r) => `<circle cx="${n(40 + r() * 280)}" cy="${n(120 + r() * 480)}" r="${n(1.5 + r() * 3.5)}" fill="none" stroke="#bff3ff" stroke-width="1" opacity="${n(0.2 + r() * 0.3)}"/>`)) },
+  { id: 'lua', nome: 'Noite de lua', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#14102a', '#2a1c45', '#0e0a1a')}${brilho('h', '#f4e9c1', 0.45)}</defs>${cheio('url(#g)')}`
+    + mancha(262, 130, 120, 120, 'url(#h)') + circ(262, 130, 40, '#f3e8c4') + circ(250, 120, 7, '#ded1a6', 0.7) + circ(276, 144, 10, '#ded1a6', 0.6)
+    + vezes(45, 7, (r) => circ(r() * W, r() * 430, 0.4 + r() * 0.8, '#fff', 0.3 + r() * 0.5))
+    + `<path fill="#1c1430" d="M0 720V600Q60 570 130 592T260 580T360 596V720Z"/>`
+    + `<path fill="#0b0714" d="M0 720V646Q80 626 150 640L150 604h-8v-14h8v6h8v-6h8v6h8v-6h8v14h-8v46Q260 630 360 652V720Z"/>`) },
+  { id: 'marmore', nome: 'Mármore claro', tom: 'claro', svg: () => svg(`<defs>${grad('g', '#f4f2ee', '#ebe8e2', '#f2efea')}${brilho('c', '#c9c5bd', 0.5)}</defs>${cheio('url(#g)')}`
+    + mancha(60, 160, 220, 90, 'url(#c)', 0.8, -30) + mancha(300, 470, 240, 100, 'url(#c)', 0.7, -35) + mancha(120, 650, 200, 70, 'url(#c)', 0.6, -25)
+    + vezes(6, 4, (r, i) => { const y = 40 + i * 120 + r() * 50; return `<path d="M-20 ${n(y + 140)}C${n(60 + r() * 60)} ${n(y + 80 + r() * 40)} ${n(160 + r() * 60)} ${n(y + 30 + r() * 60)} ${n(380)} ${n(y - 40 + r() * 30)}" fill="none" stroke="#9b968c" stroke-width="${n(0.6 + r() * 1.1)}" opacity="${n(0.25 + r() * 0.25)}"/><path d="M${n(120 + r() * 80)} ${n(y + 60)}q${n(30 + r() * 30)} ${n(-14 - r() * 20)} ${n(70 + r() * 30)} ${n(-30 - r() * 20)}" fill="none" stroke="#a8a398" stroke-width="0.6" opacity="0.3"/>`; })) },
+  { id: 'aco', nome: 'Aço escovado', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#4f5762', '#353b44', '#23272d')}<pattern id="e" width="${W}" height="6" patternUnits="userSpaceOnUse"><rect y="0" width="${W}" height="1" fill="#fff" opacity="0.05"/><rect y="3" width="${W}" height="1" fill="#000" opacity="0.08"/></pattern><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0.3" stop-color="#fff" stop-opacity="0"/><stop offset="0.48" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.62" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>${cheio('url(#g)')}${cheio('url(#e)')}${cheio('url(#b)')}`) },
+  { id: 'feixes', nome: 'Feixes de neon', tom: 'escuro', svg: () => svg(`<defs>${['#19e3ff', '#ff3fd0', '#8b5cff'].map((c, i) => `<linearGradient id="f${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="0.5" stop-color="${c}" stop-opacity="0.35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>${cheio('#0a0818')}`
+    + [[-40, 0], [120, 1], [260, 2], [400, 0]].map(([x, i]) => `<path d="M${x} -10h70l-220 740h-70z" fill="url(#f${i})"/><path d="M${x + 35} -10l-220 740" stroke="${['#19e3ff', '#ff3fd0', '#8b5cff'][i]}" stroke-width="1.2" opacity="0.6"/>`).join('')) },
+  { id: 'bolhas', nome: 'Bolhas rosa', tom: 'claro', svg: () => svg(`<defs>${grad('g', '#ffe0ef', '#ffc9e3', '#efc2f2')}${['#ffffff', '#ff7fbf', '#c88dff'].map((c, i) => brilho(`b${i}`, c, 0.6)).join('')}</defs>${cheio('url(#g)')}`
+    + vezes(16, 17, (r, i) => { const s = 30 + r() * 70; return mancha(r() * W, r() * H, s, s, `url(#b${i % 3})`, 0.7 + r() * 0.3); })) },
+  { id: 'tabuas', nome: 'Tábuas de madeira', tom: 'escuro', svg: () => svg(`<defs>${vinheta('#1a0c04', 0.4)}</defs>${cheio('#7a4e2c')}`
+    + vezes(8, 13, (r, i) => { const x = i * 45, tons = ['#7d502d', '#86583a', '#714728', '#8a5d36']; const corte = 120 + r() * 480;
+      let veios = '';
+      for (let k = 0; k < 5; k++) { const vx = x + 6 + k * 8 + r() * 4; veios += `<path d="M${n(vx)} 0C${n(vx + 5 - r() * 10)} 180 ${n(vx - 5 + r() * 10)} 420 ${n(vx + 3 - r() * 6)} 720" fill="none" stroke="#3a2010" stroke-width="${n(0.6 + r())}" opacity="${n(0.18 + r() * 0.15)}"/>`; }
+      return `<rect x="${x}" y="0" width="45" height="${H}" fill="${tons[i % 4]}"/>${veios}<rect x="${x}" y="0" width="1.5" height="${H}" fill="#2a160a" opacity="0.6"/><rect x="${x + 1.5}" y="0" width="1" height="${H}" fill="#fff" opacity="0.06"/><rect x="${x}" y="${n(corte)}" width="45" height="1.5" fill="#2a160a" opacity="0.55"/>`; })
+    + cheio('url(#vh)')) },
+  { id: 'feltro', nome: 'Sala de jogos', tom: 'escuro', svg: () => svg(`<defs><radialGradient id="g" cx="0.5" cy="0.32" r="0.8"><stop offset="0" stop-color="#2c7d52"/><stop offset="0.6" stop-color="#18573a"/><stop offset="1" stop-color="#0b2d1e"/></radialGradient>${brilho('l', '#fff1c8', 0.22)}${textura('0.9', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 -0.4', 2)}${vinheta('#000', 0.45)}</defs>${cheio('url(#g)')}${cheio('url(#p)')}`
+    + mancha(180, 200, 260, 220, 'url(#l)') + cheio('url(#vh)')) },
   { id: 'jornal', nome: 'Jornal de xadrez', tom: 'claro', svg: () => {
-    const mini = (x: number, y: number) => `<g transform="translate(${x} ${y})"><rect width="80" height="80" fill="none" stroke="#3b362c"/>${vezes(64, 1, (_, i) => ((i + Math.floor(i / 8)) % 2 ? `<rect x="${(i % 8) * 10}" y="${Math.floor(i / 8) * 10}" width="10" height="10" fill="#3b362c" opacity="0.55"/>` : ''))}</g>`;
-    const linhas = vezes(120, 19, (r, i) => `<rect x="${20 + (i % 2) * 168}" y="${60 + Math.floor(i / 2) * 11}" width="${n(100 + r() * 52)}" height="4" fill="#3b362c" opacity="0.35"/>`);
-    return svg(`${cheio('#e9e2cd')}<rect x="20" y="22" width="320" height="18" fill="#2b261e" opacity="0.7"/>${linhas}<rect x="180" y="120" width="96" height="96" fill="#e9e2cd"/>${mini(188, 128)}<rect x="28" y="420" width="96" height="96" fill="#e9e2cd"/>${mini(36, 428)}`);
+    const tinta = '#3b362c';
+    const mini = (x: number, y: number) => `<g transform="translate(${x} ${y})"><rect width="72" height="72" fill="none" stroke="${tinta}" stroke-width="1" opacity="0.5"/>${vezes(64, 1, (_, i) => ((i + Math.floor(i / 8)) % 2 ? `<rect x="${(i % 8) * 9}" y="${Math.floor(i / 8) * 9}" width="9" height="9" fill="${tinta}" opacity="0.22"/>` : ''))}</g>`;
+    const coluna = (x: number, y0: number, y1: number, seed: number) => vezes(Math.floor((y1 - y0) / 14), seed, (r, i) => `<rect x="${x}" y="${y0 + i * 14}" width="${n(i % 9 === 8 ? 60 + r() * 40 : 140 + r() * 12)}" height="3" rx="1.5" fill="${tinta}" opacity="0.12"/>`);
+    return svg(`${cheio('#efe9d9')}<rect x="24" y="30" width="312" height="14" rx="2" fill="${tinta}" opacity="0.28"/><rect x="24" y="54" width="312" height="1" fill="${tinta}" opacity="0.3"/><rect x="179.5" y="70" width="1" height="620" fill="${tinta}" opacity="0.15"/>${coluna(24, 72, 690, 19)}${coluna(192, 72, 330, 29)}${mini(228, 346)}${coluna(192, 440, 690, 39)}`);
   } },
-  { id: 'folhas', nome: 'Folhas', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#1f5a34', '#154228', '#0b2717')}</defs>${cheio('url(#g)')}`
-    + vezes(70, 29, (r, i) => { const s = 0.6 + r() * 1.1; return `<g transform="translate(${n(r() * W)} ${n(r() * H)}) rotate(${n(r() * 360)}) scale(${n(s)})"><path d="M0-28C18-16 18 14 0 28C-18 14-18-16 0-28z" fill="${['#2e8b4a', '#4caf5f', '#1f6e3b'][i % 3]}" opacity="0.75"/><path d="M0-22V26" stroke="#bfe8b0" opacity="0.5"/></g>`; })) },
+  { id: 'folhas', nome: 'Folhas', tom: 'escuro', svg: () => svg(`<defs>${grad('g', '#1d4f31', '#163f27', '#0c2617')}${vinheta('#000', 0.35)}</defs>${cheio('url(#g)')}`
+    + [[30, 60, 130, 1.9], [330, 150, 220, 1.6], [20, 520, 40, 2.1], [340, 640, 250, 1.8], [190, 720, 180, 1.4]].map(([x, y, a, s], i) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})" opacity="${i % 2 ? 0.35 : 0.45}"><path d="M0-60C40-36 40 30 0 60C-40 30-40-36 0-60z" fill="${i % 2 ? '#2f7a4a' : '#3d8f57'}"/><path d="M0-54V56" stroke="#0e2a19" stroke-width="2" opacity="0.5"/>${[-30, -10, 10, 30].map((v) => `<path d="M0 ${v}l-22 -14M0 ${v}l22 -14" stroke="#0e2a19" stroke-width="1.2" opacity="0.4"/>`).join('')}</g>`).join('')
+    + cheio('url(#vh)')) },
   { id: 'oitobits', nome: 'Mundo 8 bits', tom: 'claro', svg: () => {
     const q = 24;
-    const morro = vezes(15, 37, (r, i) => { const h = 2 + Math.floor(r() * 5); return `<rect x="${i * q}" y="${H - h * q}" width="${q}" height="${h * q}" fill="#5bbf4a"/><rect x="${i * q}" y="${H - h * q}" width="${q}" height="8" fill="#8be067"/>`; });
-    const nuvem = (x: number, y: number) => `<path fill="#fff" d="M${x} ${y}h24v-24h48v24h24v24h-96z"/>`;
-    return svg(`${cheio('#7ec8ff')}${nuvem(24, 96)}${nuvem(216, 192)}${nuvem(96, 336)}<path fill="#ffd93d" d="M288 48h48v48h-48z"/>${morro}`);
+    const ceu = ['#6fb7f2', '#7fc2f5', '#90ccf7', '#a3d6f9', '#b7e0fb'].map((c, i) => `<rect y="${i * 96}" width="${W}" height="${i === 4 ? H : 96}" fill="${c}"/>`).join('');
+    const morro = (cor: string, topo: string, base: number, seed: number) => vezes(15, seed, (r, i) => { const h = base + Math.floor(r() * 3); return `<rect x="${i * q}" y="${H - h * q}" width="${q}" height="${h * q}" fill="${cor}"/><rect x="${i * q}" y="${H - h * q}" width="${q}" height="6" fill="${topo}"/>`; });
+    const nuvem = (x: number, y: number) => `<path fill="#fff" opacity="0.9" d="M${x} ${y}h24v-24h48v24h24v24h-96z"/>`;
+    return svg(`${ceu}${nuvem(24, 120)}${nuvem(216, 230)}${nuvem(72, 380)}<path fill="#ffe27a" d="M288 48h48v48h-48z"/>${morro('#8fd07e', '#b6e7a4', 4, 37)}${morro('#5fae54', '#7cc46c', 2, 41)}`);
   } },
   // ---------- fundos dos baús (ids bx-*, liberados pelo inventário) ----------
   { id: 'bx-colinas', nome: 'Colinas', tom: 'claro', svg: () => svg(`${cheio('#cfeeff')}${circ(280, 130, 46, '#ffe27a')}`

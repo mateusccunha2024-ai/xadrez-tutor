@@ -7,16 +7,18 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'pieces');
 
-// Silhuetas em viewBox 45x45. Cada uma é uma lista de elementos SVG (sem estilo).
-const BASE = '<path d="M12.6 38.6c0-1.7 1.2-2.9 2.9-2.9h14c1.7 0 2.9 1.2 2.9 2.9z"/><path d="M9.8 41.6v-1c0-1.2.9-2 2.1-2h21.2c1.2 0 2.1.8 2.1 2v1z"/>';
-const anel = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="3" rx="1.5"/>`;
+// Silhuetas em viewBox 45x45 (redesenho de 12/2026: proporções de Staunton, corpos afinando até um colar e
+// pedestal em dois degraus iguais para todas). Cada uma é uma lista de elementos SVG (sem estilo).
+const BASE = '<path d="M13.4 35h18.2c1 0 1.8.8 1.8 1.8V38.2H11.6v-1.4c0-1 .8-1.8 1.8-1.8z"/><path d="M9.8 41.6v-1.4c0-1.1.9-2 2-2h21.4c1.1 0 2 .9 2 2v1.6z"/>';
+const colar = (y, x0, x1) => `<rect x="${x0}" y="${y}" width="${(x1 - x0).toFixed(1)}" height="2.4" rx="1.2"/>`;
+const corpo = (y, topo, pe) => `<path d="M${22.5 - topo} ${y}C${22.3 - topo} ${y + 4} ${20.4 - pe * 0.6} ${y + 7.4} ${22.5 - pe} 35H${22.5 + pe}C${24.6 + pe * 0.6} ${y + 7.4} ${22.7 + topo} ${y + 4} ${22.5 + topo} ${y}z"/>`;
 const SHAPES = {
-  P: '<path d="M19.4 22h6.2c.3 5.4 2.4 8.8 5 11 .8.7 1.2 1.6 1.2 2.7H13.2c0-1.1.4-2 1.2-2.7 2.6-2.2 4.7-5.6 5-11z"/><circle cx="22.5" cy="14.2" r="5.8"/>' + anel(15.8, 19.6, 13.4) + BASE,
-  R: '<path d="M16.4 19h12.2l1.6 16.7H14.8z"/><path d="M11.8 8h5v3.6h3.2V8h5v3.6h3.2V8h5v9l-3.4 3.2H15.2L11.8 17z"/><path d="M16.4 23.6h12.2" class="cut"/>' + BASE,
-  N: '<path d="M15.2 35.7c0-4.6 2.2-7.4 5-10 1.6-1.5 2.4-3 2.3-4.6-1.8 2-3.8 2.5-6 3.1-1.6.5-2.4 2-4.2 2.6-2.5.8-4.7-1.3-3.9-3.7 1.1-3.2 3.5-5.3 5.1-8.3 1.4-2.6 2.8-4.5 5.1-5.7l-.2-5 3.8 3.3 2.7-3.8 1.3 5.3c6 2 9.4 7.7 9.4 15.1 0 4.2-1.2 7.4-1.2 11.7z"/><path d="M27.6 12.6c3.6 3 5.2 7.6 4.6 13.4" class="cut"/><circle cx="18.8" cy="15.4" r="1.6" class="eye"/><circle cx="11.6" cy="23.8" r=".8" class="eye"/>' + BASE,
-  B: '<path d="M19 29h7c.4 3 1.8 5.2 3.8 6.7H15.2c2-1.5 3.4-3.7 3.8-6.7z"/><circle cx="22.5" cy="6.6" r="2.4"/><path d="M22.5 8.8c5.4 3.6 7.9 7.7 7.9 12.1 0 2.7-1.1 4.8-2.9 6.3h-10c-1.8-1.5-2.9-3.6-2.9-6.3 0-4.4 2.5-8.5 7.9-12.1z"/><path d="M25.6 14l-5.4 8" class="cut"/>' + anel(15.6, 26.6, 13.8) + BASE,
-  Q: '<path d="M9.6 13.8l6 12.6 3.2-14.4 3.7 13.4L26.2 12l3.2 14.4 6-12.6-3.2 17.4c-.3 1.4.2 2.8 1 4.5H11.8c.8-1.7 1.3-3.1 1-4.5z"/><circle cx="9.2" cy="11.6" r="2.5"/><circle cx="18.6" cy="9.4" r="2.5"/><circle cx="26.4" cy="9.4" r="2.5"/><circle cx="35.8" cy="11.6" r="2.5"/><path d="M13.6 31.4c5.8-1.8 12-1.8 17.8 0" class="cut"/>' + BASE,
-  K: '<path d="M20.6 2.8h3.8v3.4h3.6V10h-3.6v5h-3.8v-5H17V6.2h3.6z"/><path d="M13 35.7c-2-5-4.4-8.2-4.4-12.4 0-4 3-6.8 6.8-6.8 3 0 5.6 1.4 7.1 4 1.5-2.6 4.1-4 7.1-4 3.8 0 6.8 2.8 6.8 6.8 0 4.2-2.4 7.4-4.4 12.4z"/><path d="M13.6 31.6c5.8-1.8 12-1.8 17.8 0" class="cut"/>' + BASE,
+  P: '<rect x="20.4" y="19.6" width="4.2" height="4" rx="1"/><circle cx="22.5" cy="16.4" r="5.2"/>' + corpo(24.6, 2.9, 7.4) + colar(22.4, 16.6, 28.4) + BASE,
+  R: '<path d="M16.4 34.6l1-14h10.2l1 14z"/><path d="M13.6 8.6h4.2v3.2h2.9V8.6h3.6v3.2h2.9V8.6h4.2v8.2c0 1.3-1 2.2-2.2 2.2H15.8c-1.2 0-2.2-.9-2.2-2.2z"/><path d="M15 15.2h15" class="cut"/>' + colar(19, 15.4, 29.6) + BASE,
+  N: '<path d="M30.2 35c.8-5 2.2-9.6 1.9-15.2C31.7 13.8 28.6 9.6 24.2 8.2L22.8 4.6l-2.6 3.2c-3.6 1-6.2 3.8-8 7.6l-2.9 5.2c-.8 1.5-.2 3.1 1.5 3.3l2.8.1c1.3 0 2.2-.6 3.2-1.4 1.6-1.2 3.4-1.2 4.2.2.6 1.1-.6 3-2.2 5-1.6 2-2.6 4.4-2.9 7.6z"/><path d="M26.6 10.8c3.2 3.4 4 9.2 2.8 15" class="cut"/><circle cx="17.6" cy="13.4" r="1.25" class="eye"/><circle cx="11.6" cy="20.2" r=".7" class="eye"/>' + BASE,
+  B: '<circle cx="22.5" cy="5.6" r="2.2"/><path d="M22.5 7.8c5 3.2 7.4 7.2 7.4 11.6 0 3-1.4 5-3.4 6H18.5c-2-1-3.4-3-3.4-6 0-4.4 2.4-8.4 7.4-11.6z"/><path d="M25.8 12.6l-4.4 6.6" class="cut"/>' + corpo(27.8, 3.3, 7) + colar(25.4, 15.6, 29.4) + BASE,
+  Q: '<path d="M12.4 13.8L16 23l1.6-11.4 2.8 10 2.1-11.6 2.1 11.6 2.8-10L29 23l3.6-9.2-2.6 11.8H15z"/><circle cx="12.4" cy="12.4" r="1.9"/><circle cx="17.6" cy="10.2" r="1.9"/><circle cx="22.5" cy="8.6" r="1.9"/><circle cx="27.4" cy="10.2" r="1.9"/><circle cx="32.6" cy="12.4" r="1.9"/>' + corpo(28, 4.1, 7.9) + colar(25.6, 14.6, 30.4) + BASE,
+  K: '<path d="M21.4 2.6h2.2v2h2.2v2.2h-2.2v3h-2.2v-3h-2.2V4.6h2.2z"/><rect x="21" y="9.4" width="3" height="2.6" rx=".6"/><path d="M16.6 21.6L15 13.8c4.8-2.4 10.2-2.4 15 0l-1.6 7.8z"/><path d="M15.9 17.2c4.4-1.4 8.8-1.4 13.2 0" class="cut"/>' + corpo(24, 4.3, 8.1) + colar(21.6, 14.6, 30.4) + BASE,
 };
 
 const SETS = {
