@@ -247,6 +247,20 @@ describe('ADM v2: edições (cada escrita grava auditoria)', () => {
     expect(log[1]).toMatchObject({ acao: 'moedas:+250', antes: { moedas: 0 }, depois: { moedas: 250 } });
   });
 
+  it('trocas: bloquear e liberar trocas e envio de moedas, com motivo e auditoria', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_T');
+    const base = `/usuarios/${a.id}/trocas`;
+    expect((await s.v2('POST', base, { bloquear: true })).status).toBe(400); // sem motivo
+    expect((await s.v2('POST', base, { bloquear: 'sim', motivo: 'fraude' })).status).toBe(400);
+    expect((await s.v2('POST', base, { bloquear: true, motivo: 'golpe em troca' })).j).toEqual({ bloqueado: true });
+    expect((await s.v2('GET', `/usuarios/${a.id}`)).j.trocas).toMatchObject({ bloqueado: true });
+    expect((await s.v2('POST', base, { bloquear: false, motivo: 'resolvido' })).j).toEqual({ bloqueado: false });
+    const log = await s.auditoria();
+    expect(log.map((x) => x.acao)).toEqual(['trocas:liberar', 'trocas:bloquear']);
+    expect(log[1]).toMatchObject({ antes: { bloqueado: false }, depois: { bloqueado: true, motivo: 'golpe em troca' } });
+  });
+
   it('títulos/conquistas, inventário, permissões, xp, título equipado, e-mail, senha e apelido: cada um audita', async () => {
     const s = setup();
     const a = await s.conta('Ana_A', { senha: 'segredo1', email: 'ana@x.com' });

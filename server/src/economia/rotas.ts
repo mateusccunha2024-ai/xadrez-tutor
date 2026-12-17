@@ -12,6 +12,11 @@ import { ofertasDaRodada, rodadaDe } from './vitrine';
 import { ehTipoBau, type TipoBau } from './skins';
 import { mercadoStub } from './mercado-do';
 import type { MercadoDef } from './mercado';
+import { trocasStub } from './trocas-do';
+import { FRASES_ENVIO, liquidoEnvio, taxaEnvio, type EnvioDef, type TrocasDef } from './trocas';
+import { contaPorApelido } from '../online/jogos';
+import { avatarPublico } from '../ranking/pontos';
+import type { SocRec } from '../social/soc';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -147,6 +152,98 @@ async function mercadoDo(env: Env, rota: string, body: unknown) {
   return { status: r.status, j: (await r.json()) as any };
 }
 
+/** Requisitos que trocas e envio dividem com o mercado (mensagens citam a regra atual). */
+function msgRequisito(codigo: string, d: TrocasDef | EnvioDef, oque: string): string | null {
+  switch (codigo) {
+    case 'menor_de_13': return `${oque} é só para quem tem 13 anos ou mais.`;
+    case 'idade_nao_informada': return `Informe sua idade no perfil para usar ${oque.toLowerCase()}.`;
+    case 'sem_email': return `Cadastre um e-mail na sua conta para usar ${oque.toLowerCase()}.`;
+    case 'nivel_baixo': return `${oque} abre no nível ${d.nivelMin}.`;
+    case 'conta_nova': return `${oque} abre quando sua conta tiver ${d.diasMin} dias.`;
+    case 'poucas_partidas': return `Jogue ${d.partidasMin} partidas online para usar ${oque.toLowerCase()}.`;
+    case 'conta_suspensa': return 'Sua conta está suspensa.';
+    case 'tente_de_novo': return 'O servidor demorou para responder. Confira em alguns minutos se deu certo.';
+    default: return null;
+  }
+}
+
+function msgTrocas(codigo: string, d: TrocasDef): string {
+  switch (codigo) {
+    case 'trocas_fechadas': return 'As trocas estão fechadas agora.';
+    case 'trocas_bloqueadas': return 'As trocas estão bloqueadas na sua conta. Fale com o suporte.';
+    case 'nao_amigos': return 'Você só pode trocar com amigos.';
+    case 'amizade_recente': return `Vocês podem trocar ${d.amizadeDias} dias depois de virarem amigos.`;
+    case 'sem_fichas': return 'Você está sem fichas de troca. Ganhe mais nas missões da semana e na Liga.';
+    case 'nao_tem': return 'Você não tem mais esse item.';
+    case 'item_preso': return 'Esse item está preso à sua conta e não pode ser trocado.';
+    case 'item_em_espera': return `Item recebido em troca ou comprado no mercado pode ser trocado ${d.esperaH} horas depois.`;
+    case 'troca_desequilibrada': return `Os dois lados precisam valer o mesmo (${d.proporcao} Comuns valem 1 Raro).`;
+    case 'proposta_aberta': return 'Você já tem uma proposta aberta com esse amigo.';
+    case 'limite_propostas': return `Você já tem ${d.maxAbertas} propostas abertas.`;
+    case 'trocas_cheias': return 'As trocas estão lotadas agora. Tente mais tarde.';
+    case 'proprio_usuario': return 'Você não pode trocar com você mesmo.';
+    case 'proposta_indisponivel': return 'Essa proposta não está mais aberta.';
+    case 'proposta_inexistente': return 'Proposta não encontrada.';
+    case 'amigo_sem_fichas': return 'Seu amigo está sem fichas de troca agora.';
+    case 'amigo_sem_item': return 'Seu amigo não pode trocar esse item agora.';
+    case 'amigo_nao_pode': return 'Esse amigo ainda não pode trocar.';
+    case 'copias_cheias': return 'Você já tem o máximo de cópias de um desses itens.';
+    default: return msgRequisito(codigo, d, 'A troca') ?? MSGS[codigo] ?? codigo;
+  }
+}
+
+function msgEnvio(codigo: string, d: EnvioDef): string {
+  switch (codigo) {
+    case 'envio_fechado': return 'O envio de moedas está fechado agora.';
+    case 'envio_bloqueado': return 'O envio de moedas está bloqueado na sua conta. Fale com o suporte.';
+    case 'valor_minimo': return `O menor envio é de ${d.minimo} moedas.`;
+    case 'limite_envio_dia': return `Você pode enviar até ${d.porDia} moedas por dia.`;
+    case 'limite_envio_semana': return `Você pode enviar até ${d.porSemana} moedas por semana.`;
+    case 'limite_recebimento': return 'Essa pessoa já recebeu o máximo de moedas por hoje. As moedas voltaram para você.';
+    case 'moedas_travadas': return `Moedas recebidas só podem ser enviadas de novo ${d.travaH} horas depois.`;
+    case 'so_moedas_ganhas': return 'Só dá para enviar moedas ganhas jogando.';
+    case 'destino_indisponivel': return 'Essa pessoa não pode receber moedas agora. As moedas voltaram para você.';
+    case 'destino_nao_pode': return 'Essa pessoa não pode receber moedas agora.';
+    case 'destino_inexistente': return 'Jogador não encontrado.';
+    case 'proprio_usuario': return 'Você não pode enviar moedas para você mesmo.';
+    case 'em_andamento': return 'O envio ainda está sendo concluído. Confira o comprovante em alguns minutos.';
+    case 'trocas_cheias': return 'O envio está lotado agora. Tente mais tarde.';
+    case 'operacao_encerrada': return 'Esse envio já foi usado. Tente de novo.';
+    default: return msgRequisito(codigo, d, 'O envio de moedas') ?? MSGS[codigo] ?? codigo;
+  }
+}
+
+const regrasTrocas = (d: TrocasDef) => ({
+  amizadeDias: d.amizadeDias, proporcao: d.proporcao, maxItens: d.maxItens, maxAbertas: d.maxAbertas, duracaoH: d.duracaoH, esperaH: d.esperaH,
+  nivelMin: d.nivelMin, diasMin: d.diasMin, partidasMin: d.partidasMin, exigeEmail: d.exigeEmail,
+});
+const regrasEnvio = (d: EnvioDef) => ({
+  minimo: d.minimo, porDia: d.porDia, porSemana: d.porSemana, recebeDia: d.recebeDia, taxaPct: d.taxaPct, travaH: d.travaH,
+  nivelMin: d.nivelMin, diasMin: d.diasMin, partidasMin: d.partidasMin, exigeEmail: d.exigeEmail,
+});
+const ID_CONTA_RE = /^[\w-]{1,100}$/;
+const ID_PROPOSTA_RE = /^[a-z0-9]{6,32}$/;
+const ID_ENVIO_RE = /^[a-z0-9]{12,32}$/;
+const APELIDO_RE = /^.{1,40}$/u;
+const DIA_MS = 86_400_000;
+
+async function trocasDo(env: Env, rota: string, body: unknown) {
+  try {
+    const r = await trocasStub(env).fetch(`https://trocas/${rota}`, post(body));
+    return { status: r.status, j: (await r.json()) as any };
+  } catch {
+    return { status: 503, j: { codigo: 'tente_de_novo' } };
+  }
+}
+async function socDe(env: Env, id: string): Promise<SocRec | null> {
+  try {
+    const r = await contaStub(env, id).fetch('https://conta/soc/get', post({}));
+    return r.status === 200 ? ((await r.json()) as SocRec) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Devolve a resposta se a rota for da economia; null se não for. `corpo` lê o JSON do pedido (null = inválido). */
 export async function handleEconomia(
   request: Request, env: Env, deps: Deps, cors: Cors, eu: ContaInfo, now: number,
@@ -154,7 +251,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado|trocas|envio)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -276,6 +373,116 @@ export async function handleEconomia(
     if (r.status !== 200) return falhaMercado(r.j?.codigo ?? 'erro_interno', r.status || 502, d, cors, r.j ?? {});
     const { repetida: _r, ...resto } = r.j;
     return resp({ ok: true, ...resto }, 200, cors);
+  }
+
+  if (path === '/online/trocas' || path.startsWith('/online/trocas/')) {
+    const eco = await carregarEconomia(env);
+    const d = eco.trocas;
+    const falhaT = (codigo: string, status: number) => resp({ erro: msgTrocas(codigo, d), codigo }, status, cors);
+    if (!env.TROCAS) return falhaT('trocas_fechadas', 503);
+    if (path === '/online/trocas' && metodo === 'GET') {
+      const [e, soc, l] = await Promise.all([
+        doConta(env, eu.id, 'troca/estado', { trocas: d, nivel: eco.nivel }),
+        socDe(env, eu.id),
+        trocasDo(env, 'listar', { eu: eu.id }),
+      ]);
+      if (e.status !== 200 || l.status !== 200) return falha('erro_interno', 502, cors);
+      const motivo = e.j.motivo as string | null;
+      const amigos = (soc?.amigos ?? []).map((a) => ({ id: a.id, apelido: a.apelido, liberadoEm: a.desde + d.amizadeDias * DIA_MS }));
+      return resp({
+        aberto: d.ativa, regras: regrasTrocas(d), podeUsar: motivo === null, motivo, mensagem: motivo ? msgTrocas(motivo, d) : null,
+        fichas: e.j.fichas ?? 0, trocaveis: e.j.trocaveis, amigos, propostas: l.j.propostas,
+      }, 200, cors);
+    }
+    if (path === '/online/trocas/amigo' && metodo === 'GET') {
+      const id = new URL(request.url).searchParams.get('id') ?? '';
+      if (!ID_CONTA_RE.test(id)) return falha('corpo_invalido', 400, cors);
+      const soc = await socDe(env, eu.id);
+      const a = soc?.amigos.find((x) => x.id === id);
+      if (!a) return falhaT('nao_amigos', 403);
+      const r = await doConta(env, id, 'troca/pode', { trocas: d, nivel: eco.nivel, outro: eu.id });
+      if (r.status !== 200) return falha('erro_interno', 502, cors);
+      // o motivo do amigo não aparece (idade, conta...): só se ele pode trocar e, se faltar ficha, isso
+      const motivo = r.j.motivo as string | null;
+      const codigo = motivo === null ? null : motivo === 'sem_fichas' ? 'amigo_sem_fichas' : 'amigo_nao_pode';
+      return resp({ id, apelido: a.apelido, podeTrocar: codigo === null, mensagem: codigo ? msgTrocas(codigo, d) : null, trocaveis: codigo === 'amigo_nao_pode' ? {} : r.j.trocaveis }, 200, cors);
+    }
+    if (metodo !== 'POST') return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
+    const b = await corpo(request);
+    if (!b) return falha('corpo_invalido', 400, cors);
+    if (!(await counterOp(env, `trocas:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    let r: { status: number; j: any };
+    if (path === '/online/trocas/propor') {
+      if (typeof b.para !== 'string' || !ID_CONTA_RE.test(b.para) || !Array.isArray(b.da) || !Array.isArray(b.pede)) return falha('corpo_invalido', 400, cors);
+      if (b.para === eu.id) return falhaT('proprio_usuario', 400);
+      const soc = await socDe(env, eu.id);
+      const a = soc?.amigos.find((x) => x.id === b.para);
+      if (!a) return falhaT('nao_amigos', 403);
+      if (now - a.desde < d.amizadeDias * DIA_MS) return falhaT('amizade_recente', 403);
+      // o amigo precisa poder trocar e ter o que foi pedido (e uma ficha para aceitar)
+      const p = await doConta(env, b.para, 'troca/pode', { trocas: d, nivel: eco.nivel, outro: eu.id, itens: b.pede });
+      if (p.status === 400) return falha('corpo_invalido', 400, cors);
+      if (p.status !== 200) return falha('erro_interno', 502, cors);
+      const m = p.j.motivo as string | null;
+      if (m) return falhaT(m === 'sem_fichas' ? 'amigo_sem_fichas' : ['nao_tem', 'item_preso', 'item_em_espera'].includes(m) ? 'amigo_sem_item' : 'amigo_nao_pode', 409);
+      r = await trocasDo(env, 'propor', { de: eu.id, deApelido: eu.apelido, para: b.para, paraApelido: a.apelido, da: b.da, pede: b.pede, trocas: d, nivel: eco.nivel });
+    } else if (path === '/online/trocas/aceitar') {
+      if (typeof b.id !== 'string' || !ID_PROPOSTA_RE.test(b.id)) return falha('corpo_invalido', 400, cors);
+      r = await trocasDo(env, 'aceitar', { eu: eu.id, id: b.id, trocas: d, nivel: eco.nivel, copias: eco.copias });
+    } else if (path === '/online/trocas/recusar' || path === '/online/trocas/cancelar') {
+      if (typeof b.id !== 'string' || !ID_PROPOSTA_RE.test(b.id)) return falha('corpo_invalido', 400, cors);
+      r = await trocasDo(env, path.slice('/online/trocas/'.length), { eu: eu.id, id: b.id });
+    } else return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
+    if (r.status !== 200) return falhaT(r.j?.codigo ?? 'erro_interno', r.status || 502);
+    const { repetida: _r, ...resto } = r.j;
+    return resp({ ok: true, ...resto }, 200, cors);
+  }
+
+  if (path === '/online/envio' || path.startsWith('/online/envio/')) {
+    const eco = await carregarEconomia(env);
+    const d = eco.envio;
+    const falhaE = (codigo: string, status: number) => resp({ erro: msgEnvio(codigo, d), codigo }, status, cors);
+    if (!env.TROCAS) return falhaE('envio_fechado', 503);
+    const ctx = { envio: d, nivel: eco.nivel, dia: diaBR(now), semana: semanaBR(now) };
+    if (path === '/online/envio' && metodo === 'GET') {
+      const [e, l] = await Promise.all([doConta(env, eu.id, 'envio/estado', ctx), trocasDo(env, 'listar', { eu: eu.id })]);
+      if (e.status !== 200 || l.status !== 200) return falha('erro_interno', 502, cors);
+      const motivo = e.j.motivo as string | null;
+      return resp({
+        aberto: d.ativa, regras: regrasEnvio(d), podeUsar: motivo === null, motivo, mensagem: motivo ? msgEnvio(motivo, d) : null,
+        disponivel: e.j.disponivel, travadas: e.j.travadas, enviadoHoje: e.j.enviadoHoje, enviadoSemana: e.j.enviadoSemana, recebidoHoje: e.j.recebidoHoje,
+        saldo: e.j.saldo, moedasGanhas: e.j.moedasGanhas, frases: FRASES_ENVIO, envios: l.j.envios,
+      }, 200, cors);
+    }
+    if (path === '/online/envio/alvo' && metodo === 'GET') {
+      const apelido = (new URL(request.url).searchParams.get('apelido') ?? '').trim();
+      if (!APELIDO_RE.test(apelido)) return falha('corpo_invalido', 400, cors);
+      if (!(await counterOp(env, `envioalvo:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+      const alvo = await contaPorApelido(env, apelido);
+      if (!alvo) return falhaE('destino_inexistente', 404);
+      if (alvo.id === eu.id) return falhaE('proprio_usuario', 400);
+      const [soc, est] = await Promise.all([socDe(env, eu.id), doConta(env, alvo.id, 'envio/estado', ctx)]);
+      // quem recebe também precisa poder usar; o motivo dele não aparece
+      const pode = est.status === 200 && est.j.motivo === null;
+      return resp({
+        apelido: alvo.apelido, avatar: avatarPublico(alvo.avatar), nivel: nivelPorXp(alvo.xp ?? 0, eco.nivel).nivel,
+        amigo: !!soc?.amigos.some((a) => a.id === alvo.id), pode, mensagem: pode ? null : msgEnvio('destino_nao_pode', d),
+      }, 200, cors);
+    }
+    if (path === '/online/envio' && metodo === 'POST') {
+      const b = await corpo(request);
+      if (!b || typeof b.apelido !== 'string' || !APELIDO_RE.test(b.apelido.trim()) || typeof b.id !== 'string' || !ID_ENVIO_RE.test(b.id)) return falha('corpo_invalido', 400, cors);
+      if (typeof b.valor !== 'number' || !Number.isInteger(b.valor) || b.valor < 1 || b.valor > 1_000_000 || typeof b.msg !== 'string' || !(b.msg in FRASES_ENVIO)) return falha('corpo_invalido', 400, cors);
+      if (!(await counterOp(env, `envio:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 30, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+      const alvo = await contaPorApelido(env, b.apelido.trim());
+      if (!alvo) return falhaE('destino_inexistente', 404);
+      if (alvo.id === eu.id) return falhaE('proprio_usuario', 400);
+      const r = await trocasDo(env, 'enviar', { id: b.id, de: eu.id, deApelido: eu.apelido, para: alvo.id, paraApelido: alvo.apelido, valor: b.valor, msg: b.msg, ...ctx });
+      if (r.status === 202) return resp({ ok: false, pendente: true, codigo: 'em_andamento', erro: msgEnvio('em_andamento', d), envio: r.j.envio }, 202, cors);
+      if (r.status !== 200) return falhaE(r.j?.codigo ?? 'erro_interno', r.status || 502);
+      return resp({ ok: true, ...r.j, taxa: taxaEnvio(b.valor, d.taxaPct), liquido: liquidoEnvio(b.valor, d.taxaPct) }, 200, cors);
+    }
+    return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
   }
 
   if (path === '/online/bots/vitoria' && metodo === 'POST') {

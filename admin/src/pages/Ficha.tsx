@@ -9,6 +9,7 @@ interface Ficha {
   id: string; apelido: string; email: string | null; maior13: boolean | null; aparelhosPush: number; criadoEm: number; visto?: number | null; rating: number; partidas: number; ratings?: { bullet: number; blitz: number; rapida: number; diaria: number };
   moedas?: number; xp?: number; titulo?: string | null; dados?: string[]; inventario?: string[]; permissoes?: Record<string, boolean | number | null>;
   rankOcultoAdm?: boolean;
+  fichas?: number; trocas?: { bloqueado?: boolean };
   suspensa: boolean; suspensao?: { ate: number | null; em?: number; motivo?: string } | null; temSenha?: boolean; progEm?: number | null; denuncias: number;
   nivel: { nivel: number; xp: number; faltam: number | null };
   permissoesEfetivas: { ilimitado: boolean; premium: boolean; premiumAte: number | null; flags: string[] };
@@ -106,6 +107,13 @@ export function Ficha({ id }: { id: string }) {
 
         <Cartao titulo="Baús" id="baus">
           <DarBaus ids={[u.id]} onFeito={f.recarregar} />
+        </Cartao>
+
+        <Cartao titulo="Trocas e envio de moedas" id="trocas">
+          <TrocasBloqueio u={u} onEnviar={(bloquear, motivo) => {
+            if (!bloquear) { void fazer('trocas', { bloquear, motivo }, 'Trocas e envio liberados.'); return; }
+            pedir({ titulo: 'Bloquear trocas', texto: `Bloquear trocas com amigos e envio de moedas de ${u.apelido}? Motivo: ${motivo}. Propostas abertas continuam até vencer.`, confirmar: 'Bloquear', acao: async () => { await fazer('trocas', { bloquear, motivo }, 'Trocas e envio bloqueados.'); } });
+          }} />
         </Cartao>
 
         <Cartao titulo="Banimento" id="susp">
@@ -272,6 +280,20 @@ function Suspensao({ suspensa, onEnviar }: { suspensa: boolean; onEnviar(d: Dur 
         <Botao variante="perigo" desabilitado={m.trim().length < 3} onClick={() => onEnviar(d, m.trim())}>Banir…</Botao>
         {suspensa && <Botao variante="sec" onClick={() => onEnviar('remover', '')}>Desbanir</Botao>}
       </div>
+    </>
+  );
+}
+
+/** Bloqueio de trocas e envio (fraude). Para desfazer um envio, use o ajuste de moedas das duas contas. */
+function TrocasBloqueio({ u, onEnviar }: { u: Ficha; onEnviar(bloquear: boolean, motivo: string): void }) {
+  const [m, setM] = useState('');
+  const bloq = !!u.trocas?.bloqueado;
+  return (
+    <>
+      <p>{bloq ? 'Bloqueado: esta conta não troca nem envia ou recebe moedas.' : 'Liberado (se a conta cumprir as regras).'} Fichas de troca: {u.fichas ?? 0}.</p>
+      <Campo rotulo="Motivo (obrigatório; fica na auditoria)"><input type="text" maxLength={200} value={m} onInput={(e) => setM((e.target as HTMLInputElement).value)} /></Campo>
+      <Botao variante={bloq ? 'sec' : 'perigo'} desabilitado={m.trim().length < 3} onClick={() => onEnviar(!bloq, m.trim())}>{bloq ? 'Liberar' : 'Bloquear…'}</Botao>
+      <p class="mudo">Para desfazer um envio de moedas, ajuste as moedas das duas contas no cartão Moedas.</p>
     </>
   );
 }

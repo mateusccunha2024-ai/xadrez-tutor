@@ -20,6 +20,8 @@ import { ContadorMoedas, useSaldo } from './ContadorMoedas';
 import CompraMoedas from './CompraMoedas';
 import Vitrine from './Vitrine';
 import Mercado from './Mercado';
+import Trocas from './Trocas';
+import Envio from './Envio';
 import { SECOES, catalogoLocal, estadoItem, montarVitrine, possuido, textoCompra, type ItemVenda } from './catalogo';
 import { usePosse } from './usePosse';
 import './loja.css';
@@ -163,6 +165,8 @@ export default function Loja() {
       {carregando && <Skeleton height="120px" label="Carregando a Loja" />}
       {logado && <Vitrine saldo={saldo} inventario={inventario} avisar={setMsg} />}
       {logado && <Mercado avisar={setMsg} />}
+      {logado && <Trocas avisar={setMsg} />}
+      {logado && <Envio avisar={setMsg} />}
       <CompraMoedas pacotes={loja?.pacotes ?? null} />
       {SECOES.map((sec) => {
         const itens = vitrine.filter((i) => i.secao === sec.id);

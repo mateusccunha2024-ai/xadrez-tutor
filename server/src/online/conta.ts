@@ -15,6 +15,11 @@ import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, 
 import { EVENTOS_SERVIDOR, PADRAO, TIPOS_EVENTO, diaBR, nivelPorXp, semanaBR, type CurvaNivel } from '../economia/catalogo';
 import { comprarOferta, desmancharItem, vinculadosDe } from '../economia/vitrine';
 import { copiasDe, copiasDoCorpo, repararCopias } from '../economia/copias';
+import {
+  bloquearTrocas, contadoresEnvio, creditarEnvio, debitarEnvio, devolverTroca, disponivelEnvio, ehFrase, envioDoCorpo, estornarEnvio, fecharTroca, itensDoCorpo,
+  motivoAmizade, motivoNaoPodeDar, OP_TROCA_RE, receberTroca, reservarTroca, resolverTroca, travadasDe, trocasDoCorpo, trocaveisDe,
+} from '../economia/trocas';
+import { fichasDe } from '../economia/carteira';
 import { devolver, mercadoDoCorpo, motivoInelegivel, OP_RE, pagar, receber, reservar, resolver, vendiveisDe, type Perfil } from '../economia/mercado';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
@@ -178,8 +183,11 @@ function perfilMercado(c: ContaRec, b: Record<string, unknown>, now: number): Pe
   };
 }
 
+/** Perfil para trocas e envios: a idade vem do perfil social guardado nesta mesma conta. */
+const perfilComSoc = (c: ContaRec, soc: SocRec | undefined, b: Record<string, unknown>, now: number): Perfil => perfilMercado(c, { ...b, maior13: soc?.maior13 ?? null }, now);
+
 /** O que o app precisa ver depois de um passo do mercado. */
-const posseMercado = (c: ContaRec) => ({ saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
+const posseMercado = (c: ContaRec) => ({ saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c), fichas: fichasDe(c) });
 
 export function apareceNoRanking(c: ContaRec, maior13: boolean | null, now: number): boolean {
   if (c.rankOcultoAdm) return false;
@@ -552,6 +560,120 @@ export class Conta {
         const t = resolver(c, b.op, agora(this.env));
         if (t === 'x') await this.gravar(c);
         return jsonRes({ estado: t });
+      }
+      case '/eco/troca/estado':
+      case '/eco/troca/pode': {
+        // {trocas, nivel, outro?, itens?}: quem pode trocar, fichas e o que dá para trocar; "pode" confere também a amizade e os itens
+        const def = trocasDoCorpo(b.trocas);
+        const now = agora(this.env);
+        const soc = await this.state.storage.get<SocRec>('soc');
+        let motivo = c.trocas?.bloqueado ? 'trocas_bloqueadas' : motivoInelegivel(perfilComSoc(c, soc, b, now), def, now, 'trocas_fechadas');
+        if (!motivo && typeof b.outro === 'string') motivo = motivoAmizade(soc?.amigos, b.outro, def.amizadeDias, now);
+        if (path === '/eco/troca/pode') {
+          const itens = b.itens === undefined ? [] : itensDoCorpo(b.itens, def.maxItens);
+          if (!itens) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+          if (!motivo && fichasDe(c) < 1) motivo = 'sem_fichas';
+          if (!motivo && itens.length) motivo = motivoNaoPodeDar(c, itens, now);
+          return jsonRes({ motivo, trocaveis: trocaveisDe(c, now) });
+        }
+        return jsonRes({ motivo, trocaveis: trocaveisDe(c, now), ...posseMercado(c) });
+      }
+      case '/eco/troca/reservar':
+      case '/eco/troca/fechar': {
+        // passos de quem propõe (entrega e ficha) e de quem aceita (troca tudo de uma vez): conferem quem pode e a amizade
+        if (typeof b.op !== 'string' || !OP_TROCA_RE.test(b.op) || typeof b.outro !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const def = trocasDoCorpo(b.trocas);
+        const now = agora(this.env);
+        const ja = c.trocas?.ops?.some((o) => o.id === b.op);
+        if (!ja) {
+          const soc = await this.state.storage.get<SocRec>('soc');
+          const motivo = motivoInelegivel(perfilComSoc(c, soc, b, now), def, now, 'trocas_fechadas') ?? motivoAmizade(soc?.amigos, b.outro, def.amizadeDias, now);
+          if (motivo) return jsonRes({ codigo: motivo }, 403);
+        }
+        let r;
+        if (path === '/eco/troca/reservar') {
+          const itens = itensDoCorpo(b.itens, def.maxItens);
+          if (!itens) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+          r = reservarTroca(c, b.op, itens, now);
+        } else {
+          const dar = itensDoCorpo(b.dar, def.maxItens);
+          const receber = itensDoCorpo(b.receber, def.maxItens);
+          if (!dar || !receber) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+          r = fecharTroca(c, b.op, dar, receber, { maxPorItem: copiasDoCorpo(b.copias).maxPorItem, esperaH: def.esperaH }, now);
+        }
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (!r.repetida) await this.gravar(c);
+        return jsonRes({ repetida: r.repetida, ...posseMercado(c) });
+      }
+      case '/eco/troca/receber':
+      case '/eco/troca/devolver': {
+        // só o DO das trocas chama: a outra parte já entregou (ou a troca não saiu), então não confere quem pode
+        if (typeof b.op !== 'string' || !OP_TROCA_RE.test(b.op)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const itens = itensDoCorpo(b.itens, 10);
+        if (!itens) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const now = agora(this.env);
+        const esperaH = typeof b.esperaH === 'number' && Number.isInteger(b.esperaH) && b.esperaH >= 0 && b.esperaH <= 720 ? b.esperaH : 0;
+        const r = path === '/eco/troca/receber' ? receberTroca(c, b.op, itens, esperaH, now) : devolverTroca(c, b.op, itens, now);
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (!r.repetida) await this.gravar(c);
+        return jsonRes({ repetida: r.repetida, moedas: r.moedas, ...posseMercado(c) });
+      }
+      case '/eco/troca/resolver': {
+        if (typeof b.op !== 'string' || !OP_TROCA_RE.test(b.op)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const t = resolverTroca(c, b.op, agora(this.env));
+        if (t === 'x') await this.gravar(c);
+        return jsonRes({ estado: t });
+      }
+      case '/eco/trocas/bloquear': {
+        // ADM: {bloquear}: sem trocas nem envio de moedas (fraude)
+        if (typeof b.bloquear !== 'boolean') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        bloquearTrocas(c, b.bloquear);
+        await this.gravar(c);
+        return jsonRes({ bloqueado: b.bloquear });
+      }
+      case '/eco/envio/estado': {
+        // {envio, nivel, dia, semana}: quem pode enviar, quanto dá para enviar agora e quanto já foi hoje/na semana
+        const def = envioDoCorpo(b.envio);
+        const now = agora(this.env);
+        const soc = await this.state.storage.get<SocRec>('soc');
+        const motivo = c.trocas?.bloqueado ? 'envio_bloqueado' : motivoInelegivel(perfilComSoc(c, soc, b, now), def, now, 'envio_fechado');
+        return jsonRes({
+          motivo, disponivel: disponivelEnvio(c, now), travadas: travadasDe(c, now), ...contadoresEnvio(c, String(b.dia), String(b.semana)),
+          saldo: saldoDe(c), moedasGanhas: moedasGanhas(c),
+        });
+      }
+      case '/eco/envio/debitar':
+      case '/eco/envio/creditar':
+      case '/eco/envio/estornar': {
+        if (typeof b.op !== 'string' || !OP_TROCA_RE.test(b.op)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const def = envioDoCorpo(b.envio);
+        const now = agora(this.env);
+        const dia = String(b.dia ?? '');
+        const semana = String(b.semana ?? '');
+        const nome = (v: unknown) => String(v ?? '').replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 40) || '?';
+        const ja = c.trocas?.ops?.some((o) => o.id === b.op);
+        let r;
+        if (path === '/eco/envio/debitar') {
+          if (!ja) {
+            const soc = await this.state.storage.get<SocRec>('soc');
+            const motivo = motivoInelegivel(perfilComSoc(c, soc, b, now), def, now, 'envio_fechado');
+            if (motivo) return jsonRes({ codigo: motivo }, 403);
+          }
+          r = debitarEnvio(c, b.op, b.valor as number, def, { dia, semana, para: nome(b.para) }, now);
+        } else if (path === '/eco/envio/creditar') {
+          if (!ehFrase(b.msg)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+          if (!ja) {
+            // quem recebe também precisa poder usar (nunca menor de 13); o motivo não volta para quem envia
+            const soc = await this.state.storage.get<SocRec>('soc');
+            if (motivoInelegivel(perfilComSoc(c, soc, b, now), def, now, 'envio_fechado')) return jsonRes({ codigo: 'destino_indisponivel' }, 403);
+          }
+          r = creditarEnvio(c, b.op, b.liquido as number, def, { dia, de: nome(b.de), msg: b.msg }, now);
+        } else {
+          r = estornarEnvio(c, b.op, b.valor as number, { dia, semana, para: nome(b.para) }, now);
+        }
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        if (!r.repetida) await this.gravar(c);
+        return jsonRes({ repetida: r.repetida, saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), disponivel: disponivelEnvio(c, now) });
       }
       case '/eco/bau/estado':
         return jsonRes({ aberto: c.bauDia === String(b.dia) });
