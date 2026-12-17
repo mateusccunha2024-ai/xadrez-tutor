@@ -448,7 +448,9 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
       const bytes = await readBytesLimited(request, MAX_MIDIA_BYTES);
       if (!bytes) return falha('midia_grande', 413, cors);
       const tipo = url.searchParams.get('tipo') ?? '';
-      const r = await stub.fetch(`https://chat/midia`, { method: 'POST', headers: { ...h, 'x-tipo': tipo, 'x-dur': url.searchParams.get('dur') ?? '' }, body: bytes.buffer });
+      const body = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(body).set(bytes);
+      const r = await stub.fetch(`https://chat/midia`, { method: 'POST', headers: { ...h, 'x-tipo': tipo, 'x-dur': url.searchParams.get('dur') ?? '' }, body });
       return repassar(r, cors);
     }
     if (metodo === 'POST') {
