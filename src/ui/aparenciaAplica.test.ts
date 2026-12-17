@@ -26,7 +26,7 @@ describe('aparência aplicada', () => {
     for (const d of FUNDOS) {
       aplicarFundoDoApp(d.id, 'dark', f.doc);
       expect(f.attrs.has('data-fundo'), d.id).toBe(true);
-      expect(f.vars['--fundo-img'], d.id).toContain(encodeURIComponent(d.svg()).slice(0, 200));
+      expect(f.vars['--fundo-img'], d.id).toContain(d.imagem ?? encodeURIComponent(d.svg()).slice(0, 200));
     }
     aplicarFundoDoApp('', 'dark', f.doc);
     expect(f.attrs.has('data-fundo')).toBe(false);

@@ -1,6 +1,6 @@
 // Prévia dos itens com a mesma arte usada no app, em molduras próprias para cada categoria.
 import { boardCss } from '../../ui/boards';
-import { FUNDOS } from '../../ui/fundos';
+import { FUNDOS, fundoCss } from '../../ui/fundos';
 import { acessorioPorId } from '../../platform/acessorios';
 import { MascotPreview } from '../../ui/MascotPreview';
 import type { Skin } from '../../../server/src/economia/skins';
@@ -29,7 +29,7 @@ export default function Amostra({ s, size = 84 }: { s: Skin; size?: number }) {
         style={{
           width: size,
           height: size * 1.16,
-          backgroundImage: f ? `url("data:image/svg+xml,${encodeURIComponent(f.svg())}")` : undefined,
+          backgroundImage: f ? fundoCss(f) : undefined,
         }}
       />
     );
