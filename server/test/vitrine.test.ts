@@ -86,7 +86,7 @@ describe('vitrine: compra e desmanche (funções puras)', () => {
 
   it('desmanche: tira da coleção e paga moedas ganhas pela raridade', () => {
     const c: EcoCampos = { inventario: [epico.id, comum.id] };
-    expect(desmancharItem(c, epico.id, 1)).toEqual({ ok: true, saldo: MOEDAS_REPETIDO.epico, moedas: MOEDAS_REPETIDO.epico, moedasGanhas: MOEDAS_REPETIDO.epico });
+    expect(desmancharItem(c, epico.id, 1)).toEqual({ ok: true, saldo: MOEDAS_REPETIDO.epico, moedas: MOEDAS_REPETIDO.epico, moedasGanhas: MOEDAS_REPETIDO.epico, qtd: 1 });
     expect(c.inventario).toEqual([comum.id]);
     expect(desmancharItem(c, epico.id, 2)).toMatchObject({ ok: false, codigo: 'nao_tem' });
     expect(desmancharItem(c, 'tab-oceano', 2)).toMatchObject({ ok: false, codigo: 'item_inexistente' });
@@ -169,17 +169,23 @@ describe('vitrine: rotas', () => {
   it('desmanchar: item ganho vira moedas; item preso, da Loja ou que não é seu recusa', async () => {
     const s = await setup();
     const a = await s.conta('Caio_C');
-    const ganho = SKINS.find((x) => x.r === 'raro')!;
-    await s.eco(a.id, 'inventario', { itemId: ganho.id });
+    // item ganho de verdade: sai de um baú
+    await s.eco(a.id, 'baus/dar', { bau: 'madeira', qtd: 1 });
+    const aberto = (await s.req('POST', '/online/baus/abrir', { bau: 'madeira' }, a.token)).j;
+    const ganho = SKINS.find((x) => x.id === aberto.item)!;
     const r = await s.req('POST', '/online/colecao/desmanchar', { itemId: ganho.id }, a.token);
-    expect(r).toMatchObject({ status: 200, j: { moedas: MOEDAS_REPETIDO.raro, saldo: MOEDAS_REPETIDO.raro, moedasGanhas: MOEDAS_REPETIDO.raro, inventario: [] } });
+    expect(r).toMatchObject({ status: 200, j: { moedas: MOEDAS_REPETIDO[ganho.r], saldo: MOEDAS_REPETIDO[ganho.r], moedasGanhas: MOEDAS_REPETIDO[ganho.r], inventario: [] } });
     expect((await s.req('POST', '/online/colecao/desmanchar', { itemId: ganho.id }, a.token)).j.codigo).toBe('nao_tem');
+    // item dado pelo ADM fica preso à conta
+    const dado = SKINS.find((x) => x.r === 'raro')!;
+    await s.eco(a.id, 'inventario', { itemId: dado.id });
+    expect((await s.req('POST', '/online/colecao/desmanchar', { itemId: dado.id }, a.token)).j.codigo).toBe('item_preso');
     await s.eco(a.id, 'inventario', { itemId: 'tab-oceano' });
     expect((await s.req('POST', '/online/colecao/desmanchar', { itemId: 'tab-oceano' }, a.token)).j.codigo).toBe('item_preso');
     const presente = ofertasDaRodada(rodadaDe(NOW).n, precos)[0];
     await s.req('POST', '/online/vitrine/comprar', { vaga: 0, itemId: presente.itemId }, a.token);
     expect((await s.req('POST', '/online/colecao/desmanchar', { itemId: presente.itemId }, a.token)).j.codigo).toBe('item_preso');
     const c = (await s.req('GET', '/online/carteira', undefined, a.token)).j;
-    expect(c.vinculados).toEqual([presente.itemId]);
+    expect(c.vinculados).toEqual(expect.arrayContaining([dado.id, presente.itemId]));
   });
 });

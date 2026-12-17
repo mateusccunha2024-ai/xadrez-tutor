@@ -5,7 +5,8 @@ import { MOEDAS_REPETIDO, NOME_RARIDADE, skinPorId, type RaridadeSkin, type Tipo
 import Amostra from './Amostra';
 import BauArte from './BauArte';
 
-export interface Resultado { item: string; raridade: RaridadeSkin; repetido: boolean; moedas: number; garantido?: boolean }
+/** `copia`: o repetido ficou guardado como cópia extra na Coleção (em vez de virar moedas). */
+export interface Resultado { item: string; raridade: RaridadeSkin; repetido: boolean; moedas: number; garantido?: boolean; copia?: boolean }
 
 const PARTICULAS: Record<RaridadeSkin, number> = { comum: 0, raro: 8, epico: 14, mitico: 22, lendario: 32 };
 const semMovimento = () => typeof document !== 'undefined'
@@ -40,9 +41,11 @@ export default function Abertura({ bau, resultado, onClose, onUsar }: { bau: Tip
             <>
               <span class="cl-selo">{NOME_RARIDADE[r]}</span>
               <b>{s.nome}</b>
-              {resultado.repetido
-                ? <span>Você já tinha este item: virou {resultado.moedas || MOEDAS_REPETIDO[r]} moedas.</span>
-                : <span>Item novo na sua coleção.</span>}
+              {!resultado.repetido
+                ? <span>Item novo na sua coleção.</span>
+                : resultado.copia
+                  ? <span>Você já tinha este item: a cópia extra ficou guardada na sua Coleção. Se quiser, desmanche por {MOEDAS_REPETIDO[r]} moedas.</span>
+                  : <span>Você já tinha este item: virou {resultado.moedas || MOEDAS_REPETIDO[r]} moedas.</span>}
               {resultado.garantido && <span class="cl-nota">Este veio pela garantia de Épico.</span>}
             </>
           ) : <span>Abrindo…</span>}

@@ -5,6 +5,7 @@
  */
 import type { Env } from '../types';
 import { RARIDADES_SKIN, type RaridadeSkin } from './skins';
+import type { CopiasDef } from './copias';
 
 export const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'] as const;
 export type TipoItem = (typeof TIPOS_ITEM)[number];
@@ -43,6 +44,8 @@ export interface Economia {
   bau: BauDef;
   /** Vitrine de 12 em 12 horas (itens da coleção com preço fixo). */
   vitrine: VitrineDef;
+  /** Repetido de baú vira cópia extra na coleção (desmanchável; base do mercado). Desligado = vira moedas, como antes. */
+  copias: CopiasDef;
 }
 
 export interface VitrineDef {
@@ -145,6 +148,7 @@ export const PADRAO: Economia = {
     ],
   },
   vitrine: { ativa: true, precos: { comum: 100, raro: 300, epico: 800, mitico: 2000, lendario: 5000 } },
+  copias: { ativa: true, maxPorItem: 20 },
 };
 
 // ---------------------------------------------------------------- validação
@@ -234,6 +238,12 @@ function vitrine(v: unknown, erros: string[]): VitrineDef | null {
   return { ativa: v.ativa, precos: Object.fromEntries(RARIDADES_SKIN.map((r) => [r, p[r] as number])) as Record<RaridadeSkin, number> };
 }
 
+function copias(v: unknown, erros: string[]): CopiasDef | null {
+  // teto 99 = MAX_COPIAS_ITEM (economia/copias.ts)
+  if (!ehObj(v) || typeof v.ativa !== 'boolean' || !inteiro(v.maxPorItem, 1, 99)) return (erros.push('copias inválida'), null);
+  return { ativa: v.ativa, maxPorItem: v.maxPorItem as number };
+}
+
 /** Sorteia a recompensa do baú. `r1`/`r2` ∈ [0,1): escolhem a faixa (por peso) e o valor dentro dela. Puro e testável. */
 export function sortearBau(b: BauDef, r1: number, r2: number): { moedas: number; xp: number; raridade: Raridade } {
   const total = b.faixas.reduce((t, f) => t + f.peso, 0);
@@ -254,7 +264,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   const erros: string[] = [];
   if (!ehObj(raw)) return { ok: false, erros: ['economia: objeto esperado'] };
   const e: Economia = structuredClone(PADRAO);
-  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine']);
+  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias']);
   for (const k of Object.keys(raw)) if (!conhecidas.has(k)) erros.push(`campo desconhecido: ${k}`);
   if (raw.itens !== undefined) e.itens = itens(raw.itens, erros) ?? e.itens;
   if (raw.pacotes !== undefined) e.pacotes = pacotes(raw.pacotes, erros) ?? e.pacotes;
@@ -277,6 +287,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   }
   if (raw.bau !== undefined) e.bau = bau(raw.bau, erros) ?? e.bau;
   if (raw.vitrine !== undefined) e.vitrine = vitrine(raw.vitrine, erros) ?? e.vitrine;
+  if (raw.copias !== undefined) e.copias = copias(raw.copias, erros) ?? e.copias;
   if (raw.evento !== undefined) {
     const v = raw.evento;
     if (v === null) e.evento = null;

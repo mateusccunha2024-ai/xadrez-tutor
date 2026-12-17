@@ -43,6 +43,7 @@ const MSGS: Record<string, string> = {
   vitrine_mudou: 'A vitrine acabou de mudar. Veja as ofertas novas.',
   ja_tem: 'Esse item já é seu.',
   nao_tem: 'Esse item não está na sua coleção.',
+  copias_cheias: 'Você já tem o máximo de cópias deste item.',
   item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
   quantia_invalida: 'Quantidade inválida.',
 };
@@ -78,6 +79,7 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
     moedas: d.moedas as number,
     inventario: d.inventario as string[],
     vinculados: (d.vinculados ?? []) as string[],
+    copias: (d.copias ?? {}) as Record<string, number>,
     xp: d.xp as number,
     nivel: nivelPorXp(d.xp, e.nivel),
     permissoes: permissoesEfetivas(d.permissoes, now),
@@ -146,18 +148,20 @@ export async function handleEconomia(
     if (!o || o.itemId !== b.itemId) return resp({ erro: MSGS.vitrine_mudou, codigo: 'vitrine_mudou', proximaEm: new Date(r.fim).toISOString() }, 409, cors);
     const d = await doConta(env, eu.id, 'vitrine/comprar', { itemId: o.itemId, preco: o.preco, presente: o.presente });
     if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
-    return resp({ ok: true, itemId: o.itemId, preco: o.preco, preso: d.j.preso, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados }, 200, cors);
+    return resp({ ok: true, itemId: o.itemId, preco: o.preco, preso: d.j.preso, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);
   }
 
   if (path === '/online/colecao/desmanchar' && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+    // `qtd` (opcional): quantas cópias desmanchar de uma vez (as extras saem primeiro)
+    if (b.qtd !== undefined && (typeof b.qtd !== 'number' || !Number.isInteger(b.qtd) || b.qtd < 1 || b.qtd > 100)) return falha('quantia_invalida', 400, cors);
     const eco = await carregarEconomia(env);
     // item que também é vendido na Loja (pode ter sido pago com dinheiro) nunca vira moeda ganha
     if (eco.itens.some((i) => i.id === b.itemId)) return falha('item_preso', 409, cors);
-    const d = await doConta(env, eu.id, 'desmanchar', { itemId: b.itemId });
+    const d = await doConta(env, eu.id, 'desmanchar', { itemId: b.itemId, qtd: b.qtd ?? 1 });
     if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
-    return resp({ ok: true, itemId: b.itemId, moedas: d.j.moedas, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados }, 200, cors);
+    return resp({ ok: true, itemId: b.itemId, qtd: d.j.qtd, moedas: d.j.moedas, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);
   }
 
   if (path === '/online/missoes/progresso' && metodo === 'POST') {
@@ -194,7 +198,8 @@ export async function handleEconomia(
   if ((path === '/online/baus/abrir' || path === '/online/baus/comprar') && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || (b.bau !== 'madeira' && b.bau !== 'real')) return falha('corpo_invalido', 400, cors);
-    const r = await doConta(env, eu.id, path.slice('/online/'.length), { bau: b.bau, dia: diaBR(now) });
+    const eco = path === '/online/baus/abrir' ? await carregarEconomia(env) : null;
+    const r = await doConta(env, eu.id, path.slice('/online/'.length), { bau: b.bau, dia: diaBR(now), ...(eco ? { copias: eco.copias } : {}) });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
     return resp(r.j, 200, cors);
   }

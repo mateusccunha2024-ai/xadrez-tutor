@@ -7,8 +7,9 @@ import {
   BAUS, DIAS_POR_BAU_REAL, GARANTIA_EPICO, LIMITE_GRATIS_DIA, MOEDAS_REPETIDO, RARIDADES_SKIN, SKINS, VITORIAS_POR_BAU,
   type RaridadeSkin, type TipoBau,
 } from './skins';
+import { guardarCopia, type CopiasDef } from './copias';
 
-export interface RegistroBau { em: number; bau: TipoBau; item: string; repetido: boolean; moedas: number; garantido?: boolean }
+export interface RegistroBau { em: number; bau: TipoBau; item: string; repetido: boolean; moedas: number; garantido?: boolean; copia?: boolean }
 export interface BausRec {
   madeira: number;
   real: number;
@@ -98,10 +99,14 @@ export function sortearRaridade(tipo: TipoBau, r: number, garantido = false): Ra
   return lista[lista.length - 1];
 }
 
-export interface Abertura { item: string; raridade: RaridadeSkin; repetido: boolean; moedas: number; garantido: boolean }
+/** `copia`: o repetido virou uma cópia extra na coleção (em vez de moedas). */
+export interface Abertura { item: string; raridade: RaridadeSkin; repetido: boolean; moedas: number; garantido: boolean; copia: boolean }
 
-/** Abre um baú do estoque. `rnd` devolve [0,1) (no servidor: gerador criptográfico). */
-export function abrirBauSkin(c: EcoCampos, tipo: TipoBau, rnd: () => number, now: number): ({ ok: true } & Abertura) | Falha {
+/**
+ * Abre um baú do estoque. `rnd` devolve [0,1) (no servidor: gerador criptográfico).
+ * Repetido: com `copias.ativa`, vira uma cópia extra (que dá para desmanchar pelas mesmas moedas); sem lugar para a cópia, vira moedas como antes.
+ */
+export function abrirBauSkin(c: EcoCampos, tipo: TipoBau, rnd: () => number, now: number, copias?: CopiasDef): ({ ok: true } & Abertura) | Falha {
   const b = bausDe(c);
   if (b[tipo] <= 0) return { ok: false, codigo: 'sem_bau', status: 409 };
   const garantido = b.semEpico >= GARANTIA_EPICO;
@@ -110,11 +115,12 @@ export function abrirBauSkin(c: EcoCampos, tipo: TipoBau, rnd: () => number, now
   const skin = opcoes[Math.min(opcoes.length - 1, Math.floor(rnd() * opcoes.length))];
   const inv = c.inventario ?? [];
   const repetido = inv.includes(skin.id) || inv.length >= MAX_INVENTARIO;
-  const moedas = repetido ? MOEDAS_REPETIDO[raridade] : 0;
+  const copia = repetido && !!copias?.ativa && guardarCopia(c, skin.id, copias.maxPorItem);
+  const moedas = repetido && !copia ? MOEDAS_REPETIDO[raridade] : 0;
   b[tipo]--;
   b.semEpico = RARIDADES_SKIN.indexOf(raridade) >= 2 ? 0 : b.semEpico + 1;
-  if (repetido) creditar(c, moedas, `repetido:${skin.id}`, now);
-  else c.inventario = [...inv, skin.id];
-  b.log = [{ em: now, bau: tipo, item: skin.id, repetido, moedas, ...(garantido ? { garantido } : {}) }, ...b.log].slice(0, MAX_LOG_BAUS);
-  return { ok: true, item: skin.id, raridade, repetido, moedas, garantido };
+  if (moedas > 0) creditar(c, moedas, `repetido:${skin.id}`, now);
+  else if (!repetido) c.inventario = [...inv, skin.id];
+  b.log = [{ em: now, bau: tipo, item: skin.id, repetido, moedas, ...(garantido ? { garantido } : {}), ...(copia ? { copia } : {}) }, ...b.log].slice(0, MAX_LOG_BAUS);
+  return { ok: true, item: skin.id, raridade, repetido, moedas, garantido, copia };
 }
