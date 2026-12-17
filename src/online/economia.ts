@@ -74,6 +74,27 @@ export interface MercadoSrv {
 }
 export interface RespMercado { ok: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number>; devolvido?: boolean; anuncio?: AnuncioSrv | MeuAnuncioSrv }
 
+// ---- Trocas com amigos e Enviar moedas (fase 4): o servidor guarda os itens da proposta e conduz cada envio
+export interface RegrasTrocas { amizadeDias: number; proporcao: number; maxItens: number; maxAbertas: number; duracaoH: number; esperaH: number; nivelMin: number; diasMin: number; partidasMin: number; exigeEmail: boolean }
+export type EstadoPropostaSrv = 'aberta' | 'fechando' | 'feita' | 'recusada' | 'cancelada' | 'expirada';
+export interface PropostaSrv { id: string; deApelido: string; paraApelido: string; da: string[]; pede: string[]; estado: EstadoPropostaSrv; criado: number; expira: number; fimEm?: number; minha: boolean }
+export interface AmigoTrocaSrv { id: string; apelido: string; liberadoEm: number }
+export interface TrocasSrv { aberto: boolean; regras: RegrasTrocas; podeUsar: boolean; motivo: string | null; mensagem: string | null; fichas: number; trocaveis: Record<string, number>; amigos: AmigoTrocaSrv[]; propostas: PropostaSrv[] }
+export interface AmigoTrocaveisSrv { id: string; apelido: string; podeTrocar: boolean; mensagem: string | null; trocaveis: Record<string, number> }
+export interface RespTroca { ok: boolean; proposta?: PropostaSrv; fichas?: number; inventario?: string[]; saldo?: number; moedasGanhas?: number; devolvido?: boolean }
+
+export type FraseEnvioSrv = 'presente' | 'troca' | 'obrigado' | 'parabens';
+export interface RegrasEnvio { minimo: number; porDia: number; porSemana: number; recebeDia: number; taxaPct: number; travaH: number; nivelMin: number; diasMin: number; partidasMin: number; exigeEmail: boolean }
+export type EstadoEnvioSrv = 'debitando' | 'creditando' | 'feito' | 'estornando' | 'estornado';
+export interface EnvioSrv { id: string; enviado: boolean; apelido: string; valor: number; liquido: number; msg: FraseEnvioSrv; estado: EstadoEnvioSrv; em: number; erro?: string }
+export interface EnvioPainelSrv {
+  aberto: boolean; regras: RegrasEnvio; podeUsar: boolean; motivo: string | null; mensagem: string | null;
+  disponivel: number; travadas: number; enviadoHoje: number; enviadoSemana: number; recebidoHoje: number; saldo: number; moedasGanhas: number;
+  frases: Record<FraseEnvioSrv, string>; envios: EnvioSrv[];
+}
+export interface AlvoEnvioSrv { apelido: string; avatar?: string; nivel: number; amigo: boolean; pode: boolean; mensagem: string | null }
+export interface RespEnvio { ok: boolean; pendente?: boolean; repetido?: boolean; envio?: EnvioSrv; saldo?: number; moedasGanhas?: number; disponivel?: number; taxa?: number; liquido?: number }
+
 export const economia = {
   loja: (token: string) => chamar<LojaSrv>('GET', '/online/loja', undefined, token),
   comprarItem: (token: string, itemId: string) => chamar<RespCompraItem>('POST', '/online/loja/comprar', { itemId }, token),
@@ -91,6 +112,13 @@ export const economia = {
   anunciar: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/anunciar', { itemId, preco: Math.round(preco) }, token),
   comprarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/comprar', { anuncioId }, token),
   cancelarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/cancelar', { anuncioId }, token),
+  trocas: (token: string) => chamar<TrocasSrv>('GET', '/online/trocas', undefined, token),
+  trocasAmigo: (token: string, id: string) => chamar<AmigoTrocaveisSrv>('GET', `/online/trocas/amigo?id=${encodeURIComponent(id)}`, undefined, token),
+  propor: (token: string, para: string, da: string[], pede: string[]) => chamar<RespTroca>('POST', '/online/trocas/propor', { para, da, pede }, token),
+  responderTroca: (token: string, acao: 'aceitar' | 'recusar' | 'cancelar', id: string) => chamar<RespTroca>('POST', `/online/trocas/${acao}`, { id }, token),
+  envio: (token: string) => chamar<EnvioPainelSrv>('GET', '/online/envio', undefined, token),
+  alvoEnvio: (token: string, apelido: string) => chamar<AlvoEnvioSrv>('GET', `/online/envio/alvo?apelido=${encodeURIComponent(apelido.trim())}`, undefined, token),
+  enviarMoedas: (token: string, apelido: string, valor: number, msg: FraseEnvioSrv, id: string) => chamar<RespEnvio>('POST', '/online/envio', { apelido: apelido.trim(), valor: Math.round(valor), msg, id }, token),
 };
 
 const numero = (v: unknown, pad = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : pad);
@@ -174,6 +202,69 @@ export function normalizarMercado(raw: unknown): MercadoSrv | null {
   };
 }
 
+const contagens = (v: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  if (v && typeof v === 'object') for (const [id, n] of Object.entries(v)) if (Number.isInteger(n) && (n as number) > 0) out[id] = n as number;
+  return out;
+};
+const lista = (v: unknown): string[] | null => (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string') ? (v as string[]) : null);
+const ESTADOS_PROPOSTA: readonly string[] = ['aberta', 'fechando', 'feita', 'recusada', 'cancelada', 'expirada'];
+const ESTADOS_ENVIO: readonly string[] = ['debitando', 'creditando', 'feito', 'estornando', 'estornado'];
+export const FRASES_APP: readonly FraseEnvioSrv[] = ['presente', 'troca', 'obrigado', 'parabens'];
+
+/** Valida a resposta de GET /online/trocas (propostas e amigos malformados saem; regras ausentes = null). */
+export function normalizarTrocas(raw: unknown): TrocasSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const t = raw as Partial<TrocasSrv>;
+  const r = t.regras as Partial<RegrasTrocas> | undefined;
+  if (!r || !Number.isInteger(r.proporcao) || !Number.isInteger(r.maxItens) || (r.maxItens as number) < 1) return null;
+  const propostas = (Array.isArray(t.propostas) ? t.propostas : []).filter((p): p is PropostaSrv => {
+    const x = p as Partial<PropostaSrv> | null;
+    return !!x && typeof x.id === 'string' && typeof x.deApelido === 'string' && typeof x.paraApelido === 'string' && !!lista(x.da) && !!lista(x.pede)
+      && ESTADOS_PROPOSTA.includes(x.estado as string) && Number.isFinite(x.expira) && typeof x.minha === 'boolean';
+  });
+  const amigos = (Array.isArray(t.amigos) ? t.amigos : []).filter((a): a is AmigoTrocaSrv => !!a && typeof a.id === 'string' && typeof a.apelido === 'string' && Number.isFinite(a.liberadoEm));
+  return {
+    aberto: t.aberto === true, regras: r as RegrasTrocas, podeUsar: t.podeUsar === true, motivo: typeof t.motivo === 'string' ? t.motivo : null,
+    mensagem: typeof t.mensagem === 'string' ? t.mensagem : null, fichas: Math.max(0, Math.floor(numero(t.fichas))), trocaveis: contagens(t.trocaveis), amigos, propostas,
+  };
+}
+export const normalizarTrocaveis = contagens;
+
+/** Valida a resposta de GET /online/envio (comprovantes malformados saem; regras ausentes = null). */
+export function normalizarEnvio(raw: unknown): EnvioPainelSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const e = raw as Partial<EnvioPainelSrv>;
+  const r = e.regras as Partial<RegrasEnvio> | undefined;
+  if (!r || !Number.isInteger(r.minimo) || !Number.isInteger(r.taxaPct) || !Number.isInteger(r.porDia)) return null;
+  const frases = {} as Record<FraseEnvioSrv, string>;
+  for (const f of FRASES_APP) frases[f] = typeof e.frases?.[f] === 'string' ? e.frases[f] : f;
+  const envios = (Array.isArray(e.envios) ? e.envios : []).filter((x): x is EnvioSrv => {
+    const v = x as Partial<EnvioSrv> | null;
+    return !!v && typeof v.id === 'string' && typeof v.apelido === 'string' && typeof v.enviado === 'boolean' && Number.isFinite(v.valor) && Number.isFinite(v.liquido)
+      && FRASES_APP.includes(v.msg as FraseEnvioSrv) && ESTADOS_ENVIO.includes(v.estado as string) && Number.isFinite(v.em);
+  });
+  const n = (v: unknown) => Math.max(0, Math.floor(numero(v)));
+  return {
+    aberto: e.aberto === true, regras: r as RegrasEnvio, podeUsar: e.podeUsar === true, motivo: typeof e.motivo === 'string' ? e.motivo : null,
+    mensagem: typeof e.mensagem === 'string' ? e.mensagem : null, disponivel: n(e.disponivel), travadas: n(e.travadas), enviadoHoje: n(e.enviadoHoje),
+    enviadoSemana: n(e.enviadoSemana), recebidoHoje: n(e.recebidoHoje), saldo: n(e.saldo), moedasGanhas: n(e.moedasGanhas), frases, envios,
+  };
+}
+
+/** Taxa e quanto chega num envio (a mesma conta do servidor: % para cima, no mínimo 1 moeda). */
+export const taxaDoEnvio = (valor: number, pct: number) => (pct > 0 && valor > 0 ? Math.max(1, Math.ceil((valor * pct) / 100)) : 0);
+export const chegaNoEnvio = (valor: number, pct: number) => Math.max(0, valor - taxaDoEnvio(valor, pct));
+/** Quanto ainda dá para enviar hoje (moedas disponíveis e limites do dia e da semana). */
+export const podeEnviarAte = (e: Pick<EnvioPainelSrv, 'disponivel' | 'enviadoHoje' | 'enviadoSemana' | 'regras'>) =>
+  Math.max(0, Math.min(e.disponivel, e.regras.porDia - e.enviadoHoje, e.regras.porSemana - e.enviadoSemana));
+/** Código único de um envio: repetir o pedido com ele nunca paga duas vezes. */
+export function novoIdEnvio(): string {
+  const b = new Uint8Array(10);
+  crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 /** Quanto o vendedor recebe por uma venda (a taxa arredonda para cima, como no servidor). */
 export const liquidoVenda = (preco: number, taxaPct: number) => preco - Math.ceil((preco * taxaPct) / 100);
 
@@ -217,6 +308,13 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
     if (tipo === 'anuncio') return `Anúncio no mercado: ${nome}`;
     if (tipo === 'devolucao') return `Anúncio devolvido: ${nome}`;
   }
+  if (motivo.startsWith('envio:')) {
+    const [, tipo, quem = '?', frase] = motivo.split(':');
+    if (tipo === 'para') return `Moedas enviadas para ${quem}`;
+    if (tipo === 'volta') return `Envio para ${quem} voltou`;
+    if (tipo === 'de') { const t = ({ presente: 'Presente', troca: 'Pagamento de troca', obrigado: 'Obrigado!', parabens: 'Parabéns!' } as Record<string, string>)[frase ?? '']; return `Moedas de ${quem}${t ? ` (${t})` : ''}`; }
+  }
+  if (motivo.startsWith('troca:')) return 'Troca: item repetido virou moedas';
   if (motivo.startsWith('desmanche:')) { const id = motivo.slice(10); return `Item desmanchado: ${nomeItem?.(id) ?? id}`; }
   if (motivo.startsWith('compra:')) return 'Compra de moedas';
   if (motivo.startsWith('missao:')) return 'Missão resgatada';

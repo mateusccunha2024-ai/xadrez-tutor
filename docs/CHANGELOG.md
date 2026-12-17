@@ -1,5 +1,15 @@
 # Changelog
 
+## Economia, fase 4: trocas com amigos e Enviar moedas (2026-12-17, branch feat/trocas)
+- **Trocas com amigos** (Loja → Trocas com amigos): item por item, sem moedas, só entre amigos há 3 dias. Os dois lados precisam valer o mesmo: cada raridade vale 3 vezes a de baixo (3 Comuns = 1 Raro). Até 6 itens de cada lado e 3 propostas abertas; a proposta vale 24 horas.
+- Quem propõe entrega os itens e 1 ficha de troca ao servidor; se o amigo recusar, cancelar ou não responder, tudo volta. Ao aceitar, os dois lados trocam na mesma operação ou nada muda. Item recebido espera 72 horas para sair da conta de novo.
+- **Fichas de troca**: 1 por missão da semana, prêmio da Liga e Baú Real aberto (até 20 guardadas).
+- **Enviar moedas** (Loja → Enviar moedas): pelo apelido, com frase pronta (Presente, Pagamento de troca, Obrigado!, Parabéns!). Só moedas ganhas jogando; mínimo 10, até 500 por dia e 2.000 por semana; cada jogador recebe até 1.000 por dia; taxa de 5% sai do que chega. Moedas recebidas ficam 24 horas sem poder ser enviadas de novo. Aviso extra quando quem recebe não está nos amigos.
+- **Quem pode usar**: 13 anos ou mais, nível 10, conta com 7 dias, 3 partidas online e e-mail cadastrado. O motivo de um amigo não poder (como a idade) nunca aparece para o outro.
+- **ADM**: `economia:v1` → `trocas` e `envio` (`ativa: false` fecha) e bloqueio por conta na ficha do jogador ("Trocas e envio de moedas").
+- Servidor: Durable Object novo `Trocas` (`server/src/economia/trocas-do.ts`, migração `v6`), regras puras em `server/src/economia/trocas.ts`, rotas `GET /online/trocas`, `GET /online/trocas/amigo`, `POST /online/trocas/{propor,aceitar,recusar,cancelar}`, `GET /online/envio`, `GET /online/envio/alvo` e `POST /online/envio`. Cada passo tem id próprio (repetir não cobra duas vezes) e o alarme conserta trocas e envios que caíram no meio.
+- App: `src/screens/loja/Trocas.tsx` e `Envio.tsx`; extrato com os novos motivos. Testes: `server/test/trocas.test.ts` e `src/screens/loja/Trocas.test.ts`.
+
 ## Economia, fase 3: mercado entre jogadores (2026-12-17, branch feat/mercado)
 - **Mercado com preço fixo** (Loja → Mercado entre jogadores; anunciar pela ficha do item na Coleção → Vender no mercado). O item anunciado sai da Coleção e fica guardado pelo servidor; volta se o anúncio for cancelado ou ficar 48 horas sem venda.
 - **Taxas que tiram moedas do jogo**: 10% do preço na venda e 5 moedas por anúncio. Só moedas ganhas jogando compram e pagam a taxa; o vendedor recebe como moedas ganhas.
