@@ -6,6 +6,7 @@ import { MAX_DIARIAS, type ContaInfo } from '../online/conta';
 import { contaPorApelido, contaStub, novoId } from '../online/jogos';
 import { ehDiaria } from '../online/protocol';
 import { nomeGrupoValido } from './filtro';
+import { readBytesLimited, readTextLimited } from '../body';
 import {
   MAX_AMIGOS, MAX_GRUPO, MAX_MIDIA_BYTES, MAX_NOME_GRUPO, MOTIVOS_SOCIAL, PRESENCA_MS, TEMPORARIAS_MS,
   type AmigoInfo, type CodigoErroSocial, type Mensagem, type ResumoConversa,
@@ -87,8 +88,8 @@ const falha = (codigo: string, status: number, cors: Cors, extra: object = {}) =
 
 async function corpo(request: Request): Promise<Record<string, any> | null> {
   try {
-    const t = await request.text();
-    if (t.length > 8192) return null;
+    const t = await readTextLimited(request, 8192);
+    if (t === null) return null;
     const v = t ? JSON.parse(t) : {};
     return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
   } catch {
@@ -444,12 +445,10 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     if (acao === 'resumo' && metodo === 'GET') return repassar(await get('resumo'), cors);
     if (acao === 'midia' && metodo === 'GET' && mid) return repassar(await get(`baixar?mid=${mid}`), cors);
     if (acao === 'midia' && metodo === 'POST') {
-      const len = Number.parseInt(request.headers.get('content-length') ?? '0', 10);
-      if (len > MAX_MIDIA_BYTES + 4096) return falha('midia_grande', 413, cors);
-      const bytes = await request.arrayBuffer();
-      if (bytes.byteLength > MAX_MIDIA_BYTES) return falha('midia_grande', 413, cors);
+      const bytes = await readBytesLimited(request, MAX_MIDIA_BYTES);
+      if (!bytes) return falha('midia_grande', 413, cors);
       const tipo = url.searchParams.get('tipo') ?? '';
-      const r = await stub.fetch(`https://chat/midia`, { method: 'POST', headers: { ...h, 'x-tipo': tipo, 'x-dur': url.searchParams.get('dur') ?? '' }, body: bytes });
+      const r = await stub.fetch(`https://chat/midia`, { method: 'POST', headers: { ...h, 'x-tipo': tipo, 'x-dur': url.searchParams.get('dur') ?? '' }, body: bytes.buffer });
       return repassar(r, cors);
     }
     if (metodo === 'POST') {
