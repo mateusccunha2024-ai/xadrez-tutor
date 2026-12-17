@@ -1,8 +1,8 @@
 import { Chess } from 'chess.js';
 import type { AtividadeAmigo } from './protocol';
 
-/** Fair play: enquanto a partida não terminou, quem assiste vê a posição de 2 meios-lances atrás. */
-export const ATRASO_PLIES = 2;
+/** Quem assiste vê a partida ao vivo, sem atraso (o fair play vale só para quem joga). */
+export const ATRASO_PLIES = 0;
 /** Atividade (Escola) vale 2 min no servidor; o app renova a cada ~60 s. */
 export const ATIVIDADE_TTL_MS = 120_000;
 
@@ -28,12 +28,12 @@ export interface EstadoAssistir {
   /** Último lance mostrado (origem/destino), para destacar. */
   ultimo?: string;
   relogio: { b: number; p: number };
-  /** true = a partida segue e o que você vê está atrasado. */
+  /** Sempre false: o espectador vê a partida ao vivo (campo mantido por compatibilidade). */
   atrasado: boolean;
   fim?: { resultado: string; motivo: string };
 }
 
-/** Monta o que o espectador pode ver. Nunca devolve lances além do atraso enquanto a partida corre. */
+/** Monta o que o espectador pode ver: a partida ao vivo, lance a lance. */
 export function estadoEspectador(e: EspectadorEntrada): EstadoAssistir {
   const terminou = !!e.fim;
   const n = terminou ? e.lances.length : Math.max(0, e.lances.length - ATRASO_PLIES);
@@ -43,7 +43,7 @@ export function estadoEspectador(e: EspectadorEntrada): EstadoAssistir {
     jogoId: e.id, ritmo: e.ritmo, brancas: e.brancas, pretas: e.pretas,
     fen: chess.fen(), pgn: chess.pgn(), ply: n, vez: chess.turn() === 'w' ? 'b' : 'p',
     relogio: { b: Math.max(0, Math.round(e.relogio.b)), p: Math.max(0, Math.round(e.relogio.p)) },
-    atrasado: !terminou,
+    atrasado: false,
   };
   if (n > 0) out.ultimo = e.lances[n - 1].uci;
   if (e.fim) out.fim = { resultado: e.fim.resultado, motivo: e.fim.motivo };

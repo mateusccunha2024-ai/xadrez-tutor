@@ -244,7 +244,7 @@ export async function handleSocial(request: Request, env: Env, deps: Deps, cors:
     return resp(await r.json(), 200, cors);
   }
 
-  // ---- assistir partida de amigo (fair play: atraso de 2 meios-lances, sem chat) ----
+  // ---- assistir partida de amigo (ao vivo, sem chat) ----
   const mAss = path.match(/^\/assistir\/([a-f0-9]{24})$/);
   if (mAss && metodo === 'GET') {
     const naoAchou = () => falha('nao_encontrado', 404, cors);
