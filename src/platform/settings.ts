@@ -51,6 +51,8 @@ export interface Settings {
   ultimoLance: boolean;
   /** Pontos nas casas para onde a peça tocada pode ir (padrão: ligado). */
   lancesPossiveis: boolean;
+  /** Faixa de classificação dos lances sobre o tabuleiro na tela de análise (padrão: ligado). */
+  mostrarLancesNoTabuleiro: boolean;
   /** Pré-lance nas partidas (padrão: ligado). */
   premove: boolean;
   /** No pré-lance, promover sempre para dama; desligado, escolher a peça (padrão: ligado). */
@@ -102,7 +104,7 @@ export function newInstallId(rand: () => number = Math.random): string {
 }
 
 export function defaultSettings(): Settings {
-  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, premove: true, damaSempre: true, fonte: 100, layout: 100, papel: '', caixasVidro: false, tela: telaPadrao() };
+  return { onboarded: false, metaMin: 10, som: true, voz: false, tema: DEFAULT_THEME, destaque: DEFAULT_THEME, estilo: DEFAULT_ESTILO, tabuleiro: DEFAULT_BOARD, pecas: DEFAULT_PIECES, somLance: 'madeira', vistos: [], installId: '', compra: null, lembrete: { ativo: false, hora: 19, minuto: 0 }, animacoes: true, paralaxe: true, coordenadas: true, ultimoLance: true, lancesPossiveis: true, mostrarLancesNoTabuleiro: true, premove: true, damaSempre: true, fonte: 100, layout: 100, papel: '', caixasVidro: false, tela: telaPadrao() };
 }
 
 function parseLembrete(v: unknown): Lembrete {
@@ -141,6 +143,7 @@ export function parseSettings(raw: string | null): Settings {
       coordenadas: j.coordenadas !== false,
       ultimoLance: j.ultimoLance !== false,
       lancesPossiveis: j.lancesPossiveis !== false,
+      mostrarLancesNoTabuleiro: j.mostrarLancesNoTabuleiro !== false,
       premove: j.premove !== false,
       damaSempre: j.damaSempre !== false,
       fonte: j.fonte === undefined ? escalaAntiga((j as { tamanho?: unknown }).tamanho) : escalaDe(j.fonte, FONTE),

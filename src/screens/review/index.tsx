@@ -16,6 +16,8 @@ import { ExplainPanel, type ExplainView } from './Explain';
 import '../play/play.css';
 import './review.css';
 import { PRIO, useVoltar } from '../../platform/voltar';
+import { getSettings } from '../../platform/settings';
+import { MoveRibbon } from './MoveRibbon';
 
 const DEPTH = 10;
 
@@ -137,6 +139,8 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
   });
   const [tutor, setTutor] = useState(false);
   const [view, setView] = useState<ExplainView | null>(null);
+  const [showRibbon, setShowRibbon] = useState(() => getSettings().get().mostrarLancesNoTabuleiro);
+  useEffect(() => getSettings().subscribe(() => setShowRibbon(getSettings().get().mostrarLancesNoTabuleiro)), []);
 
   const m = lances[sel];
   const arrows = useMemo(() => (m ? moveArrows(m) : []), [m]);
@@ -193,7 +197,7 @@ function Result({ input, review, savedCount }: { input: ReviewInput; review: Gam
         <h2 id="mv-h" class="sec-title">Lance a lance</h2>
         {m && (
           <>
-            <Board fen={view?.fen ?? m.fenBefore} orientation={orientation} arrows={view ? view.arrows : arrows} lastMove={view?.last ?? lastMv} label={view ? 'Variante do professor' : `Posição antes do lance ${pairLabel(m.ply)} ${sanPt(m.san)}`} />
+            <Board fen={view?.fen ?? m.fenBefore} orientation={orientation} arrows={view ? view.arrows : arrows} lastMove={view?.last ?? lastMv} label={view ? 'Variante do professor' : `Posição antes do lance ${pairLabel(m.ply)} ${sanPt(m.san)}`} sobre={!view && showRibbon ? <MoveRibbon moves={lances} selected={sel} onSelect={setSel} /> : undefined} />
             <MoveDetail m={m} student={student} casual={input.casual} />
             <ExplainPanel key={m.ply} m={m} onView={setView} />
             <div class="row rv__nav">
