@@ -12,7 +12,10 @@ export interface MissaoServidor {
 }
 export interface Missoes { dia: string; semana: string; diarias: MissaoServidor[]; semanais: MissaoServidor[] }
 export interface EventoGlobalSrv { nome: string; multiplicador: number; de?: number; ate: number }
-export interface BausSrv { madeira: number; real: number; semEpico: number; vitorias: number; gratisHoje: number }
+export interface BausSrv { madeira: number; prata: number; real: number; mestre: number; semEpico: number; vitorias: number; gratisHoje: number }
+export type TipoBauApp = 'madeira' | 'prata' | 'real' | 'mestre';
+/** Resposta de uma vitória contra bot: moedas (0 fora do teto do dia) e o baú da primeira vitória do dia na faixa, se houver. */
+export interface RespVitoriaBot { ok: boolean; faixa: 'iniciante' | 'intermediario' | 'avancado' | 'mestre'; moedas: number; bau: TipoBauApp | null; vitoriasHoje: number; porDia: number; limiteDia: boolean; saldo: number; moedasGanhas: number; baus?: BausSrv }
 export interface RespBauSkin { ok: boolean; saldo: number; moedasGanhas: number; baus: BausSrv; inventario: string[]; item?: string; raridade?: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; repetido?: boolean; moedas?: number; garantido?: boolean; copia?: boolean; copias?: Record<string, number> }
 export interface Carteira {
   baus?: BausSrv;
@@ -62,7 +65,8 @@ export const economia = {
   carteira: (token: string) => chamar<Carteira>('GET', '/online/carteira', undefined, token),
   progresso: (token: string, tipo: TipoMissaoCliente, n: number) => chamar<RespProgresso>('POST', '/online/missoes/progresso', { tipo, n }, token),
   bau: (token: string) => chamar<RespBau>('POST', '/online/bau', undefined, token),
-  bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: 'madeira' | 'real') => chamar<RespBauSkin>('POST', `/online/baus/${acao}`, { bau }, token),
+  bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: TipoBauApp) => chamar<RespBauSkin>('POST', `/online/baus/${acao}`, { bau }, token),
+  vitoriaBot: (token: string, rating: number) => chamar<RespVitoriaBot>('POST', '/online/bots/vitoria', { rating: Math.round(rating) }, token),
   resgatar: (token: string, missaoId: string) => chamar<RespResgate>('POST', '/online/missoes/resgatar', { missaoId }, token),
   vitrine: (token: string) => chamar<VitrineSrv>('GET', '/online/vitrine', undefined, token),
   comprarVitrine: (token: string, vaga: number, itemId: string) => chamar<RespCompraVitrine>('POST', '/online/vitrine/comprar', { vaga, itemId }, token),
@@ -105,7 +109,7 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
     nivel: { nivel: Math.max(1, numero(n.nivel, 1)), xp: numero(n.xp), xpNoNivel: numero(n.xpNoNivel), xpDoNivel: numero(n.xpDoNivel), xpProximo: n.xpProximo ?? null, faltam: n.faltam ?? null },
     permissoes: c.permissoes, missoes: normalizarMissoes(c.missoes), evento: c.evento && typeof c.evento === 'object' ? c.evento : null,
     historicoMoedas: Array.isArray(c.historicoMoedas) ? c.historicoMoedas : [],
-    baus: c.baus && typeof c.baus === 'object' ? { madeira: numero(c.baus.madeira), real: numero(c.baus.real), semEpico: numero(c.baus.semEpico), vitorias: numero(c.baus.vitorias), gratisHoje: numero(c.baus.gratisHoje) } : undefined,
+    baus: c.baus && typeof c.baus === 'object' ? { madeira: numero(c.baus.madeira), prata: numero(c.baus.prata), real: numero(c.baus.real), mestre: numero(c.baus.mestre), semEpico: numero(c.baus.semEpico), vitorias: numero(c.baus.vitorias), gratisHoje: numero(c.baus.gratisHoje) } : undefined,
     moedasGanhas: Math.max(0, numero(c.moedasGanhas)),
     bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
   };
@@ -157,6 +161,7 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
   if (motivo.startsWith('desmanche:')) { const id = motivo.slice(10); return `Item desmanchado: ${nomeItem?.(id) ?? id}`; }
   if (motivo.startsWith('compra:')) return 'Compra de moedas';
   if (motivo.startsWith('missao:')) return 'Missão resgatada';
+  if (motivo.startsWith('bot:')) return 'Vitória contra bot';
   if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';
   return motivo;
 }

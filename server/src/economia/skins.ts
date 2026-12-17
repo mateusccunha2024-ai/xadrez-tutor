@@ -10,12 +10,16 @@ export const NOME_RARIDADE: Record<RaridadeSkin, string> = { comum: 'Comum', rar
 /** Moedas quando o item sorteado já é da conta. */
 export const MOEDAS_REPETIDO: Record<RaridadeSkin, number> = { comum: 20, raro: 50, epico: 120, mitico: 300, lendario: 800 };
 
-export const TIPOS_BAU = ['madeira', 'real'] as const;
+/** Do mais simples ao mais raro. A ordem é a da tela. */
+export const TIPOS_BAU = ['madeira', 'prata', 'real', 'mestre'] as const;
 export type TipoBau = (typeof TIPOS_BAU)[number];
+export const ehTipoBau = (v: unknown): v is TipoBau => typeof v === 'string' && (TIPOS_BAU as readonly string[]).includes(v);
 /** Chances em décimos de por cento (somam 1000). `preco` só se paga com moedas GANHAS no jogo. */
 export const BAUS: Record<TipoBau, { nome: string; preco: number; chances: Record<RaridadeSkin, number> }> = {
   madeira: { nome: 'Baú de Madeira', preco: 150, chances: { comum: 700, raro: 220, epico: 65, mitico: 12, lendario: 3 } },
+  prata: { nome: 'Baú de Prata', preco: 250, chances: { comum: 550, raro: 300, epico: 120, mitico: 25, lendario: 5 } },
   real: { nome: 'Baú Real', preco: 400, chances: { comum: 400, raro: 350, epico: 180, mitico: 55, lendario: 15 } },
+  mestre: { nome: 'Baú do Grande Mestre', preco: 1000, chances: { comum: 0, raro: 350, epico: 420, mitico: 170, lendario: 60 } },
 };
 /** Depois de tantos baús seguidos sem Épico ou melhor, o próximo garante um. */
 /** Baús por vez num presente da administração. */

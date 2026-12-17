@@ -92,3 +92,68 @@ function nota(c: AudioContext, t: number, f0: number, f1: number, dur: number, v
 export function somEnvio(): void { tocarChat((c, t) => { nota(c, t, 520, 980, 0.12, 0.22); nota(c, t, 1040, 1960, 0.08, 0.05); }); }
 /** Mensagem recebida: dois toques de sino gentis. */
 export function somRecebido(): void { tocarChat((c, t) => { nota(c, t, 784, 784, 0.22, 0.18); nota(c, t + 0.11, 1175, 1175, 0.3, 0.16); }); }
+
+// ---- Sons de baú, moedas e loja (originais, sintetizados em WebAudio; nenhum arquivo de áudio) ----
+// Seguem o "Som" geral das Configurações. Volumes baixos: festejam sem assustar.
+type Raridade = 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario';
+const NIVEL_RARIDADE: Record<Raridade, number> = { comum: 0, raro: 1, epico: 2, mitico: 3, lendario: 4 };
+
+/** Ruído curto e filtrado (sopro/brilho). */
+function sopro(c: AudioContext, t: number, dur: number, f0: number, f1: number, vol: number): void {
+  const n = c.createBufferSource();
+  const buf = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * dur)), c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  n.buffer = buf;
+  const f = c.createBiquadFilter();
+  f.type = 'bandpass'; f.Q.value = 0.9;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(f).connect(g).connect(c.destination);
+  n.start(t); n.stop(t + dur + 0.02);
+}
+/** Nota com timbre de sino (fundamental + parcial alto que some antes). */
+function sino(c: AudioContext, t: number, f: number, dur: number, vol: number): void {
+  nota(c, t, f, f, dur, vol);
+  nota(c, t, f * 2.76, f * 2.76, dur * 0.35, vol * 0.25);
+}
+
+/** Toque no baú fechado: batida de madeira (mais forte a cada toque). */
+export function somBauToque(forca = 1): void {
+  tocarChat((c, t) => batida(c, t, Math.min(1, 0.55 + 0.15 * forca), 0.8));
+}
+
+/** Tampa abrindo e o brilho do item. Quanto mais rara, mais notas sobem e mais longo o brilho. */
+export function somBauAbre(r: Raridade): void {
+  tocarChat((c, t) => {
+    const n = NIVEL_RARIDADE[r] ?? 0;
+    batida(c, t, 1, 0.7);
+    sopro(c, t + 0.02, 0.35, 600, 3200, 0.12);
+    // arpejo maior subindo: dó-mi-sol-dó-mi, uma nota a mais por raridade
+    const escala = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
+    const qtd = 2 + n;
+    for (let i = 0; i < qtd; i++) sino(c, t + 0.18 + i * 0.085, escala[i], 0.5 + n * 0.08, 0.16);
+    if (n >= 2) sopro(c, t + 0.18 + qtd * 0.085, 0.6 + n * 0.15, 2500, 7000, 0.05 + n * 0.015); // brilho final
+    if (n >= 4) sino(c, t + 0.3 + qtd * 0.085, 2093, 1.1, 0.12); // lendário: um sino alto que fica no ar
+  });
+}
+
+/** Moedas entrando: tilintar curto (mais moedas, mais toques, até 6). */
+export function somMoedas(qtd = 3): void {
+  tocarChat((c, t) => {
+    const n = Math.max(1, Math.min(6, qtd));
+    for (let i = 0; i < n; i++) {
+      const f = 1760 + ((i * 263) % 520);
+      sino(c, t + i * 0.06, f, 0.16, 0.09);
+    }
+  });
+}
+
+/** Compra feita na loja ou na vitrine: dois toques que sobem. */
+export function somCompra(): void {
+  tocarChat((c, t) => { sino(c, t, 880, 0.22, 0.14); sino(c, t + 0.09, 1318.5, 0.35, 0.14); });
+}

@@ -83,7 +83,7 @@ export interface MeResp {
   progEm?: number | null;
   /** Banimento em vigor e último presente de baús da administração. */
   suspensao?: { ate: number | null; em: number; motivo?: string };
-  presente?: { em: number; bau: 'madeira' | 'real'; qtd: number };
+  presente?: { em: number; bau: 'madeira' | 'prata' | 'real' | 'mestre'; qtd: number };
   id: string; apelido: string; rating: number; jogoId?: string;
   rd?: number; partidas?: number; historico?: HistoricoItem[]; bloqueados?: string[];
   /** Rating por pool (bullet/blitz/rapida/diaria); `rating` continua sendo o de blitz (compatível). */

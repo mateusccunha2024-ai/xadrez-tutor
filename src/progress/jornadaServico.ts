@@ -75,7 +75,8 @@ export function registrarPerfeita(): void {
   agendarSincronia();
 }
 
-export function registrarPartidaBot(venceu: boolean): void {
+/** `rating`: força do bot vencido. Com ele, a vitória também rende moedas e, às vezes, um baú (o servidor decide e limita). */
+export function registrarPartidaBot(venceu: boolean, rating?: number): void {
   const conta = idConta();
   if (!conta) return; // sem conta não há ranking
   const j = lerJornada();
@@ -83,6 +84,7 @@ export function registrarPartidaBot(venceu: boolean): void {
   if (venceu) fila = enfileirar(fila, 'botv', 1, conta);
   gravar({ ...j, fila });
   agendarSincronia();
+  if (venceu && rating !== undefined) void import('../online/recompensaBot').then((m) => m.pedirRecompensaBot(rating)).catch(() => {});
 }
 
 /** Disparado depois que eventos de estudo/partida chegaram ao servidor (detail: tipos enviados). */

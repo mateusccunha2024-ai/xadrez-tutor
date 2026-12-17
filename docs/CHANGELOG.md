@@ -1,5 +1,13 @@
 # Changelog
 
+## Baús novos, recompensa contra bots e sons (2026-12-17, branch feat/baus-reforma)
+- **Quatro baús**: Madeira (150), Prata (250, novo), Real (400) e Grande Mestre (1.000, novo, nunca dá Comum). Chances por raridade em `server/src/economia/skins.ts`; contas antigas ganham 0 nos baús novos ao carregar.
+- **Área de toque grande**: na Coleção o baú inteiro é um botão (abre se você tem, senão mostra as chances). Na abertura, toque no baú para abrir; sem abrir sozinho.
+- **Vitória contra bot** (`server/src/economia/bots.ts`, rota `POST /online/bots/vitoria`): 5 / 10 / 15 / 25 moedas ganhas por faixa do bot (Iniciante, Intermediário, Avançado, Mestre). Primeira vitória do dia no Avançado dá Baú de Prata e no Mestre dá Baú Real.
+- Limites no servidor, porque o app é quem diz que venceu: até 10 vitórias pagas por dia e 60 s entre elas. Tudo editável pelo ADM em `economia:v1` → `bots` (`ativa: false` desliga).
+- **Sons originais**, gerados em código (`src/platform/sound.ts`): batida no baú, abertura com acorde que cresce com a raridade, moedas e compra. Respeitam o ajuste de som.
+- Testes: `server/test/bots.test.ts` (regras puras, rotas, ADM desligando, vitórias em paralelo) e `src/screens/play/RecompensaBot.test.ts`.
+
 ## Economia, fase 2: cópias e itens presos à conta (2026-12-17, branch feat/economia-copias)
 - **Cópias extras** (`server/src/economia/copias.ts`): item repetido de baú agora vira uma cópia guardada na Coleção, em vez de moedas. Até 20 cópias por item (o ADM muda em `economia:v1` → `copias.maxPorItem`, de 1 a 99) e 500 no total; passou do teto, volta a pagar moedas como antes.
 - `copias.ativa: false` no `economia:v1` desliga tudo e o repetido volta a virar moedas.

@@ -4,8 +4,9 @@
  * que é validado: se estiver inválido, vale o padrão.
  */
 import type { Env } from '../types';
-import { RARIDADES_SKIN, type RaridadeSkin } from './skins';
+import { RARIDADES_SKIN, TIPOS_BAU, type RaridadeSkin } from './skins';
 import type { CopiasDef } from './copias';
+import type { BotsDef, FaixaBot } from './bots';
 
 export const TIPOS_ITEM = ['tabuleiro', 'pecas', 'tema', 'acessorio', 'efeito', 'moldura', 'titulo'] as const;
 export type TipoItem = (typeof TIPOS_ITEM)[number];
@@ -46,6 +47,8 @@ export interface Economia {
   vitrine: VitrineDef;
   /** Repetido de baú vira cópia extra na coleção (desmanchável; base do mercado). Desligado = vira moedas, como antes. */
   copias: CopiasDef;
+  /** Moedas e baús por vitória contra bot, por faixa de rating (ver economia/bots.ts). */
+  bots: BotsDef;
 }
 
 export interface VitrineDef {
@@ -149,6 +152,8 @@ export const PADRAO: Economia = {
   },
   vitrine: { ativa: true, precos: { comum: 100, raro: 300, epico: 800, mitico: 2000, lendario: 5000 } },
   copias: { ativa: true, maxPorItem: 20 },
+  // = BOTS_PADRAO (economia/bots.ts); literal aqui para o catálogo não depender da carteira
+  bots: { ativa: true, moedas: { iniciante: 5, intermediario: 10, avancado: 15, mestre: 25 }, porDia: 10, intervaloSeg: 60, baus: { avancado: 'prata', mestre: 'real' } },
 };
 
 // ---------------------------------------------------------------- validação
@@ -244,6 +249,16 @@ function copias(v: unknown, erros: string[]): CopiasDef | null {
   return { ativa: v.ativa, maxPorItem: v.maxPorItem as number };
 }
 
+const FAIXAS: readonly FaixaBot[] = ['iniciante', 'intermediario', 'avancado', 'mestre'];
+function bots(v: unknown, erros: string[]): BotsDef | null {
+  const m = ehObj(v) ? v.moedas : undefined;
+  const b = ehObj(v) && v.baus !== undefined ? v.baus : {};
+  if (!ehObj(v) || typeof v.ativa !== 'boolean' || !ehObj(m) || !FAIXAS.every((f) => inteiro(m[f], 0, 500))
+    || !inteiro(v.porDia, 0, 100) || !inteiro(v.intervaloSeg, 0, 3600) || !ehObj(b)
+    || Object.entries(b).some(([f, t]) => !FAIXAS.includes(f as FaixaBot) || !(TIPOS_BAU as readonly unknown[]).includes(t))) return (erros.push('bots inválida'), null);
+  return { ativa: v.ativa, moedas: Object.fromEntries(FAIXAS.map((f) => [f, m[f] as number])) as Record<FaixaBot, number>, porDia: v.porDia as number, intervaloSeg: v.intervaloSeg as number, baus: { ...b } as BotsDef['baus'] };
+}
+
 /** Sorteia a recompensa do baú. `r1`/`r2` ∈ [0,1): escolhem a faixa (por peso) e o valor dentro dela. Puro e testável. */
 export function sortearBau(b: BauDef, r1: number, r2: number): { moedas: number; xp: number; raridade: Raridade } {
   const total = b.faixas.reduce((t, f) => t + f.peso, 0);
@@ -264,7 +279,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   const erros: string[] = [];
   if (!ehObj(raw)) return { ok: false, erros: ['economia: objeto esperado'] };
   const e: Economia = structuredClone(PADRAO);
-  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias']);
+  const conhecidas = new Set(['itens', 'pacotes', 'missoesDiarias', 'missoesSemanais', 'qtdDiarias', 'qtdSemanais', 'limites', 'tetoMoedasDia', 'nivel', 'evento', 'bau', 'vitrine', 'copias', 'bots']);
   for (const k of Object.keys(raw)) if (!conhecidas.has(k)) erros.push(`campo desconhecido: ${k}`);
   if (raw.itens !== undefined) e.itens = itens(raw.itens, erros) ?? e.itens;
   if (raw.pacotes !== undefined) e.pacotes = pacotes(raw.pacotes, erros) ?? e.pacotes;
@@ -288,6 +303,7 @@ export function validarEconomia(raw: unknown): ResultadoEconomia {
   if (raw.bau !== undefined) e.bau = bau(raw.bau, erros) ?? e.bau;
   if (raw.vitrine !== undefined) e.vitrine = vitrine(raw.vitrine, erros) ?? e.vitrine;
   if (raw.copias !== undefined) e.copias = copias(raw.copias, erros) ?? e.copias;
+  if (raw.bots !== undefined) e.bots = bots(raw.bots, erros) ?? e.bots;
   if (raw.evento !== undefined) {
     const v = raw.evento;
     if (v === null) e.evento = null;

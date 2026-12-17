@@ -25,6 +25,7 @@ import {
 } from './diarias';
 import { useLocation } from '../../app/router';
 import { registrarPartidaBot } from '../../progress/jornadaServico';
+import RecompensaBot from './RecompensaBot';
 import { BotaoFalarLance, PensarAlto, useFalaDisponivel } from './VozPanel';
 import { PerguntasHans } from './PerguntasHans';
 import { coachArrows } from '../review/state';
@@ -242,7 +243,7 @@ export default function Play() {
         await progress.registerActivity(new Date(), g.minutes());
         marcarAula('partida');
         if (out.result >= 1) primeiraVitoria(localStorage);
-        if (g.plies >= 20) registrarPartidaBot(out.result === 1); // Rankings: partidas curtas demais não contam
+        if (g.plies >= 20) registrarPartidaBot(out.result === 1, opponentRating(g.opponent)); // Rankings e recompensa: partidas curtas demais não contam
         window.dispatchEvent(new Event('xt:game-saved'));
         return saved.id;
       } catch {
@@ -623,6 +624,7 @@ export default function Play() {
           <div class="stack">
             <p>{Math.ceil(game.plies / 2)} lances jogados{friend ? ' entre amigos. Esta partida não mexe no seu rating.' : ` contra ${opponentName(game.opponent)}.`}</p>
             {!rated && !friend && <p class="muted">{game.live ? 'Você jogou com o professor ao vivo, então a partida não mexe no seu rating.' : 'Você usou dica, então a partida não mexe no seu rating.'}</p>}
+            <RecompensaBot />
             {proxLiga && <p class="play__desbloqueio"><Icone de="trophy" size={16} /> Desbloqueou {BOTS_LIGA[proxLiga - 1].nome}, o bot #{proxLiga} da Liga!</p>}
             {proxLiga && <Button size="lg" full onClick={() => void start({ kind: 'persona', id: idLiga(proxLiga) })}>Desafiar {BOTS_LIGA[proxLiga - 1].nome}</Button>}
             <Button variant="secondary" full onClick={leaveGame}>Nova partida</Button>
