@@ -60,11 +60,5 @@
     "vitest": "^5.1.2"
   },
   "private": true,
-  "type": "module",
-  "overrides": {
-    "tar": "^8.1.9",
-    "vite-prerender-plugin": {
-      "node-html-parser": "^9.0.22"
-    }
-  }
+  "type": "module"
 }
