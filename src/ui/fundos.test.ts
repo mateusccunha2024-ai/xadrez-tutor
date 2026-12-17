@@ -28,7 +28,11 @@ describe('planos de fundo', () => {
   it('todos os fundos com arte apontam para o asset público correspondente', () => {
     for (const f of FUNDOS.filter((item) => item.imagem)) {
       const nome = f.imagem!.split('/').pop()!;
-      expect(fundoCss(f), f.id).toContain(nome);
+      const webBase = 'https://metchess.pages.dev/';
+      expect(fundoCss(f, webBase), f.id).toBe(`url("${new URL(f.imagem!, webBase).href}")`);
+      const apkBase = 'file:///android_asset/public/index.html';
+      const apkFundo = { ...f, imagem: `./backgrounds/${nome}` };
+      expect(fundoCss(apkFundo, apkBase), f.id).toContain(`file:///android_asset/public/backgrounds/${nome}`);
       expect(readFileSync(new URL('../../public/backgrounds/' + nome, import.meta.url), 'utf8'), f.id).toContain('</svg>');
     }
   });

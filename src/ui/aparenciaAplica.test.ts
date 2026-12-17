@@ -15,7 +15,7 @@ function fakeDoc() {
     toggleAttribute: (n: string, on: boolean) => { if (on) attrs.add(n); else attrs.delete(n); return on; },
     removeAttribute: (n: string) => { attrs.delete(n); },
   };
-  return { doc: { documentElement: root, querySelector: () => null } as unknown as Document, vars, attrs, root };
+  return { doc: { documentElement: root, baseURI: 'https://metchess.pages.dev/', querySelector: () => null } as unknown as Document, vars, attrs, root };
 }
 const css = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? css(join(dir, e.name)) : e.name.endsWith('.css') ? [readFileSync(join(dir, e.name), 'utf8')] : []);
@@ -26,7 +26,7 @@ describe('aparência aplicada', () => {
     for (const d of FUNDOS) {
       aplicarFundoDoApp(d.id, 'dark', f.doc);
       expect(f.attrs.has('data-fundo'), d.id).toBe(true);
-      expect(f.vars['--fundo-img'], d.id).toContain(d.imagem ?? encodeURIComponent(d.svg()).slice(0, 200));
+      expect(f.vars['--fundo-img'], d.id).toContain(d.imagem ? new URL(d.imagem, f.doc.baseURI).href : encodeURIComponent(d.svg()).slice(0, 200));
     }
     aplicarFundoDoApp('', 'dark', f.doc);
     expect(f.attrs.has('data-fundo')).toBe(false);
