@@ -90,3 +90,11 @@ python3 scripts/arte/pecas3d.py --saida public/pieces --so cine-metal --lado 256
 - A URL do fundo CSS é resolvida com `new URL(f.imagem, document.baseURI)` antes de entrar em `--fundo-img`. Isso mantém o mesmo caminho da miniatura tanto em Cloudflare Pages, GitHub Pages sob subcaminho, quanto no APK (`file://`).
 - Não usar a string relativa diretamente em `background-image`: o CSS resolve URLs relativas a partir de `/assets/*.css`, enquanto `<img src>` resolve a partir da URL do documento. Essa diferença fazia as miniaturas carregarem e o fundo aplicado falhar.
 - Testes de regressão cobrem URL absoluta web, caminho de APK e a variável efetivamente aplicada. Smoke test em build de produção local confirma HTTP 200, `image/svg+xml`, seleção e camada visual `html::before` (z-index 0) abaixo do conteúdo (`body` z-index 1).
+
+
+## Expansão premium dos fundos (12 temas)
+- A coleção passa a ter 34 artes vetoriais próprias em SVG 2048×2048: as 22 artes anteriores mantêm seus IDs e mais 12 temas foram adicionados: Mogno brasileiro, Ébano acetinado, Verde serpentino, Ônix negro, Grande salão, Clube reservado, Estúdio noir, Azul petróleo, Seda carmesim, Ouro noturno, Catedral gótica e Couro artesanal.
+- Os novos IDs são aditivos; nenhum ID anterior foi renomeado ou removido. A persistência existente em `papel` continua válida e os fundos históricos/colecionáveis permanecem registrados.
+- Geração determinística e offline: `node scripts/arte/fundos-expansao.mjs`. O script usa apenas módulos nativos do Node e grava SVGs em `public/backgrounds/`; sem dependências novas no app.
+- Ferramentas avaliadas: OpenDesign (MIT; Fabric.js/Preact), Canvix (MIT; Konva/React) e Artboard (MIT, ainda em estágio inicial com CLI/renderer SVG). São editores completos, úteis para composição manual, mas desnecessários para o pipeline procedural e não foram incorporados ao bundle. Doory Offline não foi usado porque a licença do repositório citado não pôde ser verificada com segurança.
+- A referência do Chess.com orientou a experiência de escolha combinável entre fundo, tabuleiro e peças; nenhuma arte proprietária foi reutilizada.
