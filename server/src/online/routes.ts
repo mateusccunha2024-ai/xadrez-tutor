@@ -20,6 +20,7 @@ import type { SocRec } from '../social/soc';
 import { detectarMime } from '../social/midia';
 import { excluirConta } from '../admin/excluir';
 import { auditar } from '../admin/auditoria';
+import { readTextLimited } from '../body';
 
 const MAX_AVATAR_BYTES = 150_000;
 const AVATAR_PRESET_RE = /^[a-z]{2,10}-[a-z]{2,10}$/;
@@ -85,8 +86,8 @@ function codigoAleatorio(): string {
 
 async function corpo(request: Request, max = 4096): Promise<Record<string, any> | null> {
   try {
-    const t = await request.text();
-    if (t.length > max) return null;
+    const t = await readTextLimited(request, max);
+    if (t === null) return null;
     const v = t ? JSON.parse(t) : {};
     return v && typeof v === 'object' ? v : null;
   } catch {
@@ -253,7 +254,9 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       // ?base=<em> = versão do progresso que o aparelho conhece; a conta recusa (409) se a dela for mais nova
       const base = url.searchParams.get('base');
       const alvo = base !== null && /^\d{1,15}$/.test(base) ? `https://conta/prog/set?base=${base}` : 'https://conta/prog/set';
-      const r = await contaStub(env, eu.id).fetch(alvo, { method: 'POST', body: await request.text() });
+      const progresso = await readTextLimited(request, 1_600_000);
+      if (progresso === null) return falha('corpo_invalido', 413, cors);
+      const r = await contaStub(env, eu.id).fetch(alvo, { method: 'POST', body: progresso });
       const j = (await r.json()) as Record<string, unknown>;
       return r.status === 409 ? resp({ erro: MSGS.progresso_desatualizado, ...j }, 409, cors) : resp(j, r.status, cors);
     }
