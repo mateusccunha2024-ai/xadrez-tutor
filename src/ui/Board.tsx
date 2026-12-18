@@ -1,7 +1,7 @@
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
-import type { ComponentChildren } from 'preact';
+import { h, type ComponentChildren } from 'preact';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Key } from 'chessground/types';
@@ -18,7 +18,7 @@ import { intensidade } from './mapaCalor';
 import './boardfx.css';
 import { playMoveSound, soundFor } from '../platform/sound';
 import { MAX_FILA, promove, casasDaFila, destinosPreLance, escreverPosicao, posicaoComFila, precisaEspera, proximoPreLance, roquesComFila, roquesDaFen, plyDaFen, type PreLance } from './premoveQueue';
-import { PROMO_CHOICES, alvosDeCaptura, endMarks, origemNaCasa, pecasPenduradas, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
+import { PROMO_CHOICES, alvosDeCaptura, endMarks, origemNaCasa, pecaCapturada, pecasPenduradas, isPromotion, squarePos, toAutoShapes, type ArrowShape, type PromoPiece, type SquareShape } from './board-logic';
 
 export interface BoardProps {
   fen: string;
@@ -82,6 +82,8 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
   const movableRef = useRef(movable);
   movableRef.current = movable;
   const [cena, setCena] = useState<{ c: Cena; n: number } | null>(null);
+  // a peça capturada não some de repente: uma cópia dela salta, gira e se desfaz na casa
+  const [fantasma, setFantasma] = useState<{ casa: string; cor: 'white' | 'black'; papel: string; n: number } | null>(null);
   // ameaça visível: peça tocada → linhas até o que ela pode capturar
   const [mira, setMira] = useState<{ de: string; alvos: string[] } | null>(null);
 
@@ -213,6 +215,11 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
       // cinema: luz, partículas e câmera conforme o peso do lance (só com animações liberadas
       // e só quando a posição veio da anterior por esse lance; navegar pela análise não dispara)
       if (prevFen.current && efeitosPermitidos() && lanceUnico(prevFen.current, fen, lastMove![0], lastMove![1])) {
+        const pc = pecaCapturada(prevFen.current, lastMove![0], lastMove![1]);
+        setFantasma(pc ? { ...pc, n: fxN.current } : null);
+        // tremor leve do tabuleiro no xeque (classe posta à mão: o chessground cuida das classes do host)
+        const hostEl = host.current;
+        if (k === 'check' && hostEl) { hostEl.classList.remove('bfx-treme'); void hostEl.offsetWidth; hostEl.classList.add('bfx-treme'); setTimeout(() => hostEl.classList.remove('bfx-treme'), 400); }
         // monta a cena no quadro seguinte: o lance (chessground + som) não espera o efeito (menos tarefas longas)
         const c = lerCena(prevFen.current, fen, lastMove![0], lastMove![1]);
         const n = fxN.current;
@@ -291,6 +298,11 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     <div class={`board${fx3d ? ' board--3d' : ''}`} ref={raiz} role="group" aria-label={label}>
       <div class="board__cam">
         <div class="board__host" ref={host} />
+        {fantasma && (() => { const p = squarePos(fantasma.casa, orientation); return (
+          <div class="cg-wrap bfx-fantasmas" aria-hidden="true">
+            {h('piece', { key: `ft${fantasma.n}`, class: `${fantasma.cor} ${fantasma.papel} bfx-fantasma`, style: { left: `${p.left}%`, top: `${p.top}%` }, onAnimationEnd: () => setFantasma(null) })}
+          </div>
+        ); })()}
         {fx && (() => { const p = squarePos(fx.sq, orientation); return <span key={`fx${fx.n}`} class={`bfx bfx--${fx.kind}`} style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" onAnimationEnd={() => setFx(null)} />; })()}
         {heat && (() => { const mx = Math.max(0, ...Object.values(heat)); return Object.entries(heat).map(([sq, n]) => { const p = squarePos(sq, orientation); const a = intensidade(n, mx); return a > 0 ? <span key={sq} class="bheat" style={{ left: `${p.left}%`, top: `${p.top}%`, opacity: 0.25 + a * 0.6 }} aria-hidden="true" /> : null; }); })()}
         {fimMarcas.map((m) => { const p = squarePos(m.sq, orientation); return <span key={m.sq + m.kind} class={`bend bend--${m.kind}`} style={{ left: `${p.left + 8.5}%`, top: `${p.top - 1}%` }} aria-hidden="true">{m.kind === 'vence' ? '♛' : m.kind === 'perde' ? '#' : '½'}</span>; })}

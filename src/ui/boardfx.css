@@ -50,3 +50,19 @@ html.sem-animacao[data-lendario] .cg-wrap::after { display: none; }
 .mv-ribbon__item[data-kind=imprecisao] .mv-ribbon__tag { color:#f6df62; }
 .mv-ribbon__item[data-kind=erro], .mv-ribbon__item[data-kind=capivarada] .mv-ribbon__tag { color:#ff927e; }
 @media (max-width:520px) { .mv-ribbon { top:5px; left:5px; right:5px; min-height:34px; padding:3px 4px; gap:3px; } .mv-ribbon__nav { flex-basis:20px; width:20px; } .mv-ribbon__item { min-height:25px; padding:2px 5px; font-size:11px; } }
+
+/* Peça capturada sumindo: a cópia dela salta, gira, clareia e se desfaz na casa (a de verdade já saiu). */
+.board .bfx-fantasmas.cg-wrap { position: absolute; inset: 0; width: auto; height: auto; z-index: 3; pointer-events: none; background: none; }
+.board .bfx-fantasmas.cg-wrap::after { display: none; }
+.bfx-fantasmas piece.bfx-fantasma { position: absolute; width: 12.5%; height: 12.5%; background-size: cover; transform-origin: 50% 70%; will-change: transform, opacity, filter; animation: bfx-some .56s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes bfx-some {
+  0% { opacity: 1; transform: none; filter: none; }
+  30% { opacity: 1; transform: translateY(-14%) scale(1.12) rotate(-10deg); filter: brightness(1.8) drop-shadow(0 0 6px rgba(255, 220, 150, .9)); }
+  100% { opacity: 0; transform: translateY(-34%) scale(.35) rotate(28deg); filter: brightness(2.4) blur(2px); }
+}
+/* Xeque: o tabuleiro dá um tremor curto e leve (translate, para não brigar com a câmera do cinema). */
+.board__host.bfx-treme { animation: bfx-treme .34s ease-in-out; }
+@keyframes bfx-treme { 0%, 100% { translate: 0 0; } 20% { translate: -3px 1px; } 40% { translate: 3px -1px; } 60% { translate: -2px 0; } 80% { translate: 2px 1px; } }
+html.sem-animacao .board__host.bfx-treme { animation: none !important; }
+html.sem-animacao .bfx-fantasmas { display: none; }
+@media (prefers-reduced-motion: reduce) { .bfx-fantasmas { display: none; } .board__host.bfx-treme { animation: none; } }

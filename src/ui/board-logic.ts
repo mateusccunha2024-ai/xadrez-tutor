@@ -146,3 +146,19 @@ export function alvosDeCaptura(fen: string, de: string): string[] {
     return [...new Set(ms.filter((m) => m.captured).map((m) => m.to))];
   } catch { return []; }
 }
+
+const PAPEL: Record<string, 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+
+/** Peça que saiu do tabuleiro no lance `de→para` (en passant incluído), para desenhar ela sumindo. */
+export function pecaCapturada(antes: string, de: string, para: string): { casa: string; cor: 'white' | 'black'; papel: 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' } | null {
+  const movida = pieceAt(antes, de);
+  if (!movida) return null;
+  let casa = para;
+  let alvo = pieceAt(antes, para);
+  if (!alvo && (movida === 'P' || movida === 'p') && de[0] !== para[0]) { casa = para[0] + de[1]; alvo = pieceAt(antes, casa); }
+  if (!alvo) return null;
+  const corMovida = movida === movida.toUpperCase();
+  const corAlvo = alvo === alvo.toUpperCase();
+  if (corMovida === corAlvo) return null; // roque do Chess960 ou posição estranha: não é captura
+  return { casa, cor: corAlvo ? 'white' : 'black', papel: PAPEL[alvo.toLowerCase()] };
+}
