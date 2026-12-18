@@ -1,0 +1,31 @@
+/* Trilha da semana: lista vertical de degraus, cabe em 320px, toque de 44px no mínimo. */
+.tr-resumo { display: grid; gap: var(--s-2); }
+.tr-resumo__t { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px var(--s-2); }
+.tr-resumo__t b { font-family: var(--font-display); font-size: var(--fs-lg, 1.25rem); }
+.tr-resumo__t span { color: var(--text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.tr-barra { display: block; height: 12px; border-radius: 99px; background: var(--surface-2, var(--surface)); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+.tr-barra span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s ease; }
+.tr-nota { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.tr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.tr-degrau { display: grid; grid-template-columns: 32px 52px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 64px; padding: var(--s-2) var(--s-3); border-radius: 14px; background: var(--surface); border: 2px solid var(--border); }
+.tr-degrau--pronto { border-color: var(--accent); }
+.tr-degrau--bloqueado { opacity: .72; }
+.tr-degrau--bloqueado .tr-degrau__arte { filter: grayscale(.6); }
+.tr-degrau__n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2, var(--surface)); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tr-degrau--pronto .tr-degrau__n, .tr-degrau--pego .tr-degrau__n { background: var(--accent); color: var(--text-on-accent); }
+.tr-degrau__arte { display: grid; place-items: center; }
+.tr-degrau__txt { display: grid; gap: 2px; min-width: 0; }
+.tr-degrau__txt b { overflow-wrap: anywhere; line-height: 1.25; }
+.tr-degrau__txt small { color: var(--text-muted); font-size: var(--fs-xs); }
+.tr-degrau .btn { min-height: 44px; }
+.tr-degrau__ok { color: var(--accent); font-weight: 800; font-size: 1.25rem; padding: 0 var(--s-2); }
+.tr-icone { display: block; width: 36px; height: 36px; border-radius: 50%; }
+.tr-icone--gold { background: radial-gradient(circle at 35% 35%, #ffe68a, #f2b705 60%, #a57400); box-shadow: inset 0 0 0 3px #c99200; }
+.tr-icone--fragmentos { border-radius: 6px; transform: rotate(45deg) scale(.8); background: linear-gradient(135deg, #9fe7ff, #3b9dff 60%, #1b4fa8); }
+.tr-icone--ficha { background: repeating-conic-gradient(#e85d5d 0 30deg, #fff 30deg 60deg); box-shadow: inset 0 0 0 6px #b83a3a; }
+.tr-icone--item { border-radius: 10px; background: #3b9dff; box-shadow: inset 0 0 0 3px #1b4fa8; }
+.tr-como { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.tr-proximo { display: flex; align-items: center; gap: var(--s-3); }
+.tr-proximo p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .tr-barra span { transition: none; } }
+html.sem-animacao .tr-barra span { transition: none; }

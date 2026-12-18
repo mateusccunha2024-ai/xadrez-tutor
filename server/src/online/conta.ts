@@ -25,6 +25,7 @@ import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type
 import { rankingStub } from '../ranking/ranking';
 import type { SocRec } from '../social/soc';
 import { readTextLimited } from '../body';
+import { coletarPasse, prepararPasse, visaoPasse, xpDeEvento } from '../economia/passe';
 
 export interface Bloqueado {
   id: string;
@@ -400,8 +401,10 @@ export class Conta {
         repararCopias(c);
         const m = absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
         this.premiarSemanaPassada(c);
+        const curva = curvaDoCorpo(b.nivel);
+        prepararPasse(c, agora(this.env), curva, copiasDoCorpo(b.copias)); // virou a semana: entrega o que ficou da trilha
         if (JSON.stringify(c) !== antes) await this.gravar(c); // só consultar a carteira (o comum) não grava nada
-        return jsonRes({ moedas: saldoDe(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c), xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c) });
+        return jsonRes({ passe: visaoPasse(c, agora(this.env), curva), moedas: saldoDe(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c), xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c) });
       }
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
@@ -447,6 +450,8 @@ export class Conta {
         if (typeof b.n !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const r = somarXp(c, b.n);
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        // XP dado pelo ADM não paga baús de nível depois: marca os níveis como já premiados
+        c.nivelPremiado = Math.max(Number.isInteger(c.nivelPremiado) ? c.nivelPremiado! : 0, nivelPorXp(c.xp ?? 0, curvaDoCorpo(b.nivel)).nivel);
         await this.gravar(c);
         return jsonRes({ xp: r.xp });
       }
@@ -460,32 +465,49 @@ export class Conta {
         absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
         const r = aplicarProgresso(c, tipo as (typeof TIPOS_EVENTO)[number], b.n, defs, { porChamada: lim.porChamada, porDia: lim.porDia, intervaloSeg: typeof (lim as any).intervaloSeg === 'number' ? (lim as any).intervaloSeg : 0 }, String(b.dia), String(b.semana), agora(this.env));
         if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
+        let ganhouXp = 0;
+        let bausNivel: unknown[] = [];
+        if (r.aplicado > 0 && (tipo === 'bot' || tipo === 'botv')) {
+          const x = xpDeEvento(c, tipo, r.aplicado, agora(this.env), curvaDoCorpo(b.nivel)); // partida contra bot rende XP (teto diário)
+          ganhouXp = x.xp;
+          bausNivel = x.bausNivel;
+        }
         if (r.aplicado > 0) {
           if (PESO_ESCOLA[tipo]) this.pontuar(c, 'escola', r.aplicado * PESO_ESCOLA[tipo]);
           else if (tipo === 'bot') this.pontuar(c, 'partidas', r.aplicado);
           else if (tipo === 'botv') this.pontuar(c, 'bots', r.aplicado);
         }
         await this.gravar(c);
-        return jsonRes({ aplicado: r.aplicado, limiteDia: r.limiteDia, missoes: visaoMissoes(c.missoes!, defs) });
+        return jsonRes({ aplicado: r.aplicado, limiteDia: r.limiteDia, missoes: visaoMissoes(c.missoes!, defs), xp: c.xp ?? 0, ganhouXp, bausNivel });
       }
       case '/eco/resgatar': {
         if (typeof b.missaoId !== 'string' || typeof b.mult !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const defs = defsDe(b);
         absorverPendentes(c, defs, limitesDe(b), String(b.dia), String(b.semana));
-        const r = resgatarMissao(c, b.missaoId, defs, b.mult, String(b.dia), String(b.semana), agora(this.env), typeof b.teto === 'number' ? b.teto : Infinity);
+        const r = resgatarMissao(c, b.missaoId, defs, b.mult, String(b.dia), String(b.semana), agora(this.env), typeof b.teto === 'number' ? b.teto : Infinity, curvaDoCorpo(b.nivel));
         if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
         if (r.moedas > 0) this.pontuar(c, 'moedas', r.moedas); // moedas GANHAS (compras e ADM não contam)
         await this.gravar(c);
-        return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, moedasGanhas: moedasGanhas(c), xp: r.xpTotal, missoes: visaoMissoes(c.missoes!, defs) });
+        return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, moedasGanhas: moedasGanhas(c), xp: r.xpTotal, bausNivel: r.bausNivel, missoes: visaoMissoes(c.missoes!, defs) });
       }
       case '/eco/bau': {
         // {dia, moedas, xp}: sorteio feito no Worker; aqui só a trava de 1/dia + crédito, sem await entre ler e gravar
         if (typeof b.dia !== 'string' || typeof b.moedas !== 'number' || typeof b.xp !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
-        const r = abrirBau(c, b.dia, b.moedas, b.xp, agora(this.env));
+        const r = abrirBau(c, b.dia, b.moedas, b.xp, agora(this.env), curvaDoCorpo(b.nivel));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         if (b.moedas > 0) this.pontuar(c, 'moedas', Math.round(b.moedas));
         await this.gravar(c);
-        return jsonRes({ saldo: r.saldo, moedasGanhas: moedasGanhas(c), xp: r.xpTotal });
+        return jsonRes({ saldo: r.saldo, moedasGanhas: moedasGanhas(c), xp: r.xpTotal, bausNivel: r.bausNivel });
+      }
+      case '/eco/passe/coletar': {
+        // {degrau (0 = todos), copias, nivel, dia}: entrega o que a trilha da semana já alcançou, sem await no meio
+        if (typeof b.degrau !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = coletarPasse(c, b.degrau, agora(this.env), copiasDoCorpo(b.copias));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        const gold = r.entregas.reduce((t, e) => t + (e.premio.tipo === 'gold' ? e.premio.qtd : 0) + (e.moedas ?? 0), 0);
+        if (gold > 0) this.pontuar(c, 'moedas', gold);
+        await this.gravar(c);
+        return jsonRes({ entregas: r.entregas, passe: visaoPasse(c, agora(this.env), curvaDoCorpo(b.nivel)), saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), baus: resumoBaus(c, String(b.dia)), inventario: c.inventario ?? [], copias: copiasDe(c), fichas: fichasDe(c) });
       }
       case '/eco/baus/comprar':
       case '/eco/baus/abrir': {
@@ -877,6 +899,8 @@ export class Conta {
           }
           c.partidas++;
           contarPartida(c, b.score === 1); // missões "jogue/vença uma partida": contadas aqui, pelo servidor
+          xpDeEvento(c, 'partida', 1, agoraMs); // partida online rende XP (nível e trilha da semana), com teto diário
+          if (b.score === 1) xpDeEvento(c, 'vitoria', 1, agoraMs);
           this.pontuar(c, 'partidas', 1);
           if (b.score === 1) this.pontuar(c, 'online', 1);
           if (delta) this.pontuar(c, 'jogador', delta); // semana: quanto o rating subiu

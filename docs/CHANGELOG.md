@@ -1,5 +1,13 @@
 # Changelog
 
+## Trilha da semana e baús por nível (2026-12-18, branch feat/trilha-semanal)
+- **Trilha da semana** (`#/trilha`, cartão na Início): um passe gratuito inspirado no do Brawl Stars, pedido do Mateus. 20 degraus de 100 XP com Gold (360 no total), 4 Baús de Madeira, 2 de Prata, 1 Real, 1 item raro da semana (sorteado pela semana, igual para todos), 1 ficha de troca, 50 Fragmentos (20 no degrau 10 e 30 no fim, escolha do Mateus) e o Baú do Grande Mestre no último degrau. Botão Pegar em cada degrau e Pegar tudo.
+- **Toda segunda à 0h de Brasília** começa uma trilha nova. O que ficou alcançado e não foi pego é entregue sozinho, e a tela avisa. Sem contagem regressiva (público com menores).
+- **Partidas dão XP no servidor**: online +20 e +15 na vitória; contra bot +10 e +10 na vitória; até 400 XP de partidas por dia. Missões e baú diário seguem dando XP, fora desse limite. Todo XP do servidor sobe o nível e a trilha juntos.
+- **Baús por nível**: cada nível novo dá um baú (Madeira; Prata nos múltiplos de 5; Real nos de 10). Só níveis novos: contas antigas não ganham baús dos níveis que já tinham, e XP dado pelo ADM não paga baús depois.
+- Fragmentos da trilha entram como Fragmentos (não abrem baú nem saem da conta). Item raro repetido vira cópia extra (ou Gold, se as cópias estiverem desligadas). Gold da trilha conta no ranking de Gold.
+- Servidor: `server/src/economia/passe.ts` (`ganharXp`, `xpDeEvento`, `coletarPasse`, `visaoPasse`), campos novos na conta (`passe`, `nivelPremiado`, `bausNivel`, `xpPartidas`), rota `POST /online/passe/coletar {degrau}` (0 = todos), `passe` na carteira, `xp`/`ganhouXp`/`bausNivel` nas respostas de progresso, missão e baú. Testes em `server/test/passe.test.ts`.
+- App: `src/screens/trilha/` (tela e textos), `TrilhaMini` na Início, `normalizarPasse` e `economia.coletarPasse` em `src/online/economia.ts`. A carteira passa a ser pedida uma vez só quando vários cartões abrem juntos.
 ## Leilão com preço livre (2026-12-18, branch feat/leilao-preco-livre)
 - **O jogador escolhe o preço** no Leilão, sem piso nem teto por raridade (pedido do Mateus: "deixa o usuário escolher o preço que ele quer vender o item dele"). Vale para anúncios e para pedidos de compra. A única regra é ser Gold inteiro, de 1 a 1.000.000 (`PRECO_MAX_LEILAO`, limite técnico que a conta já usava, bem acima de qualquer saldo).
 - O app sugere um preço (a média da semana, ou o preço de referência da raridade quando o item não tem vendas) e a pessoa troca à vontade. Os textos do passo a passo e da tela não falam mais em faixa.

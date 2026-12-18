@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ApiError } from './api';
-import { completa, enviarFila, normalizarCarteira, normalizarMissoes, motivoResgate, podeResgatar, POR_CHAMADA, progressoDe, resgatada, type Missoes, type MissaoServidor } from './economia';
+import { completa, enviarFila, normalizarCarteira, normalizarMissoes, normalizarPasse, motivoResgate, podeResgatar, POR_CHAMADA, progressoDe, resgatada, type Missoes, type MissaoServidor } from './economia';
 
 const M: Missoes = { dia: 'd', semana: 's', diarias: [], semanais: [] };
 const ok = (aplicado: number) => ({ ok: true, aplicado, missoes: M });
@@ -92,5 +92,26 @@ describe('validação da carteira', () => {
     expect(c.nivel.nivel).toBe(1);
     expect(c.bau?.abertoHoje).toBe(true);
     expect(normalizarMissoes(undefined).diarias).toEqual([]);
+  });
+});
+
+describe('normalizarPasse', () => {
+  const base = {
+    semana: '2026-12-14', fimEm: '2026-12-21T03:00:00.000Z', xp: 250, xpPorDegrau: 100, total: 20, degrau: 2, paraColetar: 1, itemSemana: 'x',
+    degraus: [{ n: 1, premios: [{ tipo: 'gold', qtd: 30 }], alcancado: true, coletado: true }, { n: 2, premios: [{ tipo: 'bau', bau: 'madeira' }, { tipo: 'bau', bau: 'ouro' }], alcancado: true, coletado: false }],
+    xpPartidasHoje: 40, tetoPartidasDia: 400, xpEvento: { partida: 20, vitoria: 15, bot: 10, botv: 10 }, entregues: null,
+    nivel: 3, proximoBauNivel: { nivel: 4, bau: 'madeira' }, bausNivel: [{ nivel: 3, bau: 'madeira', em: 1 }, { nivel: 'x', bau: 'madeira' }],
+  };
+  it('aceita a trilha do servidor e tira prêmios desconhecidos', () => {
+    const p = normalizarPasse(base)!;
+    expect(p.total).toBe(2);
+    expect(p.degraus[1].premios).toEqual([{ tipo: 'bau', bau: 'madeira' }]);
+    expect(p.bausNivel).toHaveLength(1);
+    expect(normalizarCarteira({ moedas: 0, passe: base })?.passe?.degrau).toBe(2);
+  });
+  it('servidor antigo ou trilha quebrada: null', () => {
+    expect(normalizarPasse(undefined)).toBeNull();
+    expect(normalizarPasse({ semana: 's', fimEm: 'f', degraus: [] })).toBeNull();
+    expect(normalizarCarteira({ moedas: 0 })?.passe).toBeNull();
   });
 });
