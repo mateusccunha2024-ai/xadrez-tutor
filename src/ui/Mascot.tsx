@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Acessorios } from './MascotAcessorios';
+import { Acessorios, corteDoChapeu } from './MascotAcessorios';
 import { HansSvg } from './HansSvg';
 import { lerEquipados, type Equipados } from '../platform/acessorios';
 import { ESTADOS, estadoDeExpressao, type EstadoMascote, type Expression } from './mascotEstado';
@@ -91,7 +91,7 @@ export function Mascot({ expression = 'neutro', estado, size = 64, decorative = 
     >
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg estado={st} size={size} />
+          <HansSvg estado={st} size={size} corte={corteDoChapeu(eq.cabeca)} />
           {Object.values(eq).some(Boolean) && <Acessorios equipados={eq} />}
         </span>
       </span>

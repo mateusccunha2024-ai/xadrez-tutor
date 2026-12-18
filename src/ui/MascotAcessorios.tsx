@@ -1,13 +1,14 @@
 import type { Equipados } from '../platform/acessorios';
-import { PecaHist } from './MascotHistoria';
+import { PecaHist, formaHist } from './MascotHistoria';
 
 /**
  * Acessórios do Clever Hans (desenhos originais em SVG, caixa 256x256, a mesma do HansSvg).
  * Estilo único (redesenho de 12/2026): cor base + sombra do lado direito/baixo + um reflexo no alto à esquerda
  * (a luz quente do palco) + contorno fino da mesma cor, mais escura. Tudo em formas chapadas com opacidade,
  * sem gradiente nem clipPath com id (as vitrines mostram dezenas de Hans na mesma página).
- * Medidas do Hans "cinema" nesta caixa (antes da escala .93 da cabeça): topo do cabelo y 36, cabelo de x 81 a 171,
- * linha do cabelo y 68, olhos em (109,106) e (145,106), orelhas em x 83 e 167, gola em y ~186.
+ * Medidas do Hans "cinema" nesta caixa (antes da escala .93 da cabeça), tiradas das seis poses: topo do cabelo y 34 (x 122),
+ * cabelo de x 79 a 175 (y 66 nas pontas), linha do cabelo y 72. Os chapéus cobrem essa cúpula inteira com folga
+ * (topo y <= 31) e a aba ou a faixa assenta na testa, em y ~64 nas laterais e ~76 no meio. olhos em (109,106) e (145,106), orelhas em x 83 e 167, gola em y ~186.
  * O palco é o círculo de centro (128,146) e raio 110: as molduras ficam em cima dessa borda.
  * Peças com classe `acc-*` se mexem um pouco ao comemorar ou falar (mascot.css; animações curtas e finitas).
  */
@@ -72,7 +73,7 @@ function orbita(): string {
 }
 
 /** Ponto do galho dos louros (círculo em volta da cabeça), pelo ângulo em graus. */
-const folhaLouro = (g: number) => ({ x: Math.round((128 + 48 * Math.cos((g * Math.PI) / 180)) * 10) / 10, y: Math.round((84 + 48 * Math.sin((g * Math.PI) / 180)) * 10) / 10 });
+const folhaLouro = (g: number) => ({ x: Math.round((127 + 50 * Math.cos((g * Math.PI) / 180)) * 10) / 10, y: Math.round((80 + 46 * Math.sin((g * Math.PI) / 180)) * 10) / 10 });
 
 /** Moldura sobre a borda do palco (centro 128,146; raio 110). */
 const PC = { cx: 128, cy: 146 };
@@ -85,73 +86,75 @@ export function Peca({ id }: { id: string }) {
     case 'fita':
       return (
         <g>
-          <F c="vermelho" d="M82 70Q128 52 174 70L175 82Q128 64 81 82Z" />
-          <S c="vermelho" d="M150 60Q164 64 174.5 70L175 82Q164 76 150 72Z" />
-          <path d="M82 76Q128 58 174.5 76" stroke="#fff" stroke-width="2" fill="none" opacity=".85" />
-          <B d="M86 71Q108 62 126 60L126 63Q108 65 86 74Z" o={0.3} />
-          <g class="acc-balanca" style={{ transformOrigin: '174px 76px' }}>
-            <F c="vermelho" d="M172 72Q186 74 198 66Q194 80 180 84Z" w={1.4} />
-            <F c="vermelho" d="M172 80Q186 86 192 102Q182 96 172 90Z" w={1.4} />
-            <S c="vermelho" d="M176 84Q186 90 192 102Q182 96 174 90Z" />
-            <circle cx="174" cy="76" r="5" fill={base('vermelho')} stroke={borda('vermelho')} stroke-width="1.4" />
+          <F c="vermelho" d="M78 64Q127 76 176 64L176 77Q127 89 78 77Z" />
+          <S c="vermelho" d="M150 70Q164 68 176 64L176 77Q164 80 150 83Z" />
+          <path d="M79 70.5Q127 82.5 175.5 70.5" stroke="#fff" stroke-width="2" fill="none" opacity=".85" />
+          <B d="M84 67Q104 72 124 73.5L124 76Q104 75 84 70Z" o={0.3} />
+          <g class="acc-balanca" style={{ transformOrigin: '176px 70px' }}>
+            <g transform="translate(2 -6)">
+              <F c="vermelho" d="M172 72Q186 74 198 66Q194 80 180 84Z" w={1.4} />
+              <F c="vermelho" d="M172 80Q186 86 192 102Q182 96 172 90Z" w={1.4} />
+              <S c="vermelho" d="M176 84Q186 90 192 102Q182 96 174 90Z" />
+              <circle cx="174" cy="76" r="5" fill={base('vermelho')} stroke={borda('vermelho')} stroke-width="1.4" />
+            </g>
           </g>
         </g>
       );
     case 'cartola':
       return (
         <g>
-          <F c="tinta" d="M73 66C73 59 183 59 183 66C183 74 73 74 73 66Z" />
-          <F c="tinta" d="M99 64L96 13Q128 6 160 13L157 64Q128 70 99 64Z" />
-          <S c="tinta" d="M144 10Q153 11 160 13L157 64Q151 66 143 67Z" />
-          <L c="tinta" d="M101 15Q104 14 108 13.5L109 65Q105 64.6 102 64Z" o={0.9} />
-          <path d="M98.4 50Q128 55 157.6 50L157 62Q128 67 99.1 62Z" fill={base('vinho')} stroke={borda('vinho')} stroke-width="1.2" />
-          <path d="M98.6 52Q128 57 157.5 52" stroke={luz('vinho')} stroke-width="1.4" fill="none" />
-          <ellipse cx="128" cy="12.5" rx="31.5" ry="5.5" fill={luz('tinta')} stroke={borda('tinta')} stroke-width="1.6" />
-          <B d="M80 64Q128 58 176 64Q128 61 80 66Z" o={0.18} />
+          <F c="tinta" d="M66 70C66 61.5 188 61.5 188 70C188 78.5 66 78.5 66 70Z" />
+          <F c="tinta" d="M86 68L89 6Q127 -1 165 6L168 68Q127 73 86 68Z" />
+          <S c="tinta" d="M151 3.5Q159 4.6 165 6L168 69Q160 71 152 72Z" />
+          <L c="tinta" d="M91 8Q94 7 98 6.5L99 71Q95 70.6 92 70Z" o={0.9} />
+          <path d="M86.8 53Q127 59 167.2 53L167.6 66Q127 72 86.6 66Z" fill={base('vinho')} stroke={borda('vinho')} stroke-width="1.2" />
+          <path d="M87 55Q127 61 167.3 55" stroke={luz('vinho')} stroke-width="1.4" fill="none" />
+          <ellipse cx="127" cy="6" rx="38" ry="6" fill={luz('tinta')} stroke={borda('tinta')} stroke-width="1.6" />
+          <B d="M73 68Q127 62 181 68Q127 65 73 70Z" o={0.18} />
         </g>
       );
     case 'capelo':
       return (
         <g>
-          <F c="marinho" d="M90 70Q91 52 128 50Q165 52 166 70Q128 80 90 70Z" />
-          <S c="marinho" d="M146 52Q165 54 166 70Q156 74 146 75Z" />
-          <path d="M62 46L128 68L194 46V50L128 72L62 50Z" fill={sombra('marinho')} stroke={borda('marinho')} stroke-width="1.4" stroke-linejoin="round" />
-          <F c="marinho" d="M62 46L128 24L194 46L128 68Z" />
-          <L c="marinho" d="M62 46L128 24L128 33L80 47Z" o={0.9} />
-          <circle cx="128" cy="46" r="3.6" fill={base('ouro')} stroke={borda('ouro')} stroke-width="1" />
-          <g class="acc-balanca" style={{ transformOrigin: '128px 46px' }}>
-            <path d="M128 46L176 57V82" stroke={base('ouro')} stroke-width="2.4" fill="none" stroke-linejoin="round" />
-            <F c="ouro" d="M172 80H180L182 98Q176 101 170 98Z" w={1.2} />
-            <S c="ouro" d="M177 81H180L182 98Q179 99.5 177 99.6Z" />
+          <F c="marinho" d="M80 77C79 44 175 44 174 77Q127 88 80 77Z" />
+          <S c="marinho" d="M150 50Q172 58 174 77Q163 81 150 83Z" />
+          <path d="M57 44L127 67L197 44V49L127 72L57 49Z" fill={sombra('marinho')} stroke={borda('marinho')} stroke-width="1.4" stroke-linejoin="round" />
+          <F c="marinho" d="M57 44L127 21L197 44L127 67Z" />
+          <L c="marinho" d="M57 44L127 21L127 30L76 45Z" o={0.9} />
+          <circle cx="127" cy="44" r="3.6" fill={base('ouro')} stroke={borda('ouro')} stroke-width="1" />
+          <g class="acc-balanca" style={{ transformOrigin: '127px 44px' }}>
+            <path d="M127 44L178 56V82" stroke={base('ouro')} stroke-width="2.4" fill="none" stroke-linejoin="round" />
+            <F c="ouro" d="M174 80H182L184 98Q178 101 172 98Z" w={1.2} />
+            <S c="ouro" d="M179 81H182L184 98Q181 99.5 179 99.6Z" />
           </g>
         </g>
       );
     case 'coroa':
       return (
         <g>
-          <F c="ouro" d="M88 66L84 30L106 47L128 20L150 47L172 30L168 66Q128 74 88 66Z" />
-          <S c="ouro" d="M128 20L150 47L172 30L168 66Q150 70 128 70.5Z" />
-          <L c="ouro" d="M84 30L106 47L98 66L88 66Z" o={0.85} />
-          <F c="ouro" d="M87 60Q128 68 169 60L168.5 70Q128 78 87.5 70Z" w={1.4} />
-          <path d="M88 62Q128 70 168.6 62" stroke={luz('ouro')} stroke-width="1.4" fill="none" />
-          <ellipse cx="128" cy="68" rx="5" ry="4.4" fill="#b3283f" stroke="#5c1020" stroke-width="1.2" />
-          <ellipse cx="107" cy="66.2" rx="3.6" ry="3.2" fill="#2d5fa8" stroke="#16305c" stroke-width="1.1" />
-          <ellipse cx="149" cy="66.2" rx="3.6" ry="3.2" fill="#2d5fa8" stroke="#16305c" stroke-width="1.1" />
+          <F c="ouro" d="M86 66L79 26L104 45L127 14L150 45L175 26L168 66Q127 76 86 66Z" />
+          <S c="ouro" d="M127 14L150 45L175 26L168 66Q150 71 127 72Z" />
+          <L c="ouro" d="M79 26L104 45L96 66L86 66Z" o={0.85} />
+          <F c="ouro" d="M82.5 60Q127 70 171.5 60L171.8 73Q127 83 82.2 73Z" w={1.4} />
+          <path d="M83 62.5Q127 72.5 171.6 62.5" stroke={luz('ouro')} stroke-width="1.4" fill="none" />
+          <ellipse cx="127" cy="71" rx="5" ry="4.4" fill="#b3283f" stroke="#5c1020" stroke-width="1.2" />
+          <ellipse cx="104" cy="69" rx="3.6" ry="3.2" fill="#2d5fa8" stroke="#16305c" stroke-width="1.1" />
+          <ellipse cx="150" cy="69" rx="3.6" ry="3.2" fill="#2d5fa8" stroke="#16305c" stroke-width="1.1" />
           <g class="acc-brilho">
-            {[[84, 30], [128, 20], [172, 30]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" fill={base('creme')} stroke={borda('creme')} stroke-width="1.1" />)}
-            <circle cx="126.6" cy="66.6" r="1.3" fill="#fff" opacity=".8" />
+            {[[79, 26], [127, 14], [175, 26]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" fill={base('creme')} stroke={borda('creme')} stroke-width="1.1" />)}
+            <circle cx="125.6" cy="69.6" r="1.3" fill="#fff" opacity=".8" />
           </g>
         </g>
       );
     case 'boina':
       return (
-        <g transform="rotate(-6 128 64)">
-          <F c="marinho" d="M74 60C70 42 104 34 132 36C166 38 186 48 182 62C178 72 150 72 128 72C102 72 78 70 74 60Z" />
-          <S c="marinho" d="M150 40C170 44 184 52 182 62C178 72 156 72 140 72C152 64 156 52 150 40Z" />
-          <B d="M84 52C88 44 104 40 120 39C104 44 94 48 88 56Z" o={0.22} />
-          <F c="tinta" d="M86 66Q128 78 170 66L171 75Q128 87 85 75Z" w={1.4} />
-          <path d="M126 36.5V30.5" stroke={borda('marinho')} stroke-width="4" stroke-linecap="round" />
-          <g transform="translate(152 56)">
+        <g transform="rotate(-6 127 60)">
+          <F c="marinho" d="M72 56C68 36 100 22 132 22C168 22 190 36 186 52C182 64 156 68 128 68C100 68 76 66 72 56Z" />
+          <S c="marinho" d="M152 26C174 32 188 42 186 52C182 64 160 68 144 68C156 58 158 42 152 26Z" />
+          <B d="M82 48C86 38 102 32 118 30C102 36 92 42 86 52Z" o={0.22} />
+          <F c="tinta" d="M83 62Q127 74 171 62L172 72Q127 84 82 72Z" w={1.4} />
+          <path d="M128 22.5V16.5" stroke={borda('marinho')} stroke-width="4" stroke-linecap="round" />
+          <g transform="translate(156 50)">
             <circle r="5.6" fill={base('ouro')} stroke={borda('ouro')} stroke-width="1.1" />
             <path d="M0 -3.4a1.5 1.5 0 1 1 0 .01M-1.3 -1.2h2.6l.6 2.6h1.1v1.4h-6v-1.4h1.1Z" fill={borda('ouro')} />
           </g>
@@ -160,66 +163,67 @@ export function Peca({ id }: { id: string }) {
     case 'mago':
       return (
         <g>
-          <F c="roxo" d="M68 66C68 58 188 58 188 66C188 75 68 75 68 66Z" />
-          <F c="roxo" d="M96 64Q108 34 132 8Q140 0 150 2Q146 10 146 22Q148 44 160 64Q128 72 96 64Z" />
-          <S c="roxo" d="M140 6Q146 2 150 2Q146 10 146 22Q148 44 160 64Q152 66.5 144 67Q138 40 140 6Z" />
-          <L c="roxo" d="M99 63Q110 36 128 14Q116 38 110 64.6Z" o={0.8} />
-          <F c="ouro" d="M97.5 58Q128 66 158.4 58L160.5 64.4Q128 72.4 95.6 64.4Z" w={1.2} />
+          <F c="roxo" d="M62 70C62 61 192 61 192 70C192 79.5 62 79.5 62 70Z" />
+          <F c="roxo" d="M82 68Q99 34 128 8Q137 -1 148 1Q144 9 144 22Q148 46 172 68Q127 77 82 68Z" />
+          <S c="roxo" d="M138 5Q144 1 148 1Q144 9 144 22Q148 46 172 68Q161 71 150 72Q138 42 138 5Z" />
+          <L c="roxo" d="M89 67Q104 38 126 14Q112 40 104 69Z" o={0.8} />
+          <F c="ouro" d="M84.5 61Q127 69.5 169.5 61L172 67.6Q127 76.5 82 67.6Z" w={1.2} />
           <g class="acc-brilho">
-            <path d={estrela4(132, 32, 6)} fill={base('ouro')} />
-            <path d={estrela4(118, 48, 4)} fill={base('creme')} />
-            <circle cx="142" cy="46" r="1.8" fill={base('creme')} />
+            <path d={estrela4(130, 32, 6)} fill={base('ouro')} />
+            <path d={estrela4(114, 50, 4)} fill={base('creme')} />
+            <circle cx="144" cy="48" r="1.8" fill={base('creme')} />
           </g>
         </g>
       );
     case 'gorro':
       return (
         <g>
-          <F c="floresta" d="M82 80C82 30 174 30 174 80Z" />
-          <S c="floresta" d="M146 38C166 46 174 60 174 80H150C152 64 152 50 146 38Z" />
-          {[96, 108, 120, 132, 144, 156].map((x) => <path key={x} d={`M${x} 76Q${x + (x - 128) * 0.12} 54 ${128 + (x - 128) * 0.6} 36`} stroke={sombra('floresta')} stroke-width="1.4" fill="none" opacity=".7" />)}
-          <B d="M92 66C92 48 104 38 118 35C106 42 98 52 97 66Z" o={0.18} />
-          <F c="floresta" d="M80 76Q128 66 176 76V88Q128 78 80 88Z" />
-          <S c="floresta" d="M152 71Q166 72.5 176 76V88Q166 85 152 83Z" />
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <path key={i} d={`M${85 + i * 8.6} ${76.6 - Math.sin((i / 10) * Math.PI) * 5}v10`} stroke={sombra('floresta')} stroke-width="1.6" opacity=".8" />)}
-          <g class="acc-balanca" style={{ transformOrigin: '128px 38px' }}>
-            <circle cx="128" cy="30" r="10.5" fill={base('creme')} stroke={borda('creme')} stroke-width="1.4" />
-            <path d="M133 22a10.5 10.5 0 0 1 2 16a10 10 0 0 1-12 1a12 12 0 0 0 10-17Z" fill={sombra('creme')} />
-            <circle cx="124" cy="26.5" r="3" fill="#fff" opacity=".8" />
+          <F c="floresta" d="M79 70C78 14 176 14 175 70Z" />
+          <S c="floresta" d="M141 30C160 32 175 47 175 70H152C153 53 150 40 141 30Z" />
+          {[94, 106, 118, 130, 142, 154, 164].map((x) => <path key={x} d={`M${x} 68Q${x + (x - 127) * 0.12} 46 ${127 + (x - 127) * 0.55} 26`} stroke={sombra('floresta')} stroke-width="1.4" fill="none" opacity=".7" />)}
+          <B d="M90 58C90 40 102 30 116 27C104 34 96 44 95 58Z" o={0.18} />
+          <F c="floresta" d="M77 63Q127 75 177 63V79Q127 91 77 79Z" />
+          <S c="floresta" d="M152 70Q166 67 177 63V79Q166 82 152 85Z" />
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => { const x = 82 + i * 9; const t = (x - 127) / 50; return <path key={i} d={`M${x} ${Math.round((69 - 6 * t * t) * 10) / 10}v11`} stroke={sombra('floresta')} stroke-width="1.6" opacity=".8" />; })}
+          <g class="acc-balanca" style={{ transformOrigin: '127px 28px' }}>
+            <circle cx="127" cy="20" r="10.5" fill={base('creme')} stroke={borda('creme')} stroke-width="1.4" />
+            <path d="M132 12a10.5 10.5 0 0 1 2 16a10 10 0 0 1-12 1a12 12 0 0 0 10-17Z" fill={sombra('creme')} />
+            <circle cx="123" cy="16.5" r="3" fill="#fff" opacity=".8" />
           </g>
         </g>
       );
     case 'fone':
       return (
         <g>
-          <path d="M83 104C76 34 180 34 173 104" stroke={borda('tinta')} stroke-width="10.5" fill="none" stroke-linecap="round" />
-          <path d="M83 104C76 34 180 34 173 104" stroke={base('tinta')} stroke-width="7.5" fill="none" stroke-linecap="round" />
-          <path d="M90 66C98 46 114 40 128 39.5" stroke={luz('tinta')} stroke-width="2" fill="none" stroke-linecap="round" />
+          <path d="M82 104C69 4 185 4 172 104" stroke={borda('tinta')} stroke-width="10.5" fill="none" stroke-linecap="round" />
+          <path d="M82 104C69 4 185 4 172 104" stroke={base('tinta')} stroke-width="7.5" fill="none" stroke-linecap="round" />
+          <path d="M88 60C96 38 112 30 127 29.5" stroke={luz('tinta')} stroke-width="2" fill="none" stroke-linecap="round" />
           {[0, 1].map((lado) => (
-            <g key={lado} transform={lado ? 'translate(256 0) scale(-1 1)' : undefined}>
-              <F c="tinta" d="M72 98Q72 92 79 92H87Q92 92 92 98V126Q92 132 87 132H79Q72 132 72 126Z" />
-              <path d="M87 94Q91 95 91 99V125Q91 130 87 130Z" fill={sombra('tinta')} />
-              <path d="M75.5 100v22" stroke={luz('tinta')} stroke-width="2" stroke-linecap="round" />
-              <circle class="acc-brilho" cx="79" cy="125" r="1.8" fill={base('petroleo')} />
+            <g key={lado} transform={lado ? 'translate(254 0) scale(-1 1)' : undefined}>
+              <F c="tinta" d="M70 98Q70 92 77 92H85Q90 92 90 98V126Q90 132 85 132H77Q70 132 70 126Z" />
+              <path d="M85 94Q89 95 89 99V125Q89 130 85 130Z" fill={sombra('tinta')} />
+              <path d="M73.5 100v22" stroke={luz('tinta')} stroke-width="2" stroke-linecap="round" />
+              <circle class="acc-brilho" cx="77" cy="125" r="1.8" fill={base('petroleo')} />
+              <path d="M74 96Q80 92 86 96" stroke={base('petroleo')} stroke-width="1.6" fill="none" />
             </g>
           ))}
-          <path d="M76 96Q82 92 88 96" stroke={base('petroleo')} stroke-width="1.6" fill="none" />
-          <path d="M180 96Q174 92 168 96" stroke={base('petroleo')} stroke-width="1.6" fill="none" />
         </g>
       );
     case 'laco':
       return (
         <g>
-          <F c="vermelho" d="M83 84C82 34 174 34 173 84Q128 70 83 84Z" />
-          <S c="vermelho" d="M146 40C166 48 173 62 173 84Q160 79 150 77C152 62 152 52 146 40Z" />
-          <B d="M93 66C93 50 105 40 120 37C108 44 100 54 98 68Z" o={0.2} />
-          {[[100, 56], [116, 46], [134, 44], [150, 52], [108, 70], [126, 62], [144, 66], [160, 64]].map(([x, y]) => <g key={`${x}-${y}`} fill={base('creme')} opacity=".9"><circle cx={x} cy={y} r="2.2" /><circle cx={x + 3.5} cy={y + 3} r=".9" /></g>)}
-          <path d="M84 82Q128 68 172 82" stroke={sombra('vermelho')} stroke-width="2" fill="none" />
-          <g class="acc-balanca" style={{ transformOrigin: '172px 80px' }}>
-            <F c="vermelho" d="M170 76Q186 70 194 74Q186 84 172 84Z" w={1.4} />
-            <F c="vermelho" d="M170 82Q184 92 188 106Q178 100 170 90Z" w={1.4} />
-            <S c="vermelho" d="M174 88Q184 94 188 106Q178 100 172 92Z" />
-            <ellipse cx="172" cy="80" rx="5" ry="5.5" fill={base('vermelho')} stroke={borda('vermelho')} stroke-width="1.4" />
+          <F c="vermelho" d="M80 84C79 13 175 13 174 84Q127 70 80 84Z" />
+          <S c="vermelho" d="M141 32C160 34 174 54 174 84Q162 79 152 77C153 58 150 44 141 32Z" />
+          <B d="M90 64C90 44 102 32 118 28C106 36 98 48 96 66Z" o={0.2} />
+          {[[98, 52], [114, 40], [133, 38], [150, 46], [106, 66], [125, 56], [143, 62], [160, 60]].map(([x, y]) => <g key={`${x}-${y}`} fill={base('creme')} opacity=".9"><circle cx={x} cy={y} r="2.2" /><circle cx={x + 3.5} cy={y + 3} r=".9" /></g>)}
+          <path d="M81 82Q127 68 173 82" stroke={sombra('vermelho')} stroke-width="2" fill="none" />
+          <g class="acc-balanca" style={{ transformOrigin: '173px 78px' }}>
+            <g transform="translate(1 -2)">
+              <F c="vermelho" d="M170 76Q186 70 194 74Q186 84 172 84Z" w={1.4} />
+              <F c="vermelho" d="M170 82Q184 92 188 106Q178 100 170 90Z" w={1.4} />
+              <S c="vermelho" d="M174 88Q184 94 188 106Q178 100 172 92Z" />
+              <ellipse cx="172" cy="80" rx="5" ry="5.5" fill={base('vermelho')} stroke={borda('vermelho')} stroke-width="1.4" />
+            </g>
           </g>
         </g>
       );
@@ -362,21 +366,21 @@ export function Peca({ id }: { id: string }) {
     case 'bone':
       return (
         <g>
-          <F c="azul" d="M84 78C84 32 172 32 172 78Z" />
-          <S c="azul" d="M146 38C164 46 172 60 172 78H150C152 62 152 50 146 38Z" />
-          <path d="M128 36V76M104 42Q100 58 100 77M152 42Q156 58 156 77" stroke={sombra('azul')} stroke-width="1.4" fill="none" />
-          <B d="M94 64C94 48 104 40 118 37C106 44 100 54 99 66Z" o={0.22} />
-          <F c="azul" d="M82 74Q128 62 174 74L178 82Q128 98 78 82Z" />
-          <path d="M84 78Q128 92 172 78L178 82Q128 98 78 82Z" fill={sombra('azul')} />
-          <circle cx="128" cy="35" r="4" fill={sombra('azul')} stroke={borda('azul')} stroke-width="1.2" />
+          <F c="azul" d="M81 77C80 14 174 14 173 77Z" />
+          <S c="azul" d="M141 31C160 33 173 50 173 77H150C152 56 150 42 141 31Z" />
+          <path d="M127 30V75M104 36Q99 54 99 76M150 36Q155 54 155 76" stroke={sombra('azul')} stroke-width="1.4" fill="none" />
+          <B d="M92 62C92 44 102 34 117 30C105 38 98 48 97 64Z" o={0.22} />
+          <F c="azul" d="M79 72Q127 60 175 72L180 81Q127 98 74 81Z" />
+          <path d="M81 76.5Q127 90 173 76.5L180 81Q127 98 74 81Z" fill={sombra('azul')} />
+          <circle cx="127" cy="29" r="4" fill={sombra('azul')} stroke={borda('azul')} stroke-width="1.2" />
         </g>
       );
     case 'louros':
       return (
         <g class="acc-brilho">
           {[0, 1].map((lado) => (
-            <g key={lado} transform={lado ? 'translate(256 0) scale(-1 1)' : undefined}>
-              <path d={`M${folhaLouro(166).x} ${folhaLouro(166).y}A48 48 0 0 1 ${folhaLouro(262).x} ${folhaLouro(262).y}`} stroke={sombra('ouro')} stroke-width="2.2" fill="none" stroke-linecap="round" />
+            <g key={lado} transform={lado ? 'translate(254 0) scale(-1 1)' : undefined}>
+              <path d={`M${folhaLouro(166).x} ${folhaLouro(166).y}A50 46 0 0 1 ${folhaLouro(262).x} ${folhaLouro(262).y}`} stroke={sombra('ouro')} stroke-width="2.2" fill="none" stroke-linecap="round" />
               {[168, 180, 192, 204, 216, 228, 240, 252].map((g, i) => {
                 const p = folhaLouro(g);
                 return [-1, 1].map((f) => (
@@ -521,6 +525,54 @@ function aoRedorLocal(n: number, r: number) {
   return Array.from({ length: n }, (_, i) => <path key={i} transform={`rotate(${(360 / n) * i})`} d={`M-3 0L0 ${-r}L3 0Z`} fill={sombra('vinho')} />);
 }
 
+/**
+ * Onde cada chapéu assenta na testa: [y nas laterais (x 78 e 176), y no meio (x 127), giro em graus em volta de (127,60)].
+ * Com o chapéu, a arte do Hans só aparece abaixo dessa linha: o cabelo que ficaria por fora some e o chapéu
+ * envolve a cabeça. A linha passa por dentro da faixa ou da aba, então nunca abre um vão entre o chapéu e a testa.
+ * Fita, fone e louros não cortam nada (o cabelo aparece por cima deles de propósito).
+ */
+const CORTE: Record<string, readonly [number, number, number?]> = {
+  cartola: [69, 71], capelo: [72, 80], coroa: [66, 74], boina: [66, 76, -6], mago: [68, 71], gorro: [71, 78], laco: [80, 76], bone: [74, 80],
+};
+const CORTE_HIST: Partial<Record<string, readonly [number, number, number?]>> = {
+  tricornio: [66, 70], cartola: [69, 70], fedora: [68, 69], bone: [74, 76], boina: [66, 76, -6], gorropelo: [86, 80], peruca: [72, 74],
+};
+
+/** Borda de baixo de cada chapéu na testa (mesmo formato do CORTE): ali entra uma sombra suave, como a de um chapéu de verdade. */
+const ABA: Record<string, readonly [number, number, number?]> = {
+  cartola: [75, 78.5], capelo: [77, 82.5], coroa: [73, 79], boina: [72, 78, -6], mago: [74, 79.5], gorro: [79, 85], laco: [84, 77], bone: [81, 89],
+};
+const ABA_HIST: Partial<Record<string, readonly [number, number, number?]>> = {
+  tricornio: [72, 80], cartola: [76, 78.5], fedora: [75, 78.5], bone: [78, 78], boina: [72, 78, -6], gorropelo: [92, 86], peruca: [80, 80],
+};
+const abaDe = (id: string) => ABA[id] ?? ABA_HIST[formaHist(id) ?? ''];
+
+/** Sombra do chapéu na testa: três faixas finas e transparentes, a mais escura colada na aba. */
+function SombraAba({ id }: { id: string }) {
+  const a = abaDe(id);
+  if (!a) return null;
+  const [lado, meio, giro = 0] = a;
+  const faixa = (h: number) => `M80 ${lado - 1}Q127 ${2 * meio - lado - 1} 174 ${lado - 1}V${lado + h}Q127 ${2 * meio - lado + h} 80 ${lado + h}Z`;
+  return (
+    <g transform={giro ? `rotate(${giro} 127 60)` : undefined} fill="#2a1408">
+      <path d={faixa(7)} opacity=".1" />
+      <path d={faixa(4)} opacity=".12" />
+      <path d={faixa(2)} opacity=".14" />
+    </g>
+  );
+}
+
+/** Máscara (imagem SVG em data URL, no quadro das poses) que esconde o cabelo por fora do chapéu; undefined sem chapéu. */
+export function corteDoChapeu(id: string | undefined): string | undefined {
+  if (!id) return undefined;
+  const c = CORTE[id] ?? CORTE_HIST[formaHist(id) ?? ''];
+  if (!c) return undefined;
+  const [lado, meio, giro = 0] = c;
+  const d = `M-120 ${lado}H78Q127 ${2 * meio - lado} 176 ${lado}H380V420H-120Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="19.2 38.4 217.6 217.6"><path transform="translate(129 107) scale(.93) translate(-128 -106) rotate(${giro} 127 60)" d="${d}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 export function Acessorios({ equipados }: { equipados: Equipados }) {
   return (
     <>
@@ -529,7 +581,7 @@ export function Acessorios({ equipados }: { equipados: Equipados }) {
       {equipados.moldura && (MOLDURAS_NOVAS.includes(equipados.moldura) ? <Peca id={equipados.moldura} /> : <g transform="translate(128 146) scale(.9167) translate(-128 -128)"><Peca id={equipados.moldura} /></g>)}
       {equipados.pescoco && <g transform="translate(129 178) scale(.93) translate(-128 -182)"><Peca id={equipados.pescoco} /></g>}
       {[equipados.cabeca, equipados.rosto].filter((x): x is string => !!x).map((id) => (
-        <g key={id} transform="translate(129 107) scale(.93) translate(-128 -106)"><Peca id={id} /></g>
+        <g key={id} transform="translate(129 107) scale(.93) translate(-128 -106)">{id === equipados.cabeca && <SombraAba id={id} />}<Peca id={id} /></g>
       ))}
     </svg>
     {equipados.moldura === 'mold-real' && (

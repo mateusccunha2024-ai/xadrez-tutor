@@ -183,11 +183,15 @@ html.sem-animacao .dia-fechado .ring__bar { transition: none; }
 .hn-h { margin: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 800; line-height: 1.2; color: var(--text); }
 .hn-s { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 
-/* topo: avatar | saudação | 🔥 | voz | sino; a frase do Clever Hans vai na 2ª linha */
-.hn-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--s-2); row-gap: 2px; }
-.hn-topo__av { grid-row: 1 / span 2; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); }
-.hn-topo__oi { grid-column: 2; grid-row: 1; margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
-.hn-topo__frase { grid-column: 2 / -1; grid-row: 2; margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+/* topo: saudação | 🔥 | voz | sino na 1ª linha; embaixo o Clever Hans grande (para ver bem os acessórios) e a frase dele num balão */
+.hn-topo { --hans-tam: clamp(140px, 46vw, 200px); display: grid; grid-template-columns: var(--hans-tam) minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--s-2); row-gap: var(--s-1); }
+.hn-topo > * { grid-row: 1; }
+.hn-topo > .hn-topo__oi { grid-column: 1 / 3; margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.hn-topo > .hn-topo__av { grid-column: 1; grid-row: 2; width: var(--hans-tam); height: var(--hans-tam); display: block; }
+.hn-topo__av > .mascot-wrap { width: 100% !important; height: 100% !important; }
+.hn-topo > .hn-topo__frase { grid-column: 2 / -1; grid-row: 2; align-self: center; position: relative; margin: 0 0 0 6px; padding: var(--s-2) var(--s-3); border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-sm); line-height: 1.35; color: var(--text); }
+/* ponta do balão apontando para o Hans */
+.hn-topo__frase::before { content: ''; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: inherit; border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg); }
 .hn-pilula { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 var(--s-3); border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border); font-weight: 800; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hn-pilula .ico { color: #f0a43a; }
 .hn-pilula--zero .ico { color: var(--text-muted); }

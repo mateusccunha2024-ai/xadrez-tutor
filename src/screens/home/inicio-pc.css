@@ -10,9 +10,9 @@ html.pc .hp :is(h2, .hn-h, .lesson__h, .hub-sec__h) { font-size: 0.875rem; margi
 html.pc .hp .btn, html.pc .hp .btn--lg { min-height: 36px; padding-block: 4px; font-size: 0.8125rem; }
 
 html.pc .hp .hn-topo { display: flex; align-items: center; gap: 10px; }
-.hp .hn-topo__av > * { zoom: 0.65; }
+html.pc .hp .hn-topo__av { --hans-tam: 136px; flex: none; width: var(--hans-tam); height: var(--hans-tam); }
 .hp .hn-topo__oi { margin: 0; }
-html.pc .hp .hn-topo .hn-topo__frase { flex: 1; margin: 0; min-width: 0; }
+html.pc .hp .hn-topo .hn-topo__frase { flex: 1; margin: 0 0 0 8px; min-width: 0; }
 .hp-perfil { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); transition: border-color 0.15s ease; }
 .hp-perfil:hover { border-color: var(--accent); }
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## Hans bem maior na tela inicial (2026-12-18, branch design/acessorios-sob-medida)
+- Na Início o Hans aparecia com 72 px dentro de um círculo de 76 px (e menor ainda no computador), e quase não dava para ver os acessórios equipados.
+- Agora a saudação e os botões (sequência, voz, sino) ficam na primeira linha, e embaixo vem o Hans grande, com cerca de 46% da largura da tela (de 140 a 200 px), ao lado da frase dele num balão. No computador ele passou de uns 47 px para 136 px.
+- Conferido com cartola, monóculo e gravata borboleta em telas de 360 e 412 px de largura.
+
+## Chapéus sob medida na cabeça do Hans (2026-12-18, branch design/acessorios-sob-medida)
+- O Hans de verdade (a arte em imagem) tem o cabelo mais alto e mais largo do que os chapéus em SVG esperavam: topo do cabelo em y 34, de x 79 a 175, linha do cabelo em y 72. Por isso o cabelo espetado aparecia por cima do gorro, do boné e da bandana, e vários chapéus pareciam flutuar.
+- Medi o contorno da cabeça nas seis expressões (neutro, feliz, falando, pensando, preocupado e surpreso) e redesenhei os chapéus em cima dessas medidas: a copa cobre o cabelo inteiro com folga e a aba ou a faixa assenta na testa.
+- Redesenhados: fita (agora na testa), cartola, capelo, coroa, boina, chapéu de mago, gorro, fone, bandana, boné e louros.
+- Chapéus das coleções no mesmo molde: tricórnio, cartola, fedora, boné, boina, gorro de pelo, fone e peruca.
+- Óculos, bigode e peças do pescoço já encaixavam e ficaram como estavam.
+- **Cabelo não passa mais por fora do chapéu**: com um chapéu na cabeça, a imagem do Hans ganha uma máscara (`corteDoChapeu`, CSS `--corte` em `.hans__quadro--corte`) que apaga o cabelo acima da linha onde o chapéu encosta na testa. O chapéu envolve a cabeça e só aparece o cabelo dos lados, abaixo da aba. Cada chapéu tem a curva da sua aba (loja e coleções). Fita, fone e louros não cortam, porque o cabelo aparece por cima deles de propósito.
+- Sombra suave da aba na testa, para o chapéu parecer apoiado e não colado.
+- Chapéus das coleções ganharam sombra, reflexo e contorno, no mesmo jeito de luz dos chapéus da loja.
+- Ferramenta: Inkscape (programa de desenho aberto, grátis e sem limite de uso). Os chapéus foram desenhados por cima da arte do Hans e conferidos nas seis expressões em folhas renderizadas pelo Inkscape, sem Canva e sem créditos.
+
 ## Baús: abrir 1, 3, 10 ou todos, com animação nova (2026-12-18, branch feat/baus-em-lote)
 - **Abrir vários de uma vez**: cada baú mostra os botões Abrir 1, Abrir 3 (com 3 ou mais), Abrir 10 (com 10 ou mais) e Abrir todos (quando tem mais de 1 e o número não é 3 nem 10). Tocar no baú grande abre 1.
 - **Um toque e abre sozinho**: não precisa mais tocar de novo no baú. A animação é própria (inspirada nas aberturas de caixa de jogos de celular, sem copiar arte, som ou código de ninguém): o baú cai e quica, treme cada vez mais forte e brilha na cor do melhor item que saiu, estoura com clarão, tampa voando e faíscas, e os itens aparecem um por um, do mais comum ao mais raro, com o contador "3 de 10". Tocar adianta e Pular vai direto ao resumo.

@@ -119,6 +119,12 @@ html.sem-animacao .coach__body { animation: none; }
 }
 /* quadro das poses: 85% do mascote, encostado embaixo (sobra espaço para chapéus) */
 .hans__quadro { position: absolute; left: 7.5%; top: 15%; width: 85%; height: 85%; }
+/* com chapéu: a arte só aparece abaixo da linha onde o chapéu assenta na testa (corteDoChapeu em MascotAcessorios),
+   então o cabelo que ficaria por fora some e o chapéu envolve a cabeça */
+.hans__quadro--corte {
+  -webkit-mask: var(--corte) 0 0 / 100% 100% no-repeat;
+  mask: var(--corte) 0 0 / 100% 100% no-repeat;
+}
 /* a pose nova entra por cima; a antiga só some depois do fade (sem ver o fundo no meio) */
 .hans__pose { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; z-index: 1; transition: opacity 0s linear .24s; }
 .hans__pose--ativa { opacity: 1; z-index: 2; transition: opacity .22s ease-out; }
