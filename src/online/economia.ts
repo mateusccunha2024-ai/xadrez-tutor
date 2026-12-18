@@ -82,7 +82,9 @@ export interface RespCompraItem { ok: boolean; itemId: string; preco: number; sa
 export interface RespCompraMoedas { ok: boolean; creditado?: boolean; jaCreditado?: boolean; moedas?: number; saldo: number; moedasGanhas?: number }
 export type RaridadeSkinSrv = 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario';
 export interface OfertaVitrine { vaga: number; itemId: string; raridade: RaridadeSkinSrv; preco: number; presente: boolean }
-export interface VitrineSrv { rodada: number; inicio: string; proximaEm: string; ofertas: OfertaVitrine[] }
+/** Oferta relâmpago: 1 item com desconto que troca a cada hora cheia. */
+export interface OfertaRelampagoSrv extends OfertaVitrine { precoCheio: number; fimEm: string }
+export interface VitrineSrv { rodada: number; inicio: string; proximaEm: string; ofertas: OfertaVitrine[]; relampago: OfertaRelampagoSrv | null }
 export interface RespCompraVitrine { ok: boolean; itemId: string; preco: number; preso: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface RespDesmanche { ok: boolean; itemId: string; qtd?: number; moedas: number; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 /** Forja: 3 cópias livres de `de` viraram 1 `item` da raridade de cima. `novo` = não tinha ainda (senão virou cópia extra). */
@@ -254,7 +256,12 @@ export function normalizarVitrine(raw: unknown): VitrineSrv | null {
   const RAR: readonly string[] = ['comum', 'raro', 'epico', 'mitico', 'lendario'];
   const ofertas = v.ofertas.filter((o): o is OfertaVitrine => !!o && typeof o === 'object' && Number.isInteger(o.vaga) && typeof o.itemId === 'string'
     && RAR.includes(o.raridade) && Number.isInteger(o.preco) && o.preco >= 0 && typeof o.presente === 'boolean');
-  return { rodada: numero(v.rodada), inicio: typeof v.inicio === 'string' ? v.inicio : '', proximaEm: v.proximaEm, ofertas };
+  const rl = v.relampago as Partial<OfertaRelampagoSrv> | null | undefined;
+  const relampago = rl && typeof rl === 'object' && Number.isInteger(rl.vaga) && typeof rl.itemId === 'string' && RAR.includes(rl.raridade as string)
+    && Number.isInteger(rl.preco) && (rl.preco as number) > 0 && Number.isInteger(rl.precoCheio) && (rl.precoCheio as number) >= (rl.preco as number)
+    && typeof rl.fimEm === 'string' && Number.isFinite(Date.parse(rl.fimEm))
+    ? { vaga: rl.vaga!, itemId: rl.itemId!, raridade: rl.raridade!, preco: rl.preco!, precoCheio: rl.precoCheio!, presente: false, fimEm: rl.fimEm! } : null;
+  return { rodada: numero(v.rodada), inicio: typeof v.inicio === 'string' ? v.inicio : '', proximaEm: v.proximaEm, ofertas, relampago };
 }
 
 const RARIDADES_APP: readonly RaridadeSkinSrv[] = ['comum', 'raro', 'epico', 'mitico', 'lendario'];

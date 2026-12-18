@@ -8,7 +8,7 @@ import { sha256Hex } from '../util';
 import { permissoesEfetivas } from './carteira';
 import { EVENTOS_SERVIDOR, carregarEconomia, diaBR, eventoAtivo, missoesDeHoje, multiplicadorMoedas, nivelPorXp, proximoDiaBR, semanaBR, sortearBau, TIPOS_EVENTO, type Economia, type TipoEvento } from './catalogo';
 import { donoDaCompra } from './estorno';
-import { ofertasDaRodada, rodadaDe } from './vitrine';
+import { ofertaRelampago, ofertasDaRodada, rodadaDe, VAGA_RELAMPAGO } from './vitrine';
 import { ehTipoBau, type TipoBau } from './skins';
 import { MAX_ABRIR_VEZ } from './baus';
 import { mercadoStub } from './mercado-do';
@@ -300,7 +300,9 @@ export async function handleEconomia(
     const eco = await carregarEconomia(env);
     if (!eco.vitrine.ativa) return falha('vitrine_fechada', 404, cors);
     const r = rodadaDe(now);
-    return resp({ rodada: r.n, inicio: new Date(r.inicio).toISOString(), proximaEm: new Date(r.fim).toISOString(), ofertas: ofertasDaRodada(r.n, eco.vitrine.precos) }, 200, cors);
+    const rel = ofertaRelampago(now, eco.vitrine.precos);
+    const relampago = rel ? { vaga: rel.vaga, itemId: rel.itemId, raridade: rel.raridade, preco: rel.preco, precoCheio: rel.precoCheio, presente: false, fimEm: new Date(rel.fim).toISOString() } : null;
+    return resp({ rodada: r.n, inicio: new Date(r.inicio).toISOString(), proximaEm: new Date(r.fim).toISOString(), ofertas: ofertasDaRodada(r.n, eco.vitrine.precos), relampago }, 200, cors);
   }
 
   if (path === '/online/vitrine/comprar' && metodo === 'POST') {
@@ -310,8 +312,9 @@ export async function handleEconomia(
     const eco = await carregarEconomia(env);
     if (!eco.vitrine.ativa) return falha('vitrine_fechada', 404, cors);
     const r = rodadaDe(now);
-    const o = ofertasDaRodada(r.n, eco.vitrine.precos).find((x) => x.vaga === b.vaga);
-    if (!o || o.itemId !== b.itemId) return resp({ erro: MSGS.vitrine_mudou, codigo: 'vitrine_mudou', proximaEm: new Date(r.fim).toISOString() }, 409, cors);
+    const rel = b.vaga === VAGA_RELAMPAGO ? ofertaRelampago(now, eco.vitrine.precos) : null;
+    const o = b.vaga === VAGA_RELAMPAGO ? rel : ofertasDaRodada(r.n, eco.vitrine.precos).find((x) => x.vaga === b.vaga);
+    if (!o || o.itemId !== b.itemId) return resp({ erro: MSGS.vitrine_mudou, codigo: 'vitrine_mudou', proximaEm: new Date(rel ? rel.fim : r.fim).toISOString() }, 409, cors);
     const d = await doConta(env, eu.id, 'vitrine/comprar', { itemId: o.itemId, preco: o.preco, presente: o.presente });
     if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
     return resp({ ok: true, itemId: o.itemId, preco: o.preco, preso: d.j.preso, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);

@@ -62,6 +62,41 @@ export function ofertasDaRodada(n: number, precos: Record<RaridadeSkin, number>,
   return ofertas;
 }
 
+/** Oferta relâmpago: 1 item com desconto que troca a cada hora cheia (igual para todo mundo). */
+export const RELAMPAGO_MS = 3600_000;
+export const DESCONTO_RELAMPAGO_PCT = 40;
+/** Vaga da oferta relâmpago na compra (as da rodada vão de 0 a VAGAS-1). */
+export const VAGA_RELAMPAGO = 100;
+
+export interface OfertaRelampago extends Oferta { precoCheio: number; inicio: number; fim: number }
+
+/** Raridade da oferta relâmpago a partir de um número em [0, 1000): épico, mítico e, às vezes, lendário. */
+export function raridadeRelampago(x: number): RaridadeSkin {
+  return x < 600 ? 'epico' : x < 920 ? 'mitico' : 'lendario';
+}
+
+/**
+ * A oferta relâmpago da hora que contém `now`. Nunca repete um item que está na vitrine da rodada.
+ * Preço = preço da vitrine para a raridade com 40% de desconto (arredondado, nunca abaixo de 1).
+ */
+export function ofertaRelampago(now: number, precos: Record<RaridadeSkin, number>, catalogo: readonly Skin[] = SKINS): OfertaRelampago | null {
+  const h = Math.floor(now / RELAMPAGO_MS);
+  const inicio = h * RELAMPAGO_MS;
+  const naRodada = new Set(ofertasDaRodada(rodadaDe(now).n, precos, catalogo).map((o) => o.itemId));
+  const raridade = raridadeRelampago(hash32(`relampago|${h}|r`) % 1000);
+  let s: Skin | undefined;
+  let menor = Infinity;
+  for (const x of catalogo) {
+    if (x.r !== raridade || naRodada.has(x.id)) continue;
+    const v = hash32(`relampago|${h}|${x.id}`);
+    if (v < menor || (v === menor && s && x.id < s.id)) { menor = v; s = x; }
+  }
+  if (!s) return null;
+  const precoCheio = precos[raridade];
+  const preco = Math.max(1, Math.round(precoCheio * (100 - DESCONTO_RELAMPAGO_PCT) / 100));
+  return { vaga: VAGA_RELAMPAGO, itemId: s.id, raridade, preco, presente: false, precoCheio, inicio, fim: inicio + RELAMPAGO_MS };
+}
+
 export const vinculadosDe = (c: EcoCampos) => c.vinculados ?? [];
 
 /** Compra uma oferta da vitrine: debita e entrega numa operação só. Pago com moedas compradas (ou presente) = item preso à conta. */

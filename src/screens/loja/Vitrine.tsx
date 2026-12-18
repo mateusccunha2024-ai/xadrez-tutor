@@ -10,6 +10,7 @@ import { somCompra } from '../../platform/sound';
 import { NOME_RARIDADE, skinPorId } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
 import '../colecao/colecao.css';
+import { descontoPct, relampagoAtiva, textoAte } from './relampago';
 
 const hora = (iso: string) => {
   const d = new Date(iso);
@@ -41,6 +42,14 @@ export default function Vitrine({ saldos, inventario, avisar }: { saldos: Saldos
     if (vivo.current) setCarregando(false);
   };
   useEffect(() => { vivo.current = true; void carregar(); return () => { vivo.current = false; }; }, []);
+  // a oferta relâmpago troca na hora cheia: recarrega sozinho quando ela acaba
+  useEffect(() => {
+    if (!v?.relampago) return;
+    const falta = Date.parse(v.relampago.fimEm) - Date.now();
+    if (!(falta > 0) || falta > 2 * 3600_000) return;
+    const t = setTimeout(() => { if (vivo.current) void carregar(); }, falta + 1500);
+    return () => clearTimeout(t);
+  }, [v?.relampago?.fimEm]);
 
   const comprar = async (o: OfertaVitrine) => {
     const token = lerConta()?.token;
@@ -59,7 +68,7 @@ export default function Vitrine({ saldos, inventario, avisar }: { saldos: Saldos
       if (!vivo.current) return;
       setConf(null);
       const cod = e instanceof ApiError ? e.codigo : undefined;
-      if (cod === 'vitrine_mudou') { avisar('A vitrine acabou de mudar. Nada foi cobrado; veja as ofertas novas.'); void carregar(); }
+      if (cod === 'vitrine_mudou') { avisar(o.vaga === v?.relampago?.vaga ? 'A oferta relâmpago acabou de trocar. Nada foi cobrado; veja a nova.' : 'A vitrine acabou de mudar. Nada foi cobrado; veja as ofertas novas.'); void carregar(); }
       else if (cod === 'saldo_insuficiente') avisar('Você não tem Gold e Fragmentos suficientes. Nada foi cobrado.');
       else if (cod === 'ja_tem') avisar(`${s.nome} já era seu. Nada foi cobrado.`);
       else avisar('Não deu para comprar agora. Nada foi cobrado; tente de novo daqui a pouco.');
@@ -69,7 +78,7 @@ export default function Vitrine({ saldos, inventario, avisar }: { saldos: Saldos
   if (!temConta()) return null;
   if (carregando && !v) return <Skeleton height="120px" label="Carregando a vitrine" />;
   if (erro && !v) return null; // o aviso de conexão da Loja já aparece logo acima
-  if (!v || !v.ofertas.length) return null;
+  if (!v || (!v.ofertas.length && !v.relampago)) return null;
 
   const cartao = (o: OfertaVitrine) => {
     const s = skinPorId(o.itemId);
@@ -93,11 +102,38 @@ export default function Vitrine({ saldos, inventario, avisar }: { saldos: Saldos
     );
   };
 
+  const rel = v.relampago && relampagoAtiva(v.relampago, Date.now()) ? v.relampago : null;
+  const cartaoRelampago = () => {
+    if (!rel) return null;
+    const s = skinPorId(rel.itemId);
+    if (!s) return null;
+    const tem = inventario.includes(rel.itemId);
+    const falta = Math.max(0, rel.preco - (saldo ?? 0));
+    return (
+      <div class={`lj-relampago cl-r-${rel.raridade}${tem ? ' lj-item--meu' : ''}`} role="group" aria-label={`Oferta relâmpago: ${s.nome}, ${descontoPct(rel)}% mais barato, ${textoAte(rel.fimEm)}`}>
+        <span class="lj-relampago__raio" aria-hidden="true"><Icone de="bolt" size={18} /></span>
+        <span class="lj-relampago__tit">Oferta relâmpago <span class="lj-relampago__off">-{descontoPct(rel)}%</span></span>
+        <span class="lj-palco lj-relampago__palco"><Amostra s={s} size={s.tipo === 'hans' ? 92 : 84} /></span>
+        <span class="lj-relampago__txt">
+          <span class="lj-item__nome">{s.nome}</span>
+          <span class="cl-selo">{NOME_RARIDADE[rel.raridade]}</span>
+          <span class="lj-relampago__precos"><s>{rel.precoCheio.toLocaleString('pt-BR')}</s> <b><Icone de="star-fill" size={14} class="ico-inline" /> {rel.preco.toLocaleString('pt-BR')}</b></span>
+          <span class="lj-relampago__ate"><Icone de="clock" size={14} class="ico-inline" /> {textoAte(rel.fimEm)}</span>
+        </span>
+        {tem ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: já é seu`}>Na Coleção</button>
+          : falta > 0 ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: faltam ${falta}`}>Faltam {falta.toLocaleString('pt-BR')}</button>
+            : <button type="button" class="lj-btn lj-btn--comprar" aria-label={`Comprar ${s.nome} por ${rel.preco}, em Gold ou Fragmentos`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; setConf(rel); }}>Comprar</button>}
+      </div>
+    );
+  };
+
   const sc = conf ? skinPorId(conf.itemId) : undefined;
   return (
     <Card title="Vitrine da rodada">
       <p class="lj-nota">Seis itens da Coleção com preço fixo, pagos com Gold ou Fragmentos. A vitrine muda às 00h e às 12h; a próxima chega às {hora(v.proximaEm)}. Os itens voltam em outras rodadas.</p>
-      <ul class="lj-grade" aria-label="Vitrine da rodada">{v.ofertas.map(cartao)}</ul>
+      {cartaoRelampago()}
+      {rel && <p class="lj-nota">A oferta relâmpago muda a cada hora cheia, com 40% de desconto num item épico, mítico ou lendário.</p>}
+      {v.ofertas.length > 0 && <ul class="lj-grade" aria-label="Vitrine da rodada">{v.ofertas.map(cartao)}</ul>}
       <p class="lj-nota">O presente e os itens comprados com Fragmentos ficam presos à sua conta: não podem ser desmanchados.</p>
       {conf && sc && (
         <Modal title="Confirmar compra" onClose={() => { if (!ocupado) setConf(null); }}

@@ -1,7 +1,11 @@
 // Cartões pequenos da nova Início: Missões (resumo do servidor) e o tabuleiro estático do Puzzle do dia.
 import { useEffect, useState } from 'preact/hooks';
 import { Icone } from '../../ui';
-import { temConta, type PasseSrv } from '../../online/economia';
+import { economia, normalizarVitrine, temConta, type OfertaRelampagoSrv, type PasseSrv } from '../../online/economia';
+import { lerConta } from '../../online/api';
+import { lerPosse } from '../../online/posse';
+import { skinPorId } from '../../../server/src/economia/skins';
+import { descontoPct, relampagoAtiva, textoAte } from '../loja/relampago';
 import { atualizarCarteira } from '../../online/carteiraSync';
 import { missoesPermitidas } from '../../progress/jornadaServico';
 import { getSettings } from '../../platform';
@@ -52,6 +56,36 @@ export function TrilhaMini() {
       <span class="hn-mini__t">Trilha da semana</span>
       <span class="hn-mini__s">{texto}</span>
       <span class="hn-barra hn-mini__barra" aria-hidden="true"><span style={{ width: `${Math.round((p.degrau / Math.max(1, p.total)) * 100)}%` }} /></span>
+    </a>
+  );
+}
+
+/** Oferta relâmpago da hora: item, desconto e até que horas vale. Some se já é seu, sem conta ou sem oferta. */
+export function RelampagoMini() {
+  const conta = temConta();
+  const [o, setO] = useState<OfertaRelampagoSrv | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const token = lerConta()?.token;
+    if (!conta || !token) return;
+    let vivo = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    void economia.vitrine(token).then((raw) => {
+      const r = normalizarVitrine(raw)?.relampago ?? null;
+      if (!vivo) return;
+      setO(r);
+      const falta = r ? Date.parse(r.fimEm) - Date.now() : 0;
+      if (falta > 0 && falta <= 2 * 3600_000) t = setTimeout(() => { if (vivo) setN((x) => x + 1); }, falta + 1500);
+    }).catch(() => { /* sem conexão: o cartão só não aparece */ });
+    return () => { vivo = false; if (t) clearTimeout(t); };
+  }, [conta, n]);
+  const s = o ? skinPorId(o.itemId) : undefined;
+  if (!conta || !o || !s || !relampagoAtiva(o, Date.now()) || (lerPosse()?.inventario ?? []).includes(o.itemId)) return null;
+  return (
+    <a class={`card hn-mini hn-relampago cl-r-${o.raridade}`} href="#/loja" aria-label={`Oferta relâmpago: ${s.nome} com ${descontoPct(o)}% de desconto, ${textoAte(o.fimEm)}. Abrir a Loja.`}>
+      <span class="hn-mini__ico hn-relampago__ico" aria-hidden="true"><Icone de="bolt" size={22} /></span>
+      <span class="hn-mini__t">Oferta relâmpago <span class="hn-relampago__off">-{descontoPct(o)}%</span></span>
+      <span class="hn-mini__s">{s.nome} por {o.preco.toLocaleString('pt-BR')} · <Icone de="clock" size={13} class="ico-inline hn-relampago__relogio" /> {textoAte(o.fimEm)}</span>
     </a>
   );
 }
