@@ -158,6 +158,9 @@ export function somMoedaCai(i = 0): void {
   tocarChat((c, t) => sino(c, t, 1568 + Math.min(i, 10) * 70, 0.12, 0.07));
 }
 
+/** Degrau da Trilha acendendo: sino que sobe um tom a cada degrau (i = 0, 1, 2...). */
+export function somDegrauAcende(i = 0): void { tocarChat((c, t) => { sino(c, t, 880 * Math.pow(2, Math.min(i, 12) / 12), 0.22, 0.08); sino(c, t + 0.06, 1760 * Math.pow(2, Math.min(i, 12) / 12), 0.18, 0.04); }); }
+
 /** Compra feita na loja ou na vitrine: dois toques que sobem. */
 export function somCompra(): void {
   tocarChat((c, t) => { sino(c, t, 880, 0.22, 0.14); sino(c, t + 0.09, 1318.5, 0.35, 0.14); });

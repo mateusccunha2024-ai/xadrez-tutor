@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoEntreguesNovo, faltaParaProximo, resumoEntregas, textoEntregues, textoFim, textoPremio } from './trilha';
+import { avisoEntreguesNovo, degrausNovos, faltaParaProximo, resumoEntregas, textoEntregues, textoFim, textoPremio, xpDeInicio, xpVistoDe } from './trilha';
 import { SKINS } from '../../../server/src/economia/skins';
 
 describe('trilha: textos', () => {
@@ -40,5 +40,24 @@ describe('trilha: aviso da virada da semana', () => {
     expect(avisoEntreguesNovo('2026-12-14', null)).toBe(true);
     expect(avisoEntreguesNovo('2026-12-14', '2026-12-14')).toBe(false);
     expect(avisoEntreguesNovo('2026-12-21', '2026-12-14')).toBe(true);
+  });
+});
+
+describe('trilha acendendo', () => {
+  it('lista os degraus alcançados entre duas visitas', () => {
+    expect(degrausNovos(90, 260, 100, 20)).toEqual([1, 2]);
+    expect(degrausNovos(0, 99, 100, 20)).toEqual([]);
+    expect(degrausNovos(1900, 2500, 100, 20)).toEqual([20]);
+    expect(degrausNovos(300, 300, 100, 20)).toEqual([]);
+    expect(degrausNovos(500, 200, 100, 20)).toEqual([]);
+  });
+  it('XP visto só vale na mesma semana; primeira visita não anima', () => {
+    expect(xpVistoDe('2026-W51|420', '2026-W51')).toBe(420);
+    expect(xpVistoDe('2026-W50|420', '2026-W51')).toBeNull();
+    expect(xpVistoDe('lixo', '2026-W51')).toBeNull();
+    expect(xpVistoDe(null, '2026-W51')).toBeNull();
+    expect(xpDeInicio(null, 300)).toBe(300);
+    expect(xpDeInicio(120, 300)).toBe(120);
+    expect(xpDeInicio(900, 300)).toBe(300);
   });
 });

@@ -4,7 +4,10 @@
 .tr-resumo__t b { font-family: var(--font-display); font-size: var(--fs-lg, 1.25rem); }
 .tr-resumo__t span { color: var(--text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .tr-barra { display: block; height: 12px; border-radius: 99px; background: var(--surface-2, var(--surface)); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
-.tr-barra span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s ease; }
+.tr-barra span { position: relative; display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s ease; overflow: hidden; }
+.tr-barra span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .45) 45%, transparent 70%); transform: translateX(-100%); animation: tr-brilho 2.6s ease-in-out 1s infinite; }
+.tr-barra--sobe span { transition: width 1.4s cubic-bezier(.3, .7, .2, 1); box-shadow: 0 0 12px var(--accent); }
+@keyframes tr-brilho { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
 .tr-nota { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .tr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .tr-degrau { display: grid; grid-template-columns: 32px 52px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 64px; padding: var(--s-2) var(--s-3); border-radius: 14px; background: var(--surface); border: 2px solid var(--border); }
@@ -27,5 +30,13 @@
 .tr-como { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .tr-proximo { display: flex; align-items: center; gap: var(--s-3); }
 .tr-proximo p { margin: 0; }
-@media (prefers-reduced-motion: reduce) { .tr-barra span { transition: none; } }
+/* degrau que acabou de ser alcançado: acende com brilho, número saltando e um anel que se espalha */
+.tr-degrau--acende { position: relative; animation: tr-acende 1.1s ease-out both; }
+.tr-degrau--acende .tr-degrau__n { animation: tr-num-pula .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tr-degrau--acende::after { content: ''; position: absolute; inset: -2px; border-radius: 14px; border: 2px solid var(--accent); pointer-events: none; animation: tr-anel .9s ease-out both; }
+@keyframes tr-acende { 0% { box-shadow: 0 0 0 0 transparent; background: var(--surface); } 30% { box-shadow: 0 0 22px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes tr-num-pula { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes tr-anel { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08, 1.4); } }
+@media (prefers-reduced-motion: reduce) { .tr-barra span { transition: none; } .tr-barra span::after, .tr-degrau--acende, .tr-degrau--acende .tr-degrau__n, .tr-degrau--acende::after { animation: none; } }
 html.sem-animacao .tr-barra span { transition: none; }
+html.sem-animacao .tr-barra span::after, html.sem-animacao .tr-degrau--acende, html.sem-animacao .tr-degrau--acende .tr-degrau__n, html.sem-animacao .tr-degrau--acende::after { animation: none; }

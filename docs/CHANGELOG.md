@@ -1,5 +1,11 @@
 # Changelog
 
+## Trilha acendendo (2026-12-18, branch feat/trilha-acende)
+- **Ao abrir a Trilha da semana**, a barra sobe do XP que você viu da última vez até o de agora, com o número contando, e cada degrau alcançado nesse meio acende um por um: brilho, número saltando, um anel que se espalha e um sino que sobe de tom a cada degrau.
+- A barra tem um reflexo passando de tempos em tempos.
+- A primeira visita da semana (ou um aparelho novo) mostra direto o estado atual, sem animação. Com "menos animação" ligado, também.
+- O XP visto fica guardado no aparelho por semana (`trilha:xp-visto`). Lógica em `src/screens/trilha/trilha.ts`, com testes; som `somDegrauAcende` em `src/platform/sound.ts`.
+
 ## Forja: 3 cópias viram 1 item da raridade de cima (2026-12-18, branch feat/forja)
 - **Na ficha do item** (Coleção → Inventário), quem tem 3 cópias livres do mesmo item vê "Forjar 3 → 1 Raro" (ou Épico, Mítico, Lendário). Confirmando, as 3 cópias somem e sai 1 item da raridade de cima, sorteado entre os que a pessoa ainda não tem; se já tem todos, vira uma cópia extra.
 - Cópias livres = as extras, mais a da coleção se não estiver presa (presente, item da equipe, compra com Fragmentos) nem em uso. Se a cópia da coleção entrar, o aviso diz que o item sai da Coleção.
