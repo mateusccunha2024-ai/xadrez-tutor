@@ -3,16 +3,17 @@
 // sair da tela) e Pedidos (pedidos de compra). O servidor guarda o item enquanto o anúncio está no ar; só Gold.
 // Sem contagem regressiva e sem "últimas unidades": o público tem menores, e nada aqui apressa a compra.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Icone, Modal, Skeleton, dispararConfete } from '../../ui';
+import { Button, COR_ITEM, Icone, Modal, RecompensaPalco, Skeleton, chuvaDeMoedas, dispararConfete, reservarGold, type GanhoGold } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
 import { economia, normalizarMercado, temConta, type AnuncioSrv, type MercadoSrv, type MeuAnuncioSrv, type RaridadeSkinSrv } from '../../online/economia';
-import { guardarPosse } from '../../online/posse';
+import { guardarPosse, saldosLocais } from '../../online/posse';
 import { somCompra } from '../../platform/sound';
 import { NOME_RARIDADE, RARIDADES_SKIN, skinPorId, type Skin } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
 import GerenciarAnuncio from './GerenciarAnuncio';
 import PedidosCompra from './PedidosCompra';
 import VenderMercado from './VenderMercado';
+import { detalheDaVenda, goldDasVendas, lerVistas, marcarVistas, melhorRaridade, premiosDaVenda, vendasNovas } from './vendidos';
 import { filtrarAnuncios, passosAnunciar, textoRequisitos, type OrdemLeilao } from './leilaoTextos';
 import '../colecao/colecao.css';
 
@@ -47,6 +48,20 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
   const [ocupado, setOcupado] = useState(false);
   const gatilho = useRef<HTMLElement | null>(null);
   const vivo = useRef(true);
+  const [festa, setFesta] = useState<{ vendas: MeuAnuncioSrv[]; ganho: GanhoGold } | null>(null);
+
+  /** Anúncios vendidos desde a última visita: comemora uma vez e o Gold voa até o saldo. */
+  const comemorarVendas = (r: MercadoSrv) => {
+    const vistas = lerVistas();
+    const vendas = vendasNovas(r.meus, vistas ?? new Set(), Date.now());
+    if (!vendas.length) return;
+    marcarVistas(vistas, vendas.map((a) => a.id));
+    // Só segura no saldo o que este aparelho ainda não tinha visto entrar.
+    const antes = saldosLocais()?.gold ?? r.moedasGanhas;
+    const ganho = reservarGold(Math.min(goldDasVendas(vendas), Math.max(0, r.moedasGanhas - antes)));
+    guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
+    setFesta({ vendas, ganho });
+  };
 
   const carregar = async () => {
     const token = lerConta()?.token;
@@ -54,7 +69,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
     setCarregando(true);
     try {
       const r = normalizarMercado(await economia.mercado(token));
-      if (vivo.current) setM(r);
+      if (vivo.current) { setM(r); if (r) comemorarVendas(r); }
     } catch {
       if (vivo.current) setM(null);
     }
@@ -134,8 +149,28 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
   };
 
   const sc = conf ? skinPorId(conf.itemId) : undefined;
+  const fecharFesta = () => {
+    if (!festa) return;
+    const centro = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    chuvaDeMoedas({ de: centro, ganho: festa.ganho.qtd > 0 ? festa.ganho : undefined, qtd: goldDasVendas(festa.vendas) });
+    setFesta(null);
+  };
+
   return (
     <div class="lj-leilao">
+      {festa && (
+        <RecompensaPalco
+          titulo="Vendido no Leilão!"
+          selo="Leilão"
+          detalhe={detalheDaVenda(festa.vendas)}
+          icone="handshake"
+          carimbo="Vendido"
+          cor={COR_ITEM[melhorRaridade(festa.vendas)]}
+          forca={Math.min(4, RARIDADES_SKIN.indexOf(melhorRaridade(festa.vendas)))}
+          premios={premiosDaVenda(festa.vendas)}
+          onFechar={fecharFesta}
+        />
+      )}
       {!m.podeUsar && <p class="lj-msg" role="status">{m.mensagem ?? 'O Leilão ainda não está liberado para você.'} {textoRequisitos(m)}</p>}
       <div class="lj-mc__abas" role="tablist" aria-label="Partes do Leilão">
         {ABAS.map((x) => (

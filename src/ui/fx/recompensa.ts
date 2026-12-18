@@ -11,7 +11,7 @@ export const BAU_DA_RARIDADE: Record<RaridadeResgate, TipoBau> = { comum: 'madei
 export const COR_RESGATE: Record<RaridadeResgate, string> = { comum: '#5fcf73', boa: '#5aa9ff', rara: '#b26eff', lendaria: '#f0c14b', liga: '#f0c14b' };
 /** Força da animação (0 a 4): mais forte = treme mais, mais faíscas, som mais longo. */
 export const FORCA_RESGATE: Record<RaridadeResgate, number> = { comum: 0, boa: 1, rara: 2, lendaria: 4, liga: 3 };
-const COR_ITEM = { comum: '#9aa4b2', raro: '#3b9dff', epico: '#a45cff', mitico: '#ff4d6a', lendario: '#ffc22e' } as const;
+export const COR_ITEM = { comum: '#9aa4b2', raro: '#3b9dff', epico: '#a45cff', mitico: '#ff4d6a', lendario: '#ffc22e' } as const;
 const ORDEM_BAU: TipoBau[] = ['madeira', 'prata', 'real', 'mestre'];
 
 const fmt = (n: number) => n.toLocaleString('pt-BR');
