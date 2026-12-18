@@ -1,6 +1,6 @@
 // Menu lateral: computador (fixo, recolhível) e tablet (recolhido; aberto passa por cima). Celular fica com a barra de baixo.
 import { useEffect, useState } from 'preact/hooks';
-import { IconBook, IconColecao, IconHome, IconPlay, IconProfile, IconTrain, IconTrophy, Icone } from '../ui';
+import { IconBook, IconColecao, IconHome, IconLeilao, IconPlay, IconProfile, IconTrain, IconTrophy, Icone } from '../ui';
 import { MENU_PC } from './pc';
 import './sidebar.css';
 
@@ -15,6 +15,7 @@ const ITENS: { href: string; label: string; icone: preact.ComponentChildren }[] 
   { href: '#/rankings', label: 'Liga', icone: <IconTrophy /> },
   { href: '#/amigos', label: 'Amigos', icone: <Icone de="people" /> },
   { href: '#/colecao', label: 'Coleção', icone: <IconColecao /> },
+  { href: '#/leilao', label: 'Leilão', icone: <IconLeilao /> },
   { href: '#/loja', label: 'Loja', icone: <Icone de="gift" /> },
 ];
 const PERFIL = { href: '#/profile', label: 'Perfil', icone: <IconProfile /> };

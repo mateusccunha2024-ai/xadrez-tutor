@@ -20,8 +20,10 @@ describe('mercado: regras puras', () => {
     expect(motivoInelegivel({ ...ok, maior13: null }, MERCADO_PADRAO, T)).toBe('idade_nao_informada');
     expect(motivoInelegivel({ ...ok, temEmail: false }, MERCADO_PADRAO, T)).toBe('sem_email');
     expect(motivoInelegivel({ ...ok, temEmail: false }, { ...MERCADO_PADRAO, exigeEmail: false }, T)).toBeNull();
-    expect(motivoInelegivel({ ...ok, nivel: 9 }, MERCADO_PADRAO, T)).toBe('nivel_baixo');
-    expect(motivoInelegivel({ ...ok, criadoEm: T - 6 * 86_400_000 }, MERCADO_PADRAO, T)).toBe('conta_nova');
+    expect(motivoInelegivel({ ...ok, nivel: 2 }, MERCADO_PADRAO, T)).toBe('nivel_baixo');
+    // o Leilão não pede dias de conta (escolha do Mateus); o ADM ainda pode ligar a regra
+    expect(motivoInelegivel({ ...ok, criadoEm: T }, MERCADO_PADRAO, T)).toBeNull();
+    expect(motivoInelegivel({ ...ok, criadoEm: T - 6 * 86_400_000 }, { ...MERCADO_PADRAO, diasMin: 7 }, T)).toBe('conta_nova');
     expect(motivoInelegivel({ ...ok, partidas: 2 }, MERCADO_PADRAO, T)).toBe('poucas_partidas');
     expect(motivoInelegivel({ ...ok, suspenso: true }, MERCADO_PADRAO, T)).toBe('conta_suspensa');
     expect(motivoInelegivel(ok, { ...MERCADO_PADRAO, ativa: false }, T)).toBe('mercado_fechado');

@@ -7,6 +7,9 @@
  * duas compras ao mesmo tempo nunca levam o mesmo anúncio. Se uma chamada cair no meio, o alarme pergunta
  * à conta se o passo aconteceu (`resolver`) e termina ou desfaz o anúncio; também expira anúncios vencidos
  * (o item volta) e tenta de novo pagamentos e devoluções que falharam.
+ *
+ * Pedidos de compra seguem o mesmo jeito: quem pede guarda o Gold (`g:`), quem atende entrega o item e recebe
+ * no mesmo passo (`e:`), quem pediu recebe o item (`c:`) e, se o pedido for cancelado ou vencer, o Gold volta (`b:`).
  */
 import type { Env } from '../types';
 import { agora } from '../online/config';
@@ -37,6 +40,35 @@ export interface Anuncio {
   devolvido?: boolean;
 }
 
+export type EstadoPedido = 'pendente' | 'ativo' | 'entregando' | 'atendido' | 'expirado' | 'cancelado';
+export interface Pedido {
+  id: string;
+  comprador: string;
+  apelido: string;
+  itemId: string;
+  raridade: RaridadeSkin;
+  /** Gold oferecido (fica guardado); quem atende recebe isso menos a taxa. */
+  preco: number;
+  taxaPct: number;
+  /** Horas de espera para revender o item recebido (a regra de quando o pedido foi feito). */
+  esperaH: number;
+  criado: number;
+  expira: number;
+  estado: EstadoPedido;
+  vendedor?: string;
+  tentativa: number;
+  travaEm?: number;
+  fimEm?: number;
+  /** O item já chegou na conta de quem pediu. */
+  entregue?: boolean;
+  /** O Gold já voltou (pedido cancelado ou vencido). */
+  reembolsado?: boolean;
+}
+/** O que outros jogadores veem de um pedido (com o que receberiam ao atender). */
+export interface PedidoPublico { id: string; apelido: string; itemId: string; raridade: RaridadeSkin; preco: number; liquido: number; expira: number }
+/** O que quem pediu vê. */
+export interface MeuPedido extends PedidoPublico { estado: EstadoPedido; fimEm?: number }
+
 /** O que outros jogadores veem de um anúncio. */
 export interface AnuncioPublico { id: string; apelido: string; itemId: string; raridade: RaridadeSkin; preco: number; expira: number }
 /** O que o próprio vendedor vê. */
@@ -56,6 +88,11 @@ const ID_ANUNCIO = /^[a-z0-9]{6,32}$/;
 
 const publico = (a: Anuncio): AnuncioPublico => ({ id: a.id, apelido: a.apelido, itemId: a.itemId, raridade: a.raridade, preco: a.preco, expira: a.expira });
 const meu = (a: Anuncio): MeuAnuncio => ({ ...publico(a), estado: a.estado, liquido: liquidoDe(a.preco, a.taxaPct), ...(a.fimEm ? { fimEm: a.fimEm } : {}) });
+const pedPublico = (p: Pedido): PedidoPublico => ({ id: p.id, apelido: p.apelido, itemId: p.itemId, raridade: p.raridade, preco: p.preco, liquido: liquidoDe(p.preco, p.taxaPct), expira: p.expira });
+const meuPedido = (p: Pedido): MeuPedido => ({ ...pedPublico(p), estado: p.estado, ...(p.fimEm ? { fimEm: p.fimEm } : {}) });
+const PED_NO_AR: readonly EstadoPedido[] = ['pendente', 'ativo', 'entregando'];
+const PED_FINAIS: readonly EstadoPedido[] = ['atendido', 'expirado', 'cancelado'];
+const pedTerminou = (p: Pedido) => (p.estado === 'atendido' && p.entregue) || ((p.estado === 'expirado' || p.estado === 'cancelado') && p.reembolsado);
 const terminou = (a: Anuncio) => (a.estado === 'vendido' && a.pagoVendedor) || ((a.estado === 'expirado' || a.estado === 'cancelado') && a.devolvido);
 
 function novoId(): string {
@@ -71,14 +108,19 @@ type RespConta = { status: number; j: any };
 
 export class Mercado {
   private mapa: Map<string, Anuncio> | null = null;
+  private pedidos: Map<string, Pedido> = new Map();
 
   constructor(private state: DOState2, private env: Env) {}
 
   private async carregar(): Promise<Map<string, Anuncio>> {
     if (this.mapa) return this.mapa;
     const lidos = (await this.state.storage.list?.<Anuncio>({ prefix: 'a:' })) ?? new Map<string, Anuncio>();
+    const peds = (await this.state.storage.list?.<Pedido>({ prefix: 'o:' })) ?? new Map<string, Pedido>();
     // outro pedido pode ter carregado enquanto este esperava: fica o primeiro (é ele que os outros já mudaram)
-    if (!this.mapa) this.mapa = new Map([...lidos.values()].map((a) => [a.id, a]));
+    if (!this.mapa) {
+      this.mapa = new Map([...lidos.values()].map((a) => [a.id, a]));
+      this.pedidos = new Map([...peds.values()].map((p) => [p.id, p]));
+    }
     return this.mapa;
   }
 
@@ -91,6 +133,29 @@ export class Mercado {
   private async apagar(id: string) {
     this.mapa!.delete(id);
     await this.state.storage.delete(`a:${id}`);
+  }
+
+  private async salvarPed(p: Pedido) {
+    this.pedidos.set(p.id, p);
+    await this.state.storage.put(`o:${p.id}`, p);
+  }
+
+  private async apagarPed(id: string) {
+    this.pedidos.delete(id);
+    await this.state.storage.delete(`o:${id}`);
+  }
+
+  /** Leva o item a quem pediu (o vendedor já entregou e recebeu). */
+  private async entregarComprador(p: Pedido) {
+    const r = await this.conta(p.comprador, 'coletar', { op: `c:${p.id}`, itemId: p.itemId, esperaH: p.esperaH });
+    if (r.status === 200) { p.entregue = true; await this.salvarPed(p); }
+    return r;
+  }
+
+  private async reembolsarPedido(p: Pedido) {
+    const r = await this.conta(p.comprador, 'reembolsar', { op: `b:${p.id}`, valor: p.preco, itemId: p.itemId });
+    if (r.status === 200) { p.reembolsado = true; await this.salvarPed(p); }
+    return r;
   }
 
   private async conta(id: string, rota: string, body: unknown): Promise<RespConta> {
@@ -125,6 +190,13 @@ export class Mercado {
       else if (!terminou(a)) prox = Math.min(prox, now + 60_000);
       else prox = Math.min(prox, (a.fimEm ?? now) + GUARDAR_MS);
     }
+    for (const p of this.pedidos.values()) {
+      if (p.estado === 'ativo') prox = Math.min(prox, p.expira);
+      else if (p.estado === 'pendente') prox = Math.min(prox, p.criado + TRAVA_MS + 1000);
+      else if (p.estado === 'entregando') prox = Math.min(prox, (p.travaEm ?? now) + TRAVA_MS + 1000);
+      else if (!pedTerminou(p)) prox = Math.min(prox, now + 60_000);
+      else prox = Math.min(prox, (p.fimEm ?? now) + GUARDAR_MS);
+    }
     if (prox < Infinity) await this.state.storage.setAlarm(Math.max(prox, now + 1000));
     else await this.state.storage.deleteAlarm();
   }
@@ -149,8 +221,17 @@ export class Mercado {
           s.total += a.preco; s.vendas++;
           soma.set(a.itemId, s);
         }
+        for (const p of this.pedidos.values()) {
+          if (p.estado !== 'atendido' || !p.fimEm || now - p.fimEm > GUARDAR_MS) continue;
+          const s = soma.get(p.itemId) ?? { total: 0, vendas: 0 };
+          s.total += p.preco; s.vendas++;
+          soma.set(p.itemId, s);
+        }
         const medias = Object.fromEntries([...soma].map(([id, s]) => [id, { media: Math.round(s.total / s.vendas), vendas: s.vendas }]));
-        return jsonRes({ anuncios: outros, meus, medias });
+        const pedAtivos = [...this.pedidos.values()].filter((p) => p.estado === 'ativo' && p.expira > now);
+        const pedidos = pedAtivos.filter((p) => p.comprador !== eu).sort((x, y) => y.preco - x.preco || x.criado - y.criado).slice(0, LISTA_MAX).map(pedPublico);
+        const meusPedidos = [...this.pedidos.values()].filter((p) => p.comprador === eu && p.estado !== 'pendente').sort((x, y) => y.criado - x.criado).slice(0, 30).map(meuPedido);
+        return jsonRes({ anuncios: outros, meus, medias, pedidos, meusPedidos });
       }
 
       case '/anunciar': {
@@ -232,6 +313,90 @@ export class Mercado {
         return jsonRes({ anuncio: meu(a), devolvido: !!a.devolvido, ...(r.status === 200 ? r.j : {}) });
       }
 
+      case '/pedir': {
+        const def = mercadoDoCorpo(b.mercado);
+        if (!def.ativa) return jsonRes({ codigo: 'mercado_fechado' }, 403);
+        const comprador = String(b.comprador ?? '');
+        const s = typeof b.itemId === 'string' ? skinPorId(b.itemId) : undefined;
+        if (!comprador || !s) return jsonRes({ codigo: 'item_inexistente' }, 404);
+        const faixa = def.faixas[s.r];
+        if (typeof b.preco !== 'number' || !Number.isInteger(b.preco) || b.preco < faixa.min || b.preco > faixa.max) return jsonRes({ codigo: 'preco_fora_da_faixa', faixa }, 400);
+        // já tem à venda pelo preço oferecido ou menos: melhor comprar o anúncio (quem pede nunca paga a mais)
+        const barato = [...mapa.values()].filter((a) => a.estado === 'ativo' && a.expira > now && a.itemId === s.id && a.vendedor !== comprador && a.preco <= b.preco)
+          .sort((x, y) => x.preco - y.preco || x.criado - y.criado)[0];
+        if (barato) return jsonRes({ codigo: 'ja_a_venda', anuncio: publico(barato) }, 409);
+        const noAr = [...this.pedidos.values()].filter((p) => PED_NO_AR.includes(p.estado));
+        if (noAr.filter((p) => p.comprador === comprador).length >= def.maxAtivos) return jsonRes({ codigo: 'limite_pedidos', max: def.maxAtivos }, 429);
+        if (noAr.some((p) => p.comprador === comprador && p.itemId === s.id)) return jsonRes({ codigo: 'pedido_repetido' }, 409);
+        if (noAr.length >= MAX_ANUNCIOS) return jsonRes({ codigo: 'mercado_cheio' }, 503);
+        const p: Pedido = {
+          id: novoId(), comprador, apelido: String(b.apelido ?? '').slice(0, 40), itemId: s.id, raridade: s.r, preco: b.preco, taxaPct: def.taxaPct,
+          esperaH: def.esperaH, criado: now, expira: now + def.duracaoH * 3_600_000, estado: 'pendente', tentativa: 0,
+        };
+        await this.salvarPed(p);
+        const r = await this.conta(comprador, 'guardar', { op: `g:${p.id}`, itemId: p.itemId, preco: p.preco, mercado: b.mercado, maior13: b.maior13, nivel: b.nivel, dia: b.dia, copias: b.copias });
+        if (r.status === 200) {
+          p.estado = 'ativo';
+          await this.salvarPed(p);
+          await this.agendar();
+          return jsonRes({ pedido: meuPedido(p), ...r.j });
+        }
+        if (r.status >= 400 && r.status < 500) {
+          await this.apagarPed(p.id);
+          return jsonRes({ codigo: r.j?.codigo ?? 'erro' }, r.status);
+        }
+        await this.agendar();
+        return jsonRes({ codigo: 'tente_de_novo' }, 503);
+      }
+
+      case '/atender': {
+        const def = mercadoDoCorpo(b.mercado);
+        if (!def.ativa) return jsonRes({ codigo: 'mercado_fechado' }, 403);
+        const vendedor = String(b.vendedor ?? '');
+        const p = typeof b.pedidoId === 'string' && ID_ANUNCIO.test(b.pedidoId) ? this.pedidos.get(b.pedidoId) : undefined;
+        if (!vendedor || !p || p.estado !== 'ativo' || p.expira <= now) return jsonRes({ codigo: 'pedido_indisponivel' }, 409);
+        if (p.comprador === vendedor) return jsonRes({ codigo: 'proprio_pedido' }, 409);
+        // trava antes de qualquer await: um segundo vendedor ao mesmo tempo já vê "entregando"
+        p.estado = 'entregando';
+        p.vendedor = vendedor;
+        p.tentativa++;
+        p.travaEm = now;
+        await this.salvarPed(p);
+        const r = await this.conta(vendedor, 'entregar', {
+          op: `e:${p.id}:${p.tentativa}`, itemId: p.itemId, valor: liquidoDe(p.preco, p.taxaPct), mercado: b.mercado, maior13: b.maior13, nivel: b.nivel,
+        });
+        if (r.status === 200) {
+          p.estado = 'atendido';
+          p.fimEm = now;
+          await this.salvarPed(p);
+          await this.entregarComprador(p);
+          await this.agendar();
+          return jsonRes({ pedido: pedPublico(p), ...r.j });
+        }
+        if (r.status >= 400 && r.status < 500) {
+          p.estado = 'ativo';
+          delete p.vendedor;
+          delete p.travaEm;
+          await this.salvarPed(p);
+          return jsonRes({ codigo: r.j?.codigo ?? 'erro' }, r.status);
+        }
+        await this.agendar();
+        return jsonRes({ codigo: 'tente_de_novo' }, 503);
+      }
+
+      case '/cancelar-pedido': {
+        const comprador = String(b.comprador ?? '');
+        const p = typeof b.pedidoId === 'string' ? this.pedidos.get(b.pedidoId) : undefined;
+        if (!p || p.comprador !== comprador) return jsonRes({ codigo: 'pedido_inexistente' }, 404);
+        if (p.estado !== 'ativo') return jsonRes({ codigo: 'pedido_indisponivel' }, 409);
+        p.estado = 'cancelado';
+        p.fimEm = now;
+        await this.salvarPed(p);
+        const r = await this.reembolsarPedido(p);
+        await this.agendar();
+        return jsonRes({ pedido: meuPedido(p), reembolsado: !!p.reembolsado, ...(r.status === 200 ? r.j : {}) });
+      }
+
       default:
         return jsonRes({ codigo: 'nao_encontrado' }, 404);
     }
@@ -264,6 +429,31 @@ export class Mercado {
       if (a.estado === 'vendido' && !a.pagoVendedor) await this.pagarVendedor(a);
       else if ((a.estado === 'expirado' || a.estado === 'cancelado') && !a.devolvido) await this.devolverItem(a);
       else if (FINAIS.includes(a.estado) && terminou(a) && now - (a.fimEm ?? now) > GUARDAR_MS) await this.apagar(a.id);
+    }
+    for (const p of [...this.pedidos.values()]) {
+      if (p.estado === 'pendente' && now - p.criado >= TRAVA_MS) {
+        const r = await this.conta(p.comprador, 'resolver', { op: `g:${p.id}` });
+        if (r.status === 200) {
+          if (r.j?.estado === 'gua') { p.estado = 'ativo'; await this.salvarPed(p); }
+          else await this.apagarPed(p.id);
+        }
+        continue;
+      }
+      if (p.estado === 'entregando' && now - (p.travaEm ?? 0) >= TRAVA_MS) {
+        const r = await this.conta(p.vendedor!, 'resolver', { op: `e:${p.id}:${p.tentativa}` });
+        if (r.status !== 200) continue;
+        if (r.j?.estado === 'ent') { p.estado = 'atendido'; p.fimEm = now; }
+        else { p.estado = 'ativo'; delete p.vendedor; delete p.travaEm; }
+        await this.salvarPed(p);
+      }
+      if (p.estado === 'ativo' && p.expira <= now) {
+        p.estado = 'expirado';
+        p.fimEm = now;
+        await this.salvarPed(p);
+      }
+      if (p.estado === 'atendido' && !p.entregue) await this.entregarComprador(p);
+      else if ((p.estado === 'expirado' || p.estado === 'cancelado') && !p.reembolsado) await this.reembolsarPedido(p);
+      else if (PED_FINAIS.includes(p.estado) && pedTerminou(p) && now - (p.fimEm ?? now) > GUARDAR_MS) await this.apagarPed(p.id);
     }
     await this.agendar();
   }

@@ -17,11 +17,12 @@ const Profile = lazyTela(() => import('../screens/profile'));
 const Loja = lazyTela(() => import('../screens/loja'));
 const Aparencia = lazyTela(() => import('../screens/aparencia'));
 const Colecao = lazyTela(() => import('../screens/colecao'));
+const Leilao = lazyTela(() => import('../screens/leilao'));
 const Rankings = lazyTela(() => import('../screens/rankings'));
 const Onboarding = lazyTela(() => import('../screens/onboarding'));
 const DesignPage = lazyTela(() => import('../ui/DesignPage').then((m) => ({ default: m.DesignPage })));
 
-export type NavKey = 'home' | 'train' | 'aberturas' | 'play' | 'rankings' | 'colecao' | 'profile';
+export type NavKey = 'home' | 'train' | 'aberturas' | 'play' | 'rankings' | 'colecao' | 'leilao' | 'profile';
 
 export interface Route {
   path: string;
@@ -43,6 +44,7 @@ export const routes: Route[] = [
   { path: '/aberturas', title: 'Aberturas', component: Aberturas, nav: 'aberturas' },
   { path: '/rankings', title: 'Rankings', component: Rankings, nav: 'rankings' },
   { path: '/colecao', title: 'Coleção', component: Colecao, nav: 'colecao' },
+  { path: '/leilao', title: 'Leilão', component: Leilao, nav: 'leilao' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'play' },
   { path: '/amigos', title: 'Amigos', component: Social, nav: 'profile' },
   { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'profile' },
@@ -67,5 +69,6 @@ export const navItems: { key: NavKey; label: string; href: string }[] = [
   { key: 'play', label: 'Jogar', href: '#/play' },
   { key: 'rankings', label: 'Liga', href: '#/rankings' },
   { key: 'colecao', label: 'Coleção', href: '#/colecao' },
+  { key: 'leilao', label: 'Leilão', href: '#/leilao' },
   { key: 'profile', label: 'Perfil', href: '#/profile' },
 ];

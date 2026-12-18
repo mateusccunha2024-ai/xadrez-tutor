@@ -166,7 +166,7 @@ export const PADRAO: Economia = {
   mercado: {
     ativa: true, taxaPct: 10, taxaAnuncio: 5, duracaoH: 48, maxAtivos: 5, comprasDia: 10, esperaH: 72,
     faixas: { comum: { min: 50, max: 300 }, raro: { min: 150, max: 900 }, epico: { min: 400, max: 2400 }, mitico: { min: 1000, max: 6000 }, lendario: { min: 2500, max: 15000 } },
-    nivelMin: 10, diasMin: 7, partidasMin: 3, exigeEmail: true,
+    nivelMin: 3, diasMin: 0, partidasMin: 3, exigeEmail: true,
   },
   // = TROCAS_PADRAO e ENVIO_PADRAO (economia/trocas.ts)
   trocas: { ativa: true, amizadeDias: 3, proporcao: 3, maxItens: 6, maxAbertas: 3, duracaoH: 24, esperaH: 72, nivelMin: 10, diasMin: 7, partidasMin: 3, exigeEmail: true },

@@ -67,12 +67,20 @@ export interface RegrasMercado {
 export interface AnuncioSrv { id: string; apelido: string; itemId: string; raridade: RaridadeSkinSrv; preco: number; expira: number }
 export type EstadoAnuncioSrv = 'ativo' | 'vendendo' | 'vendido' | 'expirado' | 'cancelado';
 export interface MeuAnuncioSrv extends AnuncioSrv { estado: EstadoAnuncioSrv; liquido: number; fimEm?: number }
+/** Pedido de compra: alguém oferece Gold por um item; `liquido` é o que quem entregar recebe. */
+export interface PedidoSrv { id: string; apelido: string; itemId: string; raridade: RaridadeSkinSrv; preco: number; liquido: number; expira: number }
+export type EstadoPedidoSrv = 'ativo' | 'entregando' | 'atendido' | 'expirado' | 'cancelado';
+export interface MeuPedidoSrv extends PedidoSrv { estado: EstadoPedidoSrv; fimEm?: number }
 export interface MercadoSrv {
   aberto: boolean; regras: RegrasMercado; podeUsar: boolean; motivo: string | null; mensagem: string | null;
   comprasHoje: number; vendiveis: Record<string, number>; saldo: number; moedasGanhas: number;
   anuncios: AnuncioSrv[]; meus: MeuAnuncioSrv[]; medias: Record<string, { media: number; vendas: number }>;
+  pedidos: PedidoSrv[]; meusPedidos: MeuPedidoSrv[];
 }
-export interface RespMercado { ok: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number>; devolvido?: boolean; anuncio?: AnuncioSrv | MeuAnuncioSrv }
+export interface RespMercado {
+  ok: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number>;
+  devolvido?: boolean; anuncio?: AnuncioSrv | MeuAnuncioSrv; pedido?: PedidoSrv | MeuPedidoSrv; reembolsado?: boolean;
+}
 
 // ---- Trocas com amigos e Enviar moedas (fase 4): o servidor guarda os itens da proposta e conduz cada envio
 export interface RegrasTrocas { amizadeDias: number; proporcao: number; maxItens: number; maxAbertas: number; duracaoH: number; esperaH: number; nivelMin: number; diasMin: number; partidasMin: number; exigeEmail: boolean }
@@ -112,6 +120,9 @@ export const economia = {
   anunciar: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/anunciar', { itemId, preco: Math.round(preco) }, token),
   comprarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/comprar', { anuncioId }, token),
   cancelarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/cancelar', { anuncioId }, token),
+  pedirItem: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/pedir', { itemId, preco: Math.round(preco) }, token),
+  atenderPedido: (token: string, pedidoId: string) => chamar<RespMercado>('POST', '/online/mercado/atender', { pedidoId }, token),
+  cancelarPedido: (token: string, pedidoId: string) => chamar<RespMercado>('POST', '/online/mercado/cancelar-pedido', { pedidoId }, token),
   trocas: (token: string) => chamar<TrocasSrv>('GET', '/online/trocas', undefined, token),
   trocasAmigo: (token: string, id: string) => chamar<AmigoTrocaveisSrv>('GET', `/online/trocas/amigo?id=${encodeURIComponent(id)}`, undefined, token),
   propor: (token: string, para: string, da: string[], pede: string[]) => chamar<RespTroca>('POST', '/online/trocas/propor', { para, da, pede }, token),
@@ -182,6 +193,12 @@ function anuncioOk(x: unknown): x is AnuncioSrv {
     && Number.isInteger(a.preco) && (a.preco as number) > 0 && typeof a.apelido === 'string';
 }
 
+const ESTADOS_PEDIDO: readonly string[] = ['ativo', 'entregando', 'atendido', 'expirado', 'cancelado'];
+function pedidoOk(x: unknown): x is PedidoSrv {
+  const p = x as Partial<PedidoSrv> | null;
+  return anuncioOk(x) && Number.isInteger(p!.liquido) && (p!.liquido as number) >= 0 && (p!.liquido as number) <= (p!.preco as number);
+}
+
 /** Valida a resposta de GET /online/mercado (anúncios malformados saem; regras ausentes = mercado fechado). */
 export function normalizarMercado(raw: unknown): MercadoSrv | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -199,6 +216,8 @@ export function normalizarMercado(raw: unknown): MercadoSrv | null {
     anuncios: Array.isArray(m.anuncios) ? m.anuncios.filter(anuncioOk) : [],
     meus: Array.isArray(m.meus) ? m.meus.filter((a): a is MeuAnuncioSrv => anuncioOk(a) && ESTADOS_ANUNCIO.includes((a as MeuAnuncioSrv).estado) && Number.isFinite((a as MeuAnuncioSrv).liquido)) : [],
     medias,
+    pedidos: Array.isArray(m.pedidos) ? m.pedidos.filter(pedidoOk) : [],
+    meusPedidos: Array.isArray(m.meusPedidos) ? m.meusPedidos.filter((p): p is MeuPedidoSrv => pedidoOk(p) && ESTADOS_PEDIDO.includes((p as MeuPedidoSrv).estado)) : [],
   };
 }
 
@@ -303,10 +322,13 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
   if (motivo.startsWith('mercado:')) {
     const [, tipo, id = ''] = motivo.split(':');
     const nome = nomeItem?.(id) ?? id;
-    if (tipo === 'compra') return `Compra no mercado: ${nome}`;
-    if (tipo === 'venda') return `Venda no mercado: ${nome}`;
-    if (tipo === 'anuncio') return `Anúncio no mercado: ${nome}`;
+    if (tipo === 'compra') return `Compra no Leilão: ${nome}`;
+    if (tipo === 'venda') return `Venda no Leilão: ${nome}`;
+    if (tipo === 'anuncio') return `Anúncio no Leilão: ${nome}`;
     if (tipo === 'devolucao') return `Anúncio devolvido: ${nome}`;
+    if (tipo === 'pedido') return `Pedido de compra: ${nome}`;
+    if (tipo === 'pedidotaxa') return `Taxa do pedido de compra: ${nome}`;
+    if (tipo === 'reembolso') return `Pedido de compra devolvido: ${nome}`;
   }
   if (motivo.startsWith('envio:')) {
     const [, tipo, quem = '?', frase] = motivo.split(':');

@@ -33,6 +33,7 @@ export const MENU_PC: { href: string; label: string; tecla: string }[] = [
   { href: '#/rankings', label: 'Liga', tecla: '5' },
   { href: '#/amigos', label: 'Amigos', tecla: '6' },
   { href: '#/colecao', label: 'Coleção', tecla: '7' },
+  { href: '#/leilao', label: 'Leilão', tecla: 'L' },
   { href: '#/loja', label: 'Loja', tecla: '8' },
   { href: '#/profile', label: 'Perfil', tecla: '9' },
 ];
@@ -40,7 +41,7 @@ export const MENU_PC: { href: string; label: string; tecla: string }[] = [
 /** Para onde a tecla leva, ou null. Em partida os atalhos ficam desligados (sair sem querer perde o jogo). */
 export function destinoDoAtalho(tecla: string, rota: string): string | null {
   if (rota === '/play' || rota === '/online') return null;
-  const menu = MENU_PC.find((m) => m.tecla === tecla);
+  const menu = MENU_PC.find((m) => m.tecla.toLowerCase() === tecla.toLowerCase());
   if (menu) return menu.href;
   if (rota !== '/') return null;
   return { o: '#/online', b: '#/bots', a: '#/play?opp=amigo', p: '#/train?aba=puzzles' }[tecla.toLowerCase()] ?? null;
