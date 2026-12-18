@@ -1,4 +1,4 @@
-// Anunciar uma cópia da Coleção no Leilão entre jogadores. O preço fica dentro da faixa da raridade;
+// Anunciar uma cópia da Coleção no Leilão entre jogadores. O jogador escolhe o preço (Gold inteiro, de 1 ao limite técnico);
 // a tela mostra a taxa e quanto a pessoa recebe antes de confirmar. Aberto pela ficha do item na Coleção.
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Modal } from '../../ui';
@@ -6,15 +6,14 @@ import { ApiError, lerConta } from '../../online/api';
 import { economia, liquidoVenda, normalizarMercado, type MercadoSrv, type RespMercado } from '../../online/economia';
 import { NOME_RARIDADE, type Skin } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
-import { textoRequisitos } from './leilaoTextos';
+import { PRECO_MAX_LEILAO, precoLeilaoValido, textoRequisitos } from './leilaoTextos';
 
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 
-/** Preço sugerido: a média da semana, se houver, senão o mínimo da faixa; sempre dentro da faixa. */
+/** Preço sugerido (o jogador pode trocar): a média da semana, se houver, senão o preço de referência da raridade. */
 export function precoSugerido(m: Pick<MercadoSrv, 'regras' | 'medias'>, s: Pick<Skin, 'id' | 'r'>): number {
-  const f = m.regras.faixas[s.r];
   const media = m.medias[s.id]?.media;
-  return Math.min(f.max, Math.max(f.min, Math.round(media ?? f.min)));
+  return Math.min(PRECO_MAX_LEILAO, Math.max(1, Math.round(media ?? m.regras.faixas[s.r].min)));
 }
 
 export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; onClose: () => void; onAnunciado: (r: RespMercado, texto: string) => void }) {
@@ -34,9 +33,8 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
     }).catch(() => setErro('Não deu para abrir o Leilão agora. Tente de novo daqui a pouco.'));
   }, [s.id]);
 
-  const f = m?.regras.faixas[s.r];
   const n = Number(preco);
-  const valido = !!f && Number.isInteger(n) && n >= f.min && n <= f.max;
+  const valido = preco.trim() !== '' && precoLeilaoValido(n);
   const vendiveis = m?.vendiveis[s.id] ?? 0;
   const pode = !!m && m.podeUsar && vendiveis > 0 && m.moedasGanhas >= m.regras.taxaAnuncio;
 
@@ -67,16 +65,16 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
         {m && !m.podeUsar && <p class="lj-nota">{m.mensagem} {textoRequisitos(m)}</p>}
         {m && m.podeUsar && vendiveis === 0 && <p class="lj-nota">Nenhuma cópia desse item pode ir ao Leilão agora. Itens presos à conta não vão, e itens comprados no Leilão esperam {m.regras.esperaH} horas para voltar.</p>}
         {m && m.podeUsar && vendiveis > 0 && m.moedasGanhas < m.regras.taxaAnuncio && <p class="lj-nota">Anunciar custa {m.regras.taxaAnuncio} Gold, e você tem {fmt(m.moedasGanhas)}.</p>}
-        {m && pode && f && (
+        {m && pode && (
           <>
             <label class="lj-mc__preco">
-              <span>Preço (de {fmt(f.min)} a {fmt(f.max)} Gold)</span>
-              <input type="number" inputMode="numeric" min={f.min} max={f.max} step={1} value={preco} onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} aria-invalid={!valido} />
+              <span>Preço em Gold (você escolhe)</span>
+              <input type="number" inputMode="numeric" min={1} max={PRECO_MAX_LEILAO} step={1} value={preco} onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} aria-invalid={!valido} />
             </label>
             {m.medias[s.id] && <p class="lj-nota">Vendido por {fmt(m.medias[s.id].media)} Gold em média nos últimos 7 dias.</p>}
             {valido
               ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, m.regras.taxaPct))} Gold</b> ({m.regras.taxaPct}% fica com o jogo). Anunciar custa {m.regras.taxaAnuncio} Gold agora.</p>
-              : <p class="lj-msg">Escolha um preço entre {fmt(f.min)} e {fmt(f.max)} Gold.</p>}
+              : <p class="lj-msg">Escolha um preço em Gold, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}
             <p class="lj-nota">Uma cópia sai da sua Coleção enquanto o anúncio estiver no ar ({m.regras.duracaoH} horas). Se ninguém comprar, ou se você cancelar, ela volta.</p>
           </>
         )}

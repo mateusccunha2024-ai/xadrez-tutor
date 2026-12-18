@@ -4,10 +4,11 @@
  * têm `await`, cada operação é atômica (nunca saldo negativo, nunca compra em dobro, nunca resgate em dobro).
  */
 import { contarDiario, contarVitoriaBau, darGratis, darPremio, type BausRec } from './baus';
-import type { LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
+import type { CurvaNivel, LimiteEvento, MissaoDef, TipoEvento } from './catalogo';
 import type { BotsRec } from './bots';
 import type { MercadoRec } from './mercado';
 import type { TrocasRec } from './trocas';
+import { ganharXp, type BauNivelLog, type PasseRec } from './passe';
 
 export interface Permissoes {
   ilimitado?: boolean;
@@ -61,6 +62,14 @@ export interface EcoCampos {
   fichas?: number;
   /** Trocas diretas e envio de moedas: passos já feitos, contadores do dia/semana e moedas recebidas travadas. Ver economia/trocas.ts. */
   trocas?: TrocasRec;
+  /** Trilha da semana (passe gratuito). Ver economia/passe.ts. */
+  passe?: PasseRec;
+  /** Maior nível que já deu baú (contas antigas começam do nível que tinham: sem baús retroativos). */
+  nivelPremiado?: number;
+  /** Últimos baús ganhos por subir de nível. */
+  bausNivel?: BauNivelLog[];
+  /** XP de partidas já dado hoje (teto diário). */
+  xpPartidas?: { dia: string; xp: number };
 }
 
 export const MAX_HISTORICO_MOEDAS = 50;
@@ -286,8 +295,8 @@ export function absorverPendentes(c: EcoCampos, defs: MissoesDoDia, limites: Rec
 
 /** Resgata uma missão pronta (uma vez só): moedas × multiplicador do evento + XP. */
 export function resgatarMissao(
-  c: EcoCampos, id: string, defs: MissoesDoDia, mult: number, dia: string, semana: string, now: number, teto = Infinity,
-): { ok: true; moedas: number; xp: number; saldo: number; xpTotal: number; limitado: boolean } | Falha {
+  c: EcoCampos, id: string, defs: MissoesDoDia, mult: number, dia: string, semana: string, now: number, teto = Infinity, curva?: CurvaNivel,
+): { ok: true; moedas: number; xp: number; saldo: number; xpTotal: number; limitado: boolean; bausNivel: BauNivelLog[] } | Falha {
   const m = rolarMissoes(c, defs, dia, semana);
   const a = achar(m, defs, id);
   if (!a) return falha('missao_inexistente', 404);
@@ -301,8 +310,8 @@ export function resgatarMissao(
   // baú: cada missão da semana dá um Real; completar todas as do dia dá um de Madeira
   if (defs.semanais.some((d) => d.id === id)) { darPremio(c, 'real'); darFicha(c); } // missão da semana também dá 1 ficha de troca
   else if (defs.diarias.every((d) => m.diarias.find((x) => x.id === d.id)?.resgatada)) darGratis(c, dia);
-  const xpTotal = (c.xp = (c.xp ?? 0) + a.def.xp);
-  return { ok: true, moedas, xp: a.def.xp, saldo: saldoDe(c), xpTotal, limitado: moedas < devido };
+  const x = ganharXp(c, a.def.xp, now, curva); // nível (com baús de nível) e trilha da semana
+  return { ok: true, moedas, xp: a.def.xp, saldo: saldoDe(c), xpTotal: x.xpTotal, limitado: moedas < devido, bausNivel: x.bausNivel };
 }
 
 // ---------------------------------------------------------------- compra de moedas (Play)
@@ -329,13 +338,13 @@ export function estornarCompra(c: EcoCampos, hash: string, qtd: number, now: num
 // ---------------------------------------------------------------- baú diário grátis
 
 /** Abre o baú do dia (uma vez só por dia de Brasília): moedas + XP já sorteados pelo Worker. Não passa pelo teto de missões nem pelo evento. */
-export function abrirBau(c: EcoCampos, dia: string, moedas: number, xp: number, now: number): { ok: true; saldo: number; xpTotal: number } | Falha {
+export function abrirBau(c: EcoCampos, dia: string, moedas: number, xp: number, now: number, curva?: CurvaNivel): { ok: true; saldo: number; xpTotal: number; bausNivel: BauNivelLog[] } | Falha {
   if (c.bauDia === dia) return falha('ja_aberto', 409);
   if (!Number.isInteger(moedas) || moedas <= 0 || moedas > MAX_MOEDAS || !Number.isInteger(xp) || xp < 0 || xp > 10_000_000) return falha('quantia_invalida', 400);
   const r = creditar(c, moedas, 'Baú diário', now);
   if (!r.ok) return r;
   c.bauDia = dia;
   contarDiario(c, dia);
-  c.xp = (c.xp ?? 0) + xp;
-  return { ok: true, saldo: r.saldo, xpTotal: c.xp };
+  const x = ganharXp(c, xp, now, curva);
+  return { ok: true, saldo: r.saldo, xpTotal: x.xpTotal, bausNivel: x.bausNivel };
 }

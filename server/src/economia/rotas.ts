@@ -11,7 +11,7 @@ import { donoDaCompra } from './estorno';
 import { ofertasDaRodada, rodadaDe } from './vitrine';
 import { ehTipoBau, type TipoBau } from './skins';
 import { mercadoStub } from './mercado-do';
-import type { MercadoDef } from './mercado';
+import { PRECO_MAX_LEILAO, precoLeilaoValido, type MercadoDef } from './mercado';
 import { trocasStub } from './trocas-do';
 import { FRASES_ENVIO, liquidoEnvio, taxaEnvio, type EnvioDef, type TrocasDef } from './trocas';
 import { contaPorApelido } from '../online/jogos';
@@ -55,6 +55,10 @@ const MSGS: Record<string, string> = {
   item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
   quantia_invalida: 'Quantidade inválida.',
   rating_invalido: 'Bot inválido.',
+  degrau_invalido: 'Degrau inválido.',
+  degrau_bloqueado: 'Você ainda não chegou nesse degrau da trilha.',
+  ja_coletado: 'Você já pegou esse prêmio.',
+  nada_para_coletar: 'Não há prêmios para pegar agora. Jogue mais um pouco!',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -72,7 +76,7 @@ const doConta = async (env: Env, id: string, rota: string, body: unknown) => {
 /** O que o DO precisa saber do dia: datas e as missões que valem hoje. */
 export function ctxMissoes(eco: Economia, now: number) {
   const m = missoesDeHoje(eco, now);
-  return { dia: diaBR(now), semana: semanaBR(now), diarias: m.diarias, semanais: m.semanais, limites: eco.limites };
+  return { dia: diaBR(now), semana: semanaBR(now), diarias: m.diarias, semanais: m.semanais, limites: eco.limites, nivel: eco.nivel, copias: eco.copias };
 }
 const eventoPublico = (eco: Economia, now: number) => {
   const e = eventoAtivo(eco, now);
@@ -91,6 +95,8 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
     copias: (d.copias ?? {}) as Record<string, number>,
     xp: d.xp as number,
     nivel: nivelPorXp(d.xp, e.nivel),
+    /** Trilha da semana e baús por nível (economia/passe.ts). */
+    passe: d.passe,
     permissoes: permissoesEfetivas(d.permissoes, now),
     missoes: { dia: diaBR(now), semana: semanaBR(now), diarias: d.missoes.diarias, semanais: d.missoes.semanais },
     evento: eventoPublico(e, now),
@@ -125,7 +131,7 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
     case 'so_moedas_ganhas': return 'No Leilão só vale Gold, a moeda ganha jogando.';
     case 'item_em_espera': return `Item comprado no Leilão pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
     case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao Leilão.';
-    case 'preco_fora_da_faixa': return `O preço precisa ficar entre ${extra.faixa?.min ?? '?'} e ${extra.faixa?.max ?? '?'} Gold.`;
+    case 'preco_invalido': return `O preço precisa ser um número inteiro de Gold, de 1 a ${(extra.max ?? PRECO_MAX_LEILAO).toLocaleString('pt-BR')}.`;
     case 'limite_anuncios': return `Você já tem ${d.maxAtivos} anúncios no ar.`;
     case 'limite_compras': return `Você já fez ${d.comprasDia} compras no Leilão hoje. Volte amanhã!`;
     case 'mercado_cheio': return 'O Leilão está lotado agora. Tente mais tarde.';
@@ -145,7 +151,7 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
   }
 }
 const falhaMercado = (codigo: string, status: number, d: MercadoDef, cors: Cors, extra: Record<string, any> = {}) =>
-  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.faixa ? { faixa: extra.faixa } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}) }, status, cors);
+  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.max ? { max: extra.max } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}) }, status, cors);
 
 /** Regras do mercado que o app mostra. */
 const regrasMercado = (d: MercadoDef) => ({
@@ -258,7 +264,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado|trocas|envio)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado|trocas|envio|passe)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -321,7 +327,7 @@ export async function handleEconomia(
     const tipo = b.tipo as TipoEvento;
     const r = await doConta(env, eu.id, 'progresso', { ...ctxMissoes(eco, now), tipo, n: b.n, limite: eco.limites[tipo] });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, aplicado: r.j.aplicado, limiteDia: r.j.limiteDia, missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
+    return resp({ ok: true, aplicado: r.j.aplicado, limiteDia: r.j.limiteDia, xp: r.j.xp, ganhouXp: r.j.ganhouXp ?? 0, bausNivel: r.j.bausNivel ?? [], missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
   }
 
   if (path === '/online/missoes/resgatar' && metodo === 'POST') {
@@ -330,18 +336,29 @@ export async function handleEconomia(
     const eco = await carregarEconomia(env);
     const r = await doConta(env, eu.id, 'resgatar', { ...ctxMissoes(eco, now), missaoId: b.missaoId, mult: multiplicadorMoedas(eco, now), teto: eco.tetoMoedasDia });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, limitadoPeloTeto: r.j.limitadoPeloTeto, ganhou: r.j.ganhou, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), multiplicador: multiplicadorMoedas(eco, now), missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
+    return resp({ ok: true, limitadoPeloTeto: r.j.limitadoPeloTeto, ganhou: r.j.ganhou, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), bausNivel: r.j.bausNivel ?? [], multiplicador: multiplicadorMoedas(eco, now), missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
   }
 
   if (path === '/online/bau' && metodo === 'POST') {
     const eco = await carregarEconomia(env);
     const rnd = deps.random ?? (() => crypto.getRandomValues(new Uint32Array(1))[0] / 4_294_967_296);
     const g = sortearBau(eco.bau, rnd(), rnd());
-    const r = await doConta(env, eu.id, 'bau', { dia: diaBR(now), moedas: g.moedas, xp: g.xp });
+    const r = await doConta(env, eu.id, 'bau', { dia: diaBR(now), moedas: g.moedas, xp: g.xp, nivel: eco.nivel });
     const proximoEm = proximoDiaBR(now);
     if (r.status === 409) return resp({ erro: MSGS.ja_aberto, codigo: 'ja_aberto', proximoEm }, 409, cors);
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
+    return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), bausNivel: r.j.bausNivel ?? [], proximoEm }, 200, cors);
+  }
+
+  if (path === '/online/passe/coletar' && metodo === 'POST') {
+    // {degrau}: pega o prêmio de um degrau da trilha da semana já alcançado (0 = todos os que faltam)
+    const b = await corpo(request);
+    if (!b || typeof b.degrau !== 'number' || !Number.isInteger(b.degrau) || b.degrau < 0 || b.degrau > 100) return falha('degrau_invalido', 400, cors);
+    if (!(await counterOp(env, `passe:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    const eco = await carregarEconomia(env);
+    const r = await doConta(env, eu.id, 'passe/coletar', { degrau: b.degrau, copias: eco.copias, nivel: eco.nivel, dia: diaBR(now) });
+    if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
+    return resp({ ok: true, ...r.j }, 200, cors);
   }
 
   if (path === '/online/mercado' || path.startsWith('/online/mercado/')) {
@@ -368,7 +385,8 @@ export async function handleEconomia(
     if (!(await counterOp(env, `mercado:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
     let r: { status: number; j: any };
     if (path === '/online/mercado/anunciar') {
-      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId) || typeof b.preco !== 'number' || !Number.isInteger(b.preco)) return falha('corpo_invalido', 400, cors);
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.preco)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
       r = await mercadoDo(env, 'anunciar', { vendedor: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel });
     } else if (path === '/online/mercado/comprar') {
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
@@ -377,7 +395,8 @@ export async function handleEconomia(
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
       r = await mercadoDo(env, 'cancelar', { vendedor: eu.id, anuncioId: b.anuncioId });
     } else if (path === '/online/mercado/pedir') {
-      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId) || typeof b.preco !== 'number' || !Number.isInteger(b.preco)) return falha('corpo_invalido', 400, cors);
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.preco)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
       r = await mercadoDo(env, 'pedir', { comprador: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, dia: diaBR(now), copias: eco.copias });
     } else if (path === '/online/mercado/atender') {
       if (typeof b.pedidoId !== 'string' || !ID_ANUNCIO_RE.test(b.pedidoId)) return falha('corpo_invalido', 400, cors);

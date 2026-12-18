@@ -28,7 +28,7 @@ import { dispararConfete } from '../../ui/Confete';
 import { diaFechado, feitosDe, lerAula, marcarComemorou, previaAmanha, type AulaEstado, type TipoAula } from '../../progress/aulaHoje';
 import { DiaFechado } from './DiaFechado';
 import { SemanaSequencia } from './SemanaSequencia';
-import { MissoesMini, TabuleiroMini } from './CartoesInicio';
+import { MissoesMini, TabuleiroMini, TrilhaMini } from './CartoesInicio';
 import { partesSaudacao } from './inicio';
 import { faixaAtual, proximoPasso, type Faixa, type Passo } from '../../progress/caminho';
 import { contarEvento } from '../../platform/metricas';
@@ -342,6 +342,7 @@ function HomeScreen() {
           {b_aula}
           {ve('liga') && <LigaMini mini />}
           {ve('missoes') && <MissoesMini />}
+          {ve('missoes') && <TrilhaMini />}
           <AmigosPC />
         </aside>
         {festa}
@@ -364,6 +365,7 @@ function HomeScreen() {
         {ve('liga') && <LigaMini mini />}
         {ve('missoes') && <MissoesMini />}
       </div>
+      {ve('missoes') && <TrilhaMini />}
       {b_semana}
       {b_aula}
       {b_extras}

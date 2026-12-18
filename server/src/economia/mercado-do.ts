@@ -15,7 +15,7 @@ import type { Env } from '../types';
 import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { contaStub } from '../online/jogos';
-import { liquidoDe, mercadoDoCorpo } from './mercado';
+import { liquidoDe, mercadoDoCorpo, precoLeilaoValido, PRECO_MAX_LEILAO } from './mercado';
 import { skinPorId, type RaridadeSkin } from './skins';
 
 export type EstadoAnuncio = 'pendente' | 'ativo' | 'vendendo' | 'vendido' | 'expirado' | 'cancelado';
@@ -240,8 +240,8 @@ export class Mercado {
         const vendedor = String(b.vendedor ?? '');
         const s = typeof b.itemId === 'string' ? skinPorId(b.itemId) : undefined;
         if (!vendedor || !s) return jsonRes({ codigo: 'item_inexistente' }, 404);
-        const faixa = def.faixas[s.r];
-        if (typeof b.preco !== 'number' || !Number.isInteger(b.preco) || b.preco < faixa.min || b.preco > faixa.max) return jsonRes({ codigo: 'preco_fora_da_faixa', faixa }, 400);
+        // o jogador escolhe o preço: só precisa ser Gold inteiro, de 1 ao limite técnico
+        if (!precoLeilaoValido(b.preco)) return jsonRes({ codigo: 'preco_invalido', max: PRECO_MAX_LEILAO }, 400);
         const noAr = [...mapa.values()].filter((a) => NO_AR.includes(a.estado));
         if (noAr.filter((a) => a.vendedor === vendedor).length >= def.maxAtivos) return jsonRes({ codigo: 'limite_anuncios', max: def.maxAtivos }, 429);
         if (noAr.length >= MAX_ANUNCIOS) return jsonRes({ codigo: 'mercado_cheio' }, 503);
@@ -319,8 +319,8 @@ export class Mercado {
         const comprador = String(b.comprador ?? '');
         const s = typeof b.itemId === 'string' ? skinPorId(b.itemId) : undefined;
         if (!comprador || !s) return jsonRes({ codigo: 'item_inexistente' }, 404);
-        const faixa = def.faixas[s.r];
-        if (typeof b.preco !== 'number' || !Number.isInteger(b.preco) || b.preco < faixa.min || b.preco > faixa.max) return jsonRes({ codigo: 'preco_fora_da_faixa', faixa }, 400);
+        // o jogador escolhe o preço: só precisa ser Gold inteiro, de 1 ao limite técnico
+        if (!precoLeilaoValido(b.preco)) return jsonRes({ codigo: 'preco_invalido', max: PRECO_MAX_LEILAO }, 400);
         // já tem à venda pelo preço oferecido ou menos: melhor comprar o anúncio (quem pede nunca paga a mais)
         const barato = [...mapa.values()].filter((a) => a.estado === 'ativo' && a.expira > now && a.itemId === s.id && a.vendedor !== comprador && a.preco <= b.preco)
           .sort((x, y) => x.preco - y.preco || x.criado - y.criado)[0];
