@@ -1,7 +1,8 @@
 // Jornada (Fase M3): barra de XP, "+XP" voando, tela "Subiu de nível!", missões diárias/semanais e baú diário grátis.
 // Moedas e XP de missões vêm do servidor (só mostramos). Sem conta/offline nada trava: avisamos com calma e seguimos.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BauPalco, Contador, dispararConfete, Icone, NivelPalco, voarAte } from '../../ui';
+import { BauPalco, Contador, dispararConfete, Icone, NivelPalco, premiosBasicos, RecompensaPalco, voarAte } from '../../ui';
+import BauArte from '../colecao/BauArte';
 import type { RespBau } from '../../online/economia';
 import { JORNADA_KEY, metaCurta, nivelPorXp, textoCombo, type SubiuNivel } from '../../progress/jornada';
 import {
@@ -124,6 +125,7 @@ export function SubiuNivelModal({ subiu, onClose }: { subiu: SubiuNivel; onClose
 // ---------------------------------------------------------------- baú diário (servidor)
 
 const ROTULO_RARIDADE: Record<RaridadeBau, string> = { comum: 'comum', boa: 'boa', rara: 'rara', lendaria: 'lendária' };
+const BAU_DO_DIA = { comum: 'madeira', boa: 'prata', rara: 'real', lendaria: 'mestre' } as const;
 
 /** Baú grátis do dia: o servidor sorteia e credita. Sem conta, só convida a entrar. */
 export function BauDiario() {
@@ -193,7 +195,8 @@ export function BauDiario() {
     <section class="jx-bau" aria-labelledby="jx-bau-t">
       <button ref={btn} type="button" class={`jx-bau__btn${abrindo ? ' jx-bau__btn--abrindo' : ''}${aberto ? ' jx-bau__btn--aberto' : ''}${rar ? ` jx-bau__btn--${rar}` : ''}`} onClick={abrir} disabled={!conta || aberto || abrindo || !carregado}
         aria-label={!conta ? 'Baú diário: entre na conta para abrir' : aberto ? 'Baú de hoje já aberto' : 'Abrir o baú grátis de hoje'}>
-        <Icone de={aberto ? 'star-fill' : 'star'} size={28} />
+        <BauArte tipo={rar ? BAU_DO_DIA[rar] : 'madeira'} size={52} />
+        {!aberto && conta && carregado && <span class="jx-bau__brilho" aria-hidden="true" />}
       </button>
       <div>
         <h3 id="jx-bau-t" class="jx-bau__t">Baú de hoje</h3>
@@ -238,6 +241,15 @@ export function PainelMissoes() {
   const setMsg = (t: string) => setMsgRaw(t + (nMsg.current++ % 2 ? '​' : '')); // texto igual de novo ainda é anunciado
   const vivo = useRef(true);
   const permitido = missoesPermitidas();
+  // missão resgatada: a tela de recompensa abre primeiro; o "+N" voando para o saldo e a barra vem ao fechar
+  const [festa, setFesta] = useState<{ texto: string; semanal: boolean; moedas: number; xp: number; el: HTMLElement } | null>(null);
+  const fecharFesta = () => {
+    const f = festa;
+    setFesta(null);
+    if (!f || !f.el.isConnected) return;
+    if (f.moedas > 0) voarAte({ texto: `+${f.moedas}`, de: f.el, para: `#${ID_MOEDAS}`, tom: 'moeda' });
+    if (f.xp > 0) voarAte({ texto: `+${f.xp} XP`, de: f.el, para: `#${ID_BARRA_XP}`, tom: 'xp' });
+  };
 
   const carregar = async () => {
     const token = lerConta()?.token;
@@ -267,8 +279,8 @@ export function PainelMissoes() {
       if (!vivo.current) return;
       setEst((e) => (e.t === 'ok' ? { t: 'ok', c: { ...e.c, moedas: r.saldo, xp: r.xp, nivel: r.nivel, missoes: normalizarCarteira({ ...e.c, missoes: r.missoes })!.missoes } } : e));
       guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
-      if (r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: el, para: `#${ID_MOEDAS}`, tom: 'moeda' });
-      if (r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: el, para: `#${ID_BARRA_XP}`, tom: 'xp' });
+      const semanal = est.t === 'ok' && est.c.missoes.semanais.some((x) => x.id === m.id);
+      setFesta({ texto: m.texto, semanal, moedas: r.ganhou.moedas, xp: r.ganhou.xp, el });
       setMsg(`Missão resgatada: ${r.ganhou.moedas} Gold e ${r.ganhou.xp} XP.`);
       creditarXpServidor(r.xp, r.ganhou.xp); // atualiza a barra e abre a tela de nível, se subiu
     } catch (e) {
@@ -300,6 +312,11 @@ export function PainelMissoes() {
       </>)}
       <div class="sr-only" role="status" aria-live="polite">{msg}</div>
       {msg && <p class="jx-missoes__msg" aria-hidden="true">{msg}</p>}
+      {festa && (
+        <RecompensaPalco titulo="Missão concluída!" selo={festa.semanal ? 'Missão da semana' : 'Missão do dia'} detalhe={festa.texto}
+          icone={festa.semanal ? 'trophy' : 'target'} cor={festa.semanal ? '#f0c14b' : '#5fcf73'} forca={festa.semanal ? 2 : 0}
+          premios={premiosBasicos(festa.moedas, festa.xp)} onFechar={fecharFesta} />
+      )}
     </section>
   );
 }

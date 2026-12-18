@@ -2,8 +2,9 @@
 import { Icone } from '../icons';
 import { PRIORIDADE } from './fila';
 import { Palco } from './Palco';
+import { RecompensaPalco } from './Recompensa';
+import { BAU_DA_RARIDADE, COR_RESGATE, FORCA_RESGATE, premiosBasicos, type RaridadeResgate } from './recompensa';
 
-type Estilo = Record<string, string>;
 
 // ---------------------------------------------------------------- subiu de nível
 
@@ -40,11 +41,11 @@ export function NivelPalco({ nivel, subiu, desbloqueou = [], onFechar, aoAbrir }
   );
 }
 
-// ---------------------------------------------------------------- baú
+// ---------------------------------------------------------------- baú (do dia e da liga)
 
-export type CorBau = 'comum' | 'boa' | 'rara' | 'lendaria' | 'liga';
+export type CorBau = RaridadeResgate;
 /** Cor da luz por raridade: comum verde, boa azul, rara roxo, lendária (e liga) dourado. */
-export const COR_BAU: Record<CorBau, string> = { comum: '#5fcf73', boa: '#5aa9ff', rara: '#b26eff', lendaria: '#f0c14b', liga: '#f0c14b' };
+export const COR_BAU: Record<CorBau, string> = COR_RESGATE;
 const ROT_BAU: Record<CorBau, string> = { comum: 'Comum', boa: 'Boa', rara: 'Rara', lendaria: 'Lendária', liga: 'Baú da liga' };
 
 export interface BauFxProps {
@@ -56,24 +57,13 @@ export interface BauFxProps {
   aoAbrir?: () => void;
 }
 
+/** Baú do dia e da liga: o baú de verdade cai, treme, estoura e os prêmios saltam contando (ver Recompensa). */
 export function BauPalco({ raridade, moedas, xp = 0, titulo, onFechar, aoAbrir }: BauFxProps) {
-  const cor = COR_BAU[raridade] ?? COR_BAU.comum;
-  const nome = titulo ?? (raridade === 'liga' ? 'Baú da liga' : `Baú ${ROT_BAU[raridade].toLowerCase()}`);
+  const r: CorBau = raridade in COR_BAU ? raridade : 'comum';
+  const nome = titulo ?? (r === 'liga' ? 'Baú da liga' : `Baú ${ROT_BAU[r].toLowerCase()}`);
   return (
-    <Palco rotulo={`${nome} aberto`} onFechar={onFechar} aoAbrir={aoAbrir} som="bau" classe="fx-bau">
-      <div class="fx-bau__palco" style={{ '--fx-cor': cor } as Estilo}>
-        <div class="fx-bau__raios" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} class="fx-bau__raio" style={{ transform: `rotate(${i * 30}deg)` }} />)}</div>
-        <div class="fx-bau__flash fx-some" aria-hidden="true" />
-        <div class="fx-bau__bau fx-some" aria-hidden="true"><div class="fx-bau__treme"><i class="fx-bau__tampa" /><i class="fx-bau__caixa" /><i class="fx-bau__trava" /></div></div>
-        <div class="fx-bau__carta">
-          <span class="fx-rot fx-bau__rar">{ROT_BAU[raridade]}</span>
-          <span class="fx-bau__ico" aria-hidden="true"><Icone de="star-fill" size={56} /></span>
-          <span class="fx-bau__nome">{nome}</span>
-          {moedas > 0 && <span class="fx-bau__val">+{moedas} Gold</span>}
-          {xp > 0 && <span class="fx-bau__val">+{xp} XP</span>}
-        </div>
-      </div>
-    </Palco>
+    <RecompensaPalco titulo={nome} selo={r === 'liga' ? 'Liga' : ROT_BAU[r]} bau={BAU_DA_RARIDADE[r]} cor={COR_BAU[r]} forca={FORCA_RESGATE[r]}
+      premios={premiosBasicos(moedas, xp)} onFechar={onFechar} aoAbrir={aoAbrir} />
   );
 }
 
