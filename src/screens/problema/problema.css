@@ -1,0 +1,37 @@
+/* Problema do dia: ranking dos mais rápidos e o cartão de resultado (sem relógio correndo). */
+.pd-sub { margin-top: -0.25rem; }
+.pd-msg { text-align: center; font-weight: 600; min-height: 1.5em; }
+.pd-msg--erro { color: var(--danger, #c0392b); animation: pd-tremor 320ms ease-out; }
+.pd-tab--feito { animation: pd-brilho 900ms ease-out; border-radius: var(--radius, 12px); }
+
+.pd-res { text-align: center; display: grid; gap: 0.25rem; animation: pd-salta 520ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.pd-res__titulo { font-weight: 700; font-size: 1.1rem; margin: 0; }
+.pd-res__tempo { font-size: 2.4rem; font-weight: 800; margin: 0; color: var(--accent, #2e7d32); font-variant-numeric: tabular-nums; }
+.pd-res__pos { font-weight: 700; margin: 0; }
+.pd-res__gold { margin: 0; font-weight: 800; color: var(--gold, #c99700); animation: pd-sobe 700ms 250ms ease-out both; }
+
+.pd-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.pd-rank__linha { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border-radius: 10px; background: var(--surface-2, rgba(0, 0, 0, 0.04)); animation: pd-entra 360ms ease-out both; }
+.pd-rank__linha:nth-child(2) { animation-delay: 40ms; }
+.pd-rank__linha:nth-child(3) { animation-delay: 80ms; }
+.pd-rank__linha:nth-child(n + 4) { animation-delay: 120ms; }
+.pd-rank__linha--p1 .pd-rank__pos { color: #c99700; }
+.pd-rank__linha--p2 .pd-rank__pos { color: #8a8f98; }
+.pd-rank__linha--p3 .pd-rank__pos { color: #b0703a; }
+.pd-rank__linha--eu { outline: 2px solid var(--accent, #2e7d32); }
+.pd-rank__pos { font-weight: 800; }
+.pd-rank__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-rank__tempo { font-variant-numeric: tabular-nums; font-weight: 600; }
+.pd-rank__voce { font-weight: 600; margin: 0.5rem 0 0; }
+.pd-rank__total { margin: 0.5rem 0 0; }
+
+@keyframes pd-salta { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pd-sobe { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pd-entra { from { transform: translateX(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pd-tremor { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes pd-brilho { 0% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.6); } 100% { box-shadow: 0 0 0 18px rgba(255, 215, 0, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-res, .pd-res__gold, .pd-rank__linha, .pd-msg--erro, .pd-tab--feito { animation: none; }
+}
+html.sem-animacao .pd-res, html.sem-animacao .pd-res__gold, html.sem-animacao .pd-rank__linha, html.sem-animacao .pd-msg--erro, html.sem-animacao .pd-tab--feito { animation: none; }

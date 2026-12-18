@@ -19,6 +19,7 @@ const Aparencia = lazyTela(() => import('../screens/aparencia'));
 const Colecao = lazyTela(() => import('../screens/colecao'));
 const Leilao = lazyTela(() => import('../screens/leilao'));
 const Trilha = lazyTela(() => import('../screens/trilha'));
+const ProblemaDoDia = lazyTela(() => import('../screens/problema'));
 const Rankings = lazyTela(() => import('../screens/rankings'));
 const Onboarding = lazyTela(() => import('../screens/onboarding'));
 const DesignPage = lazyTela(() => import('../ui/DesignPage').then((m) => ({ default: m.DesignPage })));
@@ -47,6 +48,7 @@ export const routes: Route[] = [
   { path: '/colecao', title: 'Coleção', component: Colecao, nav: 'colecao' },
   { path: '/leilao', title: 'Leilão', component: Leilao, nav: 'leilao' },
   { path: '/trilha', title: 'Trilha da semana', component: Trilha, nav: 'home' },
+  { path: '/problema', title: 'Problema do dia', component: ProblemaDoDia, nav: 'home' },
   { path: '/chesscom', title: 'Chess.com', component: Chesscom, nav: 'play' },
   { path: '/amigos', title: 'Amigos', component: Social, nav: 'profile' },
   { path: '/assistir', title: 'Assistindo', component: Assistir, nav: 'profile' },

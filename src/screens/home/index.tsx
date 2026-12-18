@@ -5,7 +5,7 @@ import { AmigosPC } from './AmigosPC';
 import { useEffect, useState } from 'preact/hooks';
 import { buildTodayPlan, COACH_NAME, type TodayPlan } from '../../coach';
 import { LESSONS } from '../../content/lessons';
-import { themeName, type Puzzle } from '../../content/puzzles';
+import { normalizePuzzle, themeName, type Puzzle } from '../../content/puzzles';
 import { useLocation } from '../../app/router';
 import { getProgress, getPuzzles } from '../../services';
 import { dayKey, semanaSequencia, type DiaSemana } from '../../progress/habit';
@@ -45,7 +45,11 @@ async function load(): Promise<Data> {
   let desafio: Puzzle | null = null;
   try {
     const puzzles = await getPuzzles();
-    desafio = dailyPuzzle(puzzles, dayKey(new Date()));
+    // problema do dia (o mesmo para todo mundo, com ranking); se o módulo não carregar, cai no sorteio antigo
+    desafio = await import('../../online/problema').then((m) => {
+      const p = m.problemaDoDia(m.diaDoProblema());
+      return normalizePuzzle({ id: p.id, fen: p.fen, moves: p.lances.join(' '), rating: p.nivel, themes: p.tema });
+    }).catch(() => null) ?? dailyPuzzle(puzzles, dayKey(new Date()));
     if (desafio) void atualizarWidgetPuzzle({ id: desafio.id, fen: desafio.fen }); // widget da tela inicial do Android
     plan = await buildTodayPlan(
       progress,
@@ -176,11 +180,11 @@ function HomeScreen() {
   const b_puzzle = (
     !ve('puzzle') ? null : desafio ? (
         <section class="card hn-puzzle entra" style={{ '--i': 1 }} aria-labelledby="h-puz">
-          <TabuleiroMini fen={desafio.fen} lado={desafio.color} label={`Posição do puzzle do dia. ${desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam.`} />
+          <TabuleiroMini fen={desafio.fen} lado={desafio.color} label={`Posição do problema do dia. ${desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam.`} />
           <div class="hn-puzzle__txt">
-            <h2 id="h-puz" class="hn-h">Puzzle do dia</h2>
-            <p class="hn-s">{desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam{desafio.themes[0] ? ` · ${themeName(desafio.themes[0])}` : ''}. Nível {desafio.rating}.</p>
-            <Button href={`#/train?aba=puzzles&id=${encodeURIComponent(desafio.id)}&desafio=1`} variant="secondary">Resolver</Button>
+            <h2 id="h-puz" class="hn-h">Problema do dia</h2>
+            <p class="hn-s">{desafio.color === 'white' ? 'Brancas' : 'Pretas'} jogam{desafio.themes[0] ? ` · ${themeName(desafio.themes[0])}` : ''}. Nível {desafio.rating}. Os mais rápidos ficam no topo.</p>
+            <Button href="#/problema" variant="secondary">Resolver</Button>
           </div>
         </section>
       ) : (
