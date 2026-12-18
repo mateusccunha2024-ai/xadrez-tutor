@@ -191,3 +191,15 @@ html.sem-animacao .lj-item, html.sem-animacao .lj-item::after { transition: none
 @keyframes lj-rel-raio { 0%, 100% { transform: scale(1) rotate(0); filter: none; } 10% { transform: scale(1.25) rotate(-12deg); filter: drop-shadow(0 0 6px #ffd54a); } 20% { transform: scale(1) rotate(0); } }
 @keyframes lj-rel-off { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.15); } 20% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .lj-relampago::after, .lj-relampago__raio, .lj-relampago__off { animation: none; } }
+/* ---- Leilão com lances (aba Lances) ---- */
+.lj-lote { position: relative; }
+.lj-lote__selo { position: absolute; top: 6px; left: 6px; right: 6px; z-index: 1; font-size: var(--fs-xs, 0.72rem); font-weight: 700; text-align: center; padding: 2px 6px; border-radius: 999px; background: var(--surface-2, rgba(0,0,0,.25)); }
+.lj-lote--ganhando .lj-lote__selo, .lj-lote--ganhando .lj-lote__tag, .lj-lote--venceu .lj-lote__tag { color: #2ecc71; }
+.lj-lote--coberto .lj-lote__selo, .lj-lote--coberto .lj-lote__tag { color: #f5a623; }
+.lj-lote--ganhando { box-shadow: 0 0 0 2px rgba(46, 204, 113, .55); }
+.lj-lote__tag { font-weight: 700; }
+.lj-lote--pulou { animation: lj-lote-pulo 0.9s cubic-bezier(.2, 1.6, .4, 1); }
+.lj-lote--pulou .lj-lote__valor { animation: lj-lote-valor 0.9s ease-out; }
+@keyframes lj-lote-pulo { 0% { transform: scale(1); } 25% { transform: scale(1.07) rotate(-1.5deg); } 50% { transform: scale(.98) rotate(1deg); } 100% { transform: none; } }
+@keyframes lj-lote-valor { 0% { transform: translateY(0); color: inherit; } 30% { transform: translateY(-6px) scale(1.2); color: #ffd54a; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lj-lote--pulou, .lj-lote--pulou .lj-lote__valor { animation: none; } }

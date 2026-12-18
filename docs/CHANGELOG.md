@@ -1,5 +1,14 @@
 # Changelog
 
+## Leilão com lances
+
+- Nova aba **Lances** no Leilão: leilões de 24 horas em que o maior lance leva o item. Em Vender, cada item agora pode ir a preço fixo ou a "Leilão com lances (24h)", com lance inicial escolhido pelo vendedor (até 3 leilões por vez).
+- O Gold de cada lance fica guardado pelo servidor; quando alguém cobre, ele volta na hora e chega um aviso no celular ("Alguém cobriu seu lance…"). Cada lance precisa subir pelo menos 5% (mínimo 1 Gold).
+- Lance nos últimos 5 minutos empurra o fim em 5 minutos, para ninguém ganhar no último segundo. A tela mostra a hora em que termina ("hoje às 20:00"), sem relógio correndo.
+- No fim, o vencedor recebe o item (com a mesma espera para revender) e o vendedor recebe o lance menos a taxa do Leilão; sem lances, o item volta. Leilão sem lance pode ser cancelado; com lance, não.
+- Seções "Seus lances" (Ganhando, Cobriram seu lance, Venceu, Outro jogador levou) e "Seus leilões". O cartão pula e o valor brilha quando você dá um lance.
+- Vendas por lance entram na média da semana e no histórico de preço.
+
 ## Coleções com bônus
 
 - Cada uma das 8 coleções históricas agora tem 3 prêmios: 40% dos itens dão 150 Gold, 70% dão 400 Gold e a coleção completa dá 1.000 Gold e a Moldura de Mestre, exclusiva da coleção.

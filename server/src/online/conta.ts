@@ -22,7 +22,7 @@ import {
   motivoAmizade, motivoNaoPodeDar, OP_TROCA_RE, receberTroca, reservarTroca, resolverTroca, travadasDe, trocasDoCorpo, trocaveisDe,
 } from '../economia/trocas';
 import { fichasDe } from '../economia/carteira';
-import { devolver, entregar, guardarOferta, mercadoDoCorpo, motivoInelegivel, OP_RE, pagar, receber, receberPedido, reembolsar, reservar, resolver, vendiveisDe, type Perfil } from '../economia/mercado';
+import { devolver, entregar, guardarLance, guardarOferta, mercadoDoCorpo, motivoInelegivel, OP_RE, pagar, receber, receberPedido, reembolsar, reservar, resolver, vendiveisDe, type Perfil } from '../economia/mercado';
 import { avatarPublico, melhorRating, PESO_ESCOLA, pontuar, type Categoria, type Entrada, type RankRec } from '../ranking/pontos';
 import { rankingStub } from '../ranking/ranking';
 import type { SocRec } from '../social/soc';
@@ -576,6 +576,7 @@ export class Conta {
       case '/eco/mercado/reservar':
       case '/eco/mercado/pagar':
       case '/eco/mercado/guardar':
+      case '/eco/mercado/lance':
       case '/eco/mercado/entregar': {
         // passos de anunciar e comprar: só quem pode usar o mercado; id do passo deixa repetir sem cobrar duas vezes
         if (typeof b.op !== 'string' || !OP_RE.test(b.op) || typeof b.itemId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
@@ -587,6 +588,7 @@ export class Conta {
         const r = path === '/eco/mercado/reservar' ? reservar(c, b.op, b.itemId, def.taxaAnuncio, now)
           : path === '/eco/mercado/guardar' ? guardarOferta(c, b.op, b.itemId, b.preco as number, def.taxaAnuncio, { comprasDia: def.comprasDia, maxPorItem: copiasDoCorpo(b.copias).maxPorItem, dia: String(b.dia) }, now)
           : path === '/eco/mercado/entregar' ? entregar(c, b.op, b.itemId, b.valor as number, now)
+          : path === '/eco/mercado/lance' ? guardarLance(c, b.op, b.itemId, b.valor as number, { maxPorItem: copiasDoCorpo(b.copias).maxPorItem }, now)
           : pagar(c, b.op, b.itemId, b.preco as number, { comprasDia: def.comprasDia, esperaH: def.esperaH, maxPorItem: copiasDoCorpo(b.copias).maxPorItem, dia: String(b.dia) }, now);
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         if (!r.repetida) await this.gravar(c);

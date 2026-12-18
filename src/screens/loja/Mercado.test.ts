@@ -42,7 +42,7 @@ describe('mercado no app', () => {
     expect(rotuloMotivo('mercado:compra:x')).toBe('Compra no Leilão: x');
     expect(rotuloMotivo('mercado:anuncio:x', () => 'Menta')).toBe('Anúncio no Leilão: Menta');
     expect(rotuloMotivo('mercado:pedido:x', () => 'Menta')).toBe('Pedido de compra: Menta');
-    expect(rotuloMotivo('mercado:reembolso:x', () => 'Menta')).toBe('Pedido de compra devolvido: Menta');
+    expect(rotuloMotivo('mercado:reembolso:x', () => 'Menta')).toBe('Gold devolvido no Leilão: Menta');
   });
 });
 

@@ -108,11 +108,20 @@ export interface MeuAnuncioSrv extends AnuncioSrv { estado: EstadoAnuncioSrv; li
 export interface PedidoSrv { id: string; apelido: string; itemId: string; raridade: RaridadeSkinSrv; preco: number; liquido: number; expira: number }
 export type EstadoPedidoSrv = 'ativo' | 'entregando' | 'atendido' | 'expirado' | 'cancelado';
 export interface MeuPedidoSrv extends PedidoSrv { estado: EstadoPedidoSrv; fimEm?: number }
+/** Leilão com lances: 24h abertas, o maior lance leva. `lance` null = ninguém deu lance ainda. */
+export type EstadoLoteSrv = 'pendente' | 'ativo' | 'encerrado' | 'sem_lances' | 'cancelado';
+export type SituacaoLanceSrv = 'ganhando' | 'coberto' | 'venceu' | 'perdeu';
+export interface LoteSrv {
+  id: string; apelido: string; itemId: string; raridade: RaridadeSkinSrv; inicial: number; lance: number | null; minimo: number;
+  qtdLances: number; fim: number; estado: EstadoLoteSrv; situacao?: SituacaoLanceSrv; meuLance?: number; liquido?: number;
+}
+export interface RespLote extends Omit<RespMercado, 'anuncio' | 'pedido'> { lote?: LoteSrv }
 export interface MercadoSrv {
   aberto: boolean; regras: RegrasMercado; podeUsar: boolean; motivo: string | null; mensagem: string | null;
   comprasHoje: number; vendiveis: Record<string, number>; saldo: number; moedasGanhas: number;
   anuncios: AnuncioSrv[]; meus: MeuAnuncioSrv[]; medias: Record<string, MediaPreco>;
   pedidos: PedidoSrv[]; meusPedidos: MeuPedidoSrv[];
+  lotes: LoteSrv[]; meusLotes: LoteSrv[]; lancesFechados: LoteSrv[];
 }
 export interface RespMercado {
   ok: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number>;
@@ -167,6 +176,9 @@ export const economia = {
   pedirItem: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/pedir', { itemId, preco: Math.round(preco) }, token),
   atenderPedido: (token: string, pedidoId: string) => chamar<RespMercado>('POST', '/online/mercado/atender', { pedidoId }, token),
   cancelarPedido: (token: string, pedidoId: string) => chamar<RespMercado>('POST', '/online/mercado/cancelar-pedido', { pedidoId }, token),
+  leiloar: (token: string, itemId: string, inicial: number) => chamar<RespLote>('POST', '/online/mercado/leiloar', { itemId, inicial: Math.round(inicial) }, token),
+  darLance: (token: string, loteId: string, valor: number) => chamar<RespLote>('POST', '/online/mercado/lance', { loteId, valor: Math.round(valor) }, token),
+  cancelarLote: (token: string, loteId: string) => chamar<RespLote>('POST', '/online/mercado/cancelar-lote', { loteId }, token),
   trocas: (token: string) => chamar<TrocasSrv>('GET', '/online/trocas', undefined, token),
   trocasAmigo: (token: string, id: string) => chamar<AmigoTrocaveisSrv>('GET', `/online/trocas/amigo?id=${encodeURIComponent(id)}`, undefined, token),
   propor: (token: string, para: string, da: string[], pede: string[]) => chamar<RespTroca>('POST', '/online/trocas/propor', { para, da, pede }, token),
@@ -284,6 +296,16 @@ function pedidoOk(x: unknown): x is PedidoSrv {
   return anuncioOk(x) && Number.isInteger(p!.liquido) && (p!.liquido as number) >= 0 && (p!.liquido as number) <= (p!.preco as number);
 }
 
+const ESTADOS_LOTE: readonly string[] = ['pendente', 'ativo', 'encerrado', 'sem_lances', 'cancelado'];
+const SITUACOES: readonly string[] = ['ganhando', 'coberto', 'venceu', 'perdeu'];
+export function loteOk(x: unknown): x is LoteSrv {
+  const l = x as Partial<LoteSrv> | null;
+  return !!l && typeof l.id === 'string' && typeof l.itemId === 'string' && typeof l.apelido === 'string' && RARIDADES_APP.includes(l.raridade as RaridadeSkinSrv)
+    && Number.isInteger(l.inicial) && Number.isInteger(l.minimo) && (l.lance === null || Number.isInteger(l.lance)) && Number.isInteger(l.qtdLances)
+    && Number.isFinite(l.fim) && ESTADOS_LOTE.includes(l.estado as string) && (l.situacao === undefined || SITUACOES.includes(l.situacao));
+}
+const lotes = (v: unknown): LoteSrv[] => (Array.isArray(v) ? v.filter(loteOk) : []);
+
 /** Valida a resposta de GET /online/mercado (anúncios malformados saem; regras ausentes = mercado fechado). */
 export function normalizarMercado(raw: unknown): MercadoSrv | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -309,6 +331,7 @@ export function normalizarMercado(raw: unknown): MercadoSrv | null {
     medias,
     pedidos: Array.isArray(m.pedidos) ? m.pedidos.filter(pedidoOk) : [],
     meusPedidos: Array.isArray(m.meusPedidos) ? m.meusPedidos.filter((p): p is MeuPedidoSrv => pedidoOk(p) && ESTADOS_PEDIDO.includes((p as MeuPedidoSrv).estado)) : [],
+    lotes: lotes(m.lotes), meusLotes: lotes(m.meusLotes), lancesFechados: lotes(m.lancesFechados),
   };
 }
 
@@ -420,7 +443,8 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
     if (tipo === 'devolucao') return `Anúncio devolvido: ${nome}`;
     if (tipo === 'pedido') return `Pedido de compra: ${nome}`;
     if (tipo === 'pedidotaxa') return `Taxa do pedido de compra: ${nome}`;
-    if (tipo === 'reembolso') return `Pedido de compra devolvido: ${nome}`;
+    if (tipo === 'reembolso') return `Gold devolvido no Leilão: ${nome}`;
+    if (tipo === 'lance') return `Lance no Leilão: ${nome}`;
   }
   if (motivo.startsWith('envio:')) {
     const [, tipo, quem = '?', frase] = motivo.split(':');

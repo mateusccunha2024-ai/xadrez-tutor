@@ -18,6 +18,8 @@ import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { contaStub } from '../online/jogos';
 import { liquidoDe, mercadoDoCorpo, precoLeilaoValido, PRECO_MAX_LEILAO } from './mercado';
 import { skinPorId, type RaridadeSkin } from './skins';
+import { DURACAO_LOTE_MS, MAX_LOTES_VENDEDOR, loteTerminou, minimoLance, novoFim, topoDe, visaoLote, type LanceRec, type Lote } from './lances';
+import { notificarConta } from '../push';
 
 export type EstadoAnuncio = 'pendente' | 'ativo' | 'vendendo' | 'vendido' | 'expirado' | 'cancelado';
 export interface Anuncio {
@@ -115,6 +117,7 @@ type RespConta = { status: number; j: any };
 export class Mercado {
   private mapa: Map<string, Anuncio> | null = null;
   private pedidos: Map<string, Pedido> = new Map();
+  private lotes: Map<string, Lote> = new Map();
 
   constructor(private state: DOState2, private env: Env) {}
 
@@ -122,10 +125,12 @@ export class Mercado {
     if (this.mapa) return this.mapa;
     const lidos = (await this.state.storage.list?.<Anuncio>({ prefix: 'a:' })) ?? new Map<string, Anuncio>();
     const peds = (await this.state.storage.list?.<Pedido>({ prefix: 'o:' })) ?? new Map<string, Pedido>();
+    const lots = (await this.state.storage.list?.<Lote>({ prefix: 'l:' })) ?? new Map<string, Lote>();
     // outro pedido pode ter carregado enquanto este esperava: fica o primeiro (é ele que os outros já mudaram)
     if (!this.mapa) {
       this.mapa = new Map([...lidos.values()].map((a) => [a.id, a]));
       this.pedidos = new Map([...peds.values()].map((p) => [p.id, p]));
+      this.lotes = new Map([...lots.values()].map((l) => [l.id, l]));
     }
     return this.mapa;
   }
@@ -149,6 +154,78 @@ export class Mercado {
   private async apagarPed(id: string) {
     this.pedidos.delete(id);
     await this.state.storage.delete(`o:${id}`);
+  }
+
+  private async salvarLote(l: Lote) {
+    this.lotes.set(l.id, l);
+    await this.state.storage.put(`l:${l.id}`, l);
+  }
+
+  private async apagarLote(id: string) {
+    this.lotes.delete(id);
+    await this.state.storage.delete(`l:${id}`);
+  }
+
+  /** Aviso no celular (melhor esforço; nunca atrasa nem derruba o leilão). */
+  private async avisar(destino: string, corpo: string) {
+    if (!this.env.CONTAS) return;
+    await notificarConta(this.env, destino, 'lance', 'leilao', { titulo: 'Leilão', corpo, dados: { tipo: 'lance' } });
+  }
+
+  /** Devolve o Gold de um lance que foi coberto (ou de um leilão cancelado). */
+  private async reembolsarLance(l: Lote, x: LanceRec) {
+    const r = await this.conta(x.quem, 'reembolsar', { op: `b:${l.id}:${x.n}`, valor: x.valor, itemId: l.itemId });
+    if (r.status === 200) { x.reembolsado = true; await this.salvarLote(l); }
+    return r;
+  }
+
+  /** Lance aceito pela conta: vira o maior, o anterior recebe o Gold de volta e um aviso. */
+  private async aceitarLance(l: Lote, t: NonNullable<Lote['trava']>, now: number) {
+    const antes = topoDe(l);
+    l.lances.push({ n: t.n, quem: t.quem, apelido: t.apelido, valor: t.valor, em: t.em });
+    delete l.trava;
+    l.fim = novoFim(l.fim, now);
+    await this.salvarLote(l);
+    if (antes && antes.quem !== t.quem) {
+      await this.reembolsarLance(l, antes);
+      const nome = skinPorId(l.itemId)?.nome ?? 'um item';
+      await this.avisar(antes.quem, `Alguém cobriu seu lance em ${nome}. Seu Gold voltou; dá tempo de dar outro lance.`);
+    } else if (antes) await this.reembolsarLance(l, antes);
+  }
+
+  /** Fim do leilão: o vencedor recebe o item e o vendedor o Gold; sem lances, o item volta. */
+  private async fecharLote(l: Lote, now: number) {
+    const topo = topoDe(l);
+    l.estado = topo ? 'encerrado' : 'sem_lances';
+    l.fimEm = now;
+    await this.salvarLote(l);
+    const nome = skinPorId(l.itemId)?.nome ?? 'o item';
+    if (topo) {
+      await this.entregarLote(l);
+      await this.pagarLote(l);
+      await this.avisar(topo.quem, `Você venceu o leilão de ${nome}! O item já está na sua Coleção.`);
+      await this.avisar(l.vendedor, `Seu leilão de ${nome} terminou: vendido por ${topo.valor.toLocaleString('pt-BR')} Gold.`);
+    } else {
+      await this.devolverLote(l);
+      await this.avisar(l.vendedor, `Seu leilão de ${nome} terminou sem lances. O item voltou para você.`);
+    }
+  }
+
+  private async entregarLote(l: Lote) {
+    const topo = topoDe(l)!;
+    const r = await this.conta(topo.quem, 'coletar', { op: `c:${l.id}`, itemId: l.itemId, esperaH: l.esperaH });
+    if (r.status === 200) { l.entregue = true; await this.salvarLote(l); }
+  }
+
+  private async pagarLote(l: Lote) {
+    const topo = topoDe(l)!;
+    const r = await this.conta(l.vendedor, 'receber', { op: `v:${l.id}`, valor: liquidoDe(topo.valor, l.taxaPct), itemId: l.itemId });
+    if (r.status === 200) { l.pagoVendedor = true; await this.salvarLote(l); }
+  }
+
+  private async devolverLote(l: Lote) {
+    const r = await this.conta(l.vendedor, 'devolver', { op: `d:${l.id}`, itemId: l.itemId });
+    if (r.status === 200) { l.devolvido = true; await this.salvarLote(l); }
   }
 
   /** Leva o item a quem pediu (o vendedor já entregou e recebeu). */
@@ -203,6 +280,13 @@ export class Mercado {
       else if (!pedTerminou(p)) prox = Math.min(prox, now + 60_000);
       else prox = Math.min(prox, (p.fimEm ?? now) + GUARDAR_MS);
     }
+    for (const l of this.lotes.values()) {
+      if (l.estado === 'pendente') prox = Math.min(prox, l.criado + TRAVA_MS + 1000);
+      else if (l.trava) prox = Math.min(prox, l.trava.em + TRAVA_MS + 1000);
+      else if (l.estado === 'ativo') prox = Math.min(prox, l.fim);
+      else if (!loteTerminou(l)) prox = Math.min(prox, now + 60_000);
+      else prox = Math.min(prox, (l.fimEm ?? now) + GUARDAR_MS);
+    }
     if (prox < Infinity) await this.state.storage.setAlarm(Math.max(prox, now + 1000));
     else await this.state.storage.deleteAlarm();
   }
@@ -223,11 +307,16 @@ export class Mercado {
         const vendas: Venda[] = [];
         for (const a of mapa.values()) if (a.estado === 'vendido' && a.fimEm) vendas.push({ itemId: a.itemId, preco: a.preco, fim: a.fimEm });
         for (const p of this.pedidos.values()) if (p.estado === 'atendido' && p.fimEm) vendas.push({ itemId: p.itemId, preco: p.preco, fim: p.fimEm });
+        for (const l of this.lotes.values()) { const t = topoDe(l); if (l.estado === 'encerrado' && l.fimEm && t) vendas.push({ itemId: l.itemId, preco: t.valor, fim: l.fimEm }); }
+        const lotesAbertos = [...this.lotes.values()].filter((l) => l.estado === 'ativo' && l.fim > now && l.vendedor !== eu).sort((x, y) => x.fim - y.fim).slice(0, LISTA_MAX).map((l) => visaoLote(l, eu));
+        const meusLotes = [...this.lotes.values()].filter((l) => l.vendedor === eu && l.estado !== 'pendente').sort((x, y) => y.criado - x.criado).slice(0, 30).map((l) => visaoLote(l, eu));
+        const lancesFechados = [...this.lotes.values()].filter((l) => l.estado !== 'ativo' && l.estado !== 'pendente' && l.lances.some((x) => x.quem === eu))
+          .sort((x, y) => (y.fimEm ?? 0) - (x.fimEm ?? 0)).slice(0, 30).map((l) => visaoLote(l, eu));
         const medias = resumoPrecos(vendas, now);
         const pedAtivos = [...this.pedidos.values()].filter((p) => p.estado === 'ativo' && p.expira > now);
         const pedidos = pedAtivos.filter((p) => p.comprador !== eu).sort((x, y) => y.preco - x.preco || x.criado - y.criado).slice(0, LISTA_MAX).map(pedPublico);
         const meusPedidos = [...this.pedidos.values()].filter((p) => p.comprador === eu && p.estado !== 'pendente').sort((x, y) => y.criado - x.criado).slice(0, 30).map(meuPedido);
-        return jsonRes({ anuncios: outros, meus, medias, pedidos, meusPedidos });
+        return jsonRes({ anuncios: outros, meus, medias, pedidos, meusPedidos, lotes: lotesAbertos, meusLotes, lancesFechados });
       }
 
       case '/anunciar': {
@@ -411,6 +500,85 @@ export class Mercado {
         return jsonRes({ pedido: meuPedido(p), reembolsado: !!p.reembolsado, ...(r.status === 200 ? r.j : {}) });
       }
 
+      case '/leiloar': {
+        const def = mercadoDoCorpo(b.mercado);
+        if (!def.ativa) return jsonRes({ codigo: 'mercado_fechado' }, 403);
+        const vendedor = String(b.vendedor ?? '');
+        const s = typeof b.itemId === 'string' ? skinPorId(b.itemId) : undefined;
+        if (!vendedor || !s) return jsonRes({ codigo: 'item_inexistente' }, 404);
+        if (!precoLeilaoValido(b.inicial)) return jsonRes({ codigo: 'preco_invalido', max: PRECO_MAX_LEILAO }, 400);
+        const noAr = [...this.lotes.values()].filter((l) => l.estado === 'pendente' || l.estado === 'ativo');
+        if (noAr.filter((l) => l.vendedor === vendedor).length >= MAX_LOTES_VENDEDOR) return jsonRes({ codigo: 'limite_lotes', max: MAX_LOTES_VENDEDOR }, 429);
+        if (noAr.length >= MAX_ANUNCIOS) return jsonRes({ codigo: 'mercado_cheio' }, 503);
+        const l: Lote = {
+          id: novoId(), vendedor, apelido: String(b.apelido ?? '').slice(0, 40), itemId: s.id, raridade: s.r, inicial: b.inicial, taxaPct: def.taxaPct,
+          esperaH: def.esperaH, criado: now, fim: now + DURACAO_LOTE_MS, estado: 'pendente', lances: [], seq: 0,
+        };
+        await this.salvarLote(l);
+        const r = await this.conta(vendedor, 'reservar', { op: `r:${l.id}`, itemId: l.itemId, mercado: b.mercado, maior13: b.maior13, nivel: b.nivel });
+        if (r.status === 200) {
+          l.estado = 'ativo';
+          await this.salvarLote(l);
+          await this.agendar();
+          return jsonRes({ lote: visaoLote(l, vendedor), ...r.j });
+        }
+        if (r.status >= 400 && r.status < 500) {
+          await this.apagarLote(l.id);
+          return jsonRes({ codigo: r.j?.codigo ?? 'erro' }, r.status);
+        }
+        await this.agendar();
+        return jsonRes({ codigo: 'tente_de_novo' }, 503);
+      }
+
+      case '/lance': {
+        const def = mercadoDoCorpo(b.mercado);
+        if (!def.ativa) return jsonRes({ codigo: 'mercado_fechado' }, 403);
+        const quem = String(b.quem ?? '');
+        const l = typeof b.loteId === 'string' && ID_ANUNCIO.test(b.loteId) ? this.lotes.get(b.loteId) : undefined;
+        if (!quem || !l || l.estado !== 'ativo' || l.fim <= now) return jsonRes({ codigo: 'lote_indisponivel' }, 409);
+        if (l.vendedor === quem) return jsonRes({ codigo: 'proprio_lote' }, 409);
+        if (l.trava && now - l.trava.em < TRAVA_MS) return jsonRes({ codigo: 'lance_em_andamento' }, 409);
+        const topo = topoDe(l);
+        if (topo?.quem === quem) return jsonRes({ codigo: 'ja_ganhando', lote: visaoLote(l, quem) }, 409);
+        const minimo = minimoLance(l.inicial, topo?.valor);
+        if (!precoLeilaoValido(b.valor)) return jsonRes({ codigo: 'preco_invalido', max: PRECO_MAX_LEILAO }, 400);
+        if (b.valor < minimo) return jsonRes({ codigo: 'lance_baixo', minimo, lote: visaoLote(l, quem) }, 409);
+        // trava antes de qualquer await: um segundo lance ao mesmo tempo espera este terminar
+        l.seq++;
+        const t = { n: l.seq, quem, apelido: String(b.apelido ?? '').slice(0, 40), valor: b.valor as number, em: now };
+        l.trava = t;
+        await this.salvarLote(l);
+        const r = await this.conta(quem, 'lance', { op: `g:${l.id}:${t.n}`, itemId: l.itemId, valor: t.valor, mercado: b.mercado, maior13: b.maior13, nivel: b.nivel, copias: b.copias });
+        if (r.status === 200) {
+          await this.aceitarLance(l, t, now);
+          await this.agendar();
+          return jsonRes({ lote: visaoLote(l, quem), ...r.j });
+        }
+        if (r.status >= 400 && r.status < 500) {
+          delete l.trava;
+          await this.salvarLote(l);
+          return jsonRes({ codigo: r.j?.codigo ?? 'erro' }, r.status);
+        }
+        await this.agendar();
+        return jsonRes({ codigo: 'tente_de_novo' }, 503);
+      }
+
+      case '/cancelar-lote': {
+        const vendedor = String(b.vendedor ?? '');
+        const l = typeof b.loteId === 'string' ? this.lotes.get(b.loteId) : undefined;
+        if (!l || l.vendedor !== vendedor) return jsonRes({ codigo: 'lote_inexistente' }, 404);
+        if (l.estado !== 'ativo') return jsonRes({ codigo: 'lote_indisponivel' }, 409);
+        // com lance não dá para desistir: quem deu o lance está contando com o item
+        if (l.lances.length || l.trava) return jsonRes({ codigo: 'lote_com_lance' }, 409);
+        l.estado = 'cancelado';
+        l.fimEm = now;
+        await this.salvarLote(l);
+        const r = await this.conta(l.vendedor, 'devolver', { op: `d:${l.id}`, itemId: l.itemId });
+        if (r.status === 200) { l.devolvido = true; await this.salvarLote(l); }
+        await this.agendar();
+        return jsonRes({ lote: visaoLote(l, vendedor), devolvido: !!l.devolvido, ...(r.status === 200 ? r.j : {}) });
+      }
+
       default:
         return jsonRes({ codigo: 'nao_encontrado' }, 404);
     }
@@ -468,6 +636,33 @@ export class Mercado {
       if (p.estado === 'atendido' && !p.entregue) await this.entregarComprador(p);
       else if ((p.estado === 'expirado' || p.estado === 'cancelado') && !p.reembolsado) await this.reembolsarPedido(p);
       else if (PED_FINAIS.includes(p.estado) && pedTerminou(p) && now - (p.fimEm ?? now) > GUARDAR_MS) await this.apagarPed(p.id);
+    }
+    for (const l of [...this.lotes.values()]) {
+      if (l.estado === 'pendente') {
+        if (now - l.criado < TRAVA_MS) continue;
+        const r = await this.conta(l.vendedor, 'resolver', { op: `r:${l.id}` });
+        if (r.status === 200) {
+          if (r.j?.estado === 'res') { l.estado = 'ativo'; await this.salvarLote(l); }
+          else await this.apagarLote(l.id);
+        }
+        continue;
+      }
+      if (l.trava && now - l.trava.em >= TRAVA_MS) {
+        const t = l.trava;
+        const r = await this.conta(t.quem, 'resolver', { op: `g:${l.id}:${t.n}` });
+        if (r.status !== 200) continue;
+        if (r.j?.estado === 'gua') await this.aceitarLance(l, t, t.em);
+        else { delete l.trava; await this.salvarLote(l); }
+      }
+      if (l.estado === 'ativo' && !l.trava && l.fim <= now) await this.fecharLote(l, now);
+      // refaz o que falhou: Gold de lances cobertos, entrega, pagamento e devolução
+      const topo = topoDe(l);
+      for (const x of l.lances) if (!x.reembolsado && (x !== topo || l.estado === 'cancelado')) await this.reembolsarLance(l, x);
+      if (l.estado === 'encerrado') {
+        if (!l.entregue) await this.entregarLote(l);
+        if (!l.pagoVendedor) await this.pagarLote(l);
+      } else if ((l.estado === 'sem_lances' || l.estado === 'cancelado') && !l.devolvido) await this.devolverLote(l);
+      if (loteTerminou(l) && now - (l.fimEm ?? now) > GUARDAR_MS) await this.apagarLote(l.id);
     }
     await this.agendar();
   }
