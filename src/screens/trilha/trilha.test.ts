@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faltaParaProximo, resumoEntregas, textoFim, textoPremio } from './trilha';
+import { avisoEntreguesNovo, faltaParaProximo, resumoEntregas, textoEntregues, textoFim, textoPremio } from './trilha';
 import { SKINS } from '../../../server/src/economia/skins';
 
 describe('trilha: textos', () => {
@@ -28,5 +28,17 @@ describe('trilha: textos', () => {
   it('fim da semana em data de Brasília', () => {
     expect(textoFim('2026-12-21T03:00:00.000Z')).toContain('segunda-feira, 21/12, à 0h');
     expect(textoFim('x')).toContain('toda segunda-feira');
+  });
+});
+
+describe('trilha: aviso da virada da semana', () => {
+  it('usa singular para um prêmio e plural para vários', () => {
+    expect(textoEntregues(1)).toBe('O prêmio da semana passada que ficou sem pegar já foi para a sua conta.');
+    expect(textoEntregues(3)).toBe('Os 3 prêmios da semana passada que ficaram sem pegar já foram para a sua conta.');
+  });
+  it('mostra uma vez por semana', () => {
+    expect(avisoEntreguesNovo('2026-12-14', null)).toBe(true);
+    expect(avisoEntreguesNovo('2026-12-14', '2026-12-14')).toBe(false);
+    expect(avisoEntreguesNovo('2026-12-21', '2026-12-14')).toBe(true);
   });
 });

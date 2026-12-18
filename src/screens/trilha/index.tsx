@@ -10,7 +10,7 @@ import { somMoedas } from '../../platform/sound';
 import { BAUS } from '../../../server/src/economia/skins';
 import BauArte from '../colecao/BauArte';
 import { ContadorMoedas } from '../loja/ContadorMoedas';
-import { faltaParaProximo, resumoEntregas, textoFim, textoPremio } from './trilha';
+import { avisoEntreguesNovo, faltaParaProximo, lerAvisoVisto, marcarAvisoVisto, resumoEntregas, textoEntregues, textoFim, textoPremio } from './trilha';
 import '../loja/loja.css';
 import './trilha.css';
 
@@ -42,6 +42,7 @@ export default function Trilha() {
   const [falhou, setFalhou] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState('');
+  const [avisoEntregues, setAvisoEntregues] = useState(0);
 
   useEffect(() => {
     if (!conta) return;
@@ -50,6 +51,11 @@ export default function Trilha() {
       if (!vivo) return;
       setCarregando(false);
       if (c?.passe) setPasse(c.passe); else setFalhou(true);
+      const e = c?.passe?.entregues;
+      if (e && e.degraus > 0 && avisoEntreguesNovo(e.semana, lerAvisoVisto())) {
+        setAvisoEntregues(e.degraus); // mostra nesta visita e não de novo na mesma semana
+        marcarAvisoVisto(e.semana);
+      }
     });
     return () => { vivo = false; };
   }, [conta]);
@@ -110,7 +116,7 @@ export default function Trilha() {
             </div>
           </Card>
 
-          {passe.entregues && <p class="tr-nota">Os {passe.entregues.degraus} prêmios da semana passada que ficaram sem pegar já foram para a sua conta.</p>}
+          {avisoEntregues && <p class="tr-nota">{textoEntregues(avisoEntregues)}</p>}
 
           <ol class="tr-lista" aria-label="Degraus da trilha">
             {passe.degraus.map((d) => (

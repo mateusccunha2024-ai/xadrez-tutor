@@ -3,7 +3,7 @@
 App Android para aprender xadrez em português, com o professor **Clever Hans**: joga com você, explica os erros
 perguntando antes de dar a resposta e monta uma aula curta por dia.
 
-**Baixar:** [última versão (APK)](https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/latest) — Android 6.0 ou mais novo.
+**Baixar:** [última versão (APK)](https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/latest) — Android 8.0 ou mais novo.
 
 ## O que tem
 - **Jogar** contra o computador (Stockfish, 5 níveis), contra um bot que joga como gente (Maia) ou com um amigo no mesmo aparelho.

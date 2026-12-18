@@ -219,7 +219,7 @@ jobs:
           if [ -n "${KEYSTORE_FILE:-}" ]; then
             gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
               --title "Metchess 0.1.${{ github.run_number }}" \
-              --notes "APK para Android 6.0 ou mais novo. Baixe e instale (permita apps de fontes desconhecidas)."
+              --notes "APK para Android 8.0 ou mais novo. Baixe e instale (permita apps de fontes desconhecidas)."
           else
             # Sem chave fixa: cada build tem assinatura diferente e não instala por cima da anterior.
             # Pré-lançamento não é o "latest", então a atualização automática não oferece.

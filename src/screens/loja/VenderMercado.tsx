@@ -6,7 +6,7 @@ import { ApiError, lerConta } from '../../online/api';
 import { economia, liquidoVenda, normalizarMercado, type MercadoSrv, type RespMercado } from '../../online/economia';
 import { NOME_RARIDADE, type Skin } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
-import { PRECO_MAX_LEILAO, precoLeilaoValido, textoRequisitos } from './leilaoTextos';
+import { avisoPrecoBaixo, PRECO_MAX_LEILAO, precoLeilaoValido, textoRequisitos } from './leilaoTextos';
 
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 
@@ -75,6 +75,7 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
             {valido
               ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, m.regras.taxaPct))} Gold</b> ({m.regras.taxaPct}% fica com o jogo). Anunciar custa {m.regras.taxaAnuncio} Gold agora.</p>
               : <p class="lj-msg">Escolha um preço em Gold, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}
+            {valido && avisoPrecoBaixo(n, m.regras) && <p class="lj-msg" role="status">{avisoPrecoBaixo(n, m.regras)}</p>}
             <p class="lj-nota">Uma cópia sai da sua Coleção enquanto o anúncio estiver no ar ({m.regras.duracaoH} horas). Se ninguém comprar, ou se você cancelar, ela volta.</p>
           </>
         )}

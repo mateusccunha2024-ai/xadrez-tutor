@@ -1,5 +1,13 @@
 # Changelog
 
+## Correções do teste das novidades da 0.1.204 (2026-12-18, branch correcoes-textos-leilao-trilha)
+- Teste de verdade num servidor local com duas contas de teste: 12 partidas online, baús comprados e abertos, anúncios a 1 e a 1.000.000 Gold, compra, pedido de compra atendido e cancelado, coleta da Trilha (um degrau, repetido e bloqueado), XP de partida contra bot e baú de Prata ao chegar no nível 5. As regras se comportaram como planejado; os erros eram de texto.
+- **Leilão sem Gold suficiente** dizia "Você não tem Gold e Fragmentos suficientes", mas no Leilão só vale Gold. Agora: "Você não tem Gold suficiente. No Leilão só vale Gold, a moeda ganha jogando." O Enviar Gold ganhou a mesma correção.
+- **Pedido para um item já à venda** mostrava o preço sem separador ("1000000 Gold"); agora "1.000.000 Gold".
+- **Aviso de preço baixo ao vender**: com preço livre, um anúncio a 1 Gold rende 0 depois dos 10% e ainda custa 5 Gold para anunciar. A tela de vender agora avisa quando a venda não paga nem a taxa.
+- **Trilha da semana**: o aviso dos prêmios entregues na virada aparecia a semana inteira e dizia "Os 1 prêmios" quando era um só. Agora aparece uma vez por semana e usa singular ou plural.
+- README e notas do Release diziam Android 6.0; desde o Capacitor 9 o mínimo é Android 8.0 (minSdk 26).
+
 ## Atualização sem APK novo (2026-12-18, branch feat/atualizacao-sem-apk)
 - **O app se atualiza sozinho, sem instalar APK**: depois de instalar esta versão uma vez, telas, regras, textos, preços, bots, lições e sons novos chegam pela internet. O app baixa em segundo plano só os arquivos que mudaram e a versão nova entra na próxima vez que o jogador abrir o Metchess (escolha do Mateus: "Na próxima abertura").
 - **APK novo só quando precisa**: o aviso de APK aparece apenas quando muda a parte nativa (código Android, plugins, permissões, notificações, widget, versão do Capacitor ou Firebase). O CI calcula esse "id nativo" (`scripts/atualizacao-web.mjs nativo`) e o grava no `update.json`.
