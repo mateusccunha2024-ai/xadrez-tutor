@@ -1,5 +1,13 @@
 # Changelog
 
+## Problema do dia com ranking
+
+- Um problema por dia, o mesmo para todo mundo (400 problemas curtos do lichess, nível 800 a 1400, de 2 ou 3 lances).
+- O servidor marca a hora em que a pessoa toca em Começar e confere a solução com o chess.js; o tempo até acertar vai para o ranking do dia. Errar só custa tempo.
+- Na primeira vez que acerta no dia ganha 15 Gold. Abaixo de 0,7 s por lance não vale (robô).
+- Tela nova em #/problema: sem relógio correndo, o tempo só aparece depois do acerto; ranking dos 10 mais rápidos e a sua posição.
+- O cartão "Puzzle do dia" da tela inicial virou "Problema do dia" e abre essa tela.
+
 ## Leilão com lances
 
 - Nova aba **Lances** no Leilão: leilões de 24 horas em que o maior lance leva o item. Em Vender, cada item agora pode ir a preço fixo ou a "Leilão com lances (24h)", com lance inicial escolhido pelo vendedor (até 3 leilões por vez).

@@ -457,6 +457,7 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
   if (motivo.startsWith('compra:')) return 'Compra de Fragmentos';
   if (motivo.startsWith('colecao:')) { const [, col = ''] = motivo.split(':'); return `Prêmio da coleção ${nomeColecao(col) ?? col}`; }
   if (motivo.startsWith('missao:')) return 'Missão resgatada';
+  if (motivo.startsWith('problema:')) return 'Problema do dia resolvido';
   if (motivo.startsWith('bot:')) return 'Vitória contra bot';
   if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';
   return motivo;

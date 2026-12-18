@@ -6,6 +6,9 @@ import type { Env } from '../types';
 import type { SocRec } from '../social/soc';
 import { CATEGORIAS, PERIODOS, type Categoria, type Periodo } from './pontos';
 import { rankingStub } from './ranking';
+import { agora } from '../online/config';
+import { diaBR } from '../economia/catalogo';
+import { GOLD_PROBLEMA, conferirSolucao, diaValido, lancesDoJogador, problemaDoDia } from '../problema/problema';
 
 type Cors = Record<string, string>;
 const resp = (data: unknown, status: number, cors: Cors) =>
@@ -65,6 +68,45 @@ export async function handleRanking(request: Request, env: Env, cors: Cors, eu: 
     if (!(await counterOp(env, `parabens:${eu.id}:${Math.floor(now / 86_400_000)}`, { op: 'incr', limit: 10, ttl: 2 * 86_400 })).ok) return resp({ erro: 'Calma! Muitos parabéns hoje.', codigo: 'muitas_requisicoes' }, 429, cors);
     await contaStub(env, amigo.id).fetch('https://conta/rank/parabens', post({ de: eu.apelido }));
     return resp({ ok: true }, 200, cors);
+  }
+  // GET /online/ranking/problema: problema do dia (id) + ranking dos mais rápidos + a sua posição
+  if (path === '/online/ranking/problema' && request.method === 'GET') {
+    const dia = diaBR(agora(env));
+    const r = await st.fetch('https://ranking/problema/ver', post({ dia, id: eu.id }));
+    return resp({ ...((await r.json()) as object), id: problemaDoDia(dia).id }, r.status, cors);
+  }
+  // POST /online/ranking/problema/comecar: o relógio do servidor começa a contar (só na 1ª vez do dia)
+  if (path === '/online/ranking/problema/comecar' && request.method === 'POST') {
+    const dia = diaBR(agora(env));
+    // quem o ADM tirou dos rankings não leva o apelido (conta no total, sem nome)
+    const perfil = eu.rankOcultoAdm ? {} : { ap: eu.apelido, ...(eu.avatar?.startsWith('p:') ? { av: eu.avatar } : {}), ...(eu.titulo ? { ti: eu.titulo } : {}) };
+    const r = await st.fetch('https://ranking/problema/comecar', post({ dia, id: eu.id, ...perfil }));
+    return resp({ ...((await r.json()) as object), dia }, r.status, cors);
+  }
+  // POST /online/ranking/problema/terminar {dia, lances}: confere a solução, grava o tempo e paga o Gold da 1ª vez
+  if (path === '/online/ranking/problema/terminar' && request.method === 'POST') {
+    let b: { dia?: unknown; lances?: unknown } | null = null;
+    try { b = (await request.json()) as { dia?: unknown; lances?: unknown }; } catch { b = null; }
+    if (!b || !diaValido(b.dia) || !Array.isArray(b.lances) || b.lances.length > 12) return resp({ erro: 'Pedido inválido.', codigo: 'corpo_invalido' }, 400, cors);
+    const hoje = diaBR(agora(env));
+    const ontem = diaBR(agora(env) - 86_400_000);
+    if (b.dia !== hoje && b.dia !== ontem) return resp({ erro: 'Esse problema já acabou. Abra o de hoje.', codigo: 'dia_errado' }, 409, cors);
+    if (!(await counterOp(env, `problema:${eu.id}:${b.dia}`, { op: 'incr', limit: 30, ttl: 2 * 86_400 })).ok) return resp({ erro: 'Calma! Muitas tentativas hoje.', codigo: 'muitas_requisicoes' }, 429, cors);
+    const p = problemaDoDia(b.dia);
+    if (!conferirSolucao(p, b.lances)) return resp({ erro: 'Essa não é a solução.', codigo: 'solucao_errada' }, 400, cors);
+    const r = await st.fetch('https://ranking/problema/terminar', post({ dia: b.dia, id: eu.id, n: lancesDoJogador(p) }));
+    const j = (await r.json()) as { ms?: number; novo?: boolean; codigo?: string };
+    if (!r.ok) {
+      const erro = j.codigo === 'rapido_demais' ? 'Rápido demais para valer no ranking.' : 'Abra o problema de novo para o tempo contar.';
+      return resp({ erro, codigo: j.codigo ?? 'erro' }, r.status, cors);
+    }
+    let saldo: number | null = null;
+    if (j.novo) {
+      const c = await contaStub(env, eu.id).fetch('https://conta/eco/creditar', post({ n: GOLD_PROBLEMA, motivo: `problema:${b.dia}` }));
+      saldo = ((await c.json()) as { saldo?: number }).saldo ?? null;
+    }
+    const v = await st.fetch('https://ranking/problema/ver', post({ dia: b.dia, id: eu.id }));
+    return resp({ ms: j.ms, novo: !!j.novo, gold: j.novo ? GOLD_PROBLEMA : 0, saldo, visao: await v.json() }, 200, cors);
   }
   // POST /online/ranking/aparecer {aparecer:boolean}
   if (path === '/online/ranking/aparecer' && request.method === 'POST') {

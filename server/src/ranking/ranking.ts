@@ -8,6 +8,7 @@ import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { semanaBR } from '../economia/catalogo';
 import { CATEGORIAS, PERIODOS, idDaFoto, visao, type Categoria, type Entrada, type Periodo } from './pontos';
+import { MAX_MS, MIN_MS_POR_LANCE, diaValido, visaoProblema, type TempoRec } from '../problema/problema';
 import { DIVISOES, fecharSemana, ligaNova, pontosLiga, posicaoNoGrupo, SOBEM, DESCEM, MIN_PARA_DESCER, TAM_GRUPO, MAX_ESCUDOS, type LigaRec } from './liga';
 
 /** `fora`: semana em que o ADM tirou a conta do grupo (não entra em outro até a semana virar). */
@@ -153,6 +154,15 @@ export class Ranking {
     return { status: 200, corpo: { antes, depois: { div: novo.div, escudos: novo.escudos, grupo: novo.aberta === semana ? novo.grupo ?? null : null } } };
   }
 
+  /** Uma vez por dia: apaga os tempos do problema de 3+ dias atrás. */
+  private async limparProblemas(dia: string): Promise<void> {
+    if ((await this.state.storage.get<string>('pdl')) === dia) return;
+    const corte = new Date(Date.parse(`${dia}T12:00:00Z`) - 2 * 86_400_000).toISOString().slice(0, 10);
+    const l = await this.state.storage.list?.({ prefix: 'pd:' });
+    for (const k of l?.keys() ?? []) if (k.slice(3, 13) < corte) await this.state.storage.delete(k);
+    await this.state.storage.put('pdl', dia);
+  }
+
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
     const b = request.method === 'POST' ? await lerJson(request) : {};
@@ -179,6 +189,9 @@ export class Ranking {
       }
       case '/remover': {
         if (typeof b.id !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        // some também do ranking do problema do dia (fica só o tempo, sem nome)
+        const pds = (await this.state.storage.list?.<TempoRec>({ prefix: 'pd:' })) ?? new Map();
+        for (const [k, r] of pds) if (k.endsWith(`:${b.id}`) && r.ap) { const { ap: _a, av: _v, ti: _t, ...resto } = r; await this.state.storage.put(k, resto); }
         m.delete(b.id);
         await this.state.storage.delete(`e:${b.id}`);
         return jsonRes({ ok: true });
@@ -193,6 +206,8 @@ export class Ranking {
         }
         const antigas = await this.state.storage.list?.({ prefix: 'lp:' });
         for (const k of antigas?.keys() ?? []) if (k.endsWith(`:${b.id}`)) await this.state.storage.delete(k);
+        const pds = await this.state.storage.list?.({ prefix: 'pd:' });
+        for (const k of pds?.keys() ?? []) if (k.endsWith(`:${b.id}`)) await this.state.storage.delete(k);
         m.delete(b.id);
         await this.state.storage.delete(`e:${b.id}`);
         await this.state.storage.delete(`l:${b.id}`);
@@ -234,6 +249,42 @@ export class Ranking {
         if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const r = await this.admAjustar(b.id, b as Record<string, unknown>);
         return jsonRes(r.corpo, r.status);
+      }
+      case '/problema/comecar': {
+        // marca a hora em que a conta abriu o problema do dia (só a 1ª vez conta)
+        if (typeof b.id !== 'string' || !ID_RE.test(b.id) || !diaValido(b.dia)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        await this.limparProblemas(b.dia);
+        const k = `pd:${b.dia}:${b.id}`;
+        let r = await this.state.storage.get<TempoRec>(k);
+        if (!r) {
+          r = { id: b.id, i: agora(this.env), ...(typeof b.ap === 'string' ? { ap: b.ap.slice(0, 40) } : {}), ...(typeof b.av === 'string' && /^p:[\w-]{1,40}$/.test(b.av) ? { av: b.av } : {}), ...(typeof b.ti === 'string' ? { ti: b.ti.slice(0, 32) } : {}) };
+          await this.state.storage.put(k, r);
+        }
+        return jsonRes({ i: r.i, ms: r.ms ?? null });
+      }
+      case '/problema/terminar': {
+        // o Worker já conferiu a solução; aqui só o tempo (servidor) e o "1ª vez"
+        if (typeof b.id !== 'string' || !ID_RE.test(b.id) || !diaValido(b.dia) || typeof b.n !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const k = `pd:${b.dia}:${b.id}`;
+        const r = await this.state.storage.get<TempoRec>(k);
+        if (!r) return jsonRes({ codigo: 'nao_comecou' }, 409);
+        if (typeof r.ms === 'number') return jsonRes({ ms: r.ms, novo: false });
+        const now = agora(this.env);
+        const ms = Math.min(MAX_MS, now - r.i);
+        if (ms < Math.max(1, b.n) * MIN_MS_POR_LANCE) return jsonRes({ codigo: 'rapido_demais' }, 409);
+        await this.state.storage.put(k, { ...r, ms, q: now });
+        return jsonRes({ ms, novo: true });
+      }
+      case '/problema/ver': {
+        if (!diaValido(b.dia)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const l = (await this.state.storage.list?.<TempoRec>({ prefix: `pd:${b.dia}:` })) ?? new Map();
+        const perfis = new Map<string, { apelido: string; avatar?: string; titulo?: string; fotoId?: string }>();
+        for (const r of l.values()) {
+          const e = m.get(r.id);
+          if (e) perfis.set(r.id, { apelido: e.apelido, avatar: e.avatar, titulo: e.titulo, fotoId: idDaFoto(e).id });
+          else if (r.ap) perfis.set(r.id, { apelido: r.ap, avatar: r.av, titulo: r.ti });
+        }
+        return jsonRes(visaoProblema(b.dia, [...l.values()], perfis, typeof b.id === 'string' ? b.id : null));
       }
       case '/tem':
         return jsonRes({ aparece: typeof b.id === 'string' && m.has(b.id) });
