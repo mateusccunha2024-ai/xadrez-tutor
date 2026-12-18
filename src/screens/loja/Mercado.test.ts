@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { liquidoVenda, normalizarMercado, rotuloMotivo } from '../../online/economia';
 import { MERCADO_PADRAO, liquidoDe } from '../../../server/src/economia/mercado';
 import { textoRequisitos, passosAnunciar } from './Mercado';
-import { filtrarAnuncios } from './leilaoTextos';
+import { filtrarAnuncios, PRECO_MAX_LEILAO, precoLeilaoValido } from './leilaoTextos';
 import { anuncioMaisBarato, passosPedido } from './PedidosCompra';
 import { precoSugerido } from './VenderMercado';
 
@@ -25,11 +25,13 @@ describe('mercado no app', () => {
     expect(normalizarMercado(null)).toBeNull();
   });
 
-  it('a conta do app bate com a do servidor e o preço sugerido fica na faixa', () => {
+  it('a conta do app bate com a do servidor; preço sugerido é a média ou a referência, sem teto', () => {
     for (const p of [50, 55, 99, 1000, 14_999]) expect(liquidoVenda(p, 10)).toBe(liquidoDe(p, 10));
     expect(precoSugerido({ regras, medias: {} }, { id: 'a', r: 'raro' })).toBe(150);
     expect(precoSugerido({ regras, medias: { a: { media: 180, vendas: 3 } } }, { id: 'a', r: 'raro' })).toBe(180);
-    expect(precoSugerido({ regras, medias: { a: { media: 99_999, vendas: 1 } } }, { id: 'a', r: 'raro' })).toBe(900);
+    expect(precoSugerido({ regras, medias: { a: { media: 99_999, vendas: 1 } } }, { id: 'a', r: 'raro' })).toBe(99_999);
+    for (const p of [1, 49, 15_001, PRECO_MAX_LEILAO]) expect(precoLeilaoValido(p)).toBe(true);
+    for (const p of [0, 1.5, Number.NaN, PRECO_MAX_LEILAO + 1]) expect(precoLeilaoValido(p)).toBe(false);
   });
 
   it('textos: requisitos e histórico de moedas', () => {
@@ -49,6 +51,8 @@ describe('passo a passo para anunciar', () => {
     const p = passosAnunciar({ taxaAnuncio: 5, taxaPct: 10, duracaoH: 48 });
     expect(p).toHaveLength(4);
     expect(p[0]).toMatch(/aba Vender aqui no Leilão/);
+    expect(p[1]).toMatch(/preço em Gold que você quiser/);
+    expect(p[1]).not.toMatch(/faixa/);
     expect(p[2]).toMatch(/Custa 5 Gold/);
     expect(p[3]).toMatch(/menos 10%/);
     expect(p[3]).toMatch(/48 horas/);
@@ -56,6 +60,7 @@ describe('passo a passo para anunciar', () => {
   it('pedidos de compra: passos com as regras do servidor', () => {
     const p = passosPedido({ taxaAnuncio: 5, taxaPct: 10, duracaoH: 48 });
     expect(p).toHaveLength(5);
+    expect(p[1]).not.toMatch(/faixa/);
     expect(p[2]).toMatch(/mais 5 Gold/);
     expect(p[3]).toMatch(/48 horas/);
     expect(p[4]).toMatch(/menos 10%/);

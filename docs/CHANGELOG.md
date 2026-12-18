@@ -1,5 +1,12 @@
 # Changelog
 
+## Leilão com preço livre (2026-12-18, branch feat/leilao-preco-livre)
+- **O jogador escolhe o preço** no Leilão, sem piso nem teto por raridade (pedido do Mateus: "deixa o usuário escolher o preço que ele quer vender o item dele"). Vale para anúncios e para pedidos de compra. A única regra é ser Gold inteiro, de 1 a 1.000.000 (`PRECO_MAX_LEILAO`, limite técnico que a conta já usava, bem acima de qualquer saldo).
+- O app sugere um preço (a média da semana, ou o preço de referência da raridade quando o item não tem vendas) e a pessoa troca à vontade. Os textos do passo a passo e da tela não falam mais em faixa.
+- Atenção: sem teto, Gold pode passar de uma conta para outra pelo Leilão (comprar um item barato de outra conta por um preço alto) com menos regras que o Enviar Gold (nível 3 em vez de 10 e sem limite de valor por dia). A taxa de 10% e o limite de 10 compras por dia continuam valendo.
+- `economia:v1` → `mercado.faixas` continua no config, mas agora é só referência para o preço sugerido e para os apps antigos, que ainda mostram a faixa até atualizar; o servidor não recusa mais preço fora dela.
+- Servidor: `precoLeilaoValido` e `PRECO_MAX_LEILAO` em `server/src/economia/mercado.ts`; anunciar e pedir respondem `preco_invalido` (antes `preco_fora_da_faixa`). Testes em `mercado.test.ts`, `pedidos.test.ts` e `src/screens/loja/Mercado.test.ts`.
+
 ## Leilão numa aba própria e pedidos de compra (2026-12-18, branch feat/pedidos-compra, por cima de feat/gold-fragmentos)
 - **Leilão com aba própria** (`#/leilao`, na barra de baixo e no menu do computador, tecla L), fora da Loja, no jeito dos leilões de servidor que o Mateus citou. Três abas: **Comprar** (busca pelo nome sem acento, filtro de raridade e ordem, o mais barato primeiro), **Vender** (os itens que dá para vender aparecem ali mesmo, com botão Vender, e os seus anúncios com Cancelar) e **Pedidos**. `?aba=vender` e `?aba=pedidos` abrem direto na aba.
 - **Liberado a partir do nível 3, sem tempo mínimo de conta** (pedido do Mateus: nível 3 e "Tirar os 7 dias"). Seguem valendo 13 anos ou mais, e-mail e 3 partidas online; o ADM pode mudar em `economia:v1` → `mercado`. Se o KV já tiver um `mercado` salvo, os valores de lá valem até serem trocados no site de ADM. Trocas e Enviar Gold continuam com nível 10 e 7 dias.

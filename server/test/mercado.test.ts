@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EcoCampos } from '../src/economia/carteira';
 import { CHAVE_ECONOMIA, PADRAO, validarEconomia } from '../src/economia/catalogo';
-import { devolver, liquidoDe, MERCADO_PADRAO, mercadoDoCorpo, motivoInelegivel, pagar, receber, reservar, resolver, vendiveisDe, type Perfil } from '../src/economia/mercado';
+import { devolver, liquidoDe, MERCADO_PADRAO, mercadoDoCorpo, motivoInelegivel, pagar, PRECO_MAX_LEILAO, precoLeilaoValido, receber, reservar, resolver, vendiveisDe, type Perfil } from '../src/economia/mercado';
 import { GUARDAR_MS, Mercado, TRAVA_MS } from '../src/economia/mercado-do';
 import { SKINS } from '../src/economia/skins';
 import { handle, jsonRes, MemDO, mkDeps, mkEnvOnline, type MemKV } from './helpers';
@@ -96,6 +96,11 @@ describe('mercado: regras puras', () => {
     expect(c.moedas).toBe(500);
     expect(pagar(c, 'p:aaaaaa:2', COMUM, 100, OPC, T).ok).toBe(true);
     expect(resolver(c, 'p:aaaaaa:2', T)).toBe('pag');
+  });
+
+  it('preço livre: qualquer Gold inteiro de 1 ao limite técnico, sem faixa por raridade', () => {
+    for (const p of [1, 49, 301, 15_001, PRECO_MAX_LEILAO]) expect(precoLeilaoValido(p)).toBe(true);
+    for (const p of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, PRECO_MAX_LEILAO + 1, '10', null, undefined]) expect(precoLeilaoValido(p)).toBe(false);
   });
 
   it('configuração: padrão válido, ADM pode mudar e valores estranhos são recusados', () => {
@@ -218,12 +223,15 @@ describe('mercado: rotas', () => {
     expect(store.get(`a:${id}`)).toMatchObject({ estado: 'vendido' });
   });
 
-  it('regras na rota: faixa de preço, limite de anúncios, quem pode usar e só moedas ganhas', async () => {
+  it('regras na rota: preço livre (inteiro de 1 ao limite), limite de anúncios, quem pode usar e só moedas ganhas', async () => {
     const s = await setup();
     const ana = await s.conta('Ana_L', { moedas: 1000, inventario: [COMUM, OUTRO], copias: { [COMUM]: 9 } });
-    expect(await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco: 49 }, ana.token)).toMatchObject({ status: 400, j: { codigo: 'preco_fora_da_faixa', faixa: { min: 50, max: 300 } } });
-    expect((await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco: 301 }, ana.token)).j.codigo).toBe('preco_fora_da_faixa');
-    for (let i = 0; i < 5; i++) expect((await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco: 60 }, ana.token)).status).toBe(200);
+    for (const preco of [0, -5, 2.5, Number.NaN, PRECO_MAX_LEILAO + 1, '60']) {
+      expect(await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco }, ana.token)).toMatchObject({ status: 400, j: { codigo: 'preco_invalido', max: PRECO_MAX_LEILAO } });
+    }
+    expect(s.rec(ana.id).moedas).toBe(1000);
+    // sem piso nem teto por raridade: 1 Gold e um preço bem acima da faixa antiga (300 no comum) passam
+    for (const preco of [1, 50_000, PRECO_MAX_LEILAO, 60, 60]) expect((await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco }, ana.token)).status).toBe(200);
     expect((await s.req('POST', '/online/mercado/anunciar', { itemId: OUTRO, preco: 60 }, ana.token))).toMatchObject({ status: 429, j: { codigo: 'limite_anuncios' } });
     const sem = await s.conta('Sem_L', { moedas: 1000, email: false });
     const v = (await s.req('GET', '/online/mercado', undefined, sem.token)).j;

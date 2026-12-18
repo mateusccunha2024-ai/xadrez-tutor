@@ -1,6 +1,9 @@
 // Textos e contas puras do Leilão (o mercado entre jogadores), usados pela tela e pelos testes.
 import type { AnuncioSrv, MercadoSrv, RaridadeSkinSrv, RegrasMercado } from '../../online/economia';
 import { skinPorId } from '../../../server/src/economia/skins';
+import { PRECO_MAX_LEILAO, precoLeilaoValido } from '../../../server/src/economia/mercado';
+
+export { PRECO_MAX_LEILAO, precoLeilaoValido };
 
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 
@@ -19,7 +22,7 @@ export function textoRequisitos(m: Pick<MercadoSrv, 'regras'>): string {
 export function passosAnunciar(r: Pick<RegrasMercado, 'taxaAnuncio' | 'taxaPct' | 'duracaoH'>): string[] {
   return [
     'Abra a aba Vender aqui no Leilão e toque no item que quer vender.',
-    'Escolha o preço em Gold, dentro da faixa que aparece. A média da semana ajuda a decidir.',
+    'Escolha o preço em Gold que você quiser. A média da semana ajuda a decidir.',
     `Toque em Anunciar. Custa ${fmt(r.taxaAnuncio)} Gold, e o item fica guardado pelo jogo enquanto está à venda.`,
     `Se alguém comprar, você recebe o preço em Gold, menos ${r.taxaPct}%. Se ninguém comprar em ${r.duracaoH} horas, ou se você cancelar, o item volta para a sua Coleção.`,
   ];
