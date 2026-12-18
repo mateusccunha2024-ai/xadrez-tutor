@@ -413,7 +413,7 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         if (lote) c.lotesAdm = [lote, ...(c.lotesAdm ?? [])].slice(0, 20);
         await this.gravar(c);
-        return jsonRes({ saldo: r.saldo });
+        return jsonRes({ saldo: r.saldo, moedasGanhas: moedasGanhas(c) });
       }
       case '/eco/creditar':
       case '/eco/debitar': {
@@ -421,14 +421,14 @@ export class Conta {
         const r = (path === '/eco/creditar' ? creditar : debitar)(c, b.n, b.motivo, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
-        return jsonRes({ saldo: r.saldo });
+        return jsonRes({ saldo: r.saldo, moedasGanhas: moedasGanhas(c) });
       }
       case '/eco/comprar': {
         if (typeof b.itemId !== 'string' || typeof b.preco !== 'number' || !Number.isInteger(b.preco) || b.preco < 0) return jsonRes({ codigo: 'corpo_invalido' }, 400);
         const r = comprarItem(c, b.itemId, b.preco, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo, saldo: saldoDe(c) }, r.status);
         if (!r.jaTinha) await this.gravar(c);
-        return jsonRes({ saldo: r.saldo, jaTinha: r.jaTinha, inventario: c.inventario ?? [] });
+        return jsonRes({ saldo: r.saldo, moedasGanhas: moedasGanhas(c), jaTinha: r.jaTinha, inventario: c.inventario ?? [] });
       }
       case '/eco/inventario': {
         if (typeof b.itemId !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(b.itemId)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
@@ -476,7 +476,7 @@ export class Conta {
         if (!r.ok) { await this.gravar(c); return jsonRes({ codigo: r.codigo }, r.status); }
         if (r.moedas > 0) this.pontuar(c, 'moedas', r.moedas); // moedas GANHAS (compras e ADM não contam)
         await this.gravar(c);
-        return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, xp: r.xpTotal, missoes: visaoMissoes(c.missoes!, defs) });
+        return jsonRes({ limitadoPeloTeto: r.limitado, ganhou: { moedas: r.moedas, xp: r.xp }, saldo: r.saldo, moedasGanhas: moedasGanhas(c), xp: r.xpTotal, missoes: visaoMissoes(c.missoes!, defs) });
       }
       case '/eco/bau': {
         // {dia, moedas, xp}: sorteio feito no Worker; aqui só a trava de 1/dia + crédito, sem await entre ler e gravar
@@ -485,7 +485,7 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         if (b.moedas > 0) this.pontuar(c, 'moedas', Math.round(b.moedas));
         await this.gravar(c);
-        return jsonRes({ saldo: r.saldo, xp: r.xpTotal });
+        return jsonRes({ saldo: r.saldo, moedasGanhas: moedasGanhas(c), xp: r.xpTotal });
       }
       case '/eco/baus/comprar':
       case '/eco/baus/abrir': {
@@ -682,7 +682,7 @@ export class Conta {
         const r = creditarCompra(c, b.hash, b.qtd, b.productId, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         if (r.creditado) await this.gravar(c);
-        return jsonRes({ creditado: r.creditado, saldo: r.saldo });
+        return jsonRes({ creditado: r.creditado, saldo: r.saldo, moedasGanhas: moedasGanhas(c) });
       }
       case '/eco/estorno': {
         if (typeof b.hash !== 'string' || typeof b.qtd !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);

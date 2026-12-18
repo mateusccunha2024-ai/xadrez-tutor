@@ -217,7 +217,7 @@ describe('economia: rotas do jogador', () => {
     expect(c.missoes.diarias[0]).toMatchObject({ progresso: 0, resgatada: false, pronta: false });
     const loja = (await s.req('GET', '/online/loja', undefined, a.token)).j;
     expect(loja.itens.length).toBe(PADRAO.itens.length);
-    expect(loja.pacotes[0]).toEqual({ productId: 'moedas_500', nome: '500 moedas', moedas: 500 });
+    expect(loja.pacotes[0]).toEqual({ productId: 'moedas_500', nome: '500 Fragmentos', moedas: 500 });
     expect((await s.req('GET', '/online/me', undefined, a.token)).j).toMatchObject({ moedas: 0, xp: 0 });
   });
 
@@ -451,7 +451,7 @@ describe('economia: compra de moedas (Google Play)', () => {
     }) as typeof s.contas.get;
     expect((await s.req('POST', '/online/moedas/compra', { productId: 'moedas_500', purchaseToken: TOKEN }, a.token)).status).toBe(502);
     quebrar = false;
-    expect(await s.req('POST', '/online/moedas/compra', { productId: 'moedas_500', purchaseToken: TOKEN }, a.token)).toMatchObject({ status: 200, j: { creditado: true, saldo: 500 } });
+    expect(await s.req('POST', '/online/moedas/compra', { productId: 'moedas_500', purchaseToken: TOKEN }, a.token)).toMatchObject({ status: 200, j: { creditado: true, saldo: 500, moedasGanhas: 0 } });
   });
 
   it('o mesmo purchaseToken não credita em outra conta', async () => {

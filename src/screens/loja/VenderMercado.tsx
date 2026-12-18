@@ -46,7 +46,7 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
     setOcupado(true);
     try {
       const r = await economia.anunciar(token, s.id, n);
-      onAnunciado(r, `${s.nome} está no mercado por ${fmt(n)} moedas. Se vender, você recebe ${fmt(liquidoVenda(n, m!.regras.taxaPct))}.`);
+      onAnunciado(r, `${s.nome} está no mercado por ${fmt(n)} Gold. Se vender, você recebe ${fmt(liquidoVenda(n, m!.regras.taxaPct))}.`);
     } catch (e) {
       setErro(e instanceof ApiError && e.codigo ? e.message : 'Não deu para anunciar agora. Nada mudou; tente de novo daqui a pouco.');
       setOcupado(false);
@@ -66,17 +66,17 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
         {!m && !erro && <p class="lj-nota">Carregando…</p>}
         {m && !m.podeUsar && <p class="lj-nota">{m.mensagem} {textoRequisitos(m)}</p>}
         {m && m.podeUsar && vendiveis === 0 && <p class="lj-nota">Nenhuma cópia desse item pode ir ao mercado agora. Itens presos à conta não vão, e itens comprados no mercado esperam {m.regras.esperaH} horas para voltar.</p>}
-        {m && m.podeUsar && vendiveis > 0 && m.moedasGanhas < m.regras.taxaAnuncio && <p class="lj-nota">Anunciar custa {m.regras.taxaAnuncio} moedas ganhas, e você tem {fmt(m.moedasGanhas)}.</p>}
+        {m && m.podeUsar && vendiveis > 0 && m.moedasGanhas < m.regras.taxaAnuncio && <p class="lj-nota">Anunciar custa {m.regras.taxaAnuncio} Gold, e você tem {fmt(m.moedasGanhas)}.</p>}
         {m && pode && f && (
           <>
             <label class="lj-mc__preco">
-              <span>Preço (de {fmt(f.min)} a {fmt(f.max)} moedas)</span>
+              <span>Preço (de {fmt(f.min)} a {fmt(f.max)} Gold)</span>
               <input type="number" inputMode="numeric" min={f.min} max={f.max} step={1} value={preco} onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} aria-invalid={!valido} />
             </label>
-            {m.medias[s.id] && <p class="lj-nota">Vendido por {fmt(m.medias[s.id].media)} moedas em média nos últimos 7 dias.</p>}
+            {m.medias[s.id] && <p class="lj-nota">Vendido por {fmt(m.medias[s.id].media)} Gold em média nos últimos 7 dias.</p>}
             {valido
-              ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, m.regras.taxaPct))} moedas</b> ({m.regras.taxaPct}% fica com o jogo). Anunciar custa {m.regras.taxaAnuncio} moedas agora.</p>
-              : <p class="lj-msg">Escolha um preço entre {fmt(f.min)} e {fmt(f.max)} moedas.</p>}
+              ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, m.regras.taxaPct))} Gold</b> ({m.regras.taxaPct}% fica com o jogo). Anunciar custa {m.regras.taxaAnuncio} Gold agora.</p>
+              : <p class="lj-msg">Escolha um preço entre {fmt(f.min)} e {fmt(f.max)} Gold.</p>}
             <p class="lj-nota">Uma cópia sai da sua Coleção enquanto o anúncio estiver no ar ({m.regras.duracaoH} horas). Se ninguém comprar, ou se você cancelar, ela volta.</p>
           </>
         )}

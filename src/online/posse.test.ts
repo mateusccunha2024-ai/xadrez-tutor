@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { POSSE_KEY, guardarPosse, inventarioLocal, lerPosse, saldoLocal, temaEfetivo, temaLiberado } from './posse';
+import { POSSE_KEY, goldEstimado, guardarPosse, inventarioLocal, lerPosse, saldoLocal, saldosLocais, temaEfetivo, temaLiberado } from './posse';
 import { unlockedBoards, unlockedPieces } from '../ui/collection';
 import { THEMES } from '../ui/themes';
 
@@ -39,6 +39,29 @@ describe('cópia local da carteira', () => {
     expect(lerPosse(s, 'ana')).toMatchObject({ moedas: 99, inventario: ['acc-capa'] });
     guardarPosse({ inventario: [] }, s, 'ana', false);
     expect(lerPosse(s, 'ana')).toMatchObject({ moedas: 99, inventario: [] });
+  });
+  it('Gold vem do servidor quando ele manda; o resto são Fragmentos', () => {
+    const s = mem();
+    guardarPosse({ moedas: 300, moedasGanhas: 120 }, s, 'ana', false);
+    expect(saldosLocais(s, 'ana')).toEqual({ gold: 120, fragmentos: 180 });
+    guardarPosse({ moedas: 300, moedasGanhas: 999 }, s, 'ana', false); // nunca mais Gold que o saldo
+    expect(saldosLocais(s, 'ana')).toEqual({ gold: 300, fragmentos: 0 });
+    guardarPosse({ moedas: 50, moedasGanhas: -5 }, s, 'ana', false);
+    expect(saldosLocais(s, 'ana')).toEqual({ gold: 0, fragmentos: 50 });
+  });
+  it('sem o Gold do servidor: gasto sai dos Fragmentos primeiro, ganho entra como Gold', () => {
+    expect(goldEstimado({ moedas: 300, gold: 100 }, 250)).toBe(100); // 50 de 200 Fragmentos
+    expect(goldEstimado({ moedas: 300, gold: 100 }, 50)).toBe(50); // Fragmentos acabam, o resto sai do Gold
+    expect(goldEstimado({ moedas: 300, gold: 100 }, 340)).toBe(140);
+    const s = mem();
+    guardarPosse({ moedas: 300, moedasGanhas: 100 }, s, 'ana', false);
+    guardarPosse({ moedas: 250 }, s, 'ana', false);
+    expect(saldosLocais(s, 'ana')).toEqual({ gold: 100, fragmentos: 150 });
+  });
+  it('cópia antiga sem Gold conta tudo como Gold até o servidor responder', () => {
+    const s = mem();
+    s.setItem(POSSE_KEY, JSON.stringify({ conta: 'ana', moedas: 80, inventario: [] }));
+    expect(saldosLocais(s, 'ana')).toEqual({ gold: 80, fragmentos: 0 });
   });
   it('JSON estragado vira sem posse', () => {
     const s = mem();

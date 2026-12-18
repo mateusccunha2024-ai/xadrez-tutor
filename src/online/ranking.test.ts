@@ -4,7 +4,7 @@ import { proximoMarco, textoResultadoCompartilhar, urgenciaQueda, quemTePassou, 
 describe('ranking (cliente)', () => {
   it('rótulos com singular/plural e rating', () => {
     expect(rotuloValor('bots', 'semana', 1)).toBe('1 vitória');
-    expect(rotuloValor('moedas', 'geral', 1500)).toBe('1.500 moedas');
+    expect(rotuloValor('moedas', 'geral', 1500)).toBe('1.500 Gold');
     expect(rotuloValor('jogador', 'geral', 1520)).toBe('1.520 de rating');
     expect(rotuloValor('jogador', 'semana', 32)).toBe('+32 de rating');
   });

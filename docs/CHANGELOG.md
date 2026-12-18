@@ -1,5 +1,14 @@
 # Changelog
 
+## Gold e Fragmentos, e a seção Entre jogadores (2026-12-17, branch feat/gold-fragmentos)
+- **Duas moedas**: **Gold** é o que se ganha jogando (missões, baú diário, vitórias, desmanche, Liga, vendas no mercado e Gold recebido). **Fragmentos** são o que se compra na Google Play. Por baixo é o mesmo saldo de antes (`moedas` = total, `moedasPagas` = Fragmentos), então ninguém perde nada e as contas antigas já saem divididas certo.
+- **O que cada uma compra**: os dois compram tudo da Loja do jogo (vitrine e seções fixas); na compra, os Fragmentos saem primeiro e o Gold completa. Baús, mercado, taxa de anúncio e Enviar Gold aceitam só Gold (decisão do Mateus: "Só Gold entre jogadores"; baús seguem o ECA Digital). Item comprado com Fragmentos continua preso à conta.
+- **Contador duplo** (Início, Jornada e Loja): Gold e Fragmentos lado a lado; o "+Gold" das missões e do baú voa até o Gold. Confirmação de compra mostra quanto sai de cada moeda e como fica depois.
+- **Loja reorganizada**: atalhos no topo (Loja do jogo, Comprar Fragmentos, Entre jogadores), quadro "Gold e Fragmentos: qual é a diferença?", e a seção única **Entre jogadores** com Mercado, Trocas com amigos e Enviar Gold.
+- **Passo a passo para anunciar** dentro do Mercado (aberto até você ter um anúncio): Coleção → item → Vender no mercado → preço na faixa → Anunciar, com a taxa, a porcentagem e a duração vindas do servidor, e um botão para abrir a Coleção.
+- Textos trocados no app e no servidor (mensagens de erro, extrato, ranking "Gold", pacotes da Play viram Fragmentos). O ADM continua chamando o total de moedas.
+- Servidor: as respostas de compra, missão, baú, desmanche e compra na Play passam a trazer `moedasGanhas` (o Gold). App: `src/online/posse.ts` guarda o Gold (`saldosLocais`, `goldEstimado`), `src/screens/loja/pagamento.ts` explica a divisão. Testes novos em `posse.test.ts`, `pagamento.test.ts` e `Mercado.test.ts`.
+
 ## Economia, fase 4: trocas com amigos e Enviar moedas (2026-12-17, branch feat/trocas)
 - **Trocas com amigos** (Loja → Trocas com amigos): item por item, sem moedas, só entre amigos há 3 dias. Os dois lados precisam valer o mesmo: cada raridade vale 3 vezes a de baixo (3 Comuns = 1 Raro). Até 6 itens de cada lado e 3 propostas abertas; a proposta vale 24 horas.
 - Quem propõe entrega os itens e 1 ficha de troca ao servidor; se o amigo recusar, cancelar ou não responder, tudo volta. Ao aceitar, os dois lados trocam na mesma operação ou nada muda. Item recebido espera 72 horas para sair da conta de novo.

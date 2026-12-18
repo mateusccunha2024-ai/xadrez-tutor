@@ -20,10 +20,10 @@ export function bloqueioCompraMoedas(o: { android: boolean; conta: boolean; maio
   return null;
 }
 export const TEXTO_BLOQUEIO: Record<Exclude<BloqueioMoedas, null>, string> = {
-  web: 'Compra de moedas só no app Android; moedas também vêm das missões e do baú.',
-  'sem-conta': 'Entre na conta para comprar moedas.',
-  idade: 'Para comprar moedas, responda antes se você tem 13 anos ou mais (na aba Amigos).',
-  menor: 'Menores de 13 anos não podem comprar moedas. Você pode ganhar moedas nas missões e no baú!',
+  web: 'Fragmentos só se compram no app Android. Gold vem de graça nas missões e no baú.',
+  'sem-conta': 'Entre na conta para comprar Fragmentos.',
+  idade: 'Para comprar Fragmentos, responda antes se você tem 13 anos ou mais (na aba Amigos).',
+  menor: 'Menores de 13 anos não podem comprar Fragmentos. Você pode ganhar Gold nas missões e no baú!',
 };
 
 // ---------------------------------------------------------------- fila local
@@ -52,7 +52,7 @@ export function tirarPendente(token: string, s: Arm | null = arm()): void { grav
 
 // ---------------------------------------------------------------- envio ao servidor
 export type DestinoEnvio = 'creditado' | 'ja-creditado' | 'descartado' | 'bloqueado-idade' | 'adiar';
-export interface ResultadoEnvio { destino: DestinoEnvio; saldo?: number; moedas?: number; codigo?: string }
+export interface ResultadoEnvio { destino: DestinoEnvio; saldo?: number; moedasGanhas?: number; moedas?: number; codigo?: string }
 
 /** Recusa definitiva (o servidor entendeu e disse que essa compra não vale): sai da fila. O resto fica para depois. */
 const DESCARTAR = new Set(['compra_invalida', 'produto_invalido', 'compra_de_teste', 'compra_ja_usada']);
@@ -91,8 +91,8 @@ export async function enviarCompra(c: CompraMoedas, d: DepsMoedas): Promise<Resu
       if (!(e instanceof ApiError && e.status === 403 && e.codigo === 'idade_nao_informada' && d.informarIdade && (await d.informarIdade().catch(() => false)))) throw e;
       r = await d.enviar(c);
     }
-    if (r.jaCreditado === true) { tirarPendente(c.purchaseToken, d.storage); return { destino: 'ja-creditado', saldo: r.saldo }; }
-    if (r.creditado === true) { tirarPendente(c.purchaseToken, d.storage); return { destino: 'creditado', saldo: r.saldo, moedas: r.moedas }; }
+    if (r.jaCreditado === true) { tirarPendente(c.purchaseToken, d.storage); return { destino: 'ja-creditado', saldo: r.saldo, moedasGanhas: r.moedasGanhas }; }
+    if (r.creditado === true) { tirarPendente(c.purchaseToken, d.storage); return { destino: 'creditado', saldo: r.saldo, moedasGanhas: r.moedasGanhas, moedas: r.moedas }; }
     return { destino: 'adiar', codigo: 'sem_confirmacao' }; // resposta sem confirmação de crédito: fica na fila
   } catch (e) {
     const k = classificarErro(e);
@@ -101,7 +101,7 @@ export async function enviarCompra(c: CompraMoedas, d: DepsMoedas): Promise<Resu
   } finally { emEnvio.delete(c.purchaseToken); }
 }
 
-export interface ResultadoCompra { ok: boolean; message: string; saldo?: number; moedas?: number; cancelada?: boolean }
+export interface ResultadoCompra { ok: boolean; message: string; saldo?: number; moedasGanhas?: number; moedas?: number; cancelada?: boolean }
 export const MSG_IDADE = 'Compra bloqueada por idade; a Google devolve o valor em até 3 dias.';
 
 /** Fluxo completo: Play -> fila local -> servidor. A fila é gravada antes do envio, então uma queda de rede não perde a compra. */
@@ -110,26 +110,27 @@ export async function comprarMoedas(productId: string, d: DepsMoedas & { comprar
   if (!p.ok) return { ok: false, cancelada: p.cancelada, message: p.message };
   guardarPendente(p.compra, d.storage, d.conta);
   const r = await enviarCompra(p.compra, d);
-  if (r.destino === 'creditado') return { ok: true, saldo: r.saldo, moedas: r.moedas, message: `Pronto! ${r.moedas ?? ''} moedas na sua conta.`.replace('  ', ' ') };
-  if (r.destino === 'ja-creditado') return { ok: true, saldo: r.saldo, message: 'Essa compra já estava creditada.' };
+  if (r.destino === 'creditado') return { ok: true, saldo: r.saldo, moedasGanhas: r.moedasGanhas, moedas: r.moedas, message: `Pronto! ${r.moedas ?? ''} Fragmentos na sua conta.`.replace('  ', ' ') };
+  if (r.destino === 'ja-creditado') return { ok: true, saldo: r.saldo, moedasGanhas: r.moedasGanhas, message: 'Essa compra já estava creditada.' };
   if (r.destino === 'bloqueado-idade') return { ok: false, message: MSG_IDADE };
   if (r.destino === 'descartado') return { ok: false, message: 'O servidor não aceitou essa compra. Se você foi cobrado, a Google devolve o valor sozinha.' };
-  return { ok: true, message: 'Compra feita! As moedas chegam assim que o servidor responder; pode fechar o app, nós reenviamos sozinhos.' };
+  return { ok: true, message: 'Compra feita! Os Fragmentos chegam assim que o servidor responder; pode fechar o app, nós reenviamos sozinhos.' };
 }
 
 /** Reenvia a fila DA CONTA LOGADA (e o que a Play ainda mostra). Chamado ao abrir o app e ao abrir a Loja. */
-export async function reenviarPendentes(d: DepsMoedas & { daPlay?: () => Promise<CompraMoedas[]> }): Promise<{ creditadas: number; saldo?: number; restantes: number }> {
+export async function reenviarPendentes(d: DepsMoedas & { daPlay?: () => Promise<CompraMoedas[]> }): Promise<{ creditadas: number; saldo?: number; moedasGanhas?: number; restantes: number }> {
   let extras: CompraMoedas[] = [];
   try { extras = (await d.daPlay?.()) ?? []; } catch { extras = []; }
   for (const c of extras) guardarPendente(c, d.storage, d.conta);
   let creditadas = 0;
   let saldo: number | undefined;
+  let moedasGanhas: number | undefined;
   for (const c of lerPendentes(d.storage, d.conta ?? null)) {
     const r = await enviarCompra(c, d);
     if (r.destino === 'creditado') creditadas++;
-    if (r.saldo !== undefined) saldo = r.saldo;
+    if (r.saldo !== undefined) { saldo = r.saldo; moedasGanhas = r.moedasGanhas; }
   }
-  return { creditadas, saldo, restantes: lerPendentes(d.storage, d.conta ?? null).length };
+  return { creditadas, saldo, moedasGanhas, restantes: lerPendentes(d.storage, d.conta ?? null).length };
 }
 
 // ---------------------------------------------------------------- ligação com o app real
@@ -139,7 +140,7 @@ function depsReais(token: string): DepsMoedas {
     informarIdade: async () => { const v = lerIdade(); if (v === null) return false; await social.idade(v); return true; },
   };
 }
-const aplicarSaldo = (saldo?: number) => { if (typeof saldo === 'number') guardarPosse({ moedas: saldo }); };
+const aplicarSaldo = (r: { saldo?: number; moedasGanhas?: number }) => { if (typeof r.saldo === 'number') guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas }); };
 
 /** Pode comprar? (usa o aparelho real). */
 export function bloqueioAtual(): BloqueioMoedas {
@@ -150,7 +151,7 @@ export async function comprarMoedasReal(productId: string): Promise<ResultadoCom
   const token = lerConta()?.token;
   if (!token || bloqueioAtual()) return { ok: false, message: TEXTO_BLOQUEIO[bloqueioAtual() ?? 'sem-conta'] };
   const r = await comprarMoedas(productId, { ...depsReais(token), comprarNaPlay: comprarPacoteMoedas });
-  aplicarSaldo(r.saldo);
+  aplicarSaldo(r);
   return r;
 }
 
@@ -164,7 +165,7 @@ export function reenviarPendentesAoAbrir(): Promise<void> {
     let ids = PACOTES_PADRAO;
     try { const l = await economia.loja(token); const x = l.pacotes?.map((p) => p.productId) ?? []; if (x.length) ids = x; } catch { /* usa os padrões */ }
     const r = await reenviarPendentes({ ...depsReais(token), daPlay: () => comprasMoedasNaPlay(ids) });
-    aplicarSaldo(r.saldo);
+    aplicarSaldo(r);
   })().catch(() => {}).finally(() => { emVoo = null; });
   return emVoo;
 }

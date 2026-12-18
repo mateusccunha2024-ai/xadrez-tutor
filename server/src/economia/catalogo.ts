@@ -113,9 +113,9 @@ export const PADRAO: Economia = {
     { id: 'titulo-xeque-mate', tipo: 'titulo', nome: 'Título: Xeque-mate', preco: 1000, ativo: true },
   ],
   pacotes: [
-    { productId: 'moedas_500', nome: '500 moedas', moedas: 500, ativo: true },
-    { productId: 'moedas_1200', nome: '1.200 moedas', moedas: 1200, ativo: true },
-    { productId: 'moedas_3000', nome: '3.000 moedas', moedas: 3000, ativo: true },
+    { productId: 'moedas_500', nome: '500 Fragmentos', moedas: 500, ativo: true },
+    { productId: 'moedas_1200', nome: '1.200 Fragmentos', moedas: 1200, ativo: true },
+    { productId: 'moedas_3000', nome: '3.000 Fragmentos', moedas: 3000, ativo: true },
   ],
   missoesDiarias: [
     { id: 'd-licao-1', texto: 'Complete 1 lição', meta: 1, evento: 'licao', moedas: 20, xp: 30 },
@@ -207,7 +207,7 @@ function pacotes(v: unknown, erros: string[]): Pacote[] | null {
       return null;
     }
     ids.add(x.productId);
-    out.push({ productId: x.productId, nome: (x.nome as string | undefined) ?? `${x.moedas} moedas`, moedas: x.moedas as number, ativo: x.ativo !== false });
+    out.push({ productId: x.productId, nome: (x.nome as string | undefined) ?? `${x.moedas} Fragmentos`, moedas: x.moedas as number, ativo: x.ativo !== false });
   }
   return out;
 }

@@ -8,7 +8,7 @@ export async function atualizarCarteira(): Promise<Carteira | null> {
   if (!temConta() || !token) return null;
   try {
     const c = normalizarCarteira(await economia.carteira(token));
-    if (c) guardarPosse({ moedas: c.moedas, inventario: c.inventario });
+    if (c) guardarPosse({ moedas: c.moedas, moedasGanhas: c.moedasGanhas, inventario: c.inventario });
     return c;
   } catch { return null; }
 }

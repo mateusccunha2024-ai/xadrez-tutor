@@ -69,7 +69,7 @@ export function BauPalco({ raridade, moedas, xp = 0, titulo, onFechar, aoAbrir }
           <span class="fx-rot fx-bau__rar">{ROT_BAU[raridade]}</span>
           <span class="fx-bau__ico" aria-hidden="true"><Icone de="star-fill" size={56} /></span>
           <span class="fx-bau__nome">{nome}</span>
-          {moedas > 0 && <span class="fx-bau__val">+{moedas} moedas</span>}
+          {moedas > 0 && <span class="fx-bau__val">+{moedas} Gold</span>}
           {xp > 0 && <span class="fx-bau__val">+{xp} XP</span>}
         </div>
       </div>

@@ -69,15 +69,15 @@ describe('enviar moedas no app', () => {
     expect(erroValor(ENVIO_PADRAO.minimo - 1, painel)).toMatch(/mínimo/);
     expect(erroValor(ENVIO_PADRAO.porDia, painel)).toMatch(/até/);
     expect(erroValor(30, painel)).toBeNull();
-    expect(erroValor(30, { ...painel, disponivel: 0 })).toMatch(/não tem moedas/);
+    expect(erroValor(30, { ...painel, disponivel: 0 })).toMatch(/não tem Gold/);
   });
 
   it('escreve os comprovantes e o extrato', () => {
-    expect(textoEnvio(painel.envios[0])).toBe('Você enviou 100 moedas para Ana; chegaram 95.');
-    expect(textoEnvio({ ...painel.envios[0], enviado: false })).toBe('Ana enviou 95 moedas para você.');
-    expect(textoEnvio({ ...painel.envios[0], estado: 'estornado' })).toMatch(/voltaram/);
-    expect(rotuloMotivo('envio:para:Ana')).toBe('Moedas enviadas para Ana');
+    expect(textoEnvio(painel.envios[0])).toBe('Você enviou 100 Gold para Ana; chegaram 95.');
+    expect(textoEnvio({ ...painel.envios[0], enviado: false })).toBe('Ana enviou 95 Gold para você.');
+    expect(textoEnvio({ ...painel.envios[0], estado: 'estornado' })).toMatch(/voltou/);
+    expect(rotuloMotivo('envio:para:Ana')).toBe('Gold enviado para Ana');
     expect(rotuloMotivo('envio:volta:Ana')).toBe('Envio para Ana voltou');
-    expect(rotuloMotivo('envio:de:Ana:presente')).toBe('Moedas de Ana (Presente)');
+    expect(rotuloMotivo('envio:de:Ana:presente')).toBe('Gold de Ana (Presente)');
   });
 });

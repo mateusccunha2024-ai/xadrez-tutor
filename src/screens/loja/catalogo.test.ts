@@ -84,7 +84,7 @@ describe('respostas do servidor', () => {
     const h = normalizarHistorico([{ em: 1, delta: -300, motivo: 'loja:tema-neon', saldo: 5 }, { em: 'x' }, null]);
     expect(h).toHaveLength(1);
     expect(rotuloMotivo('loja:tema-neon', () => 'Neon')).toBe('Compra na Loja: Neon');
-    expect(rotuloMotivo('compra:moedas_500')).toBe('Compra de moedas');
+    expect(rotuloMotivo('compra:moedas_500')).toBe('Compra de Fragmentos');
     expect(rotuloMotivo('missao:d-licao-1')).toBe('Missão resgatada');
     expect(rotuloMotivo('Baú diário')).toBe('Baú diário');
   });

@@ -36,9 +36,9 @@ export interface Carteira {
   bau?: { abertoHoje: boolean; proximoEm?: number | null };
 }
 export type RaridadeBau = 'comum' | 'boa' | 'rara' | 'lendaria';
-export interface RespBau { ok: boolean; ganhou: { moedas: number; xp: number; raridade: RaridadeBau }; saldo: number; xp: number; nivel: NivelServidor; proximoEm?: number | null }
+export interface RespBau { ok: boolean; ganhou: { moedas: number; xp: number; raridade: RaridadeBau }; saldo: number; moedasGanhas?: number; xp: number; nivel: NivelServidor; proximoEm?: number | null }
 export interface RespProgresso { ok: boolean; aplicado: number; limiteDia?: number; missoes?: Missoes }
-export interface RespResgate { ok: boolean; ganhou: { moedas: number; xp: number }; saldo: number; xp: number; nivel: NivelServidor; multiplicador: number; missoes: Missoes }
+export interface RespResgate { ok: boolean; ganhou: { moedas: number; xp: number }; saldo: number; moedasGanhas?: number; xp: number; nivel: NivelServidor; multiplicador: number; missoes: Missoes }
 
 export const progressoDe = (m: MissaoServidor): number => Math.max(0, Math.min(m.meta, m.progresso ?? 0));
 export const resgatada = (m: MissaoServidor): boolean => !!m.resgatada;
@@ -49,8 +49,8 @@ export type TipoItem = 'tabuleiro' | 'pecas' | 'tema' | 'acessorio' | 'efeito' |
 export interface ItemLojaSrv { id: string; tipo: TipoItem; nome: string; preco: number }
 export interface PacoteSrv { productId: string; nome: string; moedas: number }
 export interface LojaSrv { itens: ItemLojaSrv[]; pacotes: PacoteSrv[]; evento: EventoGlobalSrv | null }
-export interface RespCompraItem { ok: boolean; itemId: string; preco: number; saldo: number; jaTinha: boolean; inventario: string[] }
-export interface RespCompraMoedas { ok: boolean; creditado?: boolean; jaCreditado?: boolean; moedas?: number; saldo: number }
+export interface RespCompraItem { ok: boolean; itemId: string; preco: number; saldo: number; moedasGanhas?: number; jaTinha: boolean; inventario: string[] }
+export interface RespCompraMoedas { ok: boolean; creditado?: boolean; jaCreditado?: boolean; moedas?: number; saldo: number; moedasGanhas?: number }
 export type RaridadeSkinSrv = 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario';
 export interface OfertaVitrine { vaga: number; itemId: string; raridade: RaridadeSkinSrv; preco: number; presente: boolean }
 export interface VitrineSrv { rodada: number; inicio: string; proximaEm: string; ofertas: OfertaVitrine[] }
@@ -310,13 +310,13 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
   }
   if (motivo.startsWith('envio:')) {
     const [, tipo, quem = '?', frase] = motivo.split(':');
-    if (tipo === 'para') return `Moedas enviadas para ${quem}`;
+    if (tipo === 'para') return `Gold enviado para ${quem}`;
     if (tipo === 'volta') return `Envio para ${quem} voltou`;
-    if (tipo === 'de') { const t = ({ presente: 'Presente', troca: 'Pagamento de troca', obrigado: 'Obrigado!', parabens: 'Parabéns!' } as Record<string, string>)[frase ?? '']; return `Moedas de ${quem}${t ? ` (${t})` : ''}`; }
+    if (tipo === 'de') { const t = ({ presente: 'Presente', troca: 'Pagamento de troca', obrigado: 'Obrigado!', parabens: 'Parabéns!' } as Record<string, string>)[frase ?? '']; return `Gold de ${quem}${t ? ` (${t})` : ''}`; }
   }
-  if (motivo.startsWith('troca:')) return 'Troca: item repetido virou moedas';
+  if (motivo.startsWith('troca:')) return 'Troca: item repetido virou Gold';
   if (motivo.startsWith('desmanche:')) { const id = motivo.slice(10); return `Item desmanchado: ${nomeItem?.(id) ?? id}`; }
-  if (motivo.startsWith('compra:')) return 'Compra de moedas';
+  if (motivo.startsWith('compra:')) return 'Compra de Fragmentos';
   if (motivo.startsWith('missao:')) return 'Missão resgatada';
   if (motivo.startsWith('bot:')) return 'Vitória contra bot';
   if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';

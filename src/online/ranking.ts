@@ -23,11 +23,11 @@ export const CATEGORIAS: { id: Categoria; nome: string; icone: string; dica: str
   { id: 'bots', nome: 'Bots', icone: 'bot', dica: 'Vitórias contra o computador.' },
   { id: 'online', nome: '1v1', icone: 'swords', dica: 'Vitórias em partidas online.' },
   { id: 'partidas', nome: 'Partidas', icone: 'play', dica: 'Partidas terminadas (online e contra o computador).' },
-  { id: 'moedas', nome: 'Moedas', icone: 'star-fill', dica: 'Moedas ganhas em missões e no baú. Compradas não contam.' },
+  { id: 'moedas', nome: 'Gold', icone: 'star-fill', dica: 'Gold ganho em missões e no baú. Fragmentos comprados não contam.' },
 ];
 
 const UNIDADE: Record<Categoria, [string, string]> = {
-  jogador: ['ponto', 'pontos'], escola: ['ponto', 'pontos'], bots: ['vitória', 'vitórias'], online: ['vitória', 'vitórias'], partidas: ['partida', 'partidas'], moedas: ['moeda', 'moedas'],
+  jogador: ['ponto', 'pontos'], escola: ['ponto', 'pontos'], bots: ['vitória', 'vitórias'], online: ['vitória', 'vitórias'], partidas: ['partida', 'partidas'], moedas: ['Gold', 'Gold'],
 };
 
 /** "1.520 de rating", "+32 de rating", "3 vitórias"... */

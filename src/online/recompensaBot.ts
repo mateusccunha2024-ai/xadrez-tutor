@@ -12,7 +12,7 @@ export async function pedirRecompensaBot(rating: number): Promise<RespVitoriaBot
   if (!token || !temConta() || !Number.isFinite(rating)) return null;
   try {
     const r = await economia.vitoriaBot(token, rating);
-    guardarPosse({ moedas: r.saldo });
+    guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
     if (r.moedas > 0 || r.bau) somMoedas(r.bau ? 6 : 3);
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_RECOMPENSA_BOT, { detail: r }));
     return r;

@@ -105,13 +105,13 @@ export default function Trocas({ avisar }: { avisar: (t: string) => void }) {
     }
   };
 
-  const agir = async (fazer: (token: string) => Promise<{ inventario?: string[]; saldo?: number }>, ok: string, festa = false) => {
+  const agir = async (fazer: (token: string) => Promise<{ inventario?: string[]; saldo?: number; moedasGanhas?: number }>, ok: string, festa = false) => {
     const token = lerConta()?.token;
     if (!token || ocupado) return false;
     setOcupado(true);
     try {
       const r = await fazer(token);
-      if (r.inventario) guardarPosse({ ...(typeof r.saldo === 'number' ? { moedas: r.saldo } : {}), inventario: r.inventario });
+      if (r.inventario) guardarPosse({ ...(typeof r.saldo === 'number' ? { moedas: r.saldo, moedasGanhas: r.moedasGanhas } : {}), inventario: r.inventario });
       if (vivo.current) {
         avisar(ok);
         if (festa) { somCompra(); dispararConfete({ quantidade: 22 }); }

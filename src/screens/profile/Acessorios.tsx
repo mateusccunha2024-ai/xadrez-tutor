@@ -35,7 +35,7 @@ function catalogoHans(): ItemHans[] {
     })),
     ...ACESSORIOS_LOJA.map((a): ItemHans => ({
       id: a.id, nome: a.nome, slot: a.slot, origem: 'loja',
-      dica: `${a.preco.toLocaleString('pt-BR')} moedas na Loja`,
+      dica: `${a.preco.toLocaleString('pt-BR')} Gold ou Fragmentos na Loja`,
     })),
     ...ACESSORIOS_BAU.map((a): ItemHans => ({
       id: a.id, nome: a.nome, slot: a.slot, origem: 'bau', dica: 'Disponível nos baús da Coleção',

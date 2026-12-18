@@ -1,4 +1,4 @@
-// Enviar moedas: manda moedas ganhas jogando para outro jogador pelo apelido, com uma frase pronta.
+// Enviar moedas: manda Gold para outro jogador pelo apelido, com uma frase pronta.
 // O servidor confere tudo (idade, limites, taxa) e conduz o envio; o app só mostra a conta antes de confirmar.
 // Cada confirmação tem um código próprio: se a conexão cair e o pedido for repetido, ninguém paga duas vezes.
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -20,19 +20,19 @@ const fmt = (n: number) => n.toLocaleString('pt-BR');
 /** Texto de cada comprovante, do ponto de vista de quem lê. */
 export function textoEnvio(e: EnvioSrv): string {
   if (e.enviado) {
-    if (e.estado === 'estornado') return `O envio de ${fmt(e.valor)} moedas para ${e.apelido} não deu certo e as moedas voltaram para você.`;
-    if (e.estado === 'feito') return `Você enviou ${fmt(e.valor)} moedas para ${e.apelido}; chegaram ${fmt(e.liquido)}.`;
-    return `Enviando ${fmt(e.valor)} moedas para ${e.apelido}.`;
+    if (e.estado === 'estornado') return `O envio de ${fmt(e.valor)} Gold para ${e.apelido} não deu certo e o Gold voltou para você.`;
+    if (e.estado === 'feito') return `Você enviou ${fmt(e.valor)} Gold para ${e.apelido}; chegaram ${fmt(e.liquido)}.`;
+    return `Enviando ${fmt(e.valor)} Gold para ${e.apelido}.`;
   }
-  return `${e.apelido} enviou ${fmt(e.liquido)} moedas para você.`;
+  return `${e.apelido} enviou ${fmt(e.liquido)} Gold para você.`;
 }
 
 /** Mensagem de erro do valor digitado, ou null quando dá para enviar. */
 export function erroValor(valor: number, p: Pick<EnvioPainelSrv, 'disponivel' | 'enviadoHoje' | 'enviadoSemana' | 'regras'>): string | null {
-  if (!Number.isInteger(valor) || valor <= 0) return 'Digite quantas moedas quer enviar.';
-  if (valor < p.regras.minimo) return `O mínimo por envio é ${fmt(p.regras.minimo)} moedas.`;
+  if (!Number.isInteger(valor) || valor <= 0) return 'Digite quanto Gold quer enviar.';
+  if (valor < p.regras.minimo) return `O mínimo por envio é ${fmt(p.regras.minimo)} Gold.`;
   const max = podeEnviarAte(p);
-  if (valor > max) return max > 0 ? `Agora você pode enviar até ${fmt(max)} moedas.` : 'Você não tem moedas para enviar agora.';
+  if (valor > max) return max > 0 ? `Agora você pode enviar até ${fmt(max)} Gold.` : 'Você não tem Gold para enviar agora.';
   return null;
 }
 
@@ -84,12 +84,12 @@ export default function Envio({ avisar }: { avisar: (t: string) => void }) {
     setOcupado(true);
     try {
       const r = await economia.enviarMoedas(token, alvo.apelido, conf.valor, frase, conf.id);
-      if (typeof r.saldo === 'number') guardarPosse({ moedas: r.saldo });
+      if (typeof r.saldo === 'number') guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
       if (!vivo.current) return;
       if (r.pendente) {
-        avisar(`Seu envio para ${alvo.apelido} está sendo concluído. Confira os comprovantes daqui a pouco; se não der certo, as moedas voltam para você.`);
+        avisar(`Seu envio para ${alvo.apelido} está sendo concluído. Confira os comprovantes daqui a pouco; se não der certo, o Gold volta para você.`);
       } else {
-        avisar(`Pronto! ${fmt(r.liquido ?? chegaNoEnvio(conf.valor, p?.regras.taxaPct ?? 0))} moedas chegaram para ${alvo.apelido}.`);
+        avisar(`Pronto! ${fmt(r.liquido ?? chegaNoEnvio(conf.valor, p?.regras.taxaPct ?? 0))} Gold foram para ${alvo.apelido}.`);
         somCompra(); dispararConfete({ quantidade: 18 });
       }
       setConf(null); setValorTxt('');
@@ -105,7 +105,7 @@ export default function Envio({ avisar }: { avisar: (t: string) => void }) {
   };
 
   if (!temConta()) return null;
-  if (carregando && !p) return <Skeleton height="120px" label="Carregando o envio de moedas" />;
+  if (carregando && !p) return <Skeleton height="120px" label="Carregando o envio de Gold" />;
   if (!p || !p.aberto) return null;
 
   const r = p.regras;
@@ -117,13 +117,13 @@ export default function Envio({ avisar }: { avisar: (t: string) => void }) {
   const pronto = p.podeUsar && !!alvo?.pode && !!valorTxt && !erro;
 
   return (
-    <Card title="Enviar moedas">
-      <p class="lj-nota">Mande moedas ganhas jogando para outro jogador. Moedas compradas na loja não podem ser enviadas.</p>
+    <Card title="Enviar Gold">
+      <p class="lj-nota">Mande Gold para outro jogador, como um Pix dentro do jogo. Fragmentos ficam só com você: não dá para enviar.</p>
       {!p.podeUsar ? (
-        <p class="lj-msg" role="status">{p.mensagem ?? 'O envio de moedas ainda não está liberado para você.'} Para enviar: 13 anos ou mais, nível {r.nivelMin}, conta com {r.diasMin} dias{r.partidasMin ? `, ${r.partidasMin} partidas online` : ''}{r.exigeEmail ? ' e e-mail cadastrado' : ''}.</p>
+        <p class="lj-msg" role="status">{p.mensagem ?? 'O envio de Gold ainda não está liberado para você.'} Para enviar: 13 anos ou mais, nível {r.nivelMin}, conta com {r.diasMin} dias{r.partidasMin ? `, ${r.partidasMin} partidas online` : ''}{r.exigeEmail ? ' e e-mail cadastrado' : ''}.</p>
       ) : (
         <>
-          <p class="lj-tr__fichas"><b>Você pode enviar até {fmt(max)} moedas agora.</b> <small>Hoje: {fmt(p.enviadoHoje)} de {fmt(r.porDia)}. Semana: {fmt(p.enviadoSemana)} de {fmt(r.porSemana)}.{p.travadas > 0 ? ` ${fmt(p.travadas)} moedas recebidas há pouco ficam ${r.travaH} horas sem poder ser enviadas.` : ''}</small></p>
+          <p class="lj-tr__fichas"><b>Você pode enviar até {fmt(max)} Gold agora.</b> <small>Hoje: {fmt(p.enviadoHoje)} de {fmt(r.porDia)}. Semana: {fmt(p.enviadoSemana)} de {fmt(r.porSemana)}.{p.travadas > 0 ? ` ${fmt(p.travadas)} Gold recebidas há pouco ficam ${r.travaH} horas sem poder ser enviadas.` : ''}</small></p>
 
           <form class="lj-en__busca" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
             <label class="lj-mc__preco">
@@ -139,7 +139,7 @@ export default function Envio({ avisar }: { avisar: (t: string) => void }) {
                 <b>{alvo.apelido}</b>
                 <small>Nível {alvo.nivel}{alvo.amigo ? ' · Seu amigo' : ' · Não está nos seus amigos'}</small>
               </span>
-              {!alvo.pode && <small class="lj-en__nao">{alvo.mensagem ?? 'Esse jogador não pode receber moedas.'}</small>}
+              {!alvo.pode && <small class="lj-en__nao">{alvo.mensagem ?? 'Esse jogador não pode receber Gold.'}</small>}
             </div>
           )}
 
@@ -149,8 +149,8 @@ export default function Envio({ avisar }: { avisar: (t: string) => void }) {
                 Quantas moedas
                 <input inputMode="numeric" value={valorTxt} aria-invalid={erro ? 'true' : 'false'} onInput={(e) => setValorTxt((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 7))} />
               </label>
-              {erro ? <p class="lj-msg" role="status">{erro}</p> : valorTxt && <p class="lj-nota" role="status">Taxa de {r.taxaPct}%: {fmt(taxa)} {taxa === 1 ? 'moeda' : 'moedas'}. Chegam {fmt(chega)} para {alvo.apelido}.</p>}
-              <div class="lj-mc__filtros" role="group" aria-label="Mensagem junto com as moedas">
+              {erro ? <p class="lj-msg" role="status">{erro}</p> : valorTxt && <p class="lj-nota" role="status">Taxa de {r.taxaPct}%: {fmt(taxa)} Gold. Chegam {fmt(chega)} para {alvo.apelido}.</p>}
+              <div class="lj-mc__filtros" role="group" aria-label="Mensagem junto com o Gold">
                 {FRASES_APP.map((f) => (
                   <button key={f} type="button" class={`lj-mc__chip${frase === f ? ' lj-mc__chip--on' : ''}`} aria-pressed={frase === f} onClick={() => setFrase(f)}>{p.frases[f]}</button>
                 ))}
@@ -176,16 +176,16 @@ export default function Envio({ avisar }: { avisar: (t: string) => void }) {
           </ul>
         </section>
       )}
-      <p class="lj-nota">Mínimo de {fmt(r.minimo)} moedas. Limite de {fmt(r.porDia)} por dia e {fmt(r.porSemana)} por semana; cada jogador recebe até {fmt(r.recebeDia)} por dia. Um envio não pode ser desfeito, então confira o apelido.</p>
+      <p class="lj-nota">Mínimo de {fmt(r.minimo)} Gold. Limite de {fmt(r.porDia)} por dia e {fmt(r.porSemana)} por semana; cada jogador recebe até {fmt(r.recebeDia)} por dia. Um envio não pode ser desfeito, então confira o apelido.</p>
 
       {conf && alvo && (
         <Modal title={`Enviar para ${alvo.apelido}?`} onClose={() => { if (!ocupado) setConf(null); }}
           actions={<>
             <Button variant="ghost" disabled={ocupado} onClick={() => setConf(null)}>Voltar</Button>
-            <Button disabled={ocupado} onClick={() => void enviar()}>{ocupado ? 'Enviando…' : `Enviar ${fmt(conf.valor)} moedas`}</Button>
+            <Button disabled={ocupado} onClick={() => void enviar()}>{ocupado ? 'Enviando…' : `Enviar ${fmt(conf.valor)} Gold`}</Button>
           </>}>
           <div class="lj-conf">
-            <p>Saem <b>{fmt(conf.valor)} moedas</b> da sua conta e chegam <b>{fmt(chegaNoEnvio(conf.valor, r.taxaPct))}</b> para {alvo.apelido}.</p>
+            <p>Saem <b>{fmt(conf.valor)} Gold</b> da sua conta e chegam <b>{fmt(chegaNoEnvio(conf.valor, r.taxaPct))}</b> para {alvo.apelido}.</p>
             <p>Mensagem: {p.frases[frase]}</p>
             {!alvo.amigo && <p class="lj-nota lj-nota--aviso">{alvo.apelido} não está nos seus amigos. Confira se é a pessoa certa: o envio não pode ser desfeito.</p>}
           </div>
