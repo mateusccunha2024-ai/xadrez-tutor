@@ -1,5 +1,5 @@
 // Textos e contas puras do Leilão (o mercado entre jogadores), usados pela tela e pelos testes.
-import type { AnuncioSrv, MercadoSrv, RaridadeSkinSrv, RegrasMercado } from '../../online/economia';
+import { liquidoVenda, type AnuncioSrv, type MercadoSrv, type RaridadeSkinSrv, type RegrasMercado } from '../../online/economia';
 import { skinPorId } from '../../../server/src/economia/skins';
 import { PRECO_MAX_LEILAO, precoLeilaoValido } from '../../../server/src/economia/mercado';
 
@@ -42,4 +42,13 @@ export function filtrarAnuncios(anuncios: AnuncioSrv[], o: { busca: string; rari
   if (o.ordem === 'caro') return [...lista].sort((x, y) => y.preco - x.preco);
   if (o.ordem === 'novos') return [...lista].sort((x, y) => y.expira - x.expira);
   return [...lista].sort((x, y) => x.preco - y.preco);
+}
+
+/** Aviso quando o preço é tão baixo que a venda não paga nem a taxa de anunciar (null = preço ok). */
+export function avisoPrecoBaixo(preco: number, r: Pick<RegrasMercado, 'taxaAnuncio' | 'taxaPct'>): string | null {
+  if (!precoLeilaoValido(preco)) return null;
+  const recebe = liquidoVenda(preco, r.taxaPct);
+  if (recebe > r.taxaAnuncio) return null;
+  if (recebe <= 0) return `Com esse preço você não recebe nada: os ${r.taxaPct}% do jogo levam tudo, e anunciar custa ${fmt(r.taxaAnuncio)} Gold.`;
+  return `Com esse preço você recebe ${fmt(recebe)} Gold e paga ${fmt(r.taxaAnuncio)} Gold para anunciar, então a venda não dá lucro.`;
 }

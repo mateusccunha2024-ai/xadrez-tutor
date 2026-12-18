@@ -43,3 +43,25 @@ export function textoFim(fimEm: string): string {
   const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(d);
   return `A trilha desta semana vai até domingo. Na segunda-feira, ${dia}, à 0h (horário de Brasília), começa uma nova.`;
 }
+
+/** Aviso da virada da semana: prêmios que ficaram sem pegar e foram entregues sozinhos. */
+export function textoEntregues(degraus: number): string {
+  return degraus === 1
+    ? 'O prêmio da semana passada que ficou sem pegar já foi para a sua conta.'
+    : `Os ${fmt(degraus)} prêmios da semana passada que ficaram sem pegar já foram para a sua conta.`;
+}
+
+const CHAVE_AVISO = 'trilha:aviso-entregues';
+
+/** O aviso da virada aparece uma vez por semana (o servidor guarda a informação a semana toda). */
+export function avisoEntreguesNovo(semana: string, guardado: string | null): boolean {
+  return guardado !== semana;
+}
+
+export function lerAvisoVisto(): string | null {
+  try { return localStorage.getItem(CHAVE_AVISO); } catch { return null; }
+}
+
+export function marcarAvisoVisto(semana: string): void {
+  try { localStorage.setItem(CHAVE_AVISO, semana); } catch { /* sem armazenamento */ }
+}

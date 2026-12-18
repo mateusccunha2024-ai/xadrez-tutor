@@ -129,6 +129,7 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
     case 'poucas_partidas': return `Jogue ${d.partidasMin} partidas online para usar o Leilão.`;
     case 'conta_suspensa': return 'Sua conta está suspensa.';
     case 'so_moedas_ganhas': return 'No Leilão só vale Gold, a moeda ganha jogando.';
+    case 'saldo_insuficiente': return 'Você não tem Gold suficiente. No Leilão só vale Gold, a moeda ganha jogando.';
     case 'item_em_espera': return `Item comprado no Leilão pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
     case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao Leilão.';
     case 'preco_invalido': return `O preço precisa ser um número inteiro de Gold, de 1 a ${(extra.max ?? PRECO_MAX_LEILAO).toLocaleString('pt-BR')}.`;
@@ -145,7 +146,9 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
     case 'pedido_indisponivel': return 'Esse pedido não está mais aberto.';
     case 'pedido_inexistente': return 'Pedido não encontrado.';
     case 'proprio_pedido': return 'Esse pedido é seu.';
-    case 'ja_a_venda': return `Esse item já está à venda por ${extra.anuncio?.preco ?? '?'} Gold. Compre o anúncio em vez de pedir.`;
+    case 'ja_a_venda': return typeof extra.anuncio?.preco === 'number'
+      ? `Esse item já está à venda por ${extra.anuncio.preco.toLocaleString('pt-BR')} Gold. Compre o anúncio em vez de pedir.`
+      : 'Esse item já está à venda no Leilão. Compre o anúncio em vez de pedir.';
     case 'nao_tem': return 'Você não tem uma cópia livre desse item.';
     default: return MSGS[codigo] ?? codigo;
   }
@@ -215,6 +218,7 @@ function msgEnvio(codigo: string, d: EnvioDef): string {
     case 'limite_recebimento': return 'Essa pessoa já recebeu o máximo de Gold por hoje. O Gold voltou para você.';
     case 'moedas_travadas': return `Gold recebido só pode ser enviado de novo ${d.travaH} horas depois.`;
     case 'so_moedas_ganhas': return 'Só dá para enviar Gold. Fragmentos ficam na sua conta.';
+    case 'saldo_insuficiente': return 'Você não tem Gold suficiente para esse envio.';
     case 'destino_indisponivel': return 'Essa pessoa não pode receber Gold agora. O Gold voltou para você.';
     case 'destino_nao_pode': return 'Essa pessoa não pode receber Gold agora.';
     case 'destino_inexistente': return 'Jogador não encontrado.';

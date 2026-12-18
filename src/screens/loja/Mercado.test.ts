@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { liquidoVenda, normalizarMercado, rotuloMotivo } from '../../online/economia';
 import { MERCADO_PADRAO, liquidoDe } from '../../../server/src/economia/mercado';
 import { textoRequisitos, passosAnunciar } from './Mercado';
-import { filtrarAnuncios, PRECO_MAX_LEILAO, precoLeilaoValido } from './leilaoTextos';
+import { avisoPrecoBaixo, filtrarAnuncios, PRECO_MAX_LEILAO, precoLeilaoValido } from './leilaoTextos';
 import { anuncioMaisBarato, passosPedido } from './PedidosCompra';
 import { precoSugerido } from './VenderMercado';
 
@@ -94,5 +94,18 @@ describe('Leilão: busca, raridade e ordem', () => {
     expect(m.pedidos.map((p) => p.id)).toEqual(['p1']);
     expect(m.meusPedidos.map((p) => p.id)).toEqual(['p3']);
     expect(normalizarMercado(base)!.pedidos).toEqual([]);
+  });
+});
+
+describe('leilão: aviso de preço baixo', () => {
+  const r = { taxaAnuncio: 5, taxaPct: 10 };
+  it('avisa quando a taxa leva tudo ou a venda não paga o anúncio', () => {
+    expect(avisoPrecoBaixo(1, r)).toBe('Com esse preço você não recebe nada: os 10% do jogo levam tudo, e anunciar custa 5 Gold.');
+    expect(avisoPrecoBaixo(5, r)).toBe('Com esse preço você recebe 4 Gold e paga 5 Gold para anunciar, então a venda não dá lucro.');
+  });
+  it('não avisa em preço normal ou inválido', () => {
+    expect(avisoPrecoBaixo(7, r)).toBeNull();
+    expect(avisoPrecoBaixo(150, r)).toBeNull();
+    expect(avisoPrecoBaixo(0, r)).toBeNull();
   });
 });

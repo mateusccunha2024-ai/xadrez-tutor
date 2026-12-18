@@ -189,4 +189,17 @@ describe('pedidos de compra: rotas', () => {
     expect((await s.req('POST', '/online/mercado/atender', { pedidoId: '../x' }, ana.token)).status).toBe(400);
     expect((await s.req('POST', '/online/mercado/pedir', { itemId: OUTRO, preco: 60 })).status).toBe(401);
   });
+
+  it('mensagens: preço com separador de milhar e falta de Gold sem citar Fragmentos', async () => {
+    const s = await setup();
+    const ana = await s.conta('Ana_M', { moedas: 100, inventario: [COMUM] });
+    const bia = await s.conta('Bia_M', { moedas: 5000 });
+    await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco: 1500 }, ana.token);
+    expect((await s.req('POST', '/online/mercado/pedir', { itemId: COMUM, preco: 2000 }, bia.token)).j.erro)
+      .toBe('Esse item já está à venda por 1.500 Gold. Compre o anúncio em vez de pedir.');
+    const pobre = await s.conta('Pobre_M', { moedas: 10 });
+    const r = await s.req('POST', '/online/mercado/pedir', { itemId: OUTRO, preco: 900 }, pobre.token);
+    expect(r).toMatchObject({ status: 402, j: { codigo: 'saldo_insuficiente' } });
+    expect(r.j.erro).toBe('Você não tem Gold suficiente. No Leilão só vale Gold, a moeda ganha jogando.');
+  });
 });
