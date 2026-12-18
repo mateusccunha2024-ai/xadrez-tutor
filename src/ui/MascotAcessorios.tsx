@@ -1,5 +1,5 @@
 import type { Equipados } from '../platform/acessorios';
-import { PecaHist } from './MascotHistoria';
+import { PecaHist, formaHist } from './MascotHistoria';
 
 /**
  * Acessórios do Clever Hans (desenhos originais em SVG, caixa 256x256, a mesma do HansSvg).
@@ -525,6 +525,54 @@ function aoRedorLocal(n: number, r: number) {
   return Array.from({ length: n }, (_, i) => <path key={i} transform={`rotate(${(360 / n) * i})`} d={`M-3 0L0 ${-r}L3 0Z`} fill={sombra('vinho')} />);
 }
 
+/**
+ * Onde cada chapéu assenta na testa: [y nas laterais (x 78 e 176), y no meio (x 127), giro em graus em volta de (127,60)].
+ * Com o chapéu, a arte do Hans só aparece abaixo dessa linha: o cabelo que ficaria por fora some e o chapéu
+ * envolve a cabeça. A linha passa por dentro da faixa ou da aba, então nunca abre um vão entre o chapéu e a testa.
+ * Fita, fone e louros não cortam nada (o cabelo aparece por cima deles de propósito).
+ */
+const CORTE: Record<string, readonly [number, number, number?]> = {
+  cartola: [69, 71], capelo: [72, 80], coroa: [66, 74], boina: [66, 76, -6], mago: [68, 71], gorro: [71, 78], laco: [80, 76], bone: [74, 80],
+};
+const CORTE_HIST: Partial<Record<string, readonly [number, number, number?]>> = {
+  tricornio: [66, 70], cartola: [69, 70], fedora: [68, 69], bone: [74, 76], boina: [66, 76, -6], gorropelo: [86, 80], peruca: [72, 74],
+};
+
+/** Borda de baixo de cada chapéu na testa (mesmo formato do CORTE): ali entra uma sombra suave, como a de um chapéu de verdade. */
+const ABA: Record<string, readonly [number, number, number?]> = {
+  cartola: [75, 78.5], capelo: [77, 82.5], coroa: [73, 79], boina: [72, 78, -6], mago: [74, 79.5], gorro: [79, 85], laco: [84, 77], bone: [81, 89],
+};
+const ABA_HIST: Partial<Record<string, readonly [number, number, number?]>> = {
+  tricornio: [72, 80], cartola: [76, 78.5], fedora: [75, 78.5], bone: [78, 78], boina: [72, 78, -6], gorropelo: [92, 86], peruca: [80, 80],
+};
+const abaDe = (id: string) => ABA[id] ?? ABA_HIST[formaHist(id) ?? ''];
+
+/** Sombra do chapéu na testa: três faixas finas e transparentes, a mais escura colada na aba. */
+function SombraAba({ id }: { id: string }) {
+  const a = abaDe(id);
+  if (!a) return null;
+  const [lado, meio, giro = 0] = a;
+  const faixa = (h: number) => `M80 ${lado - 1}Q127 ${2 * meio - lado - 1} 174 ${lado - 1}V${lado + h}Q127 ${2 * meio - lado + h} 80 ${lado + h}Z`;
+  return (
+    <g transform={giro ? `rotate(${giro} 127 60)` : undefined} fill="#2a1408">
+      <path d={faixa(7)} opacity=".1" />
+      <path d={faixa(4)} opacity=".12" />
+      <path d={faixa(2)} opacity=".14" />
+    </g>
+  );
+}
+
+/** Máscara (imagem SVG em data URL, no quadro das poses) que esconde o cabelo por fora do chapéu; undefined sem chapéu. */
+export function corteDoChapeu(id: string | undefined): string | undefined {
+  if (!id) return undefined;
+  const c = CORTE[id] ?? CORTE_HIST[formaHist(id) ?? ''];
+  if (!c) return undefined;
+  const [lado, meio, giro = 0] = c;
+  const d = `M-120 ${lado}H78Q127 ${2 * meio - lado} 176 ${lado}H380V420H-120Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="19.2 38.4 217.6 217.6"><path transform="translate(129 107) scale(.93) translate(-128 -106) rotate(${giro} 127 60)" d="${d}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 export function Acessorios({ equipados }: { equipados: Equipados }) {
   return (
     <>
@@ -533,7 +581,7 @@ export function Acessorios({ equipados }: { equipados: Equipados }) {
       {equipados.moldura && (MOLDURAS_NOVAS.includes(equipados.moldura) ? <Peca id={equipados.moldura} /> : <g transform="translate(128 146) scale(.9167) translate(-128 -128)"><Peca id={equipados.moldura} /></g>)}
       {equipados.pescoco && <g transform="translate(129 178) scale(.93) translate(-128 -182)"><Peca id={equipados.pescoco} /></g>}
       {[equipados.cabeca, equipados.rosto].filter((x): x is string => !!x).map((id) => (
-        <g key={id} transform="translate(129 107) scale(.93) translate(-128 -106)"><Peca id={id} /></g>
+        <g key={id} transform="translate(129 107) scale(.93) translate(-128 -106)">{id === equipados.cabeca && <SombraAba id={id} />}<Peca id={id} /></g>
       ))}
     </svg>
     {equipados.moldura === 'mold-real' && (

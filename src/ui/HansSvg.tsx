@@ -22,14 +22,15 @@ export const expressaoDoEstado = (estado: EstadoMascote | string): string | unde
 export const poseDoEstado = (estado: EstadoMascote | string): string => EXPRESSAO[estado] ?? 'neutro';
 
 /** `estatico`: só a pose do estado (vitrines com dezenas de miniaturas não carregam as seis). */
-export function HansSvg({ estado = 'parado', size = 64, estatico = false }: { estado?: EstadoMascote | string; size?: number; estatico?: boolean }) {
+/** `corte`: máscara do chapéu (corteDoChapeu), que esconde o cabelo que ficaria por fora dele. */
+export function HansSvg({ estado = 'parado', size = 64, estatico = false, corte }: { estado?: EstadoMascote | string; size?: number; estatico?: boolean; corte?: string }) {
   const base = import.meta.env.BASE_URL;
   const pose = poseDoEstado(estado);
   return (
     <span class="hans" aria-hidden="true">
       <span class="hans__palco" />
       <span class="hans__recorte">
-        <span class="hans__quadro">
+        <span class={`hans__quadro${corte ? ' hans__quadro--corte' : ''}`} style={corte ? ({ '--corte': corte } as Record<string, string>) : undefined}>
           {(estatico ? [pose] : POSES).map((p) => (
             <img
               key={p}

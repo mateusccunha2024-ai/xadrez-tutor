@@ -6,7 +6,10 @@
 - Redesenhados: fita (agora na testa), cartola, capelo, coroa, boina, chapéu de mago, gorro, fone, bandana, boné e louros.
 - Chapéus das coleções no mesmo molde: tricórnio, cartola, fedora, boné, boina, gorro de pelo, fone e peruca.
 - Óculos, bigode e peças do pescoço já encaixavam e ficaram como estavam.
-- Ferramenta: SVG desenhado à mão sobre as medidas da arte e conferido com o librsvg (código aberto, grátis e sem limite de uso), sem Canva e sem créditos.
+- **Cabelo não passa mais por fora do chapéu**: com um chapéu na cabeça, a imagem do Hans ganha uma máscara (`corteDoChapeu`, CSS `--corte` em `.hans__quadro--corte`) que apaga o cabelo acima da linha onde o chapéu encosta na testa. O chapéu envolve a cabeça e só aparece o cabelo dos lados, abaixo da aba. Cada chapéu tem a curva da sua aba (loja e coleções). Fita, fone e louros não cortam, porque o cabelo aparece por cima deles de propósito.
+- Sombra suave da aba na testa, para o chapéu parecer apoiado e não colado.
+- Chapéus das coleções ganharam sombra, reflexo e contorno, no mesmo jeito de luz dos chapéus da loja.
+- Ferramenta: Inkscape (programa de desenho aberto, grátis e sem limite de uso). Os chapéus foram desenhados por cima da arte do Hans e conferidos nas seis expressões em folhas renderizadas pelo Inkscape, sem Canva e sem créditos.
 
 ## Leilão: seus anúncios na vitrine, mudar preço e cancelar (2026-12-18, branch feat/leilao-meus-anuncios)
 - **Por que seus anúncios não apareciam em Comprar**: o servidor manda na lista de compra só os anúncios dos outros jogadores; os do próprio jogador vinham à parte e só apareciam em "Seus anúncios", dentro da aba Vender. Quem anunciava e ia olhar em Comprar via a lista vazia.

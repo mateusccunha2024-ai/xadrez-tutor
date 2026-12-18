@@ -1,5 +1,5 @@
 import type { Equipados } from '../platform/acessorios';
-import { Acessorios as AcessoriosSvg } from './MascotAcessorios';
+import { Acessorios as AcessoriosSvg, corteDoChapeu } from './MascotAcessorios';
 import { HansSvg } from './HansSvg';
 
 /**
@@ -12,7 +12,7 @@ export function MascotPreview({ size = 64, acessorios }: { size?: number; acesso
     <span class="mascot-wrap mascot2 mascot-preview" style={{ width: size, height: size }} aria-hidden="true">
       <span class="mascot2__pose">
         <span class="mascot2__corpo">
-          <HansSvg estado="parado" size={size} estatico />
+          <HansSvg estado="parado" size={size} estatico corte={corteDoChapeu(acessorios.cabeca)} />
           {Object.values(acessorios).some(Boolean) && <AcessoriosSvg equipados={acessorios} />}
         </span>
       </span>
