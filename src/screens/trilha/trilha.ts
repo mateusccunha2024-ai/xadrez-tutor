@@ -65,3 +65,39 @@ export function lerAvisoVisto(): string | null {
 export function marcarAvisoVisto(semana: string): void {
   try { localStorage.setItem(CHAVE_AVISO, semana); } catch { /* sem armazenamento */ }
 }
+
+// ---- Trilha acendendo: ao abrir a tela, a barra sobe do XP visto da última vez até o de agora,
+// e os degraus alcançados nesse meio acendem um por um.
+const CHAVE_XP = 'trilha:xp-visto';
+
+/** Degraus (números) alcançados entre `antes` e `agora` (XP da semana). */
+export function degrausNovos(antes: number, agora: number, xpPorDegrau: number, total: number): number[] {
+  if (!(xpPorDegrau > 0) || agora <= antes) return [];
+  const de = Math.min(total, Math.floor(Math.max(0, antes) / xpPorDegrau));
+  const ate = Math.min(total, Math.floor(agora / xpPorDegrau));
+  return Array.from({ length: Math.max(0, ate - de) }, (_, i) => de + i + 1);
+}
+
+/** XP visto da última vez nesta semana (outra semana ou nada guardado = começa do 0 se ainda não viu nada; ver `xpDeInicio`). */
+export function xpVistoDe(guardado: string | null, semana: string): number | null {
+  if (!guardado) return null;
+  const [s, n] = guardado.split('|');
+  const v = Number(n);
+  return s === semana && Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+/** De onde a barra começa: o XP visto (se for desta semana e não maior que o de agora); primeira visita = sem animação. */
+export function xpDeInicio(visto: number | null, agora: number): number {
+  return visto === null ? agora : Math.min(visto, agora);
+}
+
+export function lerXpVisto(): string | null {
+  try { return localStorage.getItem(CHAVE_XP); } catch { return null; }
+}
+
+export function marcarXpVisto(semana: string, xp: number): void {
+  try { localStorage.setItem(CHAVE_XP, `${semana}|${Math.max(0, Math.floor(xp))}`); } catch { /* sem armazenamento */ }
+}
+
+/** Atraso (ms) de cada degrau novo acender, depois que a barra começa a subir. */
+export const atrasoDegrau = (i: number) => 700 + i * 260;

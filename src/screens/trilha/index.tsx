@@ -1,7 +1,7 @@
 // Trilha da semana: um passe gratuito. O XP das partidas, das missões e do baú diário sobe a trilha e o nível juntos.
 // Público com menores: sem contagem regressiva e sem aviso de "prêmio esperando" fora desta tela.
-import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, chuvaDeMoedas, melhorBau, premiosDaTrilha, RecompensaPalco, reservarGold, Skeleton, type GanhoGold, type PremioFx } from '../../ui';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Button, Card, chuvaDeMoedas, Contador, melhorBau, premiosDaTrilha, RecompensaPalco, reservarGold, Skeleton, type GanhoGold, type PremioFx } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
 import { economia, normalizarPasse, temConta, type DegrauPasseSrv, type PasseSrv } from '../../online/economia';
 import { atualizarCarteira } from '../../online/carteiraSync';
@@ -9,16 +9,22 @@ import { guardarPosse } from '../../online/posse';
 import { BAUS } from '../../../server/src/economia/skins';
 import BauArte from '../colecao/BauArte';
 import { ContadorMoedas } from '../loja/ContadorMoedas';
-import { avisoEntreguesNovo, faltaParaProximo, lerAvisoVisto, marcarAvisoVisto, resumoEntregas, textoEntregues, textoFim, textoPremio } from './trilha';
+import { efeitosPermitidos } from '../../ui/motion';
+import { somDegrauAcende } from '../../platform/sound';
+import {
+  atrasoDegrau, avisoEntreguesNovo, degrausNovos, faltaParaProximo, lerAvisoVisto, lerXpVisto, marcarAvisoVisto, marcarXpVisto, resumoEntregas, textoEntregues,
+  textoFim, textoPremio, xpDeInicio, xpVistoDe,
+} from './trilha';
 import '../loja/loja.css';
 import './trilha.css';
 
-function Degrau({ d, item, ocupado, onPegar, faltam }: { d: DegrauPasseSrv; item: string; ocupado: boolean; onPegar: () => void; faltam: number }) {
-  const estado = d.coletado ? 'pego' : d.alcancado ? 'pronto' : 'bloqueado';
+function Degrau({ d, item, ocupado, onPegar, faltam, acende }: { d: DegrauPasseSrv; item: string; ocupado: boolean; onPegar: () => void; faltam: number; acende: 'esperando' | 'agora' | null }) {
+  // esperando: alcançado desde a última visita, ainda apagado até a barra chegar nele
+  const estado = acende === 'esperando' ? 'bloqueado' : d.coletado ? 'pego' : d.alcancado ? 'pronto' : 'bloqueado';
   const bau = d.premios.find((p) => p.tipo === 'bau');
   const premios = d.premios.map((p) => textoPremio(p, item)).join(' + ');
   return (
-    <li class={`tr-degrau tr-degrau--${estado}`}>
+    <li class={`tr-degrau tr-degrau--${estado}${acende === 'agora' ? ' tr-degrau--acende' : ''}`}>
       <span class="tr-degrau__n" aria-hidden="true">{d.n}</span>
       <span class="tr-degrau__arte" aria-hidden="true">
         {bau && bau.tipo === 'bau' ? <BauArte tipo={bau.bau} size={44} /> : <span class={`tr-icone tr-icone--${d.premios[0]?.tipo ?? 'gold'}`} />}
@@ -43,6 +49,30 @@ export default function Trilha() {
   const [msg, setMsg] = useState('');
   const [avisoEntregues, setAvisoEntregues] = useState(0);
   const [festa, setFesta] = useState<{ premios: PremioFx[]; degraus: number; ganho: GanhoGold } | null>(null);
+  // Trilha acendendo: a barra sobe do XP visto da última vez e os degraus novos acendem um por um
+  const [xpMostrado, setXpMostrado] = useState<number | null>(null);
+  const [esperando, setEsperando] = useState<number[]>([]);
+  const [acesos, setAcesos] = useState<number[]>([]);
+  const [subiu, setSubiu] = useState(false);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((t) => clearTimeout(t)), []);
+
+  function acender(p: PasseSrv) {
+    const inicio = xpDeInicio(xpVistoDe(lerXpVisto(), p.semana), p.xp);
+    marcarXpVisto(p.semana, p.xp);
+    const novos = degrausNovos(inicio, p.xp, p.xpPorDegrau, p.total);
+    if (inicio >= p.xp || !efeitosPermitidos()) return;
+    setXpMostrado(inicio);
+    setEsperando(novos);
+    setSubiu(true);
+    const depois = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
+    depois(250, () => setXpMostrado(null));
+    novos.forEach((n, i) => depois(atrasoDegrau(i), () => {
+      setEsperando((l) => l.filter((x) => x !== n));
+      setAcesos((l) => [...l, n]);
+      somDegrauAcende(i);
+    }));
+  }
 
   useEffect(() => {
     if (!conta) return;
@@ -50,7 +80,7 @@ export default function Trilha() {
     void atualizarCarteira().then((c) => {
       if (!vivo) return;
       setCarregando(false);
-      if (c?.passe) setPasse(c.passe); else setFalhou(true);
+      if (c?.passe) { setPasse(c.passe); acender(c.passe); } else setFalhou(true);
       const e = c?.passe?.entregues;
       if (e && e.degraus > 0 && avisoEntreguesNovo(e.semana, lerAvisoVisto())) {
         setAvisoEntregues(e.degraus); // mostra nesta visita e não de novo na mesma semana
@@ -67,7 +97,7 @@ export default function Trilha() {
     try {
       const r = await economia.coletarPasse(token, degrau);
       const novo = normalizarPasse(r.passe);
-      if (novo) setPasse(novo);
+      if (novo) { setPasse(novo); marcarXpVisto(novo.semana, novo.xp); }
       const premios = premiosDaTrilha(r.entregas ?? []);
       const ganho = reservarGold(premios.find((p) => p.tipo === 'gold')?.qtd ?? 0); // o saldo sobe quando as moedas chegarem
       guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
@@ -91,7 +121,8 @@ export default function Trilha() {
   }
 
   const prox = passe ? faltaParaProximo(passe) : null;
-  const pct = passe ? Math.round((Math.min(passe.xp, passe.total * passe.xpPorDegrau) / (passe.total * passe.xpPorDegrau)) * 100) : 0;
+  const xpBarra = passe ? (xpMostrado ?? passe.xp) : 0;
+  const pct = passe ? Math.round((Math.min(xpBarra, passe.total * passe.xpPorDegrau) / (passe.total * passe.xpPorDegrau)) * 100) : 0;
 
   return (
     <div class="stack tr">
@@ -110,8 +141,8 @@ export default function Trilha() {
         <>
           <Card tone="accent">
             <div class="tr-resumo">
-              <p class="tr-resumo__t"><b>Degrau {passe.degrau} de {passe.total}</b><span>{passe.xp.toLocaleString('pt-BR')} XP nesta semana</span></p>
-              <div class="tr-barra" role="progressbar" aria-label="Progresso na trilha" aria-valuemin={0} aria-valuemax={passe.total * passe.xpPorDegrau} aria-valuenow={passe.xp}>
+              <p class="tr-resumo__t"><b>Degrau {passe.degrau} de {passe.total}</b><span><Contador valor={xpBarra} /> XP nesta semana</span></p>
+              <div class={`tr-barra${subiu ? ' tr-barra--sobe' : ''}`} role="progressbar" aria-label="Progresso na trilha" aria-valuemin={0} aria-valuemax={passe.total * passe.xpPorDegrau} aria-valuenow={passe.xp}>
                 <span style={{ width: `${pct}%` }} />
               </div>
               <p class="tr-nota">{prox ? `Faltam ${prox.faltam.toLocaleString('pt-BR')} XP para o degrau ${prox.degrau}.` : 'Você chegou ao fim da trilha desta semana. Parabéns!'}</p>
@@ -124,7 +155,8 @@ export default function Trilha() {
           <ol class="tr-lista" aria-label="Degraus da trilha">
             {passe.degraus.map((d) => (
               <Degrau key={d.n} d={d} item={passe.itemSemana} ocupado={ocupado} onPegar={() => void pegar(d.n)}
-                faltam={Math.max(0, d.n * passe.xpPorDegrau - passe.xp)} />
+                faltam={Math.max(0, d.n * passe.xpPorDegrau - passe.xp)}
+                acende={esperando.includes(d.n) ? 'esperando' : acesos.includes(d.n) ? 'agora' : null} />
             ))}
           </ol>
 
