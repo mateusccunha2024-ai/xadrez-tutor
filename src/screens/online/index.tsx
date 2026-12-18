@@ -1,3 +1,4 @@
+import { TorneioCard } from '../torneio/TorneioCard';
 import { SeloTitulo, sincronizarTitulo } from '../profile/Titulos';
 import { lerTela } from '../../platform/tela';
 import { lerEquipado } from '../../progress/titulos';
@@ -279,6 +280,7 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
           }}
           onClose={() => { setEditar(false); setAvatar(lerAvatarLocal()); }} />
       )}
+      <TorneioCard token={conta.token} compacto />
       <section class="on__sec" aria-label="Partida rápida">
         <h2 class="on__h2">Ritmo</h2>
         <div class="on__grupos" role="radiogroup" aria-label="Ritmo">

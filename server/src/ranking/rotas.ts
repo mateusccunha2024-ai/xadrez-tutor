@@ -8,6 +8,7 @@ import { CATEGORIAS, PERIODOS, type Categoria, type Periodo } from './pontos';
 import { rankingStub } from './ranking';
 import { agora } from '../online/config';
 import { diaBR } from '../economia/catalogo';
+import { torneioAtual } from '../torneio/torneio';
 import { GOLD_PROBLEMA, conferirSolucao, diaValido, lancesDoJogador, problemaDoDia } from '../problema/problema';
 
 type Cors = Record<string, string>;
@@ -107,6 +108,27 @@ export async function handleRanking(request: Request, env: Env, cors: Cors, eu: 
     }
     const v = await st.fetch('https://ranking/problema/ver', post({ dia: b.dia, id: eu.id }));
     return resp({ ms: j.ms, novo: !!j.novo, gold: j.novo ? GOLD_PROBLEMA : 0, saldo, visao: await v.json() }, 200, cors);
+  }
+  // GET /online/ranking/torneio: torneio relâmpago de agora (ou o próximo) e o último que acabou
+  if (path === '/online/ranking/torneio' && request.method === 'GET') {
+    const r = await st.fetch('https://ranking/torneio/ver', post({ id: eu.id }));
+    return resp(await r.json(), r.status, cors);
+  }
+  // POST /online/ranking/torneio/entrar: entra no torneio de agora ou no próximo
+  if (path === '/online/ranking/torneio/entrar' && request.method === 'POST') {
+    const perfil = eu.rankOcultoAdm ? {} : { ap: eu.apelido, ...(eu.avatar?.startsWith('p:') ? { av: eu.avatar } : {}), ...(eu.titulo ? { ti: eu.titulo } : {}) };
+    const r = await st.fetch('https://ranking/torneio/entrar', post({ id: eu.id, ...perfil }));
+    if (r.status === 409) return resp({ erro: 'A hora do torneio já acabou. Entre no próximo.', codigo: 'torneio_fechado', proximo: torneioAtual(agora(env) + 3_600_000).id }, 409, cors);
+    return resp(await r.json(), r.status, cors);
+  }
+  // POST /online/ranking/torneio/bau: baú dos 3 primeiros do último torneio (1 vez)
+  if (path === '/online/ranking/torneio/bau' && request.method === 'POST') {
+    const r = await st.fetch('https://ranking/torneio/bau', post({ id: eu.id }));
+    const j = (await r.json()) as { ok?: boolean; bau?: string; pos?: number; torneio?: string };
+    if (!j.ok) return resp({ erro: 'Não há baú do torneio para pegar.', codigo: 'sem_bau' }, 409, cors);
+    const c = await contaStub(env, eu.id).fetch('https://conta/eco/torneio/bau', post({ bau: j.bau }));
+    const cj = (await c.json()) as { baus?: unknown };
+    return resp({ bau: j.bau, pos: j.pos, torneio: j.torneio, baus: cj.baus ?? null }, 200, cors);
   }
   // POST /online/ranking/aparecer {aparecer:boolean}
   if (path === '/online/ranking/aparecer' && request.method === 'POST') {

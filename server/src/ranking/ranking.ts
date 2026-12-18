@@ -9,6 +9,7 @@ import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { semanaBR } from '../economia/catalogo';
 import { CATEGORIAS, PERIODOS, idDaFoto, visao, type Categoria, type Entrada, type Periodo } from './pontos';
 import { MAX_MS, MIN_MS_POR_LANCE, diaValido, visaoProblema, type TempoRec } from '../problema/problema';
+import { novoRec, faseDo, partidaConta, posicoes, premioDa, somarPartida, torneioAnterior, torneioAtual, torneioDoDia, visaoTorneio, type Torneio, type TorneioRec } from '../torneio/torneio';
 import { DIVISOES, fecharSemana, ligaNova, pontosLiga, posicaoNoGrupo, SOBEM, DESCEM, MIN_PARA_DESCER, TAM_GRUPO, MAX_ESCUDOS, type LigaRec } from './liga';
 
 /** `fora`: semana em que o ADM tirou a conta do grupo (não entra em outro até a semana virar). */
@@ -163,6 +164,41 @@ export class Ranking {
     await this.state.storage.put('pdl', dia);
   }
 
+  /** Torneios com mais de 14 dias somem (uma vez por dia). */
+  private async limparTorneios(now: number): Promise<void> {
+    const dia = new Date(now - 3 * 3600_000).toISOString().slice(0, 10);
+    if ((await this.state.storage.get<string>('tzl')) === dia) return;
+    const corte = new Date(now - 3 * 3600_000 - 14 * 86_400_000).toISOString().slice(0, 10);
+    for (const pre of ['tz:', 'tzj:']) {
+      const l = await this.state.storage.list?.({ prefix: pre });
+      for (const k of l?.keys() ?? []) if (k.slice(pre.length, pre.length + 10) < corte) await this.state.storage.delete(k);
+    }
+    await this.state.storage.put('tzl', dia);
+  }
+
+  private async recsTorneio(tid: string): Promise<TorneioRec[]> {
+    const l = (await this.state.storage.list?.<TorneioRec>({ prefix: `tz:${tid}:` })) ?? new Map();
+    return [...l.values()];
+  }
+
+  private async visaoDe(t: Torneio, euId: string | null, now: number) {
+    const recs = await this.recsTorneio(t.id);
+    const m = await this.todas();
+    const perfis = new Map<string, { apelido: string; avatar?: string; titulo?: string; fotoId?: string }>();
+    for (const r of recs) {
+      const e = m.get(r.id);
+      if (e) perfis.set(r.id, { apelido: e.apelido, avatar: e.avatar, titulo: e.titulo, fotoId: idDaFoto(e).id });
+      else if (r.ap) perfis.set(r.id, { apelido: r.ap, avatar: r.av, titulo: r.ti });
+    }
+    return visaoTorneio(t, now, recs, perfis, euId);
+  }
+
+  /** O torneio de agora (ou o próximo) e o último que já acabou. */
+  private async verTorneios(euId: string | null, now: number) {
+    const ant = torneioAnterior(now);
+    return { atual: await this.visaoDe(torneioAtual(now), euId, now), anterior: ant ? await this.visaoDe(ant, euId, now) : null };
+  }
+
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
     const b = request.method === 'POST' ? await lerJson(request) : {};
@@ -192,6 +228,8 @@ export class Ranking {
         // some também do ranking do problema do dia (fica só o tempo, sem nome)
         const pds = (await this.state.storage.list?.<TempoRec>({ prefix: 'pd:' })) ?? new Map();
         for (const [k, r] of pds) if (k.endsWith(`:${b.id}`) && r.ap) { const { ap: _a, av: _v, ti: _t, ...resto } = r; await this.state.storage.put(k, resto); }
+        const tzs = (await this.state.storage.list?.<TorneioRec>({ prefix: 'tz:' })) ?? new Map();
+        for (const [k, r] of tzs) if (k.endsWith(`:${b.id}`) && r.ap) { const { ap: _a, av: _v, ti: _t, ...resto } = r; await this.state.storage.put(k, resto); }
         m.delete(b.id);
         await this.state.storage.delete(`e:${b.id}`);
         return jsonRes({ ok: true });
@@ -208,6 +246,8 @@ export class Ranking {
         for (const k of antigas?.keys() ?? []) if (k.endsWith(`:${b.id}`)) await this.state.storage.delete(k);
         const pds = await this.state.storage.list?.({ prefix: 'pd:' });
         for (const k of pds?.keys() ?? []) if (k.endsWith(`:${b.id}`)) await this.state.storage.delete(k);
+        const tzs = await this.state.storage.list?.({ prefix: 'tz:' });
+        for (const k of tzs?.keys() ?? []) if (k.endsWith(`:${b.id}`)) await this.state.storage.delete(k);
         m.delete(b.id);
         await this.state.storage.delete(`e:${b.id}`);
         await this.state.storage.delete(`l:${b.id}`);
@@ -285,6 +325,57 @@ export class Ranking {
           else if (r.ap) perfis.set(r.id, { apelido: r.ap, avatar: r.av, titulo: r.ti });
         }
         return jsonRes(visaoProblema(b.dia, [...l.values()], perfis, typeof b.id === 'string' ? b.id : null));
+      }
+      case '/torneio/entrar': {
+        // entra no torneio de agora ou no próximo (antes de acabar a hora)
+        if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const now = agora(this.env);
+        await this.limparTorneios(now);
+        const t = torneioAtual(now);
+        const fase = faseDo(t, now);
+        if (fase !== 'antes' && fase !== 'aberto') return jsonRes({ codigo: 'torneio_fechado' }, 409);
+        const k = `tz:${t.id}:${b.id}`;
+        if (!(await this.state.storage.get<TorneioRec>(k))) {
+          const perfil = { ...(typeof b.ap === 'string' ? { ap: b.ap.slice(0, 40) } : {}), ...(typeof b.av === 'string' && /^p:[\w-]{1,40}$/.test(b.av) ? { av: b.av } : {}), ...(typeof b.ti === 'string' ? { ti: b.ti.slice(0, 32) } : {}) };
+          await this.state.storage.put(k, novoRec(b.id, now, perfil));
+        }
+        return jsonRes(await this.verTorneios(b.id, now));
+      }
+      case '/torneio/partida': {
+        // a partida terminou (o Game já conferiu valendo/abortada); conta para quem entrou no torneio
+        const { jogoId, criadoEm, ritmo, bId, pId, scoreB } = b as Record<string, unknown>;
+        if (typeof jogoId !== 'string' || typeof criadoEm !== 'number' || typeof ritmo !== 'string' || typeof bId !== 'string' || typeof pId !== 'string' || ![0, 0.5, 1].includes(scoreB as number)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const now = agora(this.env);
+        const t = torneioDoDia(new Date(criadoEm - 3 * 3600_000).toISOString().slice(0, 10));
+        if (!partidaConta(t, criadoEm, ritmo, true, false) || now >= t.final) return jsonRes({ conta: false });
+        const kj = `tzj:${t.id}:${jogoId}`;
+        if (await this.state.storage.get(kj)) return jsonRes({ conta: false });
+        await this.state.storage.put(kj, 1);
+        let conta = false;
+        for (const [id, op, score] of [[bId, pId, scoreB as number], [pId, bId, 1 - (scoreB as number)]] as const) {
+          const k = `tz:${t.id}:${id}`;
+          const r = await this.state.storage.get<TorneioRec>(k);
+          if (!r || r.em > criadoEm) continue; // só conta para quem entrou antes da partida começar
+          if (somarPartida(r, op, score, now)) { conta = true; await this.state.storage.put(k, r); }
+        }
+        return jsonRes({ conta });
+      }
+      case '/torneio/ver': {
+        if (b.id !== undefined && (typeof b.id !== 'string' || !ID_RE.test(b.id))) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        return jsonRes(await this.verTorneios(typeof b.id === 'string' ? b.id : null, agora(this.env)));
+      }
+      case '/torneio/bau': {
+        // marca o baú do último torneio como pego (1 vez); o Worker põe o baú na conta
+        if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const t = torneioAnterior(agora(this.env));
+        if (!t) return jsonRes({ codigo: 'sem_bau' }, 409);
+        const recs = await this.recsTorneio(t.id);
+        const r = recs.find((x) => x.id === b.id);
+        const pos = r ? posicoes(recs).findIndex((x) => x.id === b.id) + 1 : 0;
+        const bau = r && pos ? premioDa(pos, r) : null;
+        if (!r || !bau || r.pego) return jsonRes({ codigo: 'sem_bau' }, 409);
+        await this.state.storage.put(`tz:${t.id}:${b.id}`, { ...r, pego: true });
+        return jsonRes({ ok: true, bau, pos, torneio: t.id });
       }
       case '/tem':
         return jsonRes({ aparece: typeof b.id === 'string' && m.has(b.id) });

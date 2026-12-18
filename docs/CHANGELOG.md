@@ -1,5 +1,13 @@
 # Changelog
 
+## Torneio relâmpago de fim de semana
+
+- Sábado e domingo, das 16h às 17h (Brasília): quem entra no torneio pontua nas partidas online de 1 a 5 minutos valendo rating começadas nessa hora. Vitória 2 pontos, empate 1; contra o mesmo adversário contam 2 partidas.
+- Ranking por pontos (desempate: mais vitórias, depois quem chegou antes). O resultado final sai às 17h20.
+- Os 3 primeiros, com pelo menos 3 partidas, pegam um baú (Real, Prata e Madeira) na aba Rankings; o baú vai para a Coleção.
+- Cartão na aba Rankings e na tela de Jogar online (no dia do torneio ou com baú para pegar). Sem contagem regressiva: só o horário.
+- Servidor: partida terminada manda o resultado ao Ranking (idempotente por partida); dados do torneio somem depois de 14 dias; conta apagada sai do torneio.
+
 ## Desafiar amigo por link
 
 - Em Jogar online, depois de criar o desafio, o botão **Mandar link para o amigo** abre o compartilhar do celular (WhatsApp etc.) com um link e o código. Sem compartilhar, copia o texto.

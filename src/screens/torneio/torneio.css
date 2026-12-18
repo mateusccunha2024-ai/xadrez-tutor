@@ -1,0 +1,30 @@
+/* Torneio relâmpago: cartão com a fase, o botão de entrar e o ranking por pontos. */
+.tz { display: grid; gap: 0.6rem; }
+.tz--aberto { animation: tz-pulso 2.4s ease-in-out 2; border-radius: 10px; }
+.tz-fase { font-weight: 700; margin: 0; }
+.tz-regras, .tz-eu { margin: 0; }
+.tz-sub { font-weight: 700; margin: 0.25rem 0 0; }
+.tz-aviso { color: var(--danger, #c0392b); margin: 0; }
+.tz-premio { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 12px; background: linear-gradient(135deg, rgba(255, 215, 0, 0.22), rgba(255, 170, 0, 0.08)); animation: tz-salta 520ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.tz-premio p { margin: 0; }
+.tz-ganhou { font-weight: 700; margin: 0; animation: tz-salta 520ms cubic-bezier(.2, 1.4, .4, 1) both; }
+
+.tz-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.tz-rank__linha { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border-radius: 10px; background: var(--surface-2, rgba(0, 0, 0, 0.04)); animation: tz-entra 360ms ease-out both; }
+.tz-rank__linha:nth-child(2) { animation-delay: 40ms; }
+.tz-rank__linha:nth-child(3) { animation-delay: 80ms; }
+.tz-rank__linha:nth-child(n + 4) { animation-delay: 120ms; }
+.tz-rank__linha--p1 .tz-rank__pos { color: #c99700; }
+.tz-rank__linha--p2 .tz-rank__pos { color: #8a8f98; }
+.tz-rank__linha--p3 .tz-rank__pos { color: #b0703a; }
+.tz-rank__linha--eu { outline: 2px solid var(--accent, #2e7d32); }
+.tz-rank__pos { font-weight: 800; }
+.tz-rank__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tz-rank__pts { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+@keyframes tz-salta { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tz-entra { from { transform: translateX(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tz-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 170, 0, 0); } 50% { box-shadow: 0 0 0 6px rgba(255, 170, 0, 0.25); } }
+
+@media (prefers-reduced-motion: reduce) { .tz--aberto, .tz-premio, .tz-ganhou, .tz-rank__linha { animation: none; } }
+html.sem-animacao .tz--aberto, html.sem-animacao .tz-premio, html.sem-animacao .tz-ganhou, html.sem-animacao .tz-rank__linha { animation: none; }
