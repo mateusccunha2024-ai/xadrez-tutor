@@ -34,7 +34,31 @@ export interface Carteira {
   evento: EventoGlobalSrv | null;
   historicoMoedas: unknown[];
   bau?: { abertoHoje: boolean; proximoEm?: number | null };
+  /** Trilha da semana (ausente em servidor antigo). */
+  passe?: PasseSrv | null;
 }
+// ---- Trilha da semana (passe gratuito) e baús por nível. O servidor decide tudo; aqui só mostramos.
+export type PremioPasseSrv =
+  | { tipo: 'gold'; qtd: number }
+  | { tipo: 'fragmentos'; qtd: number }
+  | { tipo: 'bau'; bau: TipoBauApp }
+  | { tipo: 'ficha'; qtd: number }
+  | { tipo: 'item'; raridade: RaridadeSkinSrv };
+export interface DegrauPasseSrv { n: number; premios: PremioPasseSrv[]; alcancado: boolean; coletado: boolean }
+export interface BauNivelSrv { nivel: number; bau: TipoBauApp; em: number }
+export interface PasseSrv {
+  semana: string; fimEm: string; xp: number; xpPorDegrau: number; total: number; degrau: number; paraColetar: number;
+  itemSemana: string; degraus: DegrauPasseSrv[];
+  xpPartidasHoje: number; tetoPartidasDia: number; xpEvento: { partida: number; vitoria: number; bot: number; botv: number };
+  entregues: { semana: string; degraus: number } | null;
+  nivel: number; proximoBauNivel: { nivel: number; bau: TipoBauApp } | null; bausNivel: BauNivelSrv[];
+}
+export interface EntregaPasseSrv { degrau: number; premio: PremioPasseSrv; item?: string; repetido?: boolean; copia?: boolean; moedas?: number }
+export interface RespPasse {
+  ok: boolean; entregas: EntregaPasseSrv[]; passe: PasseSrv; saldo: number; moedasGanhas: number;
+  baus: BausSrv; inventario: string[]; copias?: Record<string, number>; fichas?: number;
+}
+
 export type RaridadeBau = 'comum' | 'boa' | 'rara' | 'lendaria';
 export interface RespBau { ok: boolean; ganhou: { moedas: number; xp: number; raridade: RaridadeBau }; saldo: number; moedasGanhas?: number; xp: number; nivel: NivelServidor; proximoEm?: number | null }
 export interface RespProgresso { ok: boolean; aplicado: number; limiteDia?: number; missoes?: Missoes }
@@ -113,6 +137,7 @@ export const economia = {
   bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: TipoBauApp) => chamar<RespBauSkin>('POST', `/online/baus/${acao}`, { bau }, token),
   vitoriaBot: (token: string, rating: number) => chamar<RespVitoriaBot>('POST', '/online/bots/vitoria', { rating: Math.round(rating) }, token),
   resgatar: (token: string, missaoId: string) => chamar<RespResgate>('POST', '/online/missoes/resgatar', { missaoId }, token),
+  coletarPasse: (token: string, degrau: number) => chamar<RespPasse>('POST', '/online/passe/coletar', { degrau }, token),
   vitrine: (token: string) => chamar<VitrineSrv>('GET', '/online/vitrine', undefined, token),
   comprarVitrine: (token: string, vaga: number, itemId: string) => chamar<RespCompraVitrine>('POST', '/online/vitrine/comprar', { vaga, itemId }, token),
   desmanchar: (token: string, itemId: string, qtd = 1) => chamar<RespDesmanche>('POST', '/online/colecao/desmanchar', { itemId, qtd }, token),
@@ -171,6 +196,41 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
     baus: c.baus && typeof c.baus === 'object' ? { madeira: numero(c.baus.madeira), prata: numero(c.baus.prata), real: numero(c.baus.real), mestre: numero(c.baus.mestre), semEpico: numero(c.baus.semEpico), vitorias: numero(c.baus.vitorias), gratisHoje: numero(c.baus.gratisHoje) } : undefined,
     moedasGanhas: Math.max(0, numero(c.moedasGanhas)),
     bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
+    passe: normalizarPasse(c.passe),
+  };
+}
+
+const TIPOS_BAU_APP: readonly string[] = ['madeira', 'prata', 'real', 'mestre'];
+function premioOk(p: unknown): p is PremioPasseSrv {
+  if (!p || typeof p !== 'object') return false;
+  const x = p as Record<string, unknown>;
+  if (x.tipo === 'gold' || x.tipo === 'fragmentos' || x.tipo === 'ficha') return Number.isInteger(x.qtd) && (x.qtd as number) > 0;
+  if (x.tipo === 'bau') return TIPOS_BAU_APP.includes(x.bau as string);
+  if (x.tipo === 'item') return RARIDADES_APP.includes(x.raridade as RaridadeSkinSrv);
+  return false;
+}
+
+/** Valida a trilha da semana que vem na carteira. Sem trilha (ou malformada): null, e o app esconde a tela. */
+export function normalizarPasse(raw: unknown): PasseSrv | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Partial<PasseSrv>;
+  if (typeof p.semana !== 'string' || typeof p.fimEm !== 'string' || !Array.isArray(p.degraus)) return null;
+  const degraus = p.degraus
+    .filter((d): d is DegrauPasseSrv => !!d && typeof d === 'object' && Number.isInteger(d.n) && Array.isArray(d.premios))
+    .map((d) => ({ n: d.n, premios: d.premios.filter(premioOk), alcancado: !!d.alcancado, coletado: !!d.coletado }));
+  if (!degraus.length) return null;
+  const ev = (p.xpEvento ?? {}) as Partial<PasseSrv['xpEvento']>;
+  const prox = p.proximoBauNivel;
+  return {
+    semana: p.semana, fimEm: p.fimEm, xp: Math.max(0, numero(p.xp)), xpPorDegrau: Math.max(1, numero(p.xpPorDegrau, 100)), total: degraus.length,
+    degrau: Math.max(0, Math.min(degraus.length, numero(p.degrau))), paraColetar: Math.max(0, numero(p.paraColetar)),
+    itemSemana: typeof p.itemSemana === 'string' ? p.itemSemana : '', degraus,
+    xpPartidasHoje: Math.max(0, numero(p.xpPartidasHoje)), tetoPartidasDia: Math.max(0, numero(p.tetoPartidasDia)),
+    xpEvento: { partida: numero(ev.partida), vitoria: numero(ev.vitoria), bot: numero(ev.bot), botv: numero(ev.botv) },
+    entregues: p.entregues && typeof p.entregues === 'object' && typeof p.entregues.semana === 'string' ? { semana: p.entregues.semana, degraus: Math.max(0, numero(p.entregues.degraus)) } : null,
+    nivel: Math.max(1, numero(p.nivel, 1)),
+    proximoBauNivel: prox && typeof prox === 'object' && TIPOS_BAU_APP.includes(prox.bau) ? { nivel: numero(prox.nivel), bau: prox.bau } : null,
+    bausNivel: Array.isArray(p.bausNivel) ? p.bausNivel.filter((b): b is BauNivelSrv => !!b && typeof b === 'object' && TIPOS_BAU_APP.includes(b.bau) && Number.isInteger(b.nivel)) : [],
   };
 }
 

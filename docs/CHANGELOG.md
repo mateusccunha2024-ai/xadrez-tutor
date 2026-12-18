@@ -1,5 +1,14 @@
 # Changelog
 
+## Trilha da semana e baús por nível (2026-12-18, branch feat/trilha-semanal)
+- **Trilha da semana** (`#/trilha`, cartão na Início): um passe gratuito inspirado no do Brawl Stars, pedido do Mateus. 20 degraus de 100 XP com Gold (360 no total), 4 Baús de Madeira, 2 de Prata, 1 Real, 1 item raro da semana (sorteado pela semana, igual para todos), 1 ficha de troca, 50 Fragmentos (20 no degrau 10 e 30 no fim, escolha do Mateus) e o Baú do Grande Mestre no último degrau. Botão Pegar em cada degrau e Pegar tudo.
+- **Toda segunda à 0h de Brasília** começa uma trilha nova. O que ficou alcançado e não foi pego é entregue sozinho, e a tela avisa. Sem contagem regressiva (público com menores).
+- **Partidas dão XP no servidor**: online +20 e +15 na vitória; contra bot +10 e +10 na vitória; até 400 XP de partidas por dia. Missões e baú diário seguem dando XP, fora desse limite. Todo XP do servidor sobe o nível e a trilha juntos.
+- **Baús por nível**: cada nível novo dá um baú (Madeira; Prata nos múltiplos de 5; Real nos de 10). Só níveis novos: contas antigas não ganham baús dos níveis que já tinham, e XP dado pelo ADM não paga baús depois.
+- Fragmentos da trilha entram como Fragmentos (não abrem baú nem saem da conta). Item raro repetido vira cópia extra (ou Gold, se as cópias estiverem desligadas). Gold da trilha conta no ranking de Gold.
+- Servidor: `server/src/economia/passe.ts` (`ganharXp`, `xpDeEvento`, `coletarPasse`, `visaoPasse`), campos novos na conta (`passe`, `nivelPremiado`, `bausNivel`, `xpPartidas`), rota `POST /online/passe/coletar {degrau}` (0 = todos), `passe` na carteira, `xp`/`ganhouXp`/`bausNivel` nas respostas de progresso, missão e baú. Testes em `server/test/passe.test.ts`.
+- App: `src/screens/trilha/` (tela e textos), `TrilhaMini` na Início, `normalizarPasse` e `economia.coletarPasse` em `src/online/economia.ts`. A carteira passa a ser pedida uma vez só quando vários cartões abrem juntos.
+
 ## Leilão numa aba própria e pedidos de compra (2026-12-18, branch feat/pedidos-compra, por cima de feat/gold-fragmentos)
 - **Leilão com aba própria** (`#/leilao`, na barra de baixo e no menu do computador, tecla L), fora da Loja, no jeito dos leilões de servidor que o Mateus citou. Três abas: **Comprar** (busca pelo nome sem acento, filtro de raridade e ordem, o mais barato primeiro), **Vender** (os itens que dá para vender aparecem ali mesmo, com botão Vender, e os seus anúncios com Cancelar) e **Pedidos**. `?aba=vender` e `?aba=pedidos` abrem direto na aba.
 - **Liberado a partir do nível 3, sem tempo mínimo de conta** (pedido do Mateus: nível 3 e "Tirar os 7 dias"). Seguem valendo 13 anos ou mais, e-mail e 3 partidas online; o ADM pode mudar em `economia:v1` → `mercado`. Se o KV já tiver um `mercado` salvo, os valores de lá valem até serem trocados no site de ADM. Trocas e Enviar Gold continuam com nível 10 e 7 dias.

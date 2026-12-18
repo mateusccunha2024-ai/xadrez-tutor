@@ -55,6 +55,10 @@ const MSGS: Record<string, string> = {
   item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
   quantia_invalida: 'Quantidade inválida.',
   rating_invalido: 'Bot inválido.',
+  degrau_invalido: 'Degrau inválido.',
+  degrau_bloqueado: 'Você ainda não chegou nesse degrau da trilha.',
+  ja_coletado: 'Você já pegou esse prêmio.',
+  nada_para_coletar: 'Não há prêmios para pegar agora. Jogue mais um pouco!',
 };
 const falha = (codigo: string, status: number, cors: Cors) => resp({ erro: MSGS[codigo] ?? codigo, codigo }, status, cors);
 
@@ -72,7 +76,7 @@ const doConta = async (env: Env, id: string, rota: string, body: unknown) => {
 /** O que o DO precisa saber do dia: datas e as missões que valem hoje. */
 export function ctxMissoes(eco: Economia, now: number) {
   const m = missoesDeHoje(eco, now);
-  return { dia: diaBR(now), semana: semanaBR(now), diarias: m.diarias, semanais: m.semanais, limites: eco.limites };
+  return { dia: diaBR(now), semana: semanaBR(now), diarias: m.diarias, semanais: m.semanais, limites: eco.limites, nivel: eco.nivel, copias: eco.copias };
 }
 const eventoPublico = (eco: Economia, now: number) => {
   const e = eventoAtivo(eco, now);
@@ -91,6 +95,8 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
     copias: (d.copias ?? {}) as Record<string, number>,
     xp: d.xp as number,
     nivel: nivelPorXp(d.xp, e.nivel),
+    /** Trilha da semana e baús por nível (economia/passe.ts). */
+    passe: d.passe,
     permissoes: permissoesEfetivas(d.permissoes, now),
     missoes: { dia: diaBR(now), semana: semanaBR(now), diarias: d.missoes.diarias, semanais: d.missoes.semanais },
     evento: eventoPublico(e, now),
@@ -258,7 +264,7 @@ export async function handleEconomia(
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const metodo = request.method;
-  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado|trocas|envio)(\/|$)/.test(path)) return null;
+  if (!/^\/online\/(carteira|loja|missoes|moedas|bau|baus|vitrine|colecao|bots|mercado|trocas|envio|passe)(\/|$)/.test(path)) return null;
 
   if (path === '/online/carteira' && metodo === 'GET') return resp(await montarCarteira(env, eu.id, now), 200, cors);
 
@@ -321,7 +327,7 @@ export async function handleEconomia(
     const tipo = b.tipo as TipoEvento;
     const r = await doConta(env, eu.id, 'progresso', { ...ctxMissoes(eco, now), tipo, n: b.n, limite: eco.limites[tipo] });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, aplicado: r.j.aplicado, limiteDia: r.j.limiteDia, missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
+    return resp({ ok: true, aplicado: r.j.aplicado, limiteDia: r.j.limiteDia, xp: r.j.xp, ganhouXp: r.j.ganhouXp ?? 0, bausNivel: r.j.bausNivel ?? [], missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
   }
 
   if (path === '/online/missoes/resgatar' && metodo === 'POST') {
@@ -330,18 +336,29 @@ export async function handleEconomia(
     const eco = await carregarEconomia(env);
     const r = await doConta(env, eu.id, 'resgatar', { ...ctxMissoes(eco, now), missaoId: b.missaoId, mult: multiplicadorMoedas(eco, now), teto: eco.tetoMoedasDia });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, limitadoPeloTeto: r.j.limitadoPeloTeto, ganhou: r.j.ganhou, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), multiplicador: multiplicadorMoedas(eco, now), missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
+    return resp({ ok: true, limitadoPeloTeto: r.j.limitadoPeloTeto, ganhou: r.j.ganhou, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), bausNivel: r.j.bausNivel ?? [], multiplicador: multiplicadorMoedas(eco, now), missoes: { diarias: r.j.missoes.diarias, semanais: r.j.missoes.semanais } }, 200, cors);
   }
 
   if (path === '/online/bau' && metodo === 'POST') {
     const eco = await carregarEconomia(env);
     const rnd = deps.random ?? (() => crypto.getRandomValues(new Uint32Array(1))[0] / 4_294_967_296);
     const g = sortearBau(eco.bau, rnd(), rnd());
-    const r = await doConta(env, eu.id, 'bau', { dia: diaBR(now), moedas: g.moedas, xp: g.xp });
+    const r = await doConta(env, eu.id, 'bau', { dia: diaBR(now), moedas: g.moedas, xp: g.xp, nivel: eco.nivel });
     const proximoEm = proximoDiaBR(now);
     if (r.status === 409) return resp({ erro: MSGS.ja_aberto, codigo: 'ja_aberto', proximoEm }, 409, cors);
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
-    return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), proximoEm }, 200, cors);
+    return resp({ ok: true, ganhou: { moedas: g.moedas, xp: g.xp, raridade: g.raridade }, saldo: r.j.saldo, moedasGanhas: r.j.moedasGanhas, xp: r.j.xp, nivel: nivelPorXp(r.j.xp, eco.nivel), bausNivel: r.j.bausNivel ?? [], proximoEm }, 200, cors);
+  }
+
+  if (path === '/online/passe/coletar' && metodo === 'POST') {
+    // {degrau}: pega o prêmio de um degrau da trilha da semana já alcançado (0 = todos os que faltam)
+    const b = await corpo(request);
+    if (!b || typeof b.degrau !== 'number' || !Number.isInteger(b.degrau) || b.degrau < 0 || b.degrau > 100) return falha('degrau_invalido', 400, cors);
+    if (!(await counterOp(env, `passe:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
+    const eco = await carregarEconomia(env);
+    const r = await doConta(env, eu.id, 'passe/coletar', { degrau: b.degrau, copias: eco.copias, nivel: eco.nivel, dia: diaBR(now) });
+    if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
+    return resp({ ok: true, ...r.j }, 200, cors);
   }
 
   if (path === '/online/mercado' || path.startsWith('/online/mercado/')) {
