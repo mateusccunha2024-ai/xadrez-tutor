@@ -1,5 +1,10 @@
 # Changelog
 
+## Raros brilhando na Coleção (2026-12-18, branch feat/raros-brilham)
+- **Na grade da Coleção**, os itens que você tem brilham conforme a raridade: Épico com um reflexo passando de tempos em tempos, Mítico com reflexo e a borda pulsando na cor da raridade, Lendário com tudo isso, fundo mais aceso e faíscas piscando. Cada item tem seu próprio tempo, para não brilharem todos juntos.
+- **"Novo!"**: itens que entraram desde a última vez que você abriu a Coleção ganham um selo vermelho saltando e um contorno na cor da raridade, até a próxima visita. Itens ganhos durante a visita (baú, forja) também. A primeira visita num aparelho não marca nada; a lista fica por conta, no aparelho.
+- Com "menos animação" ligado, nada se mexe. Regra em `src/screens/colecao/brilho.ts`, com testes.
+
 ## Vendido no Leilão (2026-12-18, branch feat/vendido-leilao)
 - **Ao abrir o Leilão**, se algum anúncio seu foi comprado desde a última visita, a tela comemora uma vez: medalha com aperto de mão, carimbo "VENDIDO" batendo por cima, o Gold que entrou contando e cada item vendido com o preço (até 4, o resto vira "+N itens vendidos"). Ao fechar, as moedas voam até o saldo.
 - Vale para vendas dos últimos 7 dias; as que já foram comemoradas ficam guardadas no aparelho (`leilao:vendas-vistas`). O Gold já cai na conta pelo servidor na hora da venda; isto é só o aviso.

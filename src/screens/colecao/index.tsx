@@ -24,6 +24,7 @@ import Abertura from './Abertura';
 import { opcoesAbrir, type Resultado } from './aberturaLote';
 import Amostra from './Amostra';
 import { BAU_FORJA, COPIAS_FORJA, podeForjar, raridadeAcima } from './forja';
+import { BRILHO, atrasoBrilho, itensNovos, lerVistosColecao, marcarVistosColecao } from './brilho';
 import BauArte from './BauArte';
 import '../loja/loja.css';
 import './colecao.css';
@@ -189,6 +190,10 @@ export default function Colecao() {
   }, [query.demo, query.tipo, query.qtd]);
 
   const inventario = carteira?.inventario ?? posse.inventario;
+  // Itens que entraram desde a última visita ganham o selo "Novo!" até a próxima vez que a tela abrir.
+  const [vistosAntes] = useState(() => lerVistosColecao(lerConta()?.id));
+  const novos = itensNovos(inventario, vistosAntes);
+  useEffect(() => { marcarVistosColecao(lerConta()?.id, inventario); }, [inventario.join(',')]);
 
   const copias = carteira?.copias ?? {};
   const extrasDe = (id: string) => copias[id] ?? 0;
@@ -392,19 +397,24 @@ export default function Colecao() {
           </div>
           {lista.length ? (
             <ul class="cl-grade">
-              {lista.slice(0, limite).map((s) => {
+              {lista.slice(0, limite).map((s, i) => {
                 const meu = inventario.includes(s.id);
+                const brilho = meu ? BRILHO[s.r] : 0;
+                const novo = meu && novos.has(s.id);
                 const on = meu && emUso(s, eq);
                 const extras = meu ? extrasDe(s.id) : 0;
                 return (
-                  <li key={s.id} class={`cl-item cl-item--${s.tipo}${meu ? ' cl-item--meu' : ' cl-item--falta'}${on ? ' cl-item--uso' : ''} cl-r-${s.r}`}>
+                  <li key={s.id} class={`cl-item cl-item--${s.tipo}${meu ? ' cl-item--meu' : ' cl-item--falta'}${on ? ' cl-item--uso' : ''} cl-r-${s.r}${brilho ? ` cl-brilho cl-brilho--${brilho}` : ''}${novo ? ' cl-item--novo' : ''}`}
+                    style={brilho ? { '--brilho-atraso': `${atrasoBrilho(i)}s` } : undefined}>
                     <button type="button" aria-pressed={meu ? on : undefined}
-                      aria-label={`${s.nome}, ${descricaoTipo(s)}, ${NOME_RARIDADE[s.r]}, ${on ? 'em uso' : meu ? 'disponível para equipar' : 'bloqueado'}${extras ? `, ${extras + 1} cópias` : ''}`}
+                      aria-label={`${novo ? 'Novo: ' : ''}${s.nome}, ${descricaoTipo(s)}, ${NOME_RARIDADE[s.r]}, ${on ? 'em uso' : meu ? 'disponível para equipar' : 'bloqueado'}${extras ? `, ${extras + 1} cópias` : ''}`}
                       onClick={() => { if (!meu) { setFicha(s); return; } usar(s, inventario); redesenhar((x) => x + 1); }}>
                       <span class="cl-item__arte">
                         <Amostra s={s} size={s.tipo === 'hans' ? 96 : 82} />
                         {!meu && <Cadeado />}
                         {on && <span class="cl-item__check" aria-hidden="true">✓</span>}
+                        {brilho === 3 && <span class="cl-item__faiscas" aria-hidden="true"><i /><i /><i /></span>}
+                        {novo && <span class="cl-item__novo" aria-hidden="true">Novo!</span>}
                         {extras > 0 && <span class={`cl-item__copias${podeForjar(s.r, extras, (carteira?.vinculados ?? []).includes(s.id), on) ? ' cl-item__copias--forja' : ''}`} aria-hidden="true">×{extras + 1}</span>}
                       </span>
                       <span class="cl-item__nome">{s.nome}</span>
