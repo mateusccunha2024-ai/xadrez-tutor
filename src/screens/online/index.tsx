@@ -23,6 +23,8 @@ import EditarPerfil, { sincronizarAvatarOnline } from '../profile/EditarPerfil';
 import { Avatar } from '../social/ui';
 import { lerAvatarLocal } from '../../social/avatar';
 import '../profile/profile.css';
+import { BarraReacoes, BolhasReacao } from './Reacoes';
+import { novaBolha, podeReagir, reacaoPorId, type BolhaReacao } from './reacoes';
 import ChatPartida from './ChatPartida';
 import { OFERTA_BOT_MS } from '../../bots/espera';
 import BotEspera from './BotEspera';
@@ -357,6 +359,16 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
   const [agora, setAgora] = useState(Date.now());
   const [conexao, setConexao] = useState<EstadoConexao>('reconectando');
   const [idade, setIdade] = useState<boolean | null>(() => lerIdade());
+  // reações rápidas: bolhas por cima do tabuleiro (some sozinha em 1,9 s)
+  const [bolhas, setBolhas] = useState<BolhaReacao[]>([]);
+  const bolhaN = useRef(0);
+  const ultimaReacao = useRef(-Infinity);
+  const [esperaReacao, setEsperaReacao] = useState(false);
+  const mostrarBolha = (id: string, meu: boolean) => {
+    const n = ++bolhaN.current;
+    setBolhas((l) => novaBolha(l, id, meu, n));
+    setTimeout(() => setBolhas((l) => l.filter((b) => b.n !== n)), 1900);
+  };
   const idadeRef = useRef(idade);
   const [perguntaFechada, setPerguntaFechada] = useState(false);
   const chatConferido = useRef(false);
@@ -396,6 +408,15 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           else if (m.t === 'erro') { estRef.current = r.o.exibido; if (r.o.exibido) setEst(r.o.exibido); setAviso(textoErroJogo(m.msg)); }
         }
         else if (m.t === 'revanche') onNovo(m.jogoId);
+        else if (m.t === 'reacao') {
+          const e = estRef.current;
+          const modo = modoChat(e ?? {}, chatDesconhecidos());
+          if (!modo.ver || idadeRef.current === false || !reacaoPorId(m.id)) return; // mesmas regras do chat
+          const meu = e ? minhaCor(e, conta.apelido, conta.id) : null;
+          const quem = m.de === conta.apelido || m.de === conta.id || m.de === meu ? null : (e ? (meu === 'b' ? e.pretas : e.brancas) : m.de);
+          if (quem === null || bloqRef.current.includes(quem)) return;
+          mostrarBolha(m.id, false);
+        }
         else if (m.t === 'msg' || m.t === 'texto' || m.t === 'figurinha') {
           const e = estRef.current;
           const modo = modoChat(e ?? {}, chatDesconhecidos());
@@ -547,6 +568,7 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
             dests={minhaVez && !rev.vista ? destinos(est.fen) : undefined}
             onMove={mover}
             label="Tabuleiro da partida online"
+            sobre={bolhas.length ? <BolhasReacao bolhas={bolhas} /> : undefined}
           />
         </DeslizeLances>
         {invertido ? cartao(outra, op, false) : cartao(cor, conta.apelido, true)}
@@ -559,6 +581,17 @@ function Partida({ conta, jogo, onSair, onNovo, onRating }: { conta: ContaLocal;
           {rtt !== null && <span class="on__note">{Math.round(rtt)} ms</span>}
         </div>
       </div>
+      {modo.ver && idade !== false && (
+        <BarraReacoes espera={esperaReacao} onReagir={(id) => {
+          const agora = Date.now();
+          if (!podeReagir(ultimaReacao.current, agora)) return;
+          ultimaReacao.current = agora;
+          enviar({ t: 'reacao', id });
+          mostrarBolha(id, true);
+          setEsperaReacao(true);
+          setTimeout(() => setEsperaReacao(false), 1500);
+        }} />
+      )}
       {contagem !== null && <p role="alert" class="on__ocioso">Faça seu lance! A partida encerra por inatividade em <strong>{contagem}s</strong>.</p>}
       {conexao !== 'conectado' && <p role="status" class="on__wait">{conexao === 'substituido' ? MSG_SUBSTITUIDO : conexao === 'caiu' ? 'Conexão perdida.' : 'Reconectando…'}</p>}
       {aviso && <Toast message={aviso} tone="warn" onClose={() => setAviso('')} />}

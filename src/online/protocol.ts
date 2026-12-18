@@ -60,6 +60,17 @@ export const FRASES: { id: string; texto: string }[] = [
   { id: 'valeu', texto: 'Valeu pela partida!' },
   { id: 'ate-mais', texto: 'Até a próxima!' },
 ];
+/** Reações rápidas (todas as partidas, como as frases prontas): aparecem por cima do tabuleiro do outro jogador. */
+export const REACOES: { id: string; emoji: string; texto: string }[] = [
+  { id: 'uau', emoji: '😮', texto: 'Uau!' },
+  { id: 'boa', emoji: '👏', texto: 'Boa!' },
+  { id: 'ops', emoji: '😅', texto: 'Ops!' },
+  { id: 'hmm', emoji: '🤔', texto: 'Hmm…' },
+  { id: 'fogo', emoji: '🔥', texto: 'Que jogada!' },
+  { id: 'gg', emoji: '🤝', texto: 'Bom jogo!' },
+];
+/** Intervalo mínimo entre duas reações do mesmo jogador (o servidor descarta as que chegam antes). */
+export const REACAO_INTERVALO_MS = 1500;
 /** Tamanho máximo de uma mensagem livre no chat da partida. */
 export const MAX_TEXTO = 200;
 /** Figurinha: tamanho máximo da imagem em bytes e lado em pixels. */
@@ -128,6 +139,7 @@ export type MsgCliente =
   | { t: 'desistir' }
   | { t: 'revanche' }
   | { t: 'msg'; id: string }
+  | { t: 'reacao'; id: string }
   | { t: 'texto'; texto: string }
   /** Reconfere se o texto livre já vale (alguém acabou de confirmar a idade). */
   | { t: 'chat' }
@@ -199,6 +211,7 @@ export type MsgServidor =
   | { t: 'pong'; c: number; ts: number }
   | { t: 'erro'; msg: string }
   | { t: 'msg'; de: string; id: string }
+  | { t: 'reacao'; de: string; id: string }
   | { t: 'texto'; de: string; texto: string }
   | { t: 'figurinha'; de: string; img: string }
   | { t: 'empate'; de: 'b' | 'p' }

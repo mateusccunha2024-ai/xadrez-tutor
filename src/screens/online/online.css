@@ -104,3 +104,30 @@ html.tam-maior .on__acoes { flex-wrap: wrap; }
 .on__selobot { font-size: .7rem; padding: .05rem .45rem; vertical-align: middle; }
 .on__humano { grid-column: 1 / -1; display: grid; gap: .4rem; padding: .75rem; margin-bottom: .5rem; border-radius: 12px; border: 2px solid var(--accent, #2b8a3e); background: var(--surface-2, #0000000d); }
 .play__recompensa { margin: 0; padding: var(--s-2) var(--s-3); border-radius: 12px; background: var(--surface-2); font-weight: 600; }
+
+/* Reações rápidas: barra de emojis e bolhas que sobem pelo tabuleiro */
+.on-reacoes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+.on-reacoes__b { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid var(--borda, rgba(255,255,255,.15)); background: var(--superficie-2, rgba(255,255,255,.06)); font-size: 22px; line-height: 1; cursor: pointer; transition: transform .12s ease; }
+.on-reacoes__b:active:not(:disabled) { transform: scale(.88); }
+.on-reacoes__b:disabled { opacity: .45; cursor: default; }
+.on-bolhas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+.on-bolha { position: absolute; top: 18%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; animation: on-bolha-cai 1.9s ease-out forwards; }
+.on-bolha--meu { top: auto; bottom: 6%; animation-name: on-bolha-sobe; }
+.on-bolha__emoji { font-size: 44px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+.on-bolha__txt { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.62); color: #fff; white-space: nowrap; }
+@keyframes on-bolha-sobe {
+  0% { opacity: 0; transform: translate(-50%, 30px) scale(.4); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+  25% { transform: translate(-50%, -6px) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -110px) scale(.95); }
+}
+@keyframes on-bolha-cai {
+  0% { opacity: 0; transform: translate(-50%, -30px) scale(.4); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+  25% { transform: translate(-50%, 6px) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, 90px) scale(.95); }
+}
+@media (prefers-reduced-motion: reduce) { .on-bolha { animation: on-bolha-fade 1.9s linear forwards; } }
+@keyframes on-bolha-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }

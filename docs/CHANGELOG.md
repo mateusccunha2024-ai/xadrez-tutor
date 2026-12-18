@@ -1,5 +1,11 @@
 # Changelog
 
+## Reações na partida online
+
+- Na partida online aparece uma barra com 6 reações rápidas (😮 Uau!, 👏 Boa!, 😅 Ops!, 🤔 Hmm…, 🔥 Que jogada!, 🤝 Bom jogo!).
+- A reação sobe como uma bolha por cima do tabuleiro, para você e para o adversário.
+- Segue as mesmas regras do chat (some para quem desligou o chat, para menores de 13 e para quem está bloqueado) e o servidor aceita no máximo uma a cada 1,5 s.
+
 ## Xeque e captura no tabuleiro (2026-12-18, branch feat/xeque-captura)
 - **Captura**: a peça tomada não some de repente. Uma cópia dela, no conjunto de peças que você usa, salta, gira, clareia e se desfaz na casa em pouco mais de meio segundo (en passant incluído), junto com os estilhaços que já existiam.
 - **Xeque**: o tabuleiro dá um tremor curto e leve, além do rei tremendo e da câmera que já havia.
