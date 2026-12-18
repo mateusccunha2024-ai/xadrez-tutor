@@ -20,17 +20,17 @@ export default function HistoricoPreco({ m, preco }: { m: MediaPreco; preco?: nu
   const topo = Math.max(...m.dias.filter((x): x is number => x !== null));
   const linha = preco !== undefined && topo > 0 && preco <= topo * 1.5 ? Math.min(1, preco / topo) : null;
   return (
-    <figure class="lj-hist" aria-label={resumo} role="img">
-      <figcaption class="lj-hist__tit">Preço nos últimos 7 dias {t && <SetaTendencia m={m} />}</figcaption>
-      <div class="lj-hist__barras" aria-hidden="true">
-        {linha !== null && <i class="lj-hist__linha" style={{ bottom: `${linha * 100}%` }}><span>{fmt(preco!)}</span></i>}
+    <figure class="lj-precos" aria-label={resumo} role="img">
+      <figcaption class="lj-precos__tit">Preço nos últimos 7 dias {t && <SetaTendencia m={m} />}</figcaption>
+      <div class="lj-precos__barras" aria-hidden="true">
+        {linha !== null && <i class="lj-precos__linha" style={{ bottom: `${linha * 100}%` }}><span>{fmt(preco!)}</span></i>}
         {h.map((a, i) => (
-          <span key={i} class="lj-hist__col" title={m.dias![i] === null ? `${nomeDia(i)}: sem vendas` : `${nomeDia(i)}: ${fmt(m.dias![i]!)} Gold`}>
-            {a === null ? <i class="lj-hist__vazio" /> : <i class="lj-hist__barra" style={{ height: `${a * 100}%`, ['--i' as string]: i }} />}
+          <span key={i} class="lj-precos__col" title={m.dias![i] === null ? `${nomeDia(i)}: sem vendas` : `${nomeDia(i)}: ${fmt(m.dias![i]!)} Gold`}>
+            {a === null ? <i class="lj-precos__vazio" /> : <i class="lj-precos__barra" style={{ height: `${a * 100}%`, ['--i' as string]: i }} />}
           </span>
         ))}
       </div>
-      <div class="lj-hist__eixo" aria-hidden="true"><span>há 6 dias</span><span>hoje</span></div>
+      <div class="lj-precos__eixo" aria-hidden="true"><span>há 6 dias</span><span>hoje</span></div>
       <p class="lj-nota" aria-hidden="true">
         Média {fmt(m.media)} · {vezes}
         {m.min !== undefined && m.max !== undefined && m.min !== m.max && <> · de {fmt(m.min)} a {fmt(m.max)}</>}
