@@ -1,5 +1,10 @@
 # Changelog
 
+## Hans bem maior na tela inicial (2026-12-18, branch design/acessorios-sob-medida)
+- Na Início o Hans aparecia com 72 px dentro de um círculo de 76 px (e menor ainda no computador), e quase não dava para ver os acessórios equipados.
+- Agora a saudação e os botões (sequência, voz, sino) ficam na primeira linha, e embaixo vem o Hans grande, com cerca de 46% da largura da tela (de 140 a 200 px), ao lado da frase dele num balão. No computador ele passou de uns 47 px para 136 px.
+- Conferido com cartola, monóculo e gravata borboleta em telas de 360 e 412 px de largura.
+
 ## Chapéus sob medida na cabeça do Hans (2026-12-18, branch design/acessorios-sob-medida)
 - O Hans de verdade (a arte em imagem) tem o cabelo mais alto e mais largo do que os chapéus em SVG esperavam: topo do cabelo em y 34, de x 79 a 175, linha do cabelo em y 72. Por isso o cabelo espetado aparecia por cima do gorro, do boné e da bandana, e vários chapéus pareciam flutuar.
 - Medi o contorno da cabeça nas seis expressões (neutro, feliz, falando, pensando, preocupado e surpreso) e redesenhei os chapéus em cima dessas medidas: a copa cobre o cabelo inteiro com folga e a aba ou a faixa assenta na testa.
