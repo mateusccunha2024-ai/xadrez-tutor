@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { creditar, creditarCompra, type EcoCampos } from '../src/economia/carteira';
 import { CHAVE_ECONOMIA, PADRAO, validarEconomia } from '../src/economia/catalogo';
 import { MOEDAS_REPETIDO, SKINS, skinPorId } from '../src/economia/skins';
-import { comprarOferta, desmancharItem, ofertasDaRodada, raridadeDaVaga, rodadaDe, VAGAS } from '../src/economia/vitrine';
+import { comprarOferta, desmancharItem, ofertaRelampago, ofertasDaRodada, raridadeDaVaga, RELAMPAGO_MS, rodadaDe, VAGA_RELAMPAGO, VAGAS } from '../src/economia/vitrine';
 import { handle, jsonRes, mkDeps, mkEnvOnline, type MemKV } from './helpers';
 
 /** 17/12/2026 às 10h de Brasília (13h UTC). */
@@ -147,6 +147,40 @@ describe('vitrine: rotas', () => {
     s.t.now = rodadaDe(NOW).fim;
     const nova = ofertasDaRodada(rodadaDe(s.t.now).n, precos);
     if (nova[2].itemId !== o[2].itemId) expect((await s.req('POST', '/online/vitrine/comprar', { vaga: 2, itemId: o[2].itemId }, a.token)).j.codigo).toBe('vitrine_mudou');
+  });
+
+  it('oferta relâmpago: troca a cada hora, 40% mais barata e compra pela vaga própria', async () => {
+    const rel = ofertaRelampago(NOW, precos)!;
+    expect(rel.fim - rel.inicio).toBe(RELAMPAGO_MS);
+    expect(new Date(rel.fim).toISOString()).toBe('2026-12-17T14:00:00.000Z');
+    expect(['epico', 'mitico', 'lendario']).toContain(rel.raridade);
+    expect(rel.preco).toBe(Math.round(precos[rel.raridade] * 0.6));
+    expect(ofertasDaRodada(rodadaDe(NOW).n, precos).map((o) => o.itemId)).not.toContain(rel.itemId);
+    expect(ofertaRelampago(rel.fim - 1, precos)!.itemId).toBe(rel.itemId);
+    // ao longo de 2 dias a oferta muda e nunca repete a vitrine da rodada
+    const ids = new Set<string>();
+    for (let h = 0; h < 48; h++) {
+      const t = NOW + h * RELAMPAGO_MS;
+      const o = ofertaRelampago(t, precos)!;
+      ids.add(o.itemId);
+      expect(ofertasDaRodada(rodadaDe(t).n, precos).map((x) => x.itemId)).not.toContain(o.itemId);
+    }
+    expect(ids.size).toBeGreaterThan(10);
+
+    const s = await setup();
+    const a = await s.conta('Rel_A');
+    const v = (await s.req('GET', '/online/vitrine', undefined, a.token)).j;
+    expect(v.relampago).toMatchObject({ vaga: VAGA_RELAMPAGO, itemId: rel.itemId, preco: rel.preco, precoCheio: precos[rel.raridade], fimEm: '2026-12-17T14:00:00.000Z' });
+    await s.eco(a.id, 'creditar', { n: 10_000, motivo: 'teste' });
+    const r = await s.req('POST', '/online/vitrine/comprar', { vaga: VAGA_RELAMPAGO, itemId: rel.itemId, preco: 1 }, a.token);
+    expect(r).toMatchObject({ status: 200, j: { preco: rel.preco, saldo: 10_000 - rel.preco } });
+    // passada a hora, a oferta antiga é recusada sem cobrar
+    s.t.now = rel.fim;
+    const nova = ofertaRelampago(s.t.now, precos)!;
+    if (nova.itemId !== rel.itemId) {
+      const x = await s.req('POST', '/online/vitrine/comprar', { vaga: VAGA_RELAMPAGO, itemId: rel.itemId }, a.token);
+      expect(x).toMatchObject({ status: 409, j: { codigo: 'vitrine_mudou' } });
+    }
   });
 
   it('10 compras iguais ao mesmo tempo cobram uma vez só', async () => {

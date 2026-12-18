@@ -174,3 +174,20 @@ html.sem-animacao .lj-item, html.sem-animacao .lj-item::after { transition: none
 .lj-precos__eixo { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 3px; }
 @keyframes lj-precos-cresce { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .lj-precos__barra { animation: none; } }
+
+/* Oferta relâmpago (troca a cada hora cheia) */
+.lj-relampago { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "tit tit" "palco txt" "btn btn"; gap: 6px 12px; align-items: center; margin: 8px 0; padding: 12px; border-radius: 14px; border: 1.5px solid #ffb300; background: linear-gradient(135deg, rgba(255,179,0,.16), rgba(255,87,34,.08)); }
+.lj-relampago::after { content: ''; position: absolute; inset: -50% auto -50% -40%; width: 35%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); animation: lj-rel-brilho 3.2s ease-in-out infinite; pointer-events: none; }
+.lj-relampago__tit { grid-area: tit; font-weight: 800; display: flex; align-items: center; gap: 8px; padding-left: 26px; }
+.lj-relampago__raio { position: absolute; left: 12px; top: 13px; color: #ffb300; animation: lj-rel-raio 1.6s ease-in-out infinite; }
+.lj-relampago__off { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #e53935; color: #fff; animation: lj-rel-off 1.6s ease-in-out infinite; }
+.lj-relampago__palco { grid-area: palco; }
+.lj-relampago__txt { grid-area: txt; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.lj-relampago__precos s { color: var(--text-muted); font-size: 12px; }
+.lj-relampago__precos b { font-size: 18px; }
+.lj-relampago__ate { font-size: 12px; color: var(--text-muted); }
+.lj-relampago > .lj-btn { grid-area: btn; }
+@keyframes lj-rel-brilho { 0%, 55% { left: -40%; } 100% { left: 120%; } }
+@keyframes lj-rel-raio { 0%, 100% { transform: scale(1) rotate(0); filter: none; } 10% { transform: scale(1.25) rotate(-12deg); filter: drop-shadow(0 0 6px #ffd54a); } 20% { transform: scale(1) rotate(0); } }
+@keyframes lj-rel-off { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.15); } 20% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .lj-relampago::after, .lj-relampago__raio, .lj-relampago__off { animation: none; } }

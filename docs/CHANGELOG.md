@@ -1,5 +1,11 @@
 # Changelog
 
+## Oferta relâmpago na loja
+
+- A Vitrine ganha uma oferta relâmpago: 1 item épico, mítico ou, às vezes, lendário, com 40% de desconto, que troca a cada hora cheia (igual para todo mundo e nunca repetindo um item da vitrine da rodada).
+- A Início mostra um cartão com o item, o desconto e até que horas a oferta vale; um toque abre a Loja. O cartão some quando o item já é seu.
+- Por o jogo ter público jovem, mostramos o horário do fim ("até 14:00") e não uma contagem regressiva correndo, como a vitrine já fazia.
+- O preço vem do servidor (preço da vitrine para a raridade, menos 40%); a compra usa a mesma rota da vitrine, com vaga própria, e recusa sem cobrar se a hora já virou.
 ## Histórico de preço no Leilão
 
 - Ao comprar, vender, mudar o preço ou fazer um pedido de compra, aparece um gráfico com o preço médio de cada um dos últimos 7 dias, o mais barato, o mais caro e quantas vezes o item foi vendido.

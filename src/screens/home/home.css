@@ -245,3 +245,14 @@ html.sem-animacao :is(.hn-jogar__btn, .hn-modo, .hn-mini, .hn-aula, .hn-linha) {
 .hn-continuar > .ico { color: var(--accent); }
 html.sem-animacao .hn-continuar { transition: none; }
 @media (prefers-reduced-motion: reduce) { .hn-continuar { transition: none; } }
+
+/* Oferta relâmpago na Início */
+.hn-relampago { position: relative; overflow: hidden; border: 1.5px solid #ffb300; }
+.hn-relampago::after { content: ''; position: absolute; inset: -60% auto -60% -40%; width: 30%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); animation: hn-rel-brilho 3.6s ease-in-out infinite; pointer-events: none; }
+.hn-relampago__ico { color: #ffb300; animation: hn-rel-raio 1.8s ease-in-out infinite; }
+.hn-relampago__off { font-size: 11px; padding: 0 7px; margin-left: 4px; border-radius: 999px; background: #e53935; color: #fff; vertical-align: 1px; }
+.hn-relampago__relogio { animation: hn-rel-tique 2s steps(2, end) infinite; transform-origin: 50% 50%; }
+@keyframes hn-rel-brilho { 0%, 55% { left: -40%; } 100% { left: 120%; } }
+@keyframes hn-rel-raio { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.25) rotate(-12deg); } 20% { transform: scale(1); } }
+@keyframes hn-rel-tique { 0% { transform: rotate(-8deg); } 100% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .hn-relampago::after, .hn-relampago__ico, .hn-relampago__relogio { animation: none; } }
