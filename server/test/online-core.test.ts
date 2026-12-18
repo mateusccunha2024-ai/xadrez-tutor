@@ -288,6 +288,26 @@ describe('partida online: núcleo do servidor', () => {
     expect(g.msgs.p.length).toBe(antes);
   });
 
+  it('reações: só ids conhecidos, no máximo uma a cada 1,5 s, e bloqueio impede a entrega', async () => {
+    const g = mk();
+    await iniciar(g);
+    await g.enviar('b', { t: 'reacao', id: 'uau' }, 5000);
+    expect(g.ultimo('p', 'reacao')).toEqual({ t: 'reacao', de: 'b', id: 'uau' });
+    await g.enviar('b', { t: 'reacao', id: 'boa' }, 500); // rápido demais: some sem erro
+    expect(g.msgs.p.filter((m) => m.t === 'reacao')).toHaveLength(1);
+    expect(g.ultimo('b', 'erro')).toBeUndefined();
+    await g.enviar('b', { t: 'reacao', id: 'boa' }, 1100);
+    expect(g.ultimo('p', 'reacao')).toEqual({ t: 'reacao', de: 'b', id: 'boa' });
+    await g.enviar('p', { t: 'reacao', id: 'gg' }); // cada cor tem seu tempo
+    expect(g.ultimo('b', 'reacao')).toEqual({ t: 'reacao', de: 'p', id: 'gg' });
+    await g.enviar('b', { t: 'reacao', id: '<script>' }, 2000);
+    expect(g.ultimo('b', 'erro').msg).toBe('reacao_invalida');
+    g.env.bloqueios.add('p>b');
+    const antes = g.msgs.p.length;
+    await g.enviar('b', { t: 'reacao', id: 'fogo' }, 5000);
+    expect(g.msgs.p.length).toBe(antes);
+  });
+
   it('chat livre: só com textoLivre (13+), palavrão mascarado, sem limite e bloqueio', async () => {
     const g = mk();
     await iniciar(g);

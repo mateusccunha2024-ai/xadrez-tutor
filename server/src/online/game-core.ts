@@ -3,7 +3,7 @@ import {
   ABANDONO_MS, CONECTAR_MS, DIA_MS, FRASES, INATIVIDADE_MS, MAX_OFERTAS_EMPATE, TEMPO,
 } from './config';
 import { previsao, RD_PROVISORIO } from './glicko';
-import { MAX_TEXTO, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
+import { MAX_TEXTO, REACAO_INTERVALO_MS, REACOES, type Estado, type Fim, type LanceMsg, type MsgServidor, type Ritmo } from './protocol';
 import { limparTexto } from '../social/filtro';
 import { base64Bytes, figurinhaValida } from '../social/midia';
 
@@ -108,6 +108,8 @@ export class GameCore {
   private recentes: Record<Cor, number[]> = { b: [], p: [] };
   /** Crédito de latência por jogador (ms), vindo dos pings do app. Só na memória. */
   private lag: Record<Cor, number> = { b: 0, p: 0 };
+  /** Última reação aceita de cada cor (só na memória: anti-enxurrada, não precisa sobreviver a reinício). */
+  private ultimaReacao: Record<Cor, number> = { b: -Infinity, p: -Infinity };
   /** Dias por lance (0 = partida ao vivo). */
   readonly dias: number;
 
@@ -325,7 +327,7 @@ export class GameCore {
   async mensagem(cor: Cor, raw: string, now: number) {
     if (raw.length > (raw.startsWith('{"t":"figurinha"') ? 290_000 : 512)) return this.erro(cor, 'mensagem_grande');
     // chat (frases, texto, figurinha) é ilimitado; o limite de ritmo vale só para lances e ações da partida
-    const ehChat = /^\{"t":"(msg|texto|figurinha)"/.test(raw);
+    const ehChat = /^\{"t":"(msg|texto|figurinha|reacao)"/.test(raw);
     if (!ehChat && this.limite(cor, now)) return this.erro(cor, 'devagar');
     let m: any;
     try {
@@ -434,6 +436,13 @@ export class GameCore {
       case 'msg': {
         if (typeof m.id !== 'string' || !FRASES.some((f) => f.id === m.id)) return this.erro(cor, 'frase_invalida');
         if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'msg', de: cor, id: m.id });
+        return;
+      }
+      case 'reacao': {
+        if (typeof m.id !== 'string' || !REACOES.some((r) => r.id === m.id)) return this.erro(cor, 'reacao_invalida');
+        if (now - this.ultimaReacao[cor] < REACAO_INTERVALO_MS) return; // rápido demais: descarta sem erro
+        this.ultimaReacao[cor] = now;
+        if (!(await this.h.bloqueou(outra(cor), cor))) this.h.send(outra(cor), { t: 'reacao', de: cor, id: m.id });
         return;
       }
       case 'chat':
