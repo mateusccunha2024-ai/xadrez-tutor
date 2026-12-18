@@ -181,6 +181,27 @@ describe('cópias: rotas', () => {
     expect(r.saldo).toBe(r.moedas);
   });
 
+  it('abrir vários de uma vez: 3, 10 ou todos num pedido só; para quando o estoque acaba', async () => {
+    const s = await setup();
+    const a = await s.conta('Hugo_H');
+    await s.eco(a.id, 'baus/dar', { bau: 'madeira', qtd: 10 });
+    await s.eco(a.id, 'baus/dar', { bau: 'madeira', qtd: 2 });
+    const tres = (await s.req('POST', '/online/baus/abrir', { bau: 'madeira', qtd: 3 }, a.token)).j;
+    expect(tres.aberturas).toHaveLength(3);
+    expect(tres.item).toBe(tres.aberturas[0].item); // apps antigos leem o primeiro
+    expect(tres.baus.madeira).toBe(9);
+    for (const x of tres.aberturas) expect(x).toMatchObject({ item: expect.any(String), raridade: expect.any(String), repetido: expect.any(Boolean) });
+    // pediu 99 (Todos) com 9 no estoque: abre os 9
+    const todos = (await s.req('POST', '/online/baus/abrir', { bau: 'madeira', qtd: 99 }, a.token)).j;
+    expect(todos.aberturas).toHaveLength(9);
+    expect(todos.baus.madeira).toBe(0);
+    const cart = (await s.req('GET', '/online/carteira', undefined, a.token)).j;
+    const itens = (cart.inventario as string[]).length + Object.values((cart.copias ?? {}) as Record<string, number>).reduce((t, n) => t + n, 0);
+    expect(itens + Math.sign(cart.moedas)).toBeGreaterThanOrEqual(1);
+    expect((await s.req('POST', '/online/baus/abrir', { bau: 'madeira', qtd: 3 }, a.token))).toMatchObject({ status: 409, j: { codigo: 'sem_bau' } });
+    for (const qtd of [0, 100, 2.5, '3', null]) expect((await s.req('POST', '/online/baus/abrir', { bau: 'madeira', qtd }, a.token)).status).toBe(400);
+  });
+
   it('aberturas em paralelo: cada baú vira exatamente uma cópia', async () => {
     const s = await setup();
     const a = await s.comTudo('Gil_G');

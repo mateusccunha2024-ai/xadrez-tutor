@@ -20,7 +20,8 @@ import { somCompra, somMoedas } from '../../platform/sound';
 import { usePosse } from '../loja/usePosse';
 import CompraMoedas from '../loja/CompraMoedas';
 import VenderMercado from '../loja/VenderMercado';
-import Abertura, { type Resultado } from './Abertura';
+import Abertura from './Abertura';
+import { opcoesAbrir, type Resultado } from './aberturaLote';
 import Amostra from './Amostra';
 import BauArte from './BauArte';
 import '../loja/loja.css';
@@ -144,7 +145,7 @@ export default function Colecao() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [chances, setChances] = useState<TipoBau | null>(null);
-  const [abrindo, setAbrindo] = useState<{ bau: TipoBau; r: Resultado | null } | null>(null);
+  const [abrindo, setAbrindo] = useState<{ bau: TipoBau; qtd: number; rs: Resultado[] | null } | null>(null);
   const [tipo, setTipo] = useState<TipoSkin | ''>('');
   const [raridade, setRaridade] = useState<RaridadeSkin | ''>('');
   const [ficha, setFicha] = useState<Skin | null>(null);
@@ -160,8 +161,12 @@ export default function Colecao() {
   useEffect(() => {
     if (!import.meta.env.DEV || !query.demo) return;
     const s = SKINS.find((x) => x.r === query.demo && (!query.tipo || x.tipo === query.tipo));
-    if (s) setAbrindo({ bau: s.r === 'lendario' ? 'real' : 'madeira', r: { item: s.id, raridade: s.r, repetido: !!query.rep, moedas: query.rep ? MOEDAS_REPETIDO[s.r] : 0 } });
-  }, [query.demo, query.tipo]);
+    if (!s) return;
+    const um = (x: Skin, rep = !!query.rep): Resultado => ({ item: x.id, raridade: x.r, repetido: rep, moedas: rep ? MOEDAS_REPETIDO[x.r] : 0 });
+    const qtd = Math.max(1, Math.min(99, Number(query.qtd) || 1)); // #/colecao?demo=epico&qtd=10
+    const resto = Array.from({ length: qtd - 1 }, (_, i) => um(SKINS[(i * 7) % SKINS.length], i % 3 === 0));
+    setAbrindo({ bau: s.r === 'lendario' ? 'real' : 'madeira', qtd, rs: [...resto, um(s)] });
+  }, [query.demo, query.tipo, query.qtd]);
 
   const inventario = carteira?.inventario ?? posse.inventario;
 
@@ -192,17 +197,23 @@ export default function Colecao() {
   const ganhas = carteira?.moedasGanhas;
   const eq = lerEquipados(kv());
 
-  async function agir(acao: 'abrir' | 'comprar', bau: TipoBau) {
+  async function agir(acao: 'abrir' | 'comprar', bau: TipoBau, qtd = 1) {
     const token = lerConta()?.token;
     if (!token) return;
     setErro('');
-    if (acao === 'abrir') setAbrindo({ bau, r: null });
+    setAviso('');
+    if (acao === 'abrir') setAbrindo({ bau, qtd, rs: null });
     try {
-      const j = await economia.bauSkin(token, acao, bau);
+      const j = await economia.bauSkin(token, acao, bau, acao === 'abrir' ? qtd : undefined);
       guardarPosse({ moedas: j.saldo, moedasGanhas: j.moedasGanhas, inventario: j.inventario });
       setCarteira((c) => c && { ...c, moedas: j.saldo, inventario: j.inventario, baus: j.baus, moedasGanhas: j.moedasGanhas, ...(j.copias ? { copias: normalizarCopias(j.copias) } : {}) });
       if (acao === 'comprar') { somCompra(); setAviso(`${BAUS[bau].nome} comprado. Toque nele para abrir.`); }
-      if (acao === 'abrir' && j.item && j.raridade) setAbrindo({ bau, r: { item: j.item, raridade: j.raridade, repetido: !!j.repetido, moedas: j.moedas ?? 0, garantido: j.garantido, copia: !!j.copia } });
+      if (acao === 'abrir') {
+        const rs: Resultado[] = j.aberturas?.length
+          ? j.aberturas.map((x) => ({ item: x.item, raridade: x.raridade, repetido: !!x.repetido, moedas: x.moedas ?? 0, garantido: x.garantido, copia: !!x.copia }))
+          : j.item && j.raridade ? [{ item: j.item, raridade: j.raridade, repetido: !!j.repetido, moedas: j.moedas ?? 0, garantido: j.garantido, copia: !!j.copia }] : [];
+        if (rs.length) setAbrindo({ bau, qtd, rs }); else { setAbrindo(null); void carregar(); }
+      }
     } catch (e) {
       setAbrindo(null);
       setErro(e instanceof ApiError ? e.message : 'Sem conexão. Tente de novo.');
@@ -244,7 +255,13 @@ export default function Colecao() {
                       {baus && <span class="cl-bau-toque__qtd" data-zero={!n} aria-hidden="true">×{n}</span>}
                     </button>
                     <b class="cl-qtd">{baus ? `Você tem ${n}` : ''}</b>
-                    <Button full disabled={!n || !!abrindo} onClick={() => void agir('abrir', t)}>Abrir</Button>
+                    {n > 0 ? (
+                      <div class="cl-abrir-qtd" role="group" aria-label={`Quantos ${BAUS[t].nome} abrir`}>
+                        {opcoesAbrir(n).map((o) => (
+                          <Button key={o.qtd} full variant={o.qtd === 1 ? 'primary' : 'secondary'} disabled={!!abrindo} onClick={() => void agir('abrir', t, o.qtd)}>{o.rotulo}</Button>
+                        ))}
+                      </div>
+                    ) : <Button full disabled>Abrir</Button>}
                     <Button full variant="secondary" disabled={!baus || (ganhas ?? 0) < BAUS[t].preco} onClick={() => void agir('comprar', t)}>Comprar por {BAUS[t].preco} Gold</Button>
                     <button type="button" class="chip" onClick={() => setChances(t)}>Chances</button>
                   </div>
@@ -396,7 +413,7 @@ export default function Colecao() {
         setAviso(texto);
       }} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
-      {abrindo && <Abertura bau={abrindo.bau} resultado={abrindo.r} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
+      {abrindo && <Abertura bau={abrindo.bau} qtd={abrindo.qtd} resultados={abrindo.rs} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>
   );
 }

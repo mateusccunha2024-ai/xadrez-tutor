@@ -55,33 +55,68 @@
 .cl-abre__dica { grid-area: 1 / 1; align-self: end; margin-bottom: 14px; z-index: 3; padding: 4px 12px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: var(--fs-sm); font-weight: 700; }
 .cl-abre__palco > span { grid-area: 1 / 1; }
 .cl-abre__bau { position: relative; z-index: 2; }
-.cl-abre:not(.cl-abre--aberto) .cl-bau { animation: cl-treme .45s ease-in-out infinite; }
-.cl-abre__palco:active:not(:disabled) .cl-abre__bau { transform: scale(.94); }
+.cl-abre__palco:active:not(:disabled) .cl-abre__bau { scale: .94; }
 .cl-abre .cl-bau__luz { opacity: 0; }
-.cl-bau__tampa { transform-box: view-box; transform-origin: 16px 54px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.cl-bau__tampa { transform-box: view-box; transform-origin: 16px 54px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; }
+/* 1. chegando: o baú cai, quica e fica balançando de leve enquanto o servidor responde */
+.cl-abre--chegando .cl-abre__bau { animation: cl-cai .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+.cl-abre--chegando .cl-bau { animation: cl-treme .9s .55s ease-in-out infinite; }
+/* 2. carga: treme cada vez mais forte e acende na cor do melhor item */
+.cl-abre__brilho { width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, var(--r) 0%, transparent 65%); opacity: 0; z-index: 1; transition: opacity .3s, transform .4s; }
+.cl-abre--carga .cl-abre__brilho { opacity: .6; animation: cl-pulsa .32s ease-in-out infinite alternate; }
+.cl-abre--carga .cl-bau { animation: cl-carga var(--carga, 1s) linear both; }
+/* 3. estouro: clarão, tampa voando, onda e faíscas */
+.cl-abre--estouro .cl-abre__brilho { opacity: .95; transform: scale(1.5); }
+.cl-abre--estouro .cl-abre__bau { animation: cl-estoura .65s ease-out both; }
+.cl-abre--estouro .cl-bau__tampa { transform: translateY(-150px) rotate(-70deg); opacity: 0; transition: transform .5s cubic-bezier(.2, .8, .4, 1), opacity .3s .25s; }
+.cl-abre--estouro .cl-bau__luz { opacity: 1; }
+.cl-abre__clarao { align-self: stretch; justify-self: stretch; z-index: 6; background: #fff; pointer-events: none; animation: cl-clarao .5s ease-out both; }
+.cl-abre__onda { width: 120px; height: 120px; border-radius: 50%; border: 6px solid var(--r); z-index: 3; animation: cl-onda .7s ease-out both; }
+.cl-abre__faiscas { position: relative; align-self: stretch; justify-self: stretch; z-index: 4; pointer-events: none; }
+.cl-abre__p { position: absolute; left: 50%; top: 45%; width: 8px; height: 8px; border-radius: 2px; background: var(--r); box-shadow: 0 0 6px var(--r); animation: cl-voa 1s var(--t) ease-out both; }
+/* 4. revela: o baú aberto desce e cada item salta virando, com brilho da própria raridade */
 .cl-abre--aberto .cl-bau__tampa { transform: translateY(-22px) rotate(-14deg); }
 .cl-abre--aberto .cl-bau__fecho { opacity: 0; }
 .cl-abre--aberto .cl-bau__luz { opacity: 1; }
-.cl-abre--aberto .cl-abre__bau { align-self: end; transform: scale(.62); transform-origin: 50% 100%; }
-.cl-abre__item { position: relative; z-index: 3; align-self: start; margin-top: 26px; padding: 4px; border: 4px solid var(--r); border-radius: 16px; background: #12141f; animation: cl-sobe .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.cl-abre--aberto .cl-abre__bau { align-self: end; transform: scale(.55); transform-origin: 50% 100%; transition: transform .3s; }
+.cl-abre--aberto .cl-abre__brilho { opacity: .3; }
+.cl-abre__carta { position: relative; z-index: 3; align-self: start; margin-top: 16px; display: grid; justify-items: center; gap: 6px; perspective: 600px; animation: cl-carta .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+.cl-abre__carta > .cl-abre__raios { position: absolute; left: 50%; top: 40%; margin: -220px 0 0 -220px; z-index: -1; }
+.cl-abre__carta > .cl-abre__faiscas { position: absolute; inset: -40px -120px; }
+.cl-abre__item { padding: 4px; border: 4px solid var(--r); border-radius: 16px; background: #12141f; box-shadow: 0 0 22px var(--r); }
 .cl-abre__raios { width: 440px; height: 440px; border-radius: 50%; background: repeating-conic-gradient(var(--r) 0 8deg, transparent 8deg 24deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 65%); mask: radial-gradient(circle, #000 20%, transparent 65%); opacity: .5; animation: cl-gira 14s linear infinite; }
-.cl-abre__onda { width: 120px; height: 120px; border-radius: 50%; border: 6px solid var(--r); animation: cl-onda .8s ease-out both; }
-.cl-r-mitico .cl-abre__onda, .cl-r-lendario .cl-abre__onda { animation-iteration-count: 3; }
-.cl-abre__p { position: absolute; left: 50%; top: 40%; width: 8px; height: 8px; border-radius: 2px; background: var(--r); animation: cl-voa 1.1s var(--t) ease-out both; z-index: 4; }
-.cl-r-lendario .cl-abre__p { animation-iteration-count: 3; }
+.cl-abre__conta { align-self: start; justify-self: end; margin: 10px 12px 0 0; z-index: 5; padding: 2px 10px; border-radius: 999px; background: rgb(0 0 0 / .55); font-size: var(--fs-sm); font-weight: 800; }
 .cl-abre__texto { display: grid; justify-items: center; gap: 4px; min-height: 92px; }
 .cl-abre__texto b { font-size: var(--fs-lg); }
 .cl-abre__botoes { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
-@keyframes cl-treme { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg) scale(1.03); } 75% { transform: rotate(5deg) scale(1.03); } }
+/* 5. resumo de vários baús: grade com todos os itens */
+.cl-lote { list-style: none; margin: 0; padding: 2px; width: 100%; max-height: 330px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
+.cl-lote__item { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 2px solid var(--r); background: var(--surface-2); animation: cl-sobe .4s calc(var(--i) * 45ms) cubic-bezier(.2, 1.4, .4, 1) both; }
+.cl-lote__nome { font-size: var(--fs-sm); line-height: 1.2; overflow-wrap: anywhere; }
+.cl-lote__tag { padding: 1px 8px; border-radius: 999px; background: var(--r); color: #12141f; font-size: var(--fs-sm); font-weight: 800; }
+.cl-abrir-qtd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); width: 100%; }
+.cl-abrir-qtd > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+@keyframes cl-treme { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) scale(1.02); } 75% { transform: rotate(4deg) scale(1.02); } }
+@keyframes cl-cai { 0% { transform: translateY(-240px); } 70% { transform: translateY(0) scale(1.08, .88); } 85% { transform: translateY(-10px); } 100% { transform: none; } }
+@keyframes cl-carga {
+  0% { transform: rotate(0) scale(1); } 10% { transform: rotate(-3deg) scale(1.02); } 20% { transform: rotate(3deg) scale(1.03); }
+  30% { transform: rotate(-5deg) scale(1.05); } 40% { transform: rotate(5deg) scale(1.06); } 50% { transform: rotate(-7deg) scale(1.08); }
+  60% { transform: rotate(7deg) scale(1.1); } 70% { transform: rotate(-9deg) scale(1.12); } 80% { transform: rotate(9deg) scale(1.14); }
+  90% { transform: rotate(-11deg) scale(1.17); } 100% { transform: rotate(0) scale(1.2); }
+}
+@keyframes cl-estoura { 0% { transform: scale(1.2); } 25% { transform: scale(1.35, 1.1); } 100% { transform: scale(1); } }
+@keyframes cl-clarao { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes cl-pulsa { from { transform: scale(.85); } to { transform: scale(1.1); } }
+@keyframes cl-carta { 0% { transform: translateY(80px) scale(.2) rotateY(90deg); opacity: 0; } 60% { transform: translateY(-6px) scale(1.08) rotateY(0); opacity: 1; } 100% { transform: none; } }
 @keyframes cl-sobe { from { transform: translateY(70px) scale(.3); opacity: 0; } }
 @keyframes cl-gira { to { transform: rotate(360deg); } }
-@keyframes cl-onda { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes cl-onda { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.8); opacity: 0; } }
 @keyframes cl-voa { from { transform: rotate(var(--a)) translateY(0); opacity: 1; } to { transform: rotate(var(--a)) translateY(calc(-1 * var(--d))); opacity: 0; } }
 html.sem-animacao .cl-bau-toque .cl-bau, html.sem-animacao .cl-abre *, html.sem-animacao .cl-bau__tampa { animation: none !important; transition: none !important; }
-html.sem-animacao .cl-abre__p, html.sem-animacao .cl-abre__onda { display: none; }
+html.sem-animacao .cl-abre__p, html.sem-animacao .cl-abre__onda, html.sem-animacao .cl-abre__clarao { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .cl-bau-toque .cl-bau, .cl-abre *, .cl-bau__tampa { animation: none !important; transition: none !important; }
-  .cl-abre__p, .cl-abre__onda { display: none; }
+  .cl-abre__p, .cl-abre__onda, .cl-abre__clarao { display: none; }
 }
 
 

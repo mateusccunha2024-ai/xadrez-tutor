@@ -134,3 +134,25 @@ export function abrirBauSkin(c: EcoCampos, tipo: TipoBau, rnd: () => number, now
   if (ficha) darFicha(c);
   return { ok: true, item: skin.id, raridade, repetido, moedas, garantido, copia, ficha };
 }
+
+/** Até quantos baús abrem de uma vez (o estoque também é 99). */
+export const MAX_ABRIR_VEZ = MAX_ESTOQUE;
+
+/**
+ * Abre `qtd` baús do mesmo tipo em seguida (botões 3, 10 e Todos). Para quando o estoque acaba, se ao menos um abriu.
+ * Cada um é sorteado como uma abertura normal (garantia de Épico e repetidos valem baú a baú).
+ */
+export function abrirVariosBaus(c: EcoCampos, tipo: TipoBau, qtd: number, rnd: () => number, now: number, copias?: CopiasDef): { ok: true; aberturas: Abertura[] } | Falha {
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_ABRIR_VEZ) return { ok: false, codigo: 'corpo_invalido', status: 400 };
+  const aberturas: Abertura[] = [];
+  for (let i = 0; i < qtd; i++) {
+    const r = abrirBauSkin(c, tipo, rnd, now, copias);
+    if (!r.ok) {
+      if (aberturas.length) break;
+      return r;
+    }
+    const { ok: _ok, ...a } = r;
+    aberturas.push(a);
+  }
+  return { ok: true, aberturas };
+}

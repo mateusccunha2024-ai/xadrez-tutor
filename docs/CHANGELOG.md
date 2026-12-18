@@ -1,5 +1,12 @@
 # Changelog
 
+## Baús: abrir 1, 3, 10 ou todos, com animação nova (2026-12-18, branch feat/baus-em-lote)
+- **Abrir vários de uma vez**: cada baú mostra os botões Abrir 1, Abrir 3 (com 3 ou mais), Abrir 10 (com 10 ou mais) e Abrir todos (quando tem mais de 1 e o número não é 3 nem 10). Tocar no baú grande abre 1.
+- **Um toque e abre sozinho**: não precisa mais tocar de novo no baú. A animação é própria (inspirada nas aberturas de caixa de jogos de celular, sem copiar arte, som ou código de ninguém): o baú cai e quica, treme cada vez mais forte e brilha na cor do melhor item que saiu, estoura com clarão, tampa voando e faíscas, e os itens aparecem um por um, do mais comum ao mais raro, com o contador "3 de 10". Tocar adianta e Pular vai direto ao resumo.
+- **Resumo do lote**: grade com todos os itens e a marca Novo, Cópia ou +moedas, mais uma frase como "10 baús: 4 itens novos, 5 cópias extras e 60 moedas.".
+- Com "menos animação" ligado (ou o celular pedindo menos movimento), vai direto ao resultado.
+- Servidor: `POST /online/baus/abrir` aceita `qtd` (1 a 99) e devolve `aberturas` (um resultado por baú). Para no fim do estoque. Sem `qtd`, responde igual a antes (apps antigos seguem funcionando).
+
 ## Leilão: seus anúncios na vitrine, mudar preço e cancelar (2026-12-18, branch feat/leilao-meus-anuncios)
 - **Por que seus anúncios não apareciam em Comprar**: o servidor manda na lista de compra só os anúncios dos outros jogadores; os do próprio jogador vinham à parte e só apareciam em "Seus anúncios", dentro da aba Vender. Quem anunciava e ia olhar em Comprar via a lista vazia.
 - **Agora seus anúncios no ar aparecem em Comprar** junto com os dos outros, na mesma ordem e filtros, com o selo "Seu anúncio" e quanto você recebe se vender.
