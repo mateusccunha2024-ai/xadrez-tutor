@@ -139,6 +139,10 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
     case 'anuncio_indisponivel': return 'Esse anúncio não está mais disponível.';
     case 'anuncio_inexistente': return 'Anúncio não encontrado.';
     case 'proprio_anuncio': return 'Esse anúncio é seu.';
+    case 'mesmo_preco': return 'O anúncio já está com esse preço.';
+    case 'preco_mudou': return typeof extra.anuncio?.preco === 'number'
+      ? `O vendedor mudou o preço para ${extra.anuncio.preco.toLocaleString('pt-BR')} Gold. Confira antes de comprar.`
+      : 'O vendedor mudou o preço. Confira antes de comprar.';
     case 'ja_tem': return 'Esse item já é seu.';
     case 'tente_de_novo': return 'O Leilão demorou para responder. Confira em alguns minutos se deu certo.';
     case 'limite_pedidos': return `Você já tem ${d.maxAtivos} pedidos de compra abertos.`;
@@ -394,10 +398,15 @@ export async function handleEconomia(
       r = await mercadoDo(env, 'anunciar', { vendedor: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel });
     } else if (path === '/online/mercado/comprar') {
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
-      r = await mercadoDo(env, 'comprar', { comprador: eu.id, anuncioId: b.anuncioId, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, dia: diaBR(now), copias: eco.copias });
+      if (b.preco !== undefined && !precoLeilaoValido(b.preco)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'comprar', { comprador: eu.id, anuncioId: b.anuncioId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, dia: diaBR(now), copias: eco.copias });
     } else if (path === '/online/mercado/cancelar') {
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
       r = await mercadoDo(env, 'cancelar', { vendedor: eu.id, anuncioId: b.anuncioId });
+    } else if (path === '/online/mercado/mudar-preco') {
+      if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.preco)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
+      r = await mercadoDo(env, 'mudar-preco', { vendedor: eu.id, anuncioId: b.anuncioId, preco: b.preco });
     } else if (path === '/online/mercado/pedir') {
       if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
       if (!precoLeilaoValido(b.preco)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });

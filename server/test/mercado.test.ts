@@ -249,6 +249,45 @@ describe('mercado: rotas', () => {
     expect((await s.req('POST', '/online/mercado/comprar', { anuncioId: id })).status).toBe(401);
   });
 
+  it('mudar preço: só o dono, só anúncio no ar; quem viu o preço antigo não é cobrado a mais', async () => {
+    const s = await setup();
+    const ana = await s.conta('Ana_MP', { moedas: 100, inventario: [COMUM] });
+    const bia = await s.conta('Bia_MP', { moedas: 1000 });
+    const id = (await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco: 200 }, ana.token)).j.anuncio.id;
+    // o vendedor vê o próprio anúncio em "meus" (o app mostra junto na aba Comprar)
+    expect((await s.req('GET', '/online/mercado', undefined, ana.token)).j.meus).toEqual([expect.objectContaining({ id, estado: 'ativo', preco: 200 })]);
+    expect((await s.req('POST', '/online/mercado/mudar-preco', { anuncioId: id, preco: 150 }, bia.token)).j.codigo).toBe('anuncio_inexistente');
+    for (const preco of [0, 2.5, PRECO_MAX_LEILAO + 1, '150']) {
+      expect((await s.req('POST', '/online/mercado/mudar-preco', { anuncioId: id, preco }, ana.token))).toMatchObject({ status: 400, j: { codigo: 'preco_invalido' } });
+    }
+    expect((await s.req('POST', '/online/mercado/mudar-preco', { anuncioId: id, preco: 200 }, ana.token)).j.codigo).toBe('mesmo_preco');
+    const m = await s.req('POST', '/online/mercado/mudar-preco', { anuncioId: id, preco: 300 }, ana.token);
+    expect(m).toMatchObject({ status: 200, j: { ok: true, anuncio: { id, preco: 300, liquido: 270, estado: 'ativo' } } });
+    expect(s.rec(ana.id).moedas).toBe(95); // mudar o preço é grátis
+    expect((await s.req('GET', '/online/mercado', undefined, bia.token)).j.anuncios).toEqual([expect.objectContaining({ id, preco: 300 })]);
+    // Bia abriu a tela com o preço antigo: nada é cobrado
+    expect(await s.req('POST', '/online/mercado/comprar', { anuncioId: id, preco: 200 }, bia.token)).toMatchObject({ status: 409, j: { codigo: 'preco_mudou', anuncio: { preco: 300 } } });
+    // app antigo (sem o preço) logo depois da mudança: recusado
+    expect((await s.req('POST', '/online/mercado/comprar', { anuncioId: id }, bia.token)).j.codigo).toBe('preco_mudou');
+    expect(s.rec(bia.id).moedas).toBe(1000);
+    expect((await s.req('POST', '/online/mercado/comprar', { anuncioId: id, preco: 'x' }, bia.token)).status).toBe(400);
+    const c = await s.req('POST', '/online/mercado/comprar', { anuncioId: id, preco: 300 }, bia.token);
+    expect(c).toMatchObject({ status: 200, j: { saldo: 700, inventario: [COMUM] } });
+    expect(s.rec(ana.id).moedas).toBe(95 + 270);
+    expect((await s.req('POST', '/online/mercado/mudar-preco', { anuncioId: id, preco: 100 }, ana.token)).j.codigo).toBe('anuncio_indisponivel');
+  });
+
+  it('cancelar pelo vendedor devolve o item ao inventário e tira o anúncio da vitrine', async () => {
+    const s = await setup();
+    const ana = await s.conta('Ana_CV', { moedas: 100, inventario: [COMUM] });
+    const bia = await s.conta('Bia_CV', { moedas: 1000 });
+    const id = (await s.req('POST', '/online/mercado/anunciar', { itemId: COMUM, preco: 120 }, ana.token)).j.anuncio.id;
+    expect(s.rec(ana.id).inventario).toEqual([]);
+    expect(await s.req('POST', '/online/mercado/cancelar', { anuncioId: id }, ana.token)).toMatchObject({ status: 200, j: { devolvido: true, inventario: [COMUM] } });
+    expect((await s.req('GET', '/online/mercado', undefined, bia.token)).j.anuncios).toEqual([]);
+    expect((await s.req('POST', '/online/mercado/comprar', { anuncioId: id, preco: 120 }, bia.token)).j.codigo).toBe('anuncio_indisponivel');
+  });
+
   it('ADM desliga o mercado pelo catálogo; sem o Durable Object a rota responde que está fechado', async () => {
     const s = await setup();
     const ana = await s.conta('Ana_A', { moedas: 100, inventario: [COMUM] });

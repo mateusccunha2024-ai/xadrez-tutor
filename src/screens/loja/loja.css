@@ -154,3 +154,6 @@ html.sem-animacao .lj-item, html.sem-animacao .lj-item::after { transition: none
 .lj-leilao-link small { color: var(--text-muted); }
 .lj-leilao-link > span:last-child { font-size: 24px; color: var(--text-muted); }
 .lj-leilao-link:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+
+/* Leilão: selo dos seus próprios anúncios na aba Comprar */
+.lj-mc__seu { position: absolute; top: var(--s-1); left: var(--s-1); z-index: 1; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-xs, 12px); font-weight: 700; }

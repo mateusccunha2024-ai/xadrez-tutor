@@ -143,7 +143,9 @@ export const economia = {
   desmanchar: (token: string, itemId: string, qtd = 1) => chamar<RespDesmanche>('POST', '/online/colecao/desmanchar', { itemId, qtd }, token),
   mercado: (token: string) => chamar<MercadoSrv>('GET', '/online/mercado', undefined, token),
   anunciar: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/anunciar', { itemId, preco: Math.round(preco) }, token),
-  comprarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/comprar', { anuncioId }, token),
+  /** `preco` = o preço que o jogador viu; se o vendedor mudou, o servidor recusa com `preco_mudou` e nada é cobrado. */
+  comprarAnuncio: (token: string, anuncioId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/comprar', { anuncioId, preco }, token),
+  mudarPreco: (token: string, anuncioId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/mudar-preco', { anuncioId, preco: Math.round(preco) }, token),
   cancelarAnuncio: (token: string, anuncioId: string) => chamar<RespMercado>('POST', '/online/mercado/cancelar', { anuncioId }, token),
   pedirItem: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/pedir', { itemId, preco: Math.round(preco) }, token),
   atenderPedido: (token: string, pedidoId: string) => chamar<RespMercado>('POST', '/online/mercado/atender', { pedidoId }, token),
