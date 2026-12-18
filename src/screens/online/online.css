@@ -131,3 +131,9 @@ html.tam-maior .on__acoes { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .on-bolha { animation: on-bolha-fade 1.9s linear forwards; } }
 @keyframes on-bolha-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Convite aberto por link: destaque com entrada curta. */
+.on__convite { border: 2px solid var(--accent); border-radius: 14px; padding: 0.9rem; animation: on-convite 480ms cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes on-convite { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .on__convite { animation: none; } }
+html.sem-animacao .on__convite { animation: none; }

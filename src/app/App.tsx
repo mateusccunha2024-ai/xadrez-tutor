@@ -11,6 +11,7 @@ import { UpdateNotice } from './UpdateNotice';
 import { UnlockWatcher } from './UnlockWatcher';
 import { SocialWatcher } from '../screens/social/Watcher';
 import { DesafioWatcher } from './DesafioWatcher';
+import { LinkWatcher } from './LinkWatcher';
 import { QuaseLaWatcher } from './QuaseLaWatcher';
 import { PausaWatcher } from './PausaWatcher';
 import { RecordeWatcher } from './RecordeWatcher';
@@ -93,6 +94,7 @@ export function App() {
       <UnlockWatcher />
       <SocialWatcher />
       <DesafioWatcher />
+      <LinkWatcher />
       <QuaseLaWatcher />
       <PausaWatcher />
       <RecordeWatcher />

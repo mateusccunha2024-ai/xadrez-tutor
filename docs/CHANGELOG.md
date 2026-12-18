@@ -1,5 +1,13 @@
 # Changelog
 
+## Desafiar amigo por link
+
+- Em Jogar online, depois de criar o desafio, o botão **Mandar link para o amigo** abre o compartilhar do celular (WhatsApp etc.) com um link e o código. Sem compartilhar, copia o texto.
+- Quem toca no link cai em Jogar online com o convite em destaque: quem desafiou, o ritmo e se vale rating, e o botão **Aceitar e jogar**. Sem conta, cria a conta e o convite continua lá.
+- No navegador do Android aparece "Abrir no app" (metchess://desafio/CÓDIGO); o APK novo abre o convite direto. Sem o app, segue no site.
+- Servidor: quem não criou o desafio pode ver o convite (apelido, ritmo, valendo, já aceito). Bloqueio em qualquer lado esconde.
+- Ao aceitar, a partida usa o ritmo de quem criou (antes usava o ritmo escolhido na tela de quem aceitou).
+
 ## Problema do dia com ranking
 
 - Um problema por dia, o mesmo para todo mundo (400 problemas curtos do lichess, nível 800 a 1400, de 2 ou 3 lances).

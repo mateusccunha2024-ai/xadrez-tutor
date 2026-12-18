@@ -18,6 +18,9 @@ import {
   qualidadeRtt, receberServidor, relogioAgora, resultadoPara, salvarRegistro, anotarRatingOnline, ultimoLance, type Cor, type Otimista, type Registro, contagemInatividade } from '../../online/state';
 import { setReviewInput } from '../review/state';
 import { useLocation } from '../../app/router';
+import { codigoValido, intentDoApp, resumoConvite, textoConvite } from '../../online/linkDesafio';
+import { shareText } from '../../platform/share';
+import { Capacitor } from '@capacitor/core';
 import './online.css';
 import EditarPerfil, { sincronizarAvatarOnline } from '../profile/EditarPerfil';
 import { Avatar } from '../social/ui';
@@ -129,8 +132,19 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
   const [valendo, setValendo] = useState(true);
   const [fila, setFila] = useState(false);
   useEffect(() => { if (lerEquipado()) sincronizarTitulo(); }, []); // o adversário vê o título equipado
-  const [codigo, setCodigo] = useState('');
+  const linkCodigo = codigoValido(query.desafio);
+  const [codigo, setCodigo] = useState(linkCodigo ?? '');
   const [meuCodigo, setMeuCodigo] = useState('');
+  // convite aberto por link: quem desafiou, ritmo e se vale rating
+  const [convite, setConvite] = useState<{ apelido: string; ritmo: Ritmo; valendo: boolean; aceito: boolean } | null>(null);
+  const [conviteErro, setConviteErro] = useState('');
+  const [avisoLink, setAvisoLink] = useState('');
+  useEffect(() => {
+    if (!linkCodigo) return;
+    api.statusDesafio(conta.token, linkCodigo)
+      .then((d) => { if (d.convite) setConvite(d.convite); else setConviteErro('Esse desafio é seu. Mande o link para um amigo.'); })
+      .catch((x) => setConviteErro(x instanceof ApiError && x.status === 404 ? 'Esse desafio não existe mais. O convite vale por 1 hora: peça um link novo.' : msgErro(x)));
+  }, [linkCodigo]);
   const [erro, setErro] = useState('');
   const [ratingBase, setRating] = useState(conta.rating);
   const [ratings, setRatings] = useState<Partial<Record<string, number>>>({});
@@ -222,12 +236,18 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
     setErro('');
     try { setMeuCodigo((await api.criarDesafio(conta.token, ritmo, valendo)).codigo); } catch (x) { setErro(msgErro(x)); }
   }
-  async function aceitar(e: Event) {
-    e.preventDefault();
+  async function aceitar(e?: Event) {
+    e?.preventDefault();
     setErro('');
     const c = codigo.trim().toUpperCase();
     if (!c) return;
-    try { const r = await api.aceitarDesafio(conta.token, c); onJogo({ id: r.jogoId, valendo: r.valendo ?? false, ritmo }); } catch (x) { setErro(msgErro(x)); }
+    const r0 = c === linkCodigo && convite ? convite.ritmo : ritmo; // o ritmo é o de quem criou o desafio
+    try { const r = await api.aceitarDesafio(conta.token, c); onJogo({ id: r.jogoId, valendo: r.valendo ?? false, ritmo: r0 }); } catch (x) { setErro(msgErro(x)); }
+  }
+  async function mandarLink() {
+    if (!meuCodigo) return;
+    const r = await shareText(textoConvite(conta.apelido, ritmo, valendo, meuCodigo));
+    setAvisoLink(r === 'copied' ? 'Link copiado. Cole na conversa com o seu amigo.' : r === 'shared' ? 'Link enviado. A partida começa quando ele tocar.' : '');
   }
 
   const ocupado = fila || meuCodigo !== '';
@@ -308,12 +328,30 @@ function Lobby({ conta, onJogo, onConta }: { conta: ContaLocal; onJogo(j: NonNul
           </ul>
         </section>
       )}
+      {linkCodigo && (convite || conviteErro) && (
+        <section class="on__sec on__convite" aria-label="Convite de desafio">
+          {convite ? (
+            <>
+              <h2 class="on__h2">{convite.apelido} te desafiou!</h2>
+              <p>{resumoConvite(convite.ritmo, convite.valendo)}.</p>
+              {convite.aceito
+                ? <p class="on__note">Esse desafio já foi aceito. Peça um link novo.</p>
+                : <Button full disabled={ocupado} onClick={() => void aceitar()}>Aceitar e jogar</Button>}
+            </>
+          ) : <p class="on__note" role="status">{conviteErro}</p>}
+          {!Capacitor.isNativePlatform() && /Android/i.test(navigator.userAgent) && !convite?.aceito && (
+            <p class="on__note"><a href={intentDoApp(linkCodigo)}>Tem o app Metchess? Abrir no app</a></p>
+          )}
+        </section>
+      )}
       <section class="on__sec" aria-label="Desafiar amigo">
         <h2 class="on__h2">Desafiar um amigo</h2>
         {meuCodigo ? (
           <>
             <p class="on__code" aria-label="Seu código de desafio">Código: <strong>{meuCodigo}</strong></p>
-            <p class="on__note">Passe o código para o amigo. A partida começa quando ele entrar.</p>
+            <Button full onClick={() => void mandarLink()}>Mandar link para o amigo</Button>
+            {avisoLink && <p class="on__note" role="status">{avisoLink}</p>}
+            <p class="on__note">O amigo toca no link (ou digita o código) e a partida começa. O convite vale por 1 hora.</p>
             <Button variant="secondary" full onClick={() => void cancelar()}>Cancelar desafio</Button>
           </>
         ) : (
