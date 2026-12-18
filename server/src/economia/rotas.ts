@@ -56,6 +56,9 @@ const MSGS: Record<string, string> = {
   item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
   copias_insuficientes: 'Você precisa de 3 cópias livres desse item para forjar.',
   raridade_maxima: 'Itens Lendários já estão no topo e não vão para a forja.',
+  colecao_incompleta: 'Você ainda não tem itens suficientes dessa coleção para esse prêmio.',
+  ja_resgatado: 'Esse prêmio da coleção já é seu.',
+  marco_fora_de_ordem: 'Pegue primeiro o prêmio anterior dessa coleção.',
   quantia_invalida: 'Quantidade inválida.',
   rating_invalido: 'Bot inválido.',
   degrau_invalido: 'Degrau inválido.',
@@ -106,6 +109,8 @@ export async function montarCarteira(env: Env, id: string, now: number, eco?: Ec
     // o jogador não vê o detalhe dos ajustes do ADM (fica na auditoria)
     baus: d.baus as Record<TipoBau, number> & { semEpico: number; vitorias: number; gratisHoje: number },
     moedasGanhas: d.moedasGanhas as number,
+    /** Coleções com bônus: marcos já resgatados por coleção. */
+    conjuntos: (d.conjuntos ?? {}) as Record<string, number>,
     bau: { abertoHoje: d.bauAberto === true, proximoEm: proximoDiaBR(now) },
     historicoMoedas: paraJogador ? (d.historicoMoedas as { motivo: string }[]).map((h) => (h.motivo.startsWith('adm:') ? { ...h, motivo: 'Ajuste da administração' } : h)) : d.historicoMoedas,
   };
@@ -331,6 +336,15 @@ export async function handleEconomia(
     const d = await doConta(env, eu.id, 'desmanchar', { itemId: b.itemId, qtd: b.qtd ?? 1 });
     if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
     return resp({ ok: true, itemId: b.itemId, qtd: d.j.qtd, moedas: d.j.moedas, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);
+  }
+
+  if (path === '/online/colecao/conjunto' && metodo === 'POST') {
+    // {col, marco}: o servidor confere a coleção e entrega Gold (e a Moldura de Mestre no último marco)
+    const b = await corpo(request);
+    if (!b || typeof b.col !== 'string' || !/^[a-z]{2,12}$/.test(b.col) || !Number.isInteger(b.marco)) return falha('corpo_invalido', 400, cors);
+    const d = await doConta(env, eu.id, 'conjunto', { col: b.col, marco: b.marco });
+    if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
+    return resp({ ok: true, col: b.col, marco: b.marco, gold: d.j.gold, item: d.j.item, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, conjuntos: d.j.conjuntos, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);
   }
 
   if (path === '/online/colecao/forjar' && metodo === 'POST') {

@@ -62,6 +62,8 @@ export interface EcoCampos {
   fichas?: number;
   /** Trocas diretas e envio de moedas: passos já feitos, contadores do dia/semana e moedas recebidas travadas. Ver economia/trocas.ts. */
   trocas?: TrocasRec;
+  /** Coleções com bônus: quantos marcos de cada coleção já foram resgatados. Ver economia/conjuntos.ts. */
+  conjuntos?: Record<string, number>;
   /** Trilha da semana (passe gratuito). Ver economia/passe.ts. */
   passe?: PasseRec;
   /** Maior nível que já deu baú (contas antigas começam do nível que tinham: sem baús retroativos). */

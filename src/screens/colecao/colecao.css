@@ -289,3 +289,40 @@ html.sem-animacao .cl-brilho .cl-item__arte::after, html.sem-animacao .cl-item__
   .cl-brilho, .cl-item__faiscas i, .cl-item__novo { animation: none; }
   .cl-brilho .cl-item__arte::after, .cl-item__faiscas { display: none; }
 }
+
+/* Coleções com bônus: prêmios por coleção histórica */
+.cl-filtros--colecoes .chip { position: relative; }
+.cl-conj__pronto { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ffc22e; box-shadow: 0 0 0 2px var(--surface-1, #16181d), 0 0 8px #ffc22e; animation: cl-conj-pisca 1.6s ease-in-out infinite; }
+.cl-conj { margin: 4px 0 16px; padding: 14px; border-radius: 16px; background: linear-gradient(160deg, rgba(255, 194, 46, 0.12), rgba(164, 92, 255, 0.08)); border: 1px solid rgba(255, 194, 46, 0.28); display: grid; gap: 12px; }
+.cl-conj__topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cl-conj__topo > div { display: grid; gap: 2px; }
+.cl-conj__topo small, .cl-conj__texto small { color: var(--text-secondary, #a9b0bc); font-size: 0.82rem; }
+.cl-conj__conta { font-size: 1.4rem; font-weight: 800; white-space: nowrap; }
+.cl-conj__conta small { font-size: 0.85rem; opacity: 0.7; }
+.cl-conj__trilha { position: relative; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); }
+.cl-conj__trilha > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #ffb300, #ffd54a); transition: width 0.6s cubic-bezier(.2, .9, .3, 1.2); }
+.cl-conj__marca { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #2a2e37; border: 2px solid rgba(255, 255, 255, 0.35); }
+.cl-conj__marca:last-of-type { margin-left: -14px; }
+.cl-conj__marca--pronto { background: #ffc22e; border-color: #fff3c4; box-shadow: 0 0 10px #ffc22e; animation: cl-conj-pisca 1.6s ease-in-out infinite; }
+.cl-conj__marca--pego { background: #5fcf73; border-color: #c9f5d2; }
+.cl-conj__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cl-conj__marco, .cl-conj__exclusivo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
+.cl-conj__icone { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary, #a9b0bc); }
+.cl-conj__texto { display: grid; gap: 1px; min-width: 0; }
+.cl-conj__marco--pronto { background: rgba(255, 194, 46, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 194, 46, 0.5); }
+.cl-conj__marco--pronto .cl-conj__icone { background: #ffc22e; color: #3a2a00; animation: cl-conj-salta 1.4s ease-in-out infinite; }
+.cl-conj__marco--pego { opacity: 0.75; }
+.cl-conj__marco--pego .cl-conj__icone { background: #5fcf73; color: #0d2a14; }
+.cl-conj__selo { font-size: 0.8rem; font-weight: 700; color: #5fcf73; }
+.cl-conj__falta { font-size: 0.8rem; color: var(--text-secondary, #a9b0bc); white-space: nowrap; }
+.cl-conj__arte { position: relative; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 14px; background: radial-gradient(circle, rgba(255, 213, 74, 0.25), transparent 70%); }
+.cl-conj__exclusivo:not(.cl-conj__exclusivo--meu) .cl-conj__arte > :first-child { filter: grayscale(0.85) brightness(0.6); }
+.cl-conj__exclusivo--meu .cl-conj__arte { animation: cl-conj-brilha 2.4s ease-in-out infinite; }
+.cl-conj__cadeado { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); }
+@keyframes cl-conj-pisca { 50% { opacity: 0.55; transform: scale(0.85); } }
+@keyframes cl-conj-salta { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px) rotate(-6deg); } 55% { transform: translateY(0) rotate(4deg); } }
+@keyframes cl-conj-brilha { 50% { box-shadow: 0 0 18px rgba(255, 213, 74, 0.55); } }
+@media (prefers-reduced-motion: reduce) {
+  .cl-conj__pronto, .cl-conj__marca--pronto, .cl-conj__marco--pronto .cl-conj__icone, .cl-conj__exclusivo--meu .cl-conj__arte { animation: none; }
+  .cl-conj__trilha > i { transition: none; }
+}

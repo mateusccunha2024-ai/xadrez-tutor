@@ -48,6 +48,8 @@ function forma(f: Forma, a: string, b: string) {
 /** Desenho do item histórico, ou null se o id não for de uma coleção. */
 export function desenhoHist(id: string): preact.JSX.Element | null {
   for (const c of COLECOES) {
+    // Moldura de Mestre (prêmio de coleção completa): louros dourados com a cor da moldura mais rara da coleção
+    if (id === `mold-${c.id}-mestre`) { const top = [...c.molduras].sort((a, b) => 'crmel'.indexOf(b[1]) - 'crmel'.indexOf(a[1]))[0]; return moldura('laurel', '#ffd54a', top?.[4] ?? '#8d6e63'); }
     const m = c.molduras.find((x) => `mold-${c.id}-${x[0]}` === id);
     if (m) return moldura(m[3], m[4], m[5]);
     const h = c.hans.find((x) => `${c.id}-${x[0]}` === id);

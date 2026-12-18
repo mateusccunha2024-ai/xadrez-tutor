@@ -15,6 +15,7 @@ import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, 
 import { EVENTOS_SERVIDOR, PADRAO, TIPOS_EVENTO, diaBR, nivelPorXp, semanaBR, type CurvaNivel } from '../economia/catalogo';
 import { comprarOferta, desmancharItem, vinculadosDe } from '../economia/vitrine';
 import { forjarItem } from '../economia/forja';
+import { conjuntosDe, resgatarMarco } from '../economia/conjuntos';
 import { copiasDe, copiasDoCorpo, repararCopias } from '../economia/copias';
 import {
   bloquearTrocas, contadoresEnvio, creditarEnvio, debitarEnvio, devolverTroca, disponivelEnvio, ehFrase, envioDoCorpo, estornarEnvio, fecharTroca, itensDoCorpo,
@@ -405,7 +406,7 @@ export class Conta {
         const curva = curvaDoCorpo(b.nivel);
         prepararPasse(c, agora(this.env), curva, copiasDoCorpo(b.copias)); // virou a semana: entrega o que ficou da trilha
         if (JSON.stringify(c) !== antes) await this.gravar(c); // só consultar a carteira (o comum) não grava nada
-        return jsonRes({ passe: visaoPasse(c, agora(this.env), curva), moedas: saldoDe(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c), xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c) });
+        return jsonRes({ passe: visaoPasse(c, agora(this.env), curva), moedas: saldoDe(c), inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c), xp: c.xp ?? 0, permissoes: c.permissoes ?? {}, historicoMoedas: c.historicoMoedas ?? [], missoes: visaoMissoes(m, defs), bauAberto: c.bauDia === String(b.dia), baus: resumoBaus(c, String(b.dia)), moedasGanhas: moedasGanhas(c), conjuntos: conjuntosDe(c) });
       }
       case '/eco/ajustar': {
         // {delta, motivo}: crédito/débito (o débito nunca deixa o saldo negativo)
@@ -546,6 +547,14 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo, moedas: r.moedas, qtd: r.qtd, moedasGanhas: r.moedasGanhas, inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
+      }
+      case '/eco/conjunto': {
+        // {col, marco}: prêmio de um marco da coleção (Gold e, no último, a moldura exclusiva), uma vez só e na ordem
+        if (typeof b.col !== 'string' || typeof b.marco !== 'number') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const r = resgatarMarco(c, b.col, b.marco, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ gold: r.gold, item: r.item, saldo: r.saldo, moedasGanhas: moedasGanhas(c), conjuntos: r.conjuntos, inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
       }
       case '/eco/forjar': {
         // {itemId}: 3 cópias livres viram 1 item da raridade de cima, sorteado e gravado aqui sem await no meio

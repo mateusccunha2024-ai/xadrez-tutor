@@ -1,6 +1,7 @@
 // Cliente da economia (Fase M3): carteira, missões e fila de eventos. Moedas são autoridade do servidor: o app só mostra.
 // Sem conta, sem servidor configurado ou offline: nada trava; os eventos ficam na fila local (src/progress/jornada.ts) e vão depois.
 import { ApiError, baseUrl, chamar, lerConta, onlineConfigurado } from './api';
+import { COLECOES } from '../../server/src/economia/historia';
 import { descontarFila, filaDaConta, type ItemFila, type TipoMissaoCliente } from '../progress/jornada';
 
 /** Preço no Leilão nos últimos 7 dias (min, max e dias vêm de servidores novos). */
@@ -41,6 +42,8 @@ export interface Carteira {
   bau?: { abertoHoje: boolean; proximoEm?: number | null };
   /** Trilha da semana (ausente em servidor antigo). */
   passe?: PasseSrv | null;
+  /** Coleções com bônus: quantos marcos de cada coleção já foram pegos. */
+  conjuntos?: Record<string, number>;
 }
 // ---- Trilha da semana (passe gratuito) e baús por nível. O servidor decide tudo; aqui só mostramos.
 export type PremioPasseSrv =
@@ -88,6 +91,7 @@ export interface VitrineSrv { rodada: number; inicio: string; proximaEm: string;
 export interface RespCompraVitrine { ok: boolean; itemId: string; preco: number; preso: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface RespDesmanche { ok: boolean; itemId: string; qtd?: number; moedas: number; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 /** Forja: 3 cópias livres de `de` viraram 1 `item` da raridade de cima. `novo` = não tinha ainda (senão virou cópia extra). */
+export interface RespConjunto { ok: boolean; gold: number; item: string | null; saldo: number; moedasGanhas: number; conjuntos: Record<string, number>; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface RespForja { ok: boolean; de: string; item: string; raridade: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; novo: boolean; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
 
@@ -153,6 +157,7 @@ export const economia = {
   comprarVitrine: (token: string, vaga: number, itemId: string) => chamar<RespCompraVitrine>('POST', '/online/vitrine/comprar', { vaga, itemId }, token),
   desmanchar: (token: string, itemId: string, qtd = 1) => chamar<RespDesmanche>('POST', '/online/colecao/desmanchar', { itemId, qtd }, token),
   forjar: (token: string, itemId: string) => chamar<RespForja>('POST', '/online/colecao/forjar', { itemId }, token),
+  conjunto: (token: string, col: string, marco: number) => chamar<RespConjunto>('POST', '/online/colecao/conjunto', { col, marco }, token),
   mercado: (token: string) => chamar<MercadoSrv>('GET', '/online/mercado', undefined, token),
   anunciar: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/anunciar', { itemId, preco: Math.round(preco) }, token),
   /** `preco` = o preço que o jogador viu; se o vendedor mudou, o servidor recusa com `preco_mudou` e nada é cobrado. */
@@ -211,6 +216,7 @@ export function normalizarCarteira(raw: unknown): Carteira | null {
     moedasGanhas: Math.max(0, numero(c.moedasGanhas)),
     bau: c.bau && typeof c.bau === 'object' ? { abertoHoje: !!c.bau.abertoHoje, proximoEm: c.bau.proximoEm ?? null } : undefined,
     passe: normalizarPasse(c.passe),
+    conjuntos: normalizarCopias(c.conjuntos),
   };
 }
 
@@ -400,6 +406,7 @@ export function normalizarHistorico(h: unknown): MovMoeda[] {
   return out;
 }
 
+const nomeColecao = (id: string) => COLECOES.find((c) => c.id === id)?.nome;
 /** Texto amigável do motivo de uma movimentação ("loja:tema-neon" -> "Compra na Loja: tema-neon"). */
 export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string | undefined): string {
   if (motivo.startsWith('loja:')) { const id = motivo.slice(5); return `Compra na Loja: ${nomeItem?.(id) ?? id}`; }
@@ -424,6 +431,7 @@ export function rotuloMotivo(motivo: string, nomeItem?: (id: string) => string |
   if (motivo.startsWith('troca:')) return 'Troca: item repetido virou Gold';
   if (motivo.startsWith('desmanche:')) { const id = motivo.slice(10); return `Item desmanchado: ${nomeItem?.(id) ?? id}`; }
   if (motivo.startsWith('compra:')) return 'Compra de Fragmentos';
+  if (motivo.startsWith('colecao:')) { const [, col = ''] = motivo.split(':'); return `Prêmio da coleção ${nomeColecao(col) ?? col}`; }
   if (motivo.startsWith('missao:')) return 'Missão resgatada';
   if (motivo.startsWith('bot:')) return 'Vitória contra bot';
   if (motivo === 'bau' || motivo.startsWith('bau')) return 'Baú diário';

@@ -1,5 +1,13 @@
 # Changelog
 
+## Coleções com bônus
+
+- Cada uma das 8 coleções históricas agora tem 3 prêmios: 40% dos itens dão 150 Gold, 70% dão 400 Gold e a coleção completa dá 1.000 Gold e a Moldura de Mestre, exclusiva da coleção.
+- A Moldura de Mestre não sai de baú, vitrine, forja nem Trilha, e fica presa à conta (não vai para o Leilão, troca nem desmanche).
+- Na Coleção, ao filtrar por uma coleção histórica, aparece o painel com o progresso, os 3 prêmios e a moldura. O filtro ganha um ponto dourado quando há prêmio pronto.
+- Pegar o prêmio abre a cena de recompensa e as moedas voam até o saldo.
+- Servidor: rota POST /online/colecao/conjunto; cada prêmio sai uma vez só, na ordem.
+
 ## Oferta relâmpago na loja
 
 - A Vitrine ganha uma oferta relâmpago: 1 item épico, mítico ou, às vezes, lendário, com 40% de desconto, que troca a cada hora cheia (igual para todo mundo e nunca repetindo um item da vitrine da rodada).
