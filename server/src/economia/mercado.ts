@@ -39,9 +39,18 @@ export interface MercadoDef extends Requisitos {
   comprasDia: number;
   /** Horas até um item comprado poder ser anunciado de novo. */
   esperaH: number;
-  /** Preço mínimo e máximo por raridade. */
+  /**
+   * Preço de referência por raridade. Não limita mais o preço (o jogador escolhe qualquer valor de 1 a
+   * PRECO_MAX_LEILAO); serve para sugerir um preço quando o item não tem média da semana e para os apps antigos.
+   */
   faixas: Record<RaridadeSkin, FaixaPreco>;
 }
+
+/** Maior preço aceito no Leilão (limite técnico, bem acima de qualquer saldo). Abaixo disso o jogador escolhe livre. */
+export const PRECO_MAX_LEILAO = 1_000_000;
+
+/** Preço que o Leilão aceita num anúncio ou pedido: Gold inteiro, de 1 a PRECO_MAX_LEILAO. */
+export const precoLeilaoValido = (p: unknown): p is number => typeof p === 'number' && Number.isInteger(p) && p >= 1 && p <= PRECO_MAX_LEILAO;
 
 export const MERCADO_PADRAO: MercadoDef = {
   ativa: true,
@@ -153,7 +162,7 @@ export function pagar(
   const ja = opDe(m, op);
   if (ja) return ja.t === 'pag' ? { ok: true, repetida: true } : falha('operacao_encerrada');
   if (!skinPorId(itemId)) return falha('item_inexistente', 404);
-  if (!inteiro(preco, 1, 1_000_000)) return falha('quantia_invalida', 400);
+  if (!inteiro(preco, 1, PRECO_MAX_LEILAO)) return falha('quantia_invalida', 400);
   if (m.dia !== o.dia) { m.dia = o.dia; m.compras = 0; }
   if ((m.compras ?? 0) >= o.comprasDia) return falha('limite_compras', 429);
   if (temItem(c, itemId) && o.maxPorItem <= 0) return falha('ja_tem');
@@ -209,7 +218,7 @@ export function guardarOferta(
   const ja = opDe(m, op);
   if (ja) return ja.t === 'gua' ? { ok: true, repetida: true } : falha('operacao_encerrada');
   if (!skinPorId(itemId)) return falha('item_inexistente', 404);
-  if (!inteiro(preco, 1, 1_000_000) || !inteiro(taxa, 0, 1_000_000)) return falha('quantia_invalida', 400);
+  if (!inteiro(preco, 1, PRECO_MAX_LEILAO) || !inteiro(taxa, 0, 1_000_000)) return falha('quantia_invalida', 400);
   if (m.dia !== o.dia) { m.dia = o.dia; m.compras = 0; }
   if ((m.compras ?? 0) >= o.comprasDia) return falha('limite_compras', 429);
   if (totalDe(c, itemId) >= 1 + Math.max(0, o.maxPorItem)) return falha('ja_tem'); // não cabe mais uma cópia

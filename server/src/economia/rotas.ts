@@ -11,7 +11,7 @@ import { donoDaCompra } from './estorno';
 import { ofertasDaRodada, rodadaDe } from './vitrine';
 import { ehTipoBau, type TipoBau } from './skins';
 import { mercadoStub } from './mercado-do';
-import type { MercadoDef } from './mercado';
+import { PRECO_MAX_LEILAO, precoLeilaoValido, type MercadoDef } from './mercado';
 import { trocasStub } from './trocas-do';
 import { FRASES_ENVIO, liquidoEnvio, taxaEnvio, type EnvioDef, type TrocasDef } from './trocas';
 import { contaPorApelido } from '../online/jogos';
@@ -131,7 +131,7 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
     case 'so_moedas_ganhas': return 'No Leilão só vale Gold, a moeda ganha jogando.';
     case 'item_em_espera': return `Item comprado no Leilão pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
     case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao Leilão.';
-    case 'preco_fora_da_faixa': return `O preço precisa ficar entre ${extra.faixa?.min ?? '?'} e ${extra.faixa?.max ?? '?'} Gold.`;
+    case 'preco_invalido': return `O preço precisa ser um número inteiro de Gold, de 1 a ${(extra.max ?? PRECO_MAX_LEILAO).toLocaleString('pt-BR')}.`;
     case 'limite_anuncios': return `Você já tem ${d.maxAtivos} anúncios no ar.`;
     case 'limite_compras': return `Você já fez ${d.comprasDia} compras no Leilão hoje. Volte amanhã!`;
     case 'mercado_cheio': return 'O Leilão está lotado agora. Tente mais tarde.';
@@ -151,7 +151,7 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
   }
 }
 const falhaMercado = (codigo: string, status: number, d: MercadoDef, cors: Cors, extra: Record<string, any> = {}) =>
-  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.faixa ? { faixa: extra.faixa } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}) }, status, cors);
+  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.max ? { max: extra.max } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}) }, status, cors);
 
 /** Regras do mercado que o app mostra. */
 const regrasMercado = (d: MercadoDef) => ({
@@ -385,7 +385,8 @@ export async function handleEconomia(
     if (!(await counterOp(env, `mercado:${eu.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 60, ttl: 7200 })).ok) return falha('muitas_requisicoes', 429, cors);
     let r: { status: number; j: any };
     if (path === '/online/mercado/anunciar') {
-      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId) || typeof b.preco !== 'number' || !Number.isInteger(b.preco)) return falha('corpo_invalido', 400, cors);
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.preco)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
       r = await mercadoDo(env, 'anunciar', { vendedor: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel });
     } else if (path === '/online/mercado/comprar') {
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
@@ -394,7 +395,8 @@ export async function handleEconomia(
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
       r = await mercadoDo(env, 'cancelar', { vendedor: eu.id, anuncioId: b.anuncioId });
     } else if (path === '/online/mercado/pedir') {
-      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId) || typeof b.preco !== 'number' || !Number.isInteger(b.preco)) return falha('corpo_invalido', 400, cors);
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.preco)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
       r = await mercadoDo(env, 'pedir', { comprador: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, dia: diaBR(now), copias: eco.copias });
     } else if (path === '/online/mercado/atender') {
       if (typeof b.pedidoId !== 'string' || !ID_ANUNCIO_RE.test(b.pedidoId)) return falha('corpo_invalido', 400, cors);
