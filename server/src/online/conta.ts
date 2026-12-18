@@ -14,6 +14,7 @@ import { botsDoCorpo, vitoriaBot } from '../economia/bots';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, estornarCompra, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
 import { EVENTOS_SERVIDOR, PADRAO, TIPOS_EVENTO, diaBR, nivelPorXp, semanaBR, type CurvaNivel } from '../economia/catalogo';
 import { comprarOferta, desmancharItem, vinculadosDe } from '../economia/vitrine';
+import { forjarItem } from '../economia/forja';
 import { copiasDe, copiasDoCorpo, repararCopias } from '../economia/copias';
 import {
   bloquearTrocas, contadoresEnvio, creditarEnvio, debitarEnvio, devolverTroca, disponivelEnvio, ehFrase, envioDoCorpo, estornarEnvio, fecharTroca, itensDoCorpo,
@@ -545,6 +546,15 @@ export class Conta {
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
         return jsonRes({ saldo: r.saldo, moedas: r.moedas, qtd: r.qtd, moedasGanhas: r.moedasGanhas, inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
+      }
+      case '/eco/forjar': {
+        // {itemId}: 3 cópias livres viram 1 item da raridade de cima, sorteado e gravado aqui sem await no meio
+        if (typeof b.itemId !== 'string') return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4_294_967_296;
+        const r = forjarItem(c, b.itemId, rnd, agora(this.env));
+        if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
+        await this.gravar(c);
+        return jsonRes({ de: r.de, item: r.item, raridade: r.raridade, novo: r.novo, inventario: c.inventario ?? [], vinculados: vinculadosDe(c), copias: copiasDe(c) });
       }
       case '/eco/mercado/estado': {
         // {mercado, maior13, nivel, dia}: quem pode usar, quantas compras hoje e o que dá para anunciar agora

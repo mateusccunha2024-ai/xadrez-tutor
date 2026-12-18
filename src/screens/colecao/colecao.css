@@ -254,3 +254,9 @@ html.sem-animacao .cl-abre__p, html.sem-animacao .cl-abre__onda, html.sem-animac
 @media (prefers-reduced-motion: reduce) {
   .cl-filtro, .cl-item { transition: none; }
 }
+
+/* Forja: o contador de cópias acende quando dá para forjar */
+.cl-item__copias--forja { background: linear-gradient(135deg, #f0a43a, #e0602a); color: #fff; border-color: transparent; box-shadow: 0 0 0 2px rgba(240, 164, 58, .35), 0 0 12px rgba(240, 120, 40, .55); animation: cl-forja-pulsa 1.8s ease-in-out infinite; }
+@keyframes cl-forja-pulsa { 0%, 100% { box-shadow: 0 0 0 2px rgba(240, 164, 58, .35), 0 0 10px rgba(240, 120, 40, .45); } 50% { box-shadow: 0 0 0 3px rgba(240, 164, 58, .55), 0 0 18px rgba(240, 120, 40, .8); } }
+html.sem-animacao .cl-item__copias--forja { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cl-item__copias--forja { animation: none; } }

@@ -54,6 +54,8 @@ const MSGS: Record<string, string> = {
   nao_tem: 'Esse item não está na sua coleção.',
   copias_cheias: 'Você já tem o máximo de cópias deste item.',
   item_preso: 'Esse item está preso à sua conta e não pode ser desmanchado.',
+  copias_insuficientes: 'Você precisa de 3 cópias livres desse item para forjar.',
+  raridade_maxima: 'Itens Lendários já estão no topo e não vão para a forja.',
   quantia_invalida: 'Quantidade inválida.',
   rating_invalido: 'Bot inválido.',
   degrau_invalido: 'Degrau inválido.',
@@ -326,6 +328,17 @@ export async function handleEconomia(
     const d = await doConta(env, eu.id, 'desmanchar', { itemId: b.itemId, qtd: b.qtd ?? 1 });
     if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
     return resp({ ok: true, itemId: b.itemId, qtd: d.j.qtd, moedas: d.j.moedas, saldo: d.j.saldo, moedasGanhas: d.j.moedasGanhas, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);
+  }
+
+  if (path === '/online/colecao/forjar' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+    const eco = await carregarEconomia(env);
+    // item que também é vendido na Loja (pode ter sido pago com dinheiro) não vai para a forja
+    if (eco.itens.some((i) => i.id === b.itemId)) return falha('item_preso', 409, cors);
+    const d = await doConta(env, eu.id, 'forjar', { itemId: b.itemId });
+    if (d.status !== 200) return falha(d.j.codigo, d.status, cors);
+    return resp({ ok: true, de: d.j.de, item: d.j.item, raridade: d.j.raridade, novo: d.j.novo, inventario: d.j.inventario, vinculados: d.j.vinculados, copias: d.j.copias ?? {} }, 200, cors);
   }
 
   if (path === '/online/missoes/progresso' && metodo === 'POST') {

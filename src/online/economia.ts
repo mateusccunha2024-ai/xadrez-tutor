@@ -82,6 +82,8 @@ export interface OfertaVitrine { vaga: number; itemId: string; raridade: Raridad
 export interface VitrineSrv { rodada: number; inicio: string; proximaEm: string; ofertas: OfertaVitrine[] }
 export interface RespCompraVitrine { ok: boolean; itemId: string; preco: number; preso: boolean; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface RespDesmanche { ok: boolean; itemId: string; qtd?: number; moedas: number; saldo: number; moedasGanhas: number; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
+/** Forja: 3 cópias livres de `de` viraram 1 `item` da raridade de cima. `novo` = não tinha ainda (senão virou cópia extra). */
+export interface RespForja { ok: boolean; de: string; item: string; raridade: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; novo: boolean; inventario: string[]; vinculados: string[]; copias?: Record<string, number> }
 export interface MovMoeda { em: number; delta: number; motivo: string; saldo: number }
 
 // ---- Mercado entre jogadores (fase 3): anúncios com preço fixo, item guardado pelo servidor até vender ou voltar
@@ -145,6 +147,7 @@ export const economia = {
   vitrine: (token: string) => chamar<VitrineSrv>('GET', '/online/vitrine', undefined, token),
   comprarVitrine: (token: string, vaga: number, itemId: string) => chamar<RespCompraVitrine>('POST', '/online/vitrine/comprar', { vaga, itemId }, token),
   desmanchar: (token: string, itemId: string, qtd = 1) => chamar<RespDesmanche>('POST', '/online/colecao/desmanchar', { itemId, qtd }, token),
+  forjar: (token: string, itemId: string) => chamar<RespForja>('POST', '/online/colecao/forjar', { itemId }, token),
   mercado: (token: string) => chamar<MercadoSrv>('GET', '/online/mercado', undefined, token),
   anunciar: (token: string, itemId: string, preco: number) => chamar<RespMercado>('POST', '/online/mercado/anunciar', { itemId, preco: Math.round(preco) }, token),
   /** `preco` = o preço que o jogador viu; se o vendedor mudou, o servidor recusa com `preco_mudou` e nada é cobrado. */

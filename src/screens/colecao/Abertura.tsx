@@ -43,8 +43,10 @@ function linhaStatus(x: Resultado): string {
 }
 
 /** `resultados` null = ainda esperando o servidor. `qtd` = quantos baús foram pedidos (para o texto enquanto espera). */
-export default function Abertura({ bau, resultados, qtd = 1, onClose, onUsar }: {
+export default function Abertura({ bau, resultados, qtd = 1, onClose, onUsar, titulo: tituloFixo }: {
   bau: TipoBau; resultados: Resultado[] | null; qtd?: number; onClose: () => void; onUsar: (item: string) => void;
+  /** Título no lugar do nome do baú (ex.: "Forja"). */
+  titulo?: string;
 }) {
   const [fase, setFase] = useState<Fase>('chegando');
   const [idx, setIdx] = useState(0);
@@ -98,7 +100,7 @@ export default function Abertura({ bau, resultados, qtd = 1, onClose, onUsar }: 
   const sAtual = atual ? skinPorId(atual.item) : undefined;
   const resumo = n ? resumirLote(lista) : null;
   const nome = BAUS[bau]?.nome ?? 'Baú';
-  const titulo = qtd > 1 || n > 1 ? `${nome} × ${n || qtd}` : nome;
+  const titulo = tituloFixo ?? (qtd > 1 || n > 1 ? `${nome} × ${n || qtd}` : nome);
   const mostrarGrade = fase === 'resumo' && n > 1;
 
   return (
