@@ -38,7 +38,12 @@ export interface Anuncio {
   fimEm?: number;
   pagoVendedor?: boolean;
   devolvido?: boolean;
+  /** Quando o vendedor mudou o preço pela última vez (uma compra de app antigo que não manda o preço é recusada logo depois). */
+  precoEm?: number;
 }
+
+/** Depois de mudar o preço, compra sem o preço esperado (app antigo) é recusada por este tempo. */
+export const PRECO_NOVO_MS = 10 * 60_000;
 
 export type EstadoPedido = 'pendente' | 'ativo' | 'entregando' | 'atendido' | 'expirado' | 'cancelado';
 export interface Pedido {
@@ -272,6 +277,10 @@ export class Mercado {
         const a = typeof b.anuncioId === 'string' && ID_ANUNCIO.test(b.anuncioId) ? mapa.get(b.anuncioId) : undefined;
         if (!comprador || !a || a.estado !== 'ativo' || a.expira <= now) return jsonRes({ codigo: 'anuncio_indisponivel' }, 409);
         if (a.vendedor === comprador) return jsonRes({ codigo: 'proprio_anuncio' }, 409);
+        // o vendedor pode ter mudado o preço depois que o comprador abriu a tela: só cobra o preço que ele viu
+        if (b.preco !== undefined ? b.preco !== a.preco : (a.precoEm ?? 0) > now - PRECO_NOVO_MS) {
+          return jsonRes({ codigo: 'preco_mudou', anuncio: publico(a) }, 409);
+        }
         // trava antes de qualquer await: uma segunda compra ao mesmo tempo já vê "vendendo"
         a.estado = 'vendendo';
         a.comprador = comprador;
@@ -311,6 +320,20 @@ export class Mercado {
         const r = await this.devolverItem(a);
         await this.agendar();
         return jsonRes({ anuncio: meu(a), devolvido: !!a.devolvido, ...(r.status === 200 ? r.j : {}) });
+      }
+
+      case '/mudar-preco': {
+        const vendedor = String(b.vendedor ?? '');
+        const a = typeof b.anuncioId === 'string' ? mapa.get(b.anuncioId) : undefined;
+        if (!a || a.vendedor !== vendedor) return jsonRes({ codigo: 'anuncio_inexistente' }, 404);
+        if (a.estado !== 'ativo' || a.expira <= now) return jsonRes({ codigo: 'anuncio_indisponivel' }, 409);
+        if (!precoLeilaoValido(b.preco)) return jsonRes({ codigo: 'preco_invalido', max: PRECO_MAX_LEILAO }, 400);
+        if (b.preco === a.preco) return jsonRes({ codigo: 'mesmo_preco' }, 409);
+        // muda sem await antes: uma compra que chegue depois já vê o preço novo (e quem viu o antigo é recusado)
+        a.preco = b.preco;
+        a.precoEm = now;
+        await this.salvar(a);
+        return jsonRes({ anuncio: meu(a) });
       }
 
       case '/pedir': {

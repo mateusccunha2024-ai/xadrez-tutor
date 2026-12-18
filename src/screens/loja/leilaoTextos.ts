@@ -31,7 +31,7 @@ export function passosAnunciar(r: Pick<RegrasMercado, 'taxaAnuncio' | 'taxaPct' 
 export type OrdemLeilao = 'barato' | 'caro' | 'novos';
 
 /** Busca pelo nome, filtro de raridade e ordem, como no leilão de servidor: o mais barato primeiro por padrão. */
-export function filtrarAnuncios(anuncios: AnuncioSrv[], o: { busca: string; raridade: RaridadeSkinSrv | 'todas'; ordem: OrdemLeilao }): AnuncioSrv[] {
+export function filtrarAnuncios<T extends AnuncioSrv>(anuncios: T[], o: { busca: string; raridade: RaridadeSkinSrv | 'todas'; ordem: OrdemLeilao }): T[] {
   const termo = o.busca.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
   const lista = anuncios.filter((a) => {
     if (o.raridade !== 'todas' && a.raridade !== o.raridade) return false;

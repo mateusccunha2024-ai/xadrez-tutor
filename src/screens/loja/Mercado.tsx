@@ -10,6 +10,7 @@ import { guardarPosse } from '../../online/posse';
 import { somCompra } from '../../platform/sound';
 import { NOME_RARIDADE, RARIDADES_SKIN, skinPorId, type Skin } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
+import GerenciarAnuncio from './GerenciarAnuncio';
 import PedidosCompra from './PedidosCompra';
 import VenderMercado from './VenderMercado';
 import { filtrarAnuncios, passosAnunciar, textoRequisitos, type OrdemLeilao } from './leilaoTextos';
@@ -41,6 +42,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
   const [busca, setBusca] = useState('');
   const [ordem, setOrdem] = useState<OrdemLeilao>('barato');
   const [conf, setConf] = useState<AnuncioSrv | null>(null);
+  const [gerir, setGerir] = useState<MeuAnuncioSrv | null>(null);
   const [vender, setVender] = useState<Skin | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const gatilho = useRef<HTMLElement | null>(null);
@@ -67,7 +69,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
     if (!token || !s || ocupado) return;
     setOcupado(true);
     try {
-      const r = await economia.comprarAnuncio(token, a.id);
+      const r = await economia.comprarAnuncio(token, a.id, a.preco);
       guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
       if (!vivo.current) return;
       setConf(null);
@@ -83,29 +85,16 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
     }
   };
 
-  const cancelar = async (a: MeuAnuncioSrv) => {
-    const token = lerConta()?.token;
-    const s = skinPorId(a.itemId);
-    if (!token || !s || ocupado) return;
-    setOcupado(true);
-    try {
-      const r = await economia.cancelarAnuncio(token, a.id);
-      guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
-      if (vivo.current) avisar(r.devolvido === false ? `Anúncio de ${s.nome} cancelado. O item volta para a sua Coleção em alguns minutos.` : `Anúncio cancelado. ${s.nome} voltou para a sua Coleção.`);
-    } catch (e) {
-      if (vivo.current) avisar(e instanceof ApiError && e.codigo ? e.message : 'Não deu para cancelar agora. Tente de novo daqui a pouco.');
-    } finally {
-      if (vivo.current) { setOcupado(false); void carregar(); }
-    }
-  };
-
   if (!temConta()) return <p class="lj-nota lj-nota--aviso">Entre na sua conta para usar o Leilão. <a href="#/profile">Ir para o Perfil</a>.</p>;
   if (carregando && !m) return <Skeleton height="160px" label="Carregando o Leilão" />;
   if (!m) return <p class="lj-nota lj-nota--aviso" role="alert">Não deu para abrir o Leilão agora. <button type="button" class="jx-link lj-link" onClick={() => void carregar()}>Tentar de novo</button>.</p>;
   if (!m.aberto) return <p class="lj-nota">O Leilão está fechado agora. Volte mais tarde.</p>;
 
   const r = m.regras;
-  const lista = filtrarAnuncios(m.anuncios, { busca, raridade: filtro, ordem });
+  // os seus anúncios no ar aparecem junto com os dos outros (marcados), para você ver como estão na vitrine
+  const meusNoAr = m.meus.filter((a) => a.estado === 'ativo');
+  const lista = filtrarAnuncios([...m.anuncios, ...meusNoAr], { busca, raridade: filtro, ordem });
+  const meuPorId = new Map(meusNoAr.map((a) => [a.id, a]));
   const meusItens = Object.entries(m.vendiveis).map(([id, n]) => ({ s: skinPorId(id), n })).filter((x): x is { s: Skin; n: number } => !!x.s)
     .sort((x, y) => RARIDADES_SKIN.indexOf(y.s.r) - RARIDADES_SKIN.indexOf(x.s.r) || x.s.nome.localeCompare(y.s.nome, 'pt-BR'));
   const ativos = m.meus.filter((a) => a.estado === 'ativo').length;
@@ -113,6 +102,20 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
   const cartao = (a: AnuncioSrv) => {
     const s = skinPorId(a.itemId);
     if (!s) return null;
+    const meu = meuPorId.get(a.id);
+    if (meu) {
+      return (
+        <li key={a.id} class={`lj-item lj-item--meu cl-r-${a.raridade}`}>
+          <span class="lj-mc__seu">Seu anúncio</span>
+          <span class="lj-palco"><Amostra s={s} size={s.tipo === 'hans' ? 84 : 76} /></span>
+          <span class="lj-item__nome">{s.nome}</span>
+          <span class="cl-selo">{NOME_RARIDADE[a.raridade]}</span>
+          <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {fmt(a.preco)} Gold</span>
+          <span class="lj-mc__de">Você recebe {fmt(meu.liquido)}</span>
+          <button type="button" class="lj-btn" aria-label={`Seu anúncio de ${s.nome}: mudar preço ou cancelar`} onClick={() => setGerir(meu)}>Mudar ou cancelar</button>
+        </li>
+      );
+    }
     const falta = Math.max(0, a.preco - m.moedasGanhas);
     const media = m.medias[a.itemId];
     return (
@@ -172,7 +175,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
             ? <ul class="lj-grade" aria-label="Itens à venda">{lista.map(cartao)}</ul>
             : (
               <p class="lj-nota">
-                {m.anuncios.length ? 'Nenhum item encontrado com essa busca.' : 'Nenhum item à venda agora.'}{' '}
+                {m.anuncios.length || meusNoAr.length ? 'Nenhum item encontrado com essa busca.' : 'Nenhum item à venda agora.'}{' '}
                 Você pode pedir o item que quer: <button type="button" class="jx-link lj-link" onClick={() => setAba('pedidos')}>fazer um pedido de compra</button>.
               </p>
             )}
@@ -218,7 +221,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
                         <small>{a.estado === 'ativo' ? `À venda até ${dataHora(a.expira)}. Se vender, você recebe ${fmt(a.liquido)} Gold.`
                           : a.estado === 'vendido' ? `Você recebeu ${fmt(a.liquido)} Gold.` : a.estado === 'vendendo' ? 'Alguém está comprando agora.' : 'O item está de volta na sua Coleção.'}</small>
                       </span>
-                      {a.estado === 'ativo' && <button type="button" class="lj-btn" disabled={ocupado} onClick={() => void cancelar(a)} aria-label={`Cancelar anúncio de ${s.nome}`}>Cancelar</button>}
+                      {a.estado === 'ativo' && <button type="button" class="lj-btn" onClick={() => setGerir(a)} aria-label={`Seu anúncio de ${s.nome}: mudar preço ou cancelar`}>Mudar ou cancelar</button>}
                     </li>
                   );
                 })}
@@ -239,6 +242,12 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
       {vender && <VenderMercado s={vender} onClose={() => setVender(null)} onAnunciado={(res, texto) => {
         guardarPosse({ moedas: res.saldo, moedasGanhas: res.moedasGanhas, inventario: res.inventario });
         setVender(null);
+        avisar(texto);
+        void carregar();
+      }} />}
+      {gerir && <GerenciarAnuncio a={gerir} regras={r} media={m.medias[gerir.itemId]?.media} onClose={() => setGerir(null)} onFeito={(res, texto) => {
+        if (res) guardarPosse({ moedas: res.saldo, moedasGanhas: res.moedasGanhas, inventario: res.inventario });
+        setGerir(null);
         avisar(texto);
         void carregar();
       }} />}

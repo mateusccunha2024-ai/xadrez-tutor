@@ -1,5 +1,12 @@
 # Changelog
 
+## Leilão: seus anúncios na vitrine, mudar preço e cancelar (2026-12-18, branch feat/leilao-meus-anuncios)
+- **Por que seus anúncios não apareciam em Comprar**: o servidor manda na lista de compra só os anúncios dos outros jogadores; os do próprio jogador vinham à parte e só apareciam em "Seus anúncios", dentro da aba Vender. Quem anunciava e ia olhar em Comprar via a lista vazia.
+- **Agora seus anúncios no ar aparecem em Comprar** junto com os dos outros, na mesma ordem e filtros, com o selo "Seu anúncio" e quanto você recebe se vender.
+- **Tocar no seu anúncio** (em Comprar ou em Vender) abre Mudar preço ou Cancelar. Mudar o preço é grátis e mantém o mesmo prazo. Cancelar pede confirmação e devolve o item para a Coleção (a taxa de anunciar não volta, como antes).
+- **Comprador protegido**: a compra manda o preço que o comprador viu; se o vendedor mudou o preço nesse meio tempo, a compra é recusada com o preço novo e nada é cobrado. Apps antigos (que não mandam o preço) são recusados por 10 minutos depois de uma mudança.
+- Servidor: rota nova `POST /online/mercado/mudar-preco`.
+
 ## Correções do teste das novidades da 0.1.204 (2026-12-18, branch correcoes-textos-leilao-trilha)
 - Teste de verdade num servidor local com duas contas de teste: 12 partidas online, baús comprados e abertos, anúncios a 1 e a 1.000.000 Gold, compra, pedido de compra atendido e cancelado, coleta da Trilha (um degrau, repetido e bloqueado), XP de partida contra bot e baú de Prata ao chegar no nível 5. As regras se comportaram como planejado; os erros eram de texto.
 - **Leilão sem Gold suficiente** dizia "Você não tem Gold e Fragmentos suficientes", mas no Leilão só vale Gold. Agora: "Você não tem Gold suficiente. No Leilão só vale Gold, a moeda ganha jogando." O Enviar Gold ganhou a mesma correção.
