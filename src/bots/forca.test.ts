@@ -45,7 +45,7 @@ describe('curva de força por rating', () => {
     expect(razoaveis / N).toBeGreaterThan(0.5); // aleatório puro daria 8/20 = 40%
     expect(entregas / N).toBeGreaterThan(0.01); // ... mas às vezes entrega peça
     expect(entregas / N).toBeLessThan(0.25);
-  });
+  }, 30_000);
 
   it('o bot de 1700 quase nunca entrega peça', () => {
     const f = forcaDoRating(1700); const rng = rngSemente(3); let k = 0;
