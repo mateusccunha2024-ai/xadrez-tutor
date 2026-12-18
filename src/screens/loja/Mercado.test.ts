@@ -33,8 +33,9 @@ describe('mercado no app', () => {
   });
 
   it('textos: requisitos e histórico de moedas', () => {
-    expect(textoRequisitos({ regras })).toBe('Para usar o leilão: 13 anos ou mais, nível 3, conta com 7 dias, 3 partidas online e e-mail cadastrado.');
-    expect(textoRequisitos({ regras: { ...regras, diasMin: 0, partidasMin: 1, exigeEmail: false } })).toBe('Para usar o leilão: 13 anos ou mais, nível 3 e 1 partida online.');
+    expect(textoRequisitos({ regras })).toBe('Para usar o leilão: 13 anos ou mais, nível 3, 3 partidas online e e-mail cadastrado.');
+    expect(textoRequisitos({ regras: { ...regras, diasMin: 7 } })).toBe('Para usar o leilão: 13 anos ou mais, nível 3, conta com 7 dias, 3 partidas online e e-mail cadastrado.');
+    expect(textoRequisitos({ regras: { ...regras, partidasMin: 1, exigeEmail: false } })).toBe('Para usar o leilão: 13 anos ou mais, nível 3 e 1 partida online.');
     expect(rotuloMotivo('mercado:venda:x', () => 'Menta')).toBe('Venda no Leilão: Menta');
     expect(rotuloMotivo('mercado:compra:x')).toBe('Compra no Leilão: x');
     expect(rotuloMotivo('mercado:anuncio:x', () => 'Menta')).toBe('Anúncio no Leilão: Menta');

@@ -53,7 +53,7 @@ export const MERCADO_PADRAO: MercadoDef = {
   esperaH: 72,
   faixas: { comum: { min: 50, max: 300 }, raro: { min: 150, max: 900 }, epico: { min: 400, max: 2400 }, mitico: { min: 1000, max: 6000 }, lendario: { min: 2500, max: 15000 } },
   nivelMin: 3,
-  diasMin: 7,
+  diasMin: 0,
   partidasMin: 3,
   exigeEmail: true,
 };
