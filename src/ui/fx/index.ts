@@ -11,3 +11,7 @@ export { useVezFx, pedirVez, liberarVez, ehVez, PRIORIDADE, FILA_VAZIA } from '.
 export type { FilaFx, PedidoFx } from './fila';
 export { tocarFx, tocarNotas, notasFx } from './sons';
 export type { SomFx, Nota } from './sons';
+export { RecompensaPalco } from './Recompensa';
+export type { RecompensaFxProps } from './Recompensa';
+export { premiosBasicos, premiosDaTrilha, melhorBau } from './recompensa';
+export type { PremioFx } from './recompensa';

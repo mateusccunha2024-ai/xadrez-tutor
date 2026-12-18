@@ -1,5 +1,12 @@
 # Changelog
 
+## Telas de recompensa caprichadas: baú do dia, baú da liga, missões e Trilha (2026-12-18, branch feat/resgates-caprichados)
+- **Nova tela de recompensa** (`RecompensaPalco`, em `src/ui/fx/Recompensa.tsx`): com baú, o baú desenhado da Coleção cai e quica, treme cada vez mais forte acendendo na cor da raridade, estoura com clarão, tampa voando, faíscas e onda, e os prêmios saltam um por um com os números contando de 0. Cada fase tem som próprio (toques de carga, estouro na força da raridade, moedas no Gold). Sem baú, uma medalha estoura no lugar. Tocar adianta para o fim; depois, tocar ou Continuar fecha. Animação e sons próprios.
+- **Baú do dia** (Jornada) e **baú da liga** (Rankings) usam a nova tela no lugar do retângulo antigo. O botão do baú do dia agora mostra um baú de verdade (madeira, prata, real ou mestre conforme a raridade sorteada), que pula de leve e tem um brilho girando atrás quando está pronto.
+- **Missões**: resgatar abre a tela "Missão concluída!" com o nome da missão, Gold e XP; o "+N" voando para o saldo e para a barra de XP vem quando ela fecha.
+- **Trilha da semana**: pegar um degrau (ou Pegar tudo) abre a tela com o melhor baú do que veio, e cada prêmio aparece: Gold somado, baús agrupados, item com aviso de novo ou repetido, fichas e Fragmentos.
+- Com "menos animação" ligado (ou o celular pedindo menos movimento), aparece direto o resultado, sem tremer nem girar.
+
 ## Baús: abrir 1, 3, 10 ou todos, com animação nova (2026-12-18, branch feat/baus-em-lote)
 - **Abrir vários de uma vez**: cada baú mostra os botões Abrir 1, Abrir 3 (com 3 ou mais), Abrir 10 (com 10 ou mais) e Abrir todos (quando tem mais de 1 e o número não é 3 nem 10). Tocar no baú grande abre 1.
 - **Um toque e abre sozinho**: não precisa mais tocar de novo no baú. A animação é própria (inspirada nas aberturas de caixa de jogos de celular, sem copiar arte, som ou código de ninguém): o baú cai e quica, treme cada vez mais forte e brilha na cor do melhor item que saiu, estoura com clarão, tampa voando e faíscas, e os itens aparecem um por um, do mais comum ao mais raro, com o contador "3 de 10". Tocar adianta e Pular vai direto ao resumo.

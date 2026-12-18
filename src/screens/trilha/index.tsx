@@ -1,12 +1,11 @@
 // Trilha da semana: um passe gratuito. O XP das partidas, das missões e do baú diário sobe a trilha e o nível juntos.
 // Público com menores: sem contagem regressiva e sem aviso de "prêmio esperando" fora desta tela.
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Skeleton } from '../../ui';
+import { Button, Card, melhorBau, premiosDaTrilha, RecompensaPalco, Skeleton, type PremioFx } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
 import { economia, normalizarPasse, temConta, type DegrauPasseSrv, type PasseSrv } from '../../online/economia';
 import { atualizarCarteira } from '../../online/carteiraSync';
 import { guardarPosse } from '../../online/posse';
-import { somMoedas } from '../../platform/sound';
 import { BAUS } from '../../../server/src/economia/skins';
 import BauArte from '../colecao/BauArte';
 import { ContadorMoedas } from '../loja/ContadorMoedas';
@@ -43,6 +42,7 @@ export default function Trilha() {
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState('');
   const [avisoEntregues, setAvisoEntregues] = useState(0);
+  const [festa, setFesta] = useState<{ premios: PremioFx[]; degraus: number } | null>(null);
 
   useEffect(() => {
     if (!conta) return;
@@ -69,7 +69,8 @@ export default function Trilha() {
       const novo = normalizarPasse(r.passe);
       if (novo) setPasse(novo);
       guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
-      somMoedas();
+      const premios = premiosDaTrilha(r.entregas ?? []);
+      if (premios.length) setFesta({ premios, degraus: new Set((r.entregas ?? []).map((e) => e.degrau)).size });
       setMsg(`${resumoEntregas(r.entregas ?? [], novo?.itemSemana ?? passe?.itemSemana)} Baús, itens e fichas estão na Coleção.`);
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'Não deu para pegar agora. Tente de novo daqui a pouco.');
@@ -99,6 +100,7 @@ export default function Trilha() {
       </div>
       <div class="sr-only" role="status" aria-live="polite">{msg}</div>
       {msg && <p class="lj-msg" aria-hidden="true">{msg}</p>}
+      {festa && <FestaTrilha {...festa} onFechar={() => setFesta(null)} />}
 
       {carregando && <Skeleton height="160px" radius="var(--r-lg)" label="Carregando a trilha" />}
       {!carregando && falhou && <p class="lj-msg">Não deu para carregar a trilha agora. Confira a internet e abra esta tela de novo.</p>}
@@ -153,5 +155,19 @@ export default function Trilha() {
         </>
       )}
     </div>
+  );
+}
+
+const FORCA_BAU = { madeira: 1, prata: 1, real: 2, mestre: 4 } as const;
+
+/** Tela de recompensa ao pegar degraus: o melhor baú abre na frente e os prêmios aparecem um a um. */
+function FestaTrilha({ premios, degraus, onFechar }: { premios: PremioFx[]; degraus: number; onFechar: () => void }) {
+  const bau = melhorBau(premios);
+  const temItem = premios.some((p) => p.tipo === 'item');
+  const forca = Math.max(bau ? FORCA_BAU[bau] : 0, temItem ? 3 : 0);
+  return (
+    <RecompensaPalco titulo={degraus > 1 ? `${degraus} degraus pegos!` : 'Degrau pego!'} selo="Trilha da semana"
+      detalhe="Baús, itens e fichas já estão na Coleção." bau={bau} icone="trophy" cor={forca >= 3 ? '#f0c14b' : '#b26eff'}
+      forca={forca} premios={premios} onFechar={onFechar} />
   );
 }
