@@ -23,14 +23,14 @@ function moldura(estilo: EstiloMoldura, a: string, b: string) {
 
 function forma(f: Forma, a: string, b: string) {
   switch (f) {
-    case 'tricornio': return <g transform="translate(0 12)" stroke={b} stroke-width="3" stroke-linejoin="round"><path d="M90 66Q90 28 128 26Q166 28 166 66Z" fill={a} /><path d="M62 72Q78 40 128 34Q178 40 194 72Q160 58 128 76Q96 58 62 72Z" fill={a} /></g>;
-    case 'cartola': return <g transform="translate(0 12)"><path d="M98 64L96 12Q128 6 160 12L158 64Z" fill={a} /><path d="M97 50h62v12H97z" fill={b} /><ellipse cx="128" cy="66" rx="54" ry="8" fill={a} /></g>;
-    case 'fedora': return <g transform="translate(0 12)"><path d="M92 62Q90 22 128 28Q166 22 164 62Z" fill={a} /><path d="M92 52q36 7 72 0v10q-36 7-72 0z" fill={b} /><ellipse cx="128" cy="66" rx="62" ry="9" fill={a} /></g>;
-    case 'bone': return <g><path d="M86 84Q88 42 128 42T170 84Z" fill={a} /><path d="M120 80q50-6 74 10q-34 6-74 2z" fill={b} /></g>;
-    case 'boina': return <g transform="translate(0 12) rotate(-6 128 60)"><ellipse cx="124" cy="52" rx="56" ry="22" fill={a} /><path d="M80 60q48 14 96 0v10q-48 14-96 0z" fill={b} /><path d="M120 31v-9" stroke={a} stroke-width="6" stroke-linecap="round" /></g>;
-    case 'gorropelo': return <g><path d="M80 84Q74 30 128 34T176 84Q128 70 80 84Z" fill={a} /><path d="M80 82q48-18 96 0l-2 14q-46-14-92 0z" fill={b} /></g>;
-    case 'fone': return <g><path d="M82 104Q80 44 128 44T174 104" fill="none" stroke={a} stroke-width="9" /><rect x="70" y="92" width="20" height="36" rx="9" fill={b} /><rect x="166" y="92" width="20" height="36" rx="9" fill={b} /></g>;
-    case 'peruca': return <g transform="translate(0 8)" fill={a} stroke={b} stroke-width="2"><path d="M84 74Q82 30 128 30Q174 30 172 74Z" stroke="none" />{[[98, 48], [116, 38], [136, 37], [156, 44], [170, 60], [86, 60], [80, 80], [176, 82], [78, 102], [178, 104], [80, 124], [176, 126]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="13" />)}</g>;
+    case 'tricornio': return <g stroke={b} stroke-width="3" stroke-linejoin="round"><path d="M86 70Q86 20 127 20Q168 20 168 70Z" fill={a} /><path d="M58 76Q74 38 127 30Q180 38 196 76Q160 62 127 80Q94 62 58 76Z" fill={a} /></g>;
+    case 'cartola': return <g><path d="M86 68L88 6Q127 0 166 6L168 68Z" fill={a} /><path d="M87 52h80v12H87z" fill={b} /><ellipse cx="127" cy="70" rx="61" ry="8.5" fill={a} /></g>;
+    case 'fedora': return <g><path d="M83 66Q81 16 127 24Q173 16 171 66Z" fill={a} /><path d="M83 54q44 8 88 0v11q-44 8-88 0z" fill={b} /><ellipse cx="127" cy="69" rx="67" ry="9.5" fill={a} /></g>;
+    case 'bone': return <g><path d="M81 78C80 14 174 14 173 78Z" fill={a} /><path d="M124 74q52-6 76 10q-36 7-76 2z" fill={b} /></g>;
+    case 'boina': return <g transform="rotate(-6 127 60)"><ellipse cx="129" cy="45" rx="58" ry="24" fill={a} /><path d="M83 62q44 12 88 0v10q-44 12-88 0z" fill={b} /><path d="M128 22v-8" stroke={a} stroke-width="6" stroke-linecap="round" /></g>;
+    case 'gorropelo': return <g><path d="M78 84Q72 18 127 20T176 84Q127 70 78 84Z" fill={a} /><path d="M78 82q49-18 98 0l-2 14q-47-14-94 0z" fill={b} /></g>;
+    case 'fone': return <g><path d="M82 104Q80 26 127 26T172 104" fill="none" stroke={a} stroke-width="9" /><rect x="67" y="92" width="20" height="36" rx="9" fill={b} /><rect x="167" y="92" width="20" height="36" rx="9" fill={b} /></g>;
+    case 'peruca': return <g transform="translate(-1 6)" fill={a} stroke={b} stroke-width="2"><path d="M84 74Q82 30 128 30Q174 30 172 74Z" stroke="none" />{[[98, 48], [116, 38], [136, 37], [156, 44], [170, 60], [86, 60], [80, 80], [176, 82], [78, 102], [178, 104], [80, 124], [176, 126]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="13" />)}</g>;
     case 'oculos': return <g fill={b} fill-opacity=".45" stroke={a} stroke-width="5"><rect x="94" y="96" width="30" height="20" rx="6" /><rect x="134" y="96" width="30" height="20" rx="6" /><path d="M124 104h10" /></g>;
     case 'redondos': return <g fill={b} fill-opacity=".35" stroke={a} stroke-width="4"><circle cx="110" cy="106" r="15" /><circle cx="148" cy="106" r="15" /><path d="M125 104q4-4 8 0" /></g>;
     case 'monoculo': return <g><circle cx="148" cy="106" r="15" fill={b} fill-opacity=".4" stroke={a} stroke-width="5" /><path d="M160 116q14 24 2 54" fill="none" stroke={a} stroke-width="2" /></g>;

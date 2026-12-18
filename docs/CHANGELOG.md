@@ -1,5 +1,13 @@
 # Changelog
 
+## Chapéus sob medida na cabeça do Hans (2026-12-18, branch design/acessorios-sob-medida)
+- O Hans de verdade (a arte em imagem) tem o cabelo mais alto e mais largo do que os chapéus em SVG esperavam: topo do cabelo em y 34, de x 79 a 175, linha do cabelo em y 72. Por isso o cabelo espetado aparecia por cima do gorro, do boné e da bandana, e vários chapéus pareciam flutuar.
+- Medi o contorno da cabeça nas seis expressões (neutro, feliz, falando, pensando, preocupado e surpreso) e redesenhei os chapéus em cima dessas medidas: a copa cobre o cabelo inteiro com folga e a aba ou a faixa assenta na testa.
+- Redesenhados: fita (agora na testa), cartola, capelo, coroa, boina, chapéu de mago, gorro, fone, bandana, boné e louros.
+- Chapéus das coleções no mesmo molde: tricórnio, cartola, fedora, boné, boina, gorro de pelo, fone e peruca.
+- Óculos, bigode e peças do pescoço já encaixavam e ficaram como estavam.
+- Ferramenta: SVG desenhado à mão sobre as medidas da arte e conferido com o librsvg (código aberto, grátis e sem limite de uso), sem Canva e sem créditos.
+
 ## Leilão: seus anúncios na vitrine, mudar preço e cancelar (2026-12-18, branch feat/leilao-meus-anuncios)
 - **Por que seus anúncios não apareciam em Comprar**: o servidor manda na lista de compra só os anúncios dos outros jogadores; os do próprio jogador vinham à parte e só apareciam em "Seus anúncios", dentro da aba Vender. Quem anunciava e ia olhar em Comprar via a lista vazia.
 - **Agora seus anúncios no ar aparecem em Comprar** junto com os dos outros, na mesma ordem e filtros, com o selo "Seu anúncio" e quanto você recebe se vender.
