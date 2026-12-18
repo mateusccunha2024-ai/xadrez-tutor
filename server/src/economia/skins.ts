@@ -65,4 +65,10 @@ export const SKINS: Skin[] = [
     fx-estrelas:r:Efeito estrelas; fx-folhas:r:Efeito folhas; fx-raios:e:Efeito faíscas; fx-galaxia:m:Efeito galáxia`),
   ...HISTORICOS,
 ];
-export const skinPorId = (id: string): Skin | undefined => SKINS.find((s) => s.id === id);
+/** Prêmio de coleção completa (uma Moldura de Mestre por coleção histórica). Não sai de baú, vitrine, forja nem Trilha. */
+export const exclusivoDe = (col: string) => `skin-mold-${col}-mestre`;
+export const EXCLUSIVOS: Skin[] = COLECOES.map((c) => ({
+  id: exclusivoDe(c.id), tipo: 'hans' as const, ref: `mold-${c.id}-mestre`, nome: 'Moldura de Mestre', r: 'lendario' as const, col: c.id,
+  saiba: `Prêmio de quem completou a coleção ${c.nome}. Não sai de baú nem vai para o Leilão.`,
+}));
+export const skinPorId = (id: string): Skin | undefined => SKINS.find((s) => s.id === id) ?? EXCLUSIVOS.find((s) => s.id === id);

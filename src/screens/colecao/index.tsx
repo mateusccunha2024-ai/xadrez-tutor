@@ -1,7 +1,7 @@
 // Coleção: baús, inventário e moedas. O sorteio é do servidor; aqui só mostramos.
 // Público com menores: sem contagem regressiva, sem aviso de "baú esperando" e chances sempre à mostra.
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Modal, Skeleton } from '../../ui';
+import { Button, Card, COR_ITEM, Modal, RecompensaPalco, Skeleton, chuvaDeMoedas, reservarGold, type GanhoGold, type PremioFx } from '../../ui';
 import { useLocation } from '../../app/router';
 import { ApiError, lerConta } from '../../online/api';
 import { economia, normalizarCopias, temConta, type Carteira } from '../../online/economia';
@@ -11,7 +11,7 @@ import { getSettings } from '../../platform';
 import { alternar, gravarEquipados, lerEquipados, liberadosPorInventario, acessorioPorId, type Equipados } from '../../platform/acessorios';
 import { kv } from '../train/logic';
 import {
-  BAUS, GARANTIA_EPICO, LIMITE_GRATIS_DIA, MOEDAS_REPETIDO, NOME_RARIDADE, RARIDADES_SKIN, SKINS, TIPOS_BAU, VITORIAS_POR_BAU, DIAS_POR_BAU_REAL,
+  BAUS, EXCLUSIVOS, GARANTIA_EPICO, LIMITE_GRATIS_DIA, MOEDAS_REPETIDO, NOME_RARIDADE, RARIDADES_SKIN, SKINS, TIPOS_BAU, VITORIAS_POR_BAU, DIAS_POR_BAU_REAL,
   type RaridadeSkin, type Skin, type TipoBau, type TipoSkin,
 } from '../../../server/src/economia/skins';
 import { COLECOES } from '../../../server/src/economia/historia';
@@ -26,6 +26,8 @@ import Amostra from './Amostra';
 import { BAU_FORJA, COPIAS_FORJA, podeForjar, raridadeAcima } from './forja';
 import { BRILHO, atrasoBrilho, itensNovos, lerVistosColecao, marcarVistosColecao } from './brilho';
 import BauArte from './BauArte';
+import Conjuntos from './Conjuntos';
+import { prontosDe } from './conjuntos';
 import '../loja/loja.css';
 import './colecao.css';
 
@@ -173,6 +175,8 @@ export default function Colecao() {
   const [vender, setVender] = useState<Skin | null>(null);
   const [colecao, setColecao] = useState('');
   const [limite, setLimite] = useState(POR_PAGINA);
+  const [pegando, setPegando] = useState(false);
+  const [festaConj, setFestaConj] = useState<{ col: string; ate: number; premios: PremioFx[]; ganho: GanhoGold } | null>(null);
   const [, redesenhar] = useState(0);
 
   const carregar = () => atualizarCarteira().then((c) => { setCarteira(c); setCarregando(false); });
@@ -238,6 +242,45 @@ export default function Colecao() {
       setErro(c === 'item_preso' ? 'Esse item não pode ir para a forja.' : c === 'copias_insuficientes' ? `Faltam cópias livres: a forja pede ${COPIAS_FORJA}.` : c === 'copias_cheias' || c === 'inventario_cheio' ? 'Não coube o item novo na sua Coleção. Nada mudou.' : 'Não deu para forjar agora. Nada mudou; tente de novo daqui a pouco.');
       void carregar();
     }
+  };
+  const feitosDe = (col: string) => carteira?.conjuntos?.[col] ?? 0;
+  /** Pega os prêmios da coleção em ordem, do próximo até `ate`. Para no primeiro erro; o que já saiu fica. */
+  const pegarConjunto = async (col: string, ate: number) => {
+    const token = lerConta()?.token;
+    if (!token || pegando) return;
+    setPegando(true);
+    setErro('');
+    setAviso('');
+    let gold = 0;
+    let item: string | null = null;
+    let ultimo = -1;
+    try {
+      for (let m = feitosDe(col); m <= ate; m++) {
+        const r = await economia.conjunto(token, col, m);
+        gold += r.gold;
+        item = r.item ?? item;
+        ultimo = m;
+        guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
+        setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, conjuntos: normalizarCopias(r.conjuntos), ...(r.copias ? { copias: normalizarCopias(r.copias) } : {}) } : c));
+      }
+    } catch (e) {
+      const c = e instanceof ApiError ? e.codigo : '';
+      setErro(c === 'inventario_cheio' ? 'Sua Coleção está cheia: desmanche um item para caber a moldura. Nada mudou.'
+        : c === 'colecao_incompleta' ? 'Ainda faltam itens para esse prêmio.' : 'Não deu para pegar o prêmio agora. Nada mudou; tente de novo daqui a pouco.');
+      void carregar();
+    } finally {
+      setPegando(false);
+    }
+    if (ultimo < 0) return;
+    const ex = item ? EXCLUSIVOS.find((x) => x.id === item) : undefined;
+    const premios: PremioFx[] = [{ tipo: 'gold', qtd: gold, texto: 'Gold' }];
+    if (ex) premios.push({ tipo: 'item', texto: ex.nome, cor: COR_ITEM[ex.r], nota: 'Exclusiva' });
+    setFestaConj({ col, ate: ultimo, premios, ganho: reservarGold(gold) });
+  };
+  const fecharFestaConj = () => {
+    if (!festaConj) return;
+    chuvaDeMoedas({ de: { x: window.innerWidth / 2, y: window.innerHeight / 2 }, ganho: festaConj.ganho });
+    setFestaConj(null);
   };
   const baus = carteira?.baus;
   const ganhas = carteira?.moedasGanhas;
@@ -371,10 +414,21 @@ export default function Colecao() {
                 <button key={v} type="button" class="chip" aria-pressed={colecao === v}
                   onClick={() => { setColecao(v); setLimite(POR_PAGINA); }}>
                   {nome}{v && <small>{contar(SKINS.filter((s) => (s.col ?? 'originais') === v))}</small>}
+                  {v && v !== 'originais' && prontosDe(v, inventario, feitosDe(v)) > 0 && <i class="cl-conj__pronto" aria-label="Prêmio pronto" />}
                 </button>
               ))}
             </div>
           </div>
+
+          {colecao && colecao !== 'originais' && temConta() && (() => {
+            const ex = EXCLUSIVOS.find((x) => x.col === colecao);
+            return (
+              <Conjuntos col={colecao} inventario={inventario} feitos={feitosDe(colecao)} ocupado={pegando}
+                emUso={!!ex && inventario.includes(ex.id) && emUso(ex, eq)}
+                onPegar={(ate) => void pegarConjunto(colecao, ate)}
+                onUsar={() => { if (ex) { usar(ex, inventario); redesenhar((x) => x + 1); } }} />
+            );
+          })()}
 
           <div class="cl-bloco-filtros">
             <div class="cl-filtros__titulo"><b>Raridade</b><small>As cores indicam o nível do item.</small></div>
@@ -464,6 +518,18 @@ export default function Colecao() {
         setAviso(texto);
       }} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
+      {festaConj && (
+        <RecompensaPalco
+          titulo={festaConj.premios.length > 1 ? 'Coleção completa!' : 'Prêmio da coleção!'}
+          selo={COLECOES.find((c) => c.id === festaConj.col)?.nome ?? 'Coleção'}
+          detalhe={festaConj.premios.length > 1 ? 'A Moldura de Mestre é sua.' : 'Continue juntando para ganhar a moldura.'}
+          icone="trophy"
+          cor={festaConj.premios.length > 1 ? COR_ITEM.lendario : COR_ITEM.epico}
+          forca={festaConj.premios.length > 1 ? 4 : 2}
+          premios={festaConj.premios}
+          onFechar={fecharFestaConj}
+        />
+      )}
       {abrindo && <Abertura bau={abrindo.bau} qtd={abrindo.qtd} resultados={abrindo.rs} titulo={abrindo.titulo} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>
   );
