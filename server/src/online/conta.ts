@@ -8,7 +8,7 @@ import { atualizar, INICIAL } from './glicko';
 import { migrarRating, ratingDoPool } from './migrar-rating';
 import { ehDiaria, poolDoRitmo, POOLS, type DiariaRef, type HistoricoItem, type PoolRating, type Ritmo } from './protocol';
 import { socFetch } from '../social/soc';
-import { darPremio, abrirBauSkin, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
+import { darPremio, abrirBauSkin, abrirVariosBaus, comprarBau, moedasGanhas, premiarLiga, bausDe } from '../economia/baus';
 import { MAX_PRESENTE, TIPOS_BAU, type TipoBau } from '../economia/skins';
 import { botsDoCorpo, vitoriaBot } from '../economia/bots';
 import { abrirBau, absorverPendentes, aplicarProgresso, contarPartida, ajustar, comprarItem, creditar, creditarCompra, debitar, estornarCompra, inventarioAjustar, mesclarPermissoes, resgatarMissao, somarXp, visaoMissoes, saldoDe, type EcoCampos, type MissoesDoDia } from '../economia/carteira';
@@ -514,9 +514,12 @@ export class Conta {
         // {bau, dia}: sorteado e gravado aqui, sem await no meio; o app só mostra o resultado
         const tipo = b.bau as TipoBau;
         if (!TIPOS_BAU.includes(tipo)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
-        const r = path === '/eco/baus/abrir'
-          ? abrirBauSkin(c, tipo, () => crypto.getRandomValues(new Uint32Array(1))[0] / 4_294_967_296, agora(this.env), copiasDoCorpo(b.copias))
-          : comprarBau(c, tipo, agora(this.env));
+        const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4_294_967_296;
+        // qtd (abrir 3, 10 ou todos): todos sorteados aqui de uma vez; a resposta traz a lista e, como antes, o primeiro
+        const varios = path === '/eco/baus/abrir' && b.qtd !== undefined ? abrirVariosBaus(c, tipo, b.qtd, rnd, agora(this.env), copiasDoCorpo(b.copias)) : null;
+        const r = varios
+          ? (varios.ok ? { ok: true as const, aberturas: varios.aberturas, ...varios.aberturas[0] } : varios)
+          : path === '/eco/baus/abrir' ? abrirBauSkin(c, tipo, rnd, agora(this.env), copiasDoCorpo(b.copias)) : comprarBau(c, tipo, agora(this.env));
         if (!r.ok) return jsonRes({ codigo: r.codigo }, r.status);
         await this.gravar(c);
         return jsonRes({ ...r, saldo: saldoDe(c), moedasGanhas: moedasGanhas(c), baus: resumoBaus(c, String(b.dia)), inventario: c.inventario ?? [], copias: copiasDe(c) });

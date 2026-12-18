@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abrirBauSkin, bausDe, comprarBau, contarVitoriaBau, darGratis, moedasGanhas, premiarLiga, sortearRaridade } from '../src/economia/baus';
+import { abrirBauSkin, abrirVariosBaus, bausDe, comprarBau, contarVitoriaBau, darGratis, moedasGanhas, premiarLiga, sortearRaridade } from '../src/economia/baus';
 import { abrirBau, creditar, creditarCompra, debitar, type EcoCampos } from '../src/economia/carteira';
 import { BAUS, GARANTIA_EPICO, MOEDAS_REPETIDO, RARIDADES_SKIN, SKINS, TIPOS_BAU, skinPorId } from '../src/economia/skins';
 
@@ -105,5 +105,26 @@ describe('como se ganha', () => {
     premiarLiga(c, '2026-12-07', 150, '2026-12-14');
     premiarLiga(c, '2026-12-14', 150, '2026-12-14');
     expect(bausDe(c).real).toBe(2);
+  });
+});
+
+describe('baús: abrir vários', () => {
+  it('abre a quantidade pedida, cada um com seu sorteio, e para quando o estoque acaba', () => {
+    const c = comBaus(5);
+    const r = abrirVariosBaus(c, 'madeira', 3, () => 0.5, 1000);
+    expect(r.ok && r.aberturas.length).toBe(3);
+    expect(bausDe(c).madeira).toBe(2);
+    const todos = abrirVariosBaus(c, 'madeira', 99, () => 0.5, 1000);
+    expect(todos.ok && todos.aberturas.length).toBe(2);
+    expect(bausDe(c).madeira).toBe(0);
+    expect(abrirVariosBaus(c, 'madeira', 1, () => 0.5, 1000)).toMatchObject({ ok: false, codigo: 'sem_bau' });
+    for (const q of [0, 100, 1.5]) expect(abrirVariosBaus(comBaus(5), 'madeira', q, () => 0.5, 1000)).toMatchObject({ ok: false, codigo: 'corpo_invalido' });
+  });
+
+  it('a garantia de Épico vale baú a baú dentro do lote', () => {
+    const c = comBaus(30);
+    const r = abrirVariosBaus(c, 'madeira', 30, () => 0, 1000); // rnd 0 = sempre Comum, menos na garantia
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.aberturas.some((a) => a.garantido)).toBe(true);
   });
 });
