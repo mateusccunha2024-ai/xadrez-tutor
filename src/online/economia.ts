@@ -16,7 +16,9 @@ export interface BausSrv { madeira: number; prata: number; real: number; mestre:
 export type TipoBauApp = 'madeira' | 'prata' | 'real' | 'mestre';
 /** Resposta de uma vitória contra bot: moedas (0 fora do teto do dia) e o baú da primeira vitória do dia na faixa, se houver. */
 export interface RespVitoriaBot { ok: boolean; faixa: 'iniciante' | 'intermediario' | 'avancado' | 'mestre'; moedas: number; bau: TipoBauApp | null; vitoriasHoje: number; porDia: number; limiteDia: boolean; saldo: number; moedasGanhas: number; baus?: BausSrv }
-export interface RespBauSkin { ok: boolean; saldo: number; moedasGanhas: number; baus: BausSrv; inventario: string[]; item?: string; raridade?: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; repetido?: boolean; moedas?: number; garantido?: boolean; copia?: boolean; copias?: Record<string, number> }
+export interface RespBauSkin { ok: boolean; saldo: number; moedasGanhas: number; baus: BausSrv; inventario: string[]; item?: string; raridade?: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; repetido?: boolean; moedas?: number; garantido?: boolean; copia?: boolean; copias?: Record<string, number>;
+  /** Quando pediu vários de uma vez (`qtd`): um resultado por baú aberto, na ordem do sorteio. */
+  aberturas?: { item: string; raridade: 'comum' | 'raro' | 'epico' | 'mitico' | 'lendario'; repetido: boolean; moedas: number; garantido?: boolean; copia?: boolean }[] }
 export interface Carteira {
   baus?: BausSrv;
   /** Saldo que veio do jogo (só ele compra baú). */
@@ -134,7 +136,9 @@ export const economia = {
   carteira: (token: string) => chamar<Carteira>('GET', '/online/carteira', undefined, token),
   progresso: (token: string, tipo: TipoMissaoCliente, n: number) => chamar<RespProgresso>('POST', '/online/missoes/progresso', { tipo, n }, token),
   bau: (token: string) => chamar<RespBau>('POST', '/online/bau', undefined, token),
-  bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: TipoBauApp) => chamar<RespBauSkin>('POST', `/online/baus/${acao}`, { bau }, token),
+  /** `qtd` só em abrir: abre vários do mesmo tipo de uma vez (para no fim do estoque). */
+  bauSkin: (token: string, acao: 'abrir' | 'comprar', bau: TipoBauApp, qtd?: number) =>
+    chamar<RespBauSkin>('POST', `/online/baus/${acao}`, qtd && qtd > 1 ? { bau, qtd } : { bau }, token),
   vitoriaBot: (token: string, rating: number) => chamar<RespVitoriaBot>('POST', '/online/bots/vitoria', { rating: Math.round(rating) }, token),
   resgatar: (token: string, missaoId: string) => chamar<RespResgate>('POST', '/online/missoes/resgatar', { missaoId }, token),
   coletarPasse: (token: string, degrau: number) => chamar<RespPasse>('POST', '/online/passe/coletar', { degrau }, token),

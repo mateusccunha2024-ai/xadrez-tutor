@@ -10,6 +10,7 @@ import { EVENTOS_SERVIDOR, carregarEconomia, diaBR, eventoAtivo, missoesDeHoje, 
 import { donoDaCompra } from './estorno';
 import { ofertasDaRodada, rodadaDe } from './vitrine';
 import { ehTipoBau, type TipoBau } from './skins';
+import { MAX_ABRIR_VEZ } from './baus';
 import { mercadoStub } from './mercado-do';
 import { PRECO_MAX_LEILAO, precoLeilaoValido, type MercadoDef } from './mercado';
 import { trocasStub } from './trocas-do';
@@ -546,8 +547,11 @@ export async function handleEconomia(
   if ((path === '/online/baus/abrir' || path === '/online/baus/comprar') && metodo === 'POST') {
     const b = await corpo(request);
     if (!b || !ehTipoBau(b.bau)) return falha('corpo_invalido', 400, cors);
-    const eco = path === '/online/baus/abrir' ? await carregarEconomia(env) : null;
-    const r = await doConta(env, eu.id, path.slice('/online/'.length), { bau: b.bau, dia: diaBR(now), ...(eco ? { copias: eco.copias } : {}) });
+    const abrir = path === '/online/baus/abrir';
+    // qtd: abrir vários de uma vez (1 a 99); sem qtd = um só, como nos apps antigos
+    if (abrir && b.qtd !== undefined && !(typeof b.qtd === 'number' && Number.isInteger(b.qtd) && b.qtd >= 1 && b.qtd <= MAX_ABRIR_VEZ)) return falha('corpo_invalido', 400, cors);
+    const eco = abrir ? await carregarEconomia(env) : null;
+    const r = await doConta(env, eu.id, path.slice('/online/'.length), { bau: b.bau, dia: diaBR(now), ...(abrir && b.qtd !== undefined ? { qtd: b.qtd } : {}), ...(eco ? { copias: eco.copias } : {}) });
     if (r.status !== 200) return falha(r.j.codigo, r.status, cors);
     return resp(r.j, 200, cors);
   }
