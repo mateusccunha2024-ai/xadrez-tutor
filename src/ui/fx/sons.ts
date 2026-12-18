@@ -3,7 +3,7 @@
 import { getSettings } from '../../platform/settings';
 
 export interface Nota { freq: number; inicio: number; dur: number; tipo: OscillatorType; vol: number }
-export type SomFx = 'conquista' | 'nivel' | 'bau' | 'combo' | 'vs' | 'vitoria' | 'promocao';
+export type SomFx = 'conquista' | 'nivel' | 'bau' | 'combo' | 'vs' | 'vitoria' | 'promocao' | 'brilhante' | 'mate';
 
 const n = (freq: number, inicio: number, dur: number, tipo: OscillatorType = 'sine', vol = 0.12): Nota => ({ freq, inicio, dur, tipo, vol });
 
@@ -16,6 +16,8 @@ export function notasFx(som: SomFx): Nota[] {
     case 'combo': return [n(880, 0, 0.07), n(1175, 0.07, 0.07), n(1568, 0.14, 0.18)];
     case 'vs': return [n(196, 0, 0.12, 'triangle', 0.12), n(392, 0.14, 0.22, 'triangle', 0.12)];
     case 'vitoria': return [n(659, 0, 0.1), n(784, 0.1, 0.1), n(988, 0.2, 0.1), n(1319, 0.3, 0.32)];
+    case 'brilhante': return [n(1047, 0, 0.09, 'triangle', 0.1), n(1568, 0.09, 0.09, 'triangle', 0.1), n(2093, 0.18, 0.1), n(2637, 0.28, 0.4, 'sine', 0.08)];
+    case 'mate': return [n(392, 0, 0.1, 'triangle', 0.12), n(523, 0.1, 0.1, 'triangle', 0.12), n(784, 0.2, 0.34, 'triangle', 0.11)];
     case 'promocao': return [587, 740, 880, 1175, 1480].map((f, i) => n(f, i * 0.09, i === 4 ? 0.34 : 0.11, 'sine', 0.11));
   }
 }

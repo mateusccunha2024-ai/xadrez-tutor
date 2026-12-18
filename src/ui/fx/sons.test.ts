@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { notasFx, type SomFx } from './sons';
 import { notasDoSom } from '../../screens/train/escolaFx';
 
-const SONS: SomFx[] = ['conquista', 'nivel', 'bau', 'combo', 'vs', 'vitoria', 'promocao'];
+const SONS: SomFx[] = ['conquista', 'nivel', 'bau', 'combo', 'vs', 'vitoria', 'promocao', 'brilhante', 'mate'];
 
 describe('sons das celebrações', () => {
   it.each(SONS)('%s: 2 a 5 notas, volume baixo, curto e em ordem', (s) => {

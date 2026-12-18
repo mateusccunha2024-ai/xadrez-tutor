@@ -2,7 +2,8 @@ import { marcarAula } from '../../progress/aulaHoje';
 import { primeiraVitoria } from '../../platform/metricas';
 import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, ResultadoPalco, Skeleton, Toast, type TipoResultado } from '../../ui';
+import { Board, Button, Card, CoachBubble, EmptyState, EvalBar, IconChesscom, Icone, LanceDestaque, ResultadoPalco, Skeleton, Toast, tocarFx, type TipoResultado } from '../../ui';
+import { destaqueDoLance, type AnaliseAntes, type Destaque } from './destaque';
 import type { PromoPiece } from '../../ui/board-logic';
 import { efeitosPermitidos } from '../../ui/motion';
 import { ESPERA_RESULTADO_MATE } from '../../ui/cinema';
@@ -60,6 +61,10 @@ export default function Play() {
   const refresh = () => bump((n) => n + 1);
   const alive = useRef(true);
   const evalToken = useRef(0);
+  /** Análise da posição na vez do jogador (melhor lance), feita pela barra; serve para o "Lance brilhante". */
+  const analiseVez = useRef<AnaliseAntes | null>(null);
+  const mateMostrado = useRef<{ g: unknown; sim: boolean }>({ g: null, sim: false });
+  const [destaque, setDestaque] = useState<{ k: number; tipo: Destaque; casa: string } | null>(null);
 
   const { query } = useLocation();
   const [opp, setOpp] = useState<Opponent>(() => {
@@ -112,6 +117,7 @@ export default function Play() {
       const engine = await getEngine();
       const r = await engine.analyze(fen, { depth: EVAL_DEPTH, skill: 20 });
       if (!alive.current || token !== evalToken.current || myGen !== g.gen || fen !== g.fen) return;
+      if (g.isPlayerTurn) analiseVez.current = { fen, best: r.bestMove ?? null, scoreCp: r.scoreCp ?? null, mate: r.mate ?? null };
       const w = toWhitePerspective({ scoreCp: r.scoreCp, mate: r.mate }, fen.split(' ')[1] as Side);
       setEv({ pct: evalBarPercent(w.scoreCp, w.mate), label: formatEval(w.scoreCp, w.mate) });
     } catch { /* a barra só fica desatualizada */ }
@@ -334,10 +340,30 @@ export default function Play() {
     const before = g.fen;
     if (!g.playerMove(from, to, promo)) { refresh(); return; }
     evalToken.current++;
+    marcarDestaque(g, before, from + to + (promo ?? ''), to);
     persistDaily(g, true);
     if (g.live && !g.outcome().over) { setTeacher(null); setHint(null); refresh(); void teach(g, before); return; }
     afterMove(g);
   }
+
+  /** Celebra o lance se ele for o melhor do motor e entregar material (ou seguir um mate curto). Só contra bots. */
+  function marcarDestaque(g: PlayGame, before: string, uci: string, casa: string) {
+    const a = analiseVez.current;
+    analiseVez.current = null;
+    if (!a || g.friend) return;
+    if (mateMostrado.current.g !== g) mateMostrado.current = { g, sim: false };
+    const tipo = destaqueDoLance(a, before, uci, mateMostrado.current.sim);
+    if (!tipo) return;
+    if (tipo === 'mate') mateMostrado.current.sim = true;
+    setDestaque({ k: Date.now(), tipo, casa });
+    tocarFx(tipo);
+  }
+
+  useEffect(() => {
+    if (!destaque) return;
+    const t = setTimeout(() => setDestaque(null), 1800);
+    return () => clearTimeout(t);
+  }, [destaque]);
 
   function undo() {
     const g = game;
@@ -591,6 +617,7 @@ export default function Play() {
             highlights={rev.vista ? undefined : highlights}
             onMove={onPlayerMove}
             avisos={!over && !rev.vista}
+            sobre={destaque && !rev.vista ? <LanceDestaque key={destaque.k} tipo={destaque.tipo} casa={destaque.casa} orientacao={orientacao} /> : undefined}
             label={friend ? `Tabuleiro. Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}.` : `Tabuleiro. Você joga de ${game.player === 'w' ? 'brancas' : 'pretas'}.`}
           />
         </DeslizeLances>
