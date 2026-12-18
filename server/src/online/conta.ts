@@ -354,6 +354,14 @@ export class Conta {
         await this.gravar(c);
         return jsonRes({ ok: true });
       }
+      case '/eco/torneio/bau': {
+        // baú do torneio relâmpago (o Ranking já marcou como pego): entra no estoque, fora do limite diário
+        const tipo = b.bau as TipoBau;
+        if (!TIPOS_BAU.includes(tipo)) return jsonRes({ codigo: 'corpo_invalido' }, 400);
+        darPremio(c, tipo);
+        await this.gravar(c);
+        return jsonRes({ baus: resumoBaus(c, '') });
+      }
       case '/eco/baus/dar': {
         // ADM: baús pendentes, fora do limite diário
         const tipo = b.bau as TipoBau;

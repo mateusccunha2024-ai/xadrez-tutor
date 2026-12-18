@@ -8,6 +8,8 @@ import { curtaSemRating, devolverValendo, valeRating } from './par';
 import { notificarConta } from '../push';
 import type { DiariaRef, Fim } from './protocol';
 import { rotuloRitmo } from './protocol';
+import { rankingStub } from '../ranking/ranking';
+import { partidaConta, torneioDoDia } from '../torneio/torneio';
 
 /** Durable Object: uma partida. Estado todo no storage; WebSockets com hibernação (não paga enquanto ninguém joga). */
 export class Game {
@@ -109,6 +111,15 @@ export class Game {
       try { out[cor] = await this.enviarResultado(s, cor); } catch { pend.push(cor); }
     }
     if (pend.length) await this.state.storage.put('pend', pend);
+    // Torneio relâmpago de fim de semana: partida curta valendo, começada na hora do torneio
+    const tor = torneioDoDia(new Date(s.criadoEm - 3 * 3600_000).toISOString().slice(0, 10));
+    const st = rankingStub(env);
+    if (st && partidaConta(tor, s.criadoEm, s.ritmo, valeRating(s), abortada)) {
+      const scoreB = fim.resultado === '1-0' ? 1 : fim.resultado === '0-1' ? 0 : 0.5;
+      try {
+        await st.fetch('https://ranking/torneio/partida', { method: 'POST', body: JSON.stringify({ jogoId: s.id, criadoEm: s.criadoEm, ritmo: s.ritmo, bId: s.brancas.id, pId: s.pretas.id, scoreB }) });
+      } catch { /* torneio fora do ar não atrapalha a partida */ }
+    }
     // Fair Play: só marca para revisão
     if (!abortada && !(TEMPO[s.ritmo]?.dias)) {
       const tempos = s.lances.map((l, i) => ({ cor: (i % 2 === 0 ? 'b' : 'p') as Cor, ms: l.ms, legais: l.legais }));
