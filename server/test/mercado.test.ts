@@ -20,7 +20,7 @@ describe('mercado: regras puras', () => {
     expect(motivoInelegivel({ ...ok, maior13: null }, MERCADO_PADRAO, T)).toBe('idade_nao_informada');
     expect(motivoInelegivel({ ...ok, temEmail: false }, MERCADO_PADRAO, T)).toBe('sem_email');
     expect(motivoInelegivel({ ...ok, temEmail: false }, { ...MERCADO_PADRAO, exigeEmail: false }, T)).toBeNull();
-    expect(motivoInelegivel({ ...ok, nivel: 9 }, MERCADO_PADRAO, T)).toBe('nivel_baixo');
+    expect(motivoInelegivel({ ...ok, nivel: 2 }, MERCADO_PADRAO, T)).toBe('nivel_baixo');
     expect(motivoInelegivel({ ...ok, criadoEm: T - 6 * 86_400_000 }, MERCADO_PADRAO, T)).toBe('conta_nova');
     expect(motivoInelegivel({ ...ok, partidas: 2 }, MERCADO_PADRAO, T)).toBe('poucas_partidas');
     expect(motivoInelegivel({ ...ok, suspenso: true }, MERCADO_PADRAO, T)).toBe('conta_suspensa');

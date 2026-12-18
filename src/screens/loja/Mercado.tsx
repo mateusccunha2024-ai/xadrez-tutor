@@ -1,18 +1,31 @@
-// Mercado entre jogadores: itens da Coleção anunciados por outros jogadores, com preço fixo.
-// O servidor guarda o item enquanto o anúncio está no ar; comprar usa só Gold.
+// Leilão: o mercado entre jogadores, numa tela própria (#/leilao), no jeito dos leilões de servidor.
+// Três abas: Comprar (busca, raridade e ordem, o mais barato primeiro), Vender (os itens que dá para vender, sem
+// sair da tela) e Pedidos (pedidos de compra). O servidor guarda o item enquanto o anúncio está no ar; só Gold.
 // Sem contagem regressiva e sem "últimas unidades": o público tem menores, e nada aqui apressa a compra.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, Card, Icone, Modal, Skeleton, dispararConfete } from '../../ui';
+import { Button, Icone, Modal, Skeleton, dispararConfete } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
-import { economia, normalizarMercado, temConta, type AnuncioSrv, type MercadoSrv, type MeuAnuncioSrv, type RaridadeSkinSrv, type RegrasMercado } from '../../online/economia';
+import { economia, normalizarMercado, temConta, type AnuncioSrv, type MercadoSrv, type MeuAnuncioSrv, type RaridadeSkinSrv } from '../../online/economia';
 import { guardarPosse } from '../../online/posse';
 import { somCompra } from '../../platform/sound';
-import { NOME_RARIDADE, RARIDADES_SKIN, skinPorId } from '../../../server/src/economia/skins';
+import { NOME_RARIDADE, RARIDADES_SKIN, skinPorId, type Skin } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
+import PedidosCompra from './PedidosCompra';
+import VenderMercado from './VenderMercado';
+import { filtrarAnuncios, passosAnunciar, textoRequisitos, type OrdemLeilao } from './leilaoTextos';
 import '../colecao/colecao.css';
 
+export { passosAnunciar, textoRequisitos } from './leilaoTextos';
+
+export type AbaLeilao = 'comprar' | 'vender' | 'pedidos';
+const ABAS: { id: AbaLeilao; nome: string }[] = [
+  { id: 'comprar', nome: 'Comprar' },
+  { id: 'vender', nome: 'Vender' },
+  { id: 'pedidos', nome: 'Pedidos' },
+];
+
 const NOME_ESTADO: Record<MeuAnuncioSrv['estado'], string> = {
-  ativo: 'No ar', vendendo: 'Sendo vendido', vendido: 'Vendido', expirado: 'Voltou para você', cancelado: 'Cancelado',
+  ativo: 'À venda', vendendo: 'Sendo vendido', vendido: 'Vendido', expirado: 'Voltou para você', cancelado: 'Cancelado',
 };
 const dataHora = (ms: number) => {
   const d = new Date(ms);
@@ -20,28 +33,15 @@ const dataHora = (ms: number) => {
 };
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 
-/** Texto de quem ainda não pode usar o mercado (a mensagem do servidor, com as regras para chegar lá). */
-export function textoRequisitos(m: Pick<MercadoSrv, 'regras'>): string {
-  const r = m.regras;
-  return `Para usar o mercado: 13 anos ou mais, nível ${r.nivelMin}, conta com ${r.diasMin} dias${r.partidasMin ? `, ${r.partidasMin} partidas online` : ''}${r.exigeEmail ? ' e e-mail cadastrado' : ''}.`;
-}
-
-/** Passo a passo para anunciar, com as regras que o servidor mandou (taxa, porcentagem e duração). */
-export function passosAnunciar(r: Pick<RegrasMercado, 'taxaAnuncio' | 'taxaPct' | 'duracaoH'>): string[] {
-  return [
-    'Abra a Coleção, na aba Inventário, e toque no item que quer vender.',
-    'Toque em Vender no mercado.',
-    'Escolha o preço em Gold, dentro da faixa que aparece. A média da semana ajuda a decidir.',
-    `Toque em Anunciar. Custa ${fmt(r.taxaAnuncio)} Gold, e o item fica guardado pelo jogo enquanto está à venda.`,
-    `Se alguém comprar, você recebe o preço em Gold, menos ${r.taxaPct}%. Se ninguém comprar em ${r.duracaoH} horas, ou se você cancelar, o item volta para a sua Coleção.`,
-  ];
-}
-
-export default function Mercado({ avisar }: { avisar: (t: string) => void }) {
+export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t: string) => void; abaInicial?: AbaLeilao }) {
   const [m, setM] = useState<MercadoSrv | null>(null);
   const [carregando, setCarregando] = useState(temConta());
+  const [aba, setAba] = useState<AbaLeilao>(abaInicial);
   const [filtro, setFiltro] = useState<RaridadeSkinSrv | 'todas'>('todas');
+  const [busca, setBusca] = useState('');
+  const [ordem, setOrdem] = useState<OrdemLeilao>('barato');
   const [conf, setConf] = useState<AnuncioSrv | null>(null);
+  const [vender, setVender] = useState<Skin | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const gatilho = useRef<HTMLElement | null>(null);
   const vivo = useRef(true);
@@ -54,11 +54,12 @@ export default function Mercado({ avisar }: { avisar: (t: string) => void }) {
       const r = normalizarMercado(await economia.mercado(token));
       if (vivo.current) setM(r);
     } catch {
-      if (vivo.current) setM(null); // mercado fora do ar: some sem alarde (o aviso de conexão da Loja já aparece)
+      if (vivo.current) setM(null);
     }
     if (vivo.current) setCarregando(false);
   };
   useEffect(() => { vivo.current = true; void carregar(); return () => { vivo.current = false; }; }, []);
+  useEffect(() => { setAba(abaInicial); }, [abaInicial]);
 
   const comprar = async (a: AnuncioSrv) => {
     const token = lerConta()?.token;
@@ -98,12 +99,16 @@ export default function Mercado({ avisar }: { avisar: (t: string) => void }) {
     }
   };
 
-  if (!temConta()) return null;
-  if (carregando && !m) return <Skeleton height="120px" label="Carregando o mercado" />;
-  if (!m || !m.aberto) return null;
+  if (!temConta()) return <p class="lj-nota lj-nota--aviso">Entre na sua conta para usar o Leilão. <a href="#/profile">Ir para o Perfil</a>.</p>;
+  if (carregando && !m) return <Skeleton height="160px" label="Carregando o Leilão" />;
+  if (!m) return <p class="lj-nota lj-nota--aviso" role="alert">Não deu para abrir o Leilão agora. <button type="button" class="jx-link lj-link" onClick={() => void carregar()}>Tentar de novo</button>.</p>;
+  if (!m.aberto) return <p class="lj-nota">O Leilão está fechado agora. Volte mais tarde.</p>;
 
   const r = m.regras;
-  const lista = m.anuncios.filter((a) => filtro === 'todas' || a.raridade === filtro);
+  const lista = filtrarAnuncios(m.anuncios, { busca, raridade: filtro, ordem });
+  const meusItens = Object.entries(m.vendiveis).map(([id, n]) => ({ s: skinPorId(id), n })).filter((x): x is { s: Skin; n: number } => !!x.s)
+    .sort((x, y) => RARIDADES_SKIN.indexOf(y.s.r) - RARIDADES_SKIN.indexOf(x.s.r) || x.s.nome.localeCompare(y.s.nome, 'pt-BR'));
+  const ativos = m.meus.filter((a) => a.estado === 'ativo').length;
 
   const cartao = (a: AnuncioSrv) => {
     const s = skinPorId(a.itemId);
@@ -118,7 +123,7 @@ export default function Mercado({ avisar }: { avisar: (t: string) => void }) {
         <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {fmt(a.preco)} Gold</span>
         <span class="lj-mc__de">de {a.apelido}</span>
         {media && <span class="lj-mc__media">Média da semana: {fmt(media.media)}</span>}
-        {!m.podeUsar ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: mercado ainda não liberado para você`}>Comprar</button>
+        {!m.podeUsar ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: Leilão ainda não liberado para você`}>Comprar</button>
           : falta > 0 ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: faltam ${falta} Gold`}>Faltam {fmt(falta)}</button>
             : <button type="button" class="lj-btn lj-btn--comprar" aria-label={`Comprar ${s.nome} de ${a.apelido} por ${a.preco} Gold`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; setConf(a); }}>Comprar</button>}
       </li>
@@ -127,63 +132,131 @@ export default function Mercado({ avisar }: { avisar: (t: string) => void }) {
 
   const sc = conf ? skinPorId(conf.itemId) : undefined;
   return (
-    <Card title="Mercado">
-      <p class="lj-nota">Itens da Coleção anunciados por outros jogadores, com preço fixo. Aqui só vale Gold.</p>
-      <details class="lj-passos" open={m.meus.length === 0}>
-        <summary>Como anunciar um item seu</summary>
-        <ol>{passosAnunciar(r).map((p) => <li key={p}>{p}</li>)}</ol>
-        <p class="lj-nota">Itens presos à conta (presentes e itens comprados com Fragmentos) não vão ao mercado.</p>
-        <a class="lj-btn lj-passos__ir" href="#/colecao?aba=itens">Abrir a Coleção</a>
-      </details>
-      {!m.podeUsar && <p class="lj-msg" role="status">{m.mensagem ?? 'O mercado ainda não está liberado para você.'} {textoRequisitos(m)}</p>}
-      <div class="lj-mc__filtros" role="group" aria-label="Filtrar por raridade">
-        {(['todas', ...RARIDADES_SKIN] as const).map((x) => (
-          <button key={x} type="button" class={`lj-mc__chip${filtro === x ? ' lj-mc__chip--on' : ''}`} aria-pressed={filtro === x} onClick={() => setFiltro(x)}>
-            {x === 'todas' ? 'Todas' : NOME_RARIDADE[x]}
+    <div class="lj-leilao">
+      {!m.podeUsar && <p class="lj-msg" role="status">{m.mensagem ?? 'O Leilão ainda não está liberado para você.'} {textoRequisitos(m)}</p>}
+      <div class="lj-mc__abas" role="tablist" aria-label="Partes do Leilão">
+        {ABAS.map((x) => (
+          <button key={x.id} type="button" role="tab" id={`lj-aba-${x.id}`} aria-selected={aba === x.id} aria-controls={`lj-painel-${x.id}`}
+            class={`lj-mc__aba${aba === x.id ? ' lj-mc__aba--on' : ''}`} onClick={() => setAba(x.id)}>
+            {x.nome}
+            {x.id === 'vender' && ativos > 0 && <span class="lj-mc__conta" aria-label={`${ativos} à venda`}>{ativos}</span>}
+            {x.id === 'pedidos' && m.pedidos.length > 0 && <span class="lj-mc__conta" aria-label={`${m.pedidos.length} pedidos abertos`}>{m.pedidos.length}</span>}
           </button>
         ))}
       </div>
-      {lista.length
-        ? <ul class="lj-grade" aria-label="Anúncios do mercado">{lista.map(cartao)}</ul>
-        : <p class="lj-nota">{m.anuncios.length ? 'Nenhum anúncio dessa raridade agora.' : 'Nenhum anúncio agora. Volte mais tarde ou anuncie um item da sua Coleção.'}</p>}
-      {m.meus.length > 0 && (
-        <section class="lj-mc__meus" aria-label="Seus anúncios">
-          <h3 class="lj-mc__titulo">Seus anúncios</h3>
-          <ul>
-            {m.meus.map((a) => {
-              const s = skinPorId(a.itemId);
-              if (!s) return null;
-              return (
-                <li key={a.id} class="lj-mc__meu">
-                  <Amostra s={s} size={40} />
-                  <span class="lj-mc__meu-txt">
-                    <b>{s.nome}</b> · {fmt(a.preco)} Gold · {NOME_ESTADO[a.estado]}
-                    <small>{a.estado === 'ativo' ? `Fica no ar até ${dataHora(a.expira)}. Se vender, você recebe ${fmt(a.liquido)} Gold.`
-                      : a.estado === 'vendido' ? `Você recebeu ${fmt(a.liquido)} Gold.` : a.estado === 'vendendo' ? 'Alguém está comprando agora.' : 'O item está de volta na sua Coleção.'}</small>
-                  </span>
-                  {a.estado === 'ativo' && <button type="button" class="lj-btn" disabled={ocupado} onClick={() => void cancelar(a)} aria-label={`Cancelar anúncio de ${s.nome}`}>Cancelar</button>}
-                </li>
-              );
-            })}
-          </ul>
+
+      {aba === 'comprar' && (
+        <section id="lj-painel-comprar" role="tabpanel" aria-labelledby="lj-aba-comprar">
+          <div class="lj-mc__busca">
+            <label class="lj-mc__preco">
+              <span class="sr-only">Buscar item pelo nome</span>
+              <input type="search" placeholder="Buscar item pelo nome" value={busca} onInput={(e) => setBusca((e.currentTarget as HTMLInputElement).value)} />
+            </label>
+            <label class="lj-mc__preco lj-mc__ordem">
+              <span class="sr-only">Ordenar</span>
+              <select value={ordem} onChange={(e) => setOrdem((e.currentTarget as HTMLSelectElement).value as OrdemLeilao)}>
+                <option value="barato">Mais barato primeiro</option>
+                <option value="caro">Mais caro primeiro</option>
+                <option value="novos">Mais novos primeiro</option>
+              </select>
+            </label>
+          </div>
+          <div class="lj-mc__filtros" role="group" aria-label="Filtrar por raridade">
+            {(['todas', ...RARIDADES_SKIN] as const).map((x) => (
+              <button key={x} type="button" class={`lj-mc__chip${filtro === x ? ' lj-mc__chip--on' : ''}`} aria-pressed={filtro === x} onClick={() => setFiltro(x)}>
+                {x === 'todas' ? 'Todas' : NOME_RARIDADE[x]}
+              </button>
+            ))}
+          </div>
+          {lista.length
+            ? <ul class="lj-grade" aria-label="Itens à venda">{lista.map(cartao)}</ul>
+            : (
+              <p class="lj-nota">
+                {m.anuncios.length ? 'Nenhum item encontrado com essa busca.' : 'Nenhum item à venda agora.'}{' '}
+                Você pode pedir o item que quer: <button type="button" class="jx-link lj-link" onClick={() => setAba('pedidos')}>fazer um pedido de compra</button>.
+              </p>
+            )}
         </section>
       )}
-      <p class="lj-nota">Na venda, {r.taxaPct}% do preço fica com o jogo; anunciar custa {r.taxaAnuncio} Gold. Cada anúncio fica no ar por {r.duracaoH} horas e, se ninguém comprar, o item volta para você. Até {r.maxAtivos} anúncios por vez e {r.comprasDia} compras por dia.</p>
+
+      {aba === 'vender' && (
+        <section id="lj-painel-vender" role="tabpanel" aria-labelledby="lj-aba-vender">
+          <details class="lj-passos" open={m.meus.length === 0}>
+            <summary>Como vender um item</summary>
+            <ol>{passosAnunciar(r).map((p) => <li key={p}>{p}</li>)}</ol>
+          </details>
+          <h3 class="lj-mc__titulo">Seus itens que dá para vender</h3>
+          {meusItens.length
+            ? (
+              <ul class="lj-grade" aria-label="Seus itens que dá para vender">
+                {meusItens.map(({ s, n }) => (
+                  <li key={s.id} class={`lj-item cl-r-${s.r}`}>
+                    <span class="lj-palco"><Amostra s={s} size={s.tipo === 'hans' ? 84 : 76} /></span>
+                    <span class="lj-item__nome">{s.nome}</span>
+                    <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
+                    <span class="lj-mc__de">{n === 1 ? '1 cópia livre' : `${n} cópias livres`}</span>
+                    {m.medias[s.id] && <span class="lj-mc__media">Média da semana: {fmt(m.medias[s.id].media)}</span>}
+                    <button type="button" class="lj-btn lj-btn--comprar" disabled={!m.podeUsar} aria-label={`Vender ${s.nome}`} onClick={() => setVender(s)}>Vender</button>
+                  </li>
+                ))}
+              </ul>
+            )
+            : <p class="lj-nota">Nenhum item seu pode ir ao Leilão agora. Itens novos chegam pelos baús.</p>}
+          <p class="lj-nota">Itens presos à conta (presentes e itens comprados com Fragmentos) não aparecem aqui. Itens comprados no Leilão esperam {r.esperaH} horas para ser vendidos de novo.</p>
+          {m.meus.length > 0 && (
+            <section class="lj-mc__meus" aria-label="Seus anúncios">
+              <h3 class="lj-mc__titulo">Seus anúncios</h3>
+              <ul>
+                {m.meus.map((a) => {
+                  const s = skinPorId(a.itemId);
+                  if (!s) return null;
+                  return (
+                    <li key={a.id} class="lj-mc__meu">
+                      <Amostra s={s} size={40} />
+                      <span class="lj-mc__meu-txt">
+                        <b>{s.nome}</b> · {fmt(a.preco)} Gold · {NOME_ESTADO[a.estado]}
+                        <small>{a.estado === 'ativo' ? `À venda até ${dataHora(a.expira)}. Se vender, você recebe ${fmt(a.liquido)} Gold.`
+                          : a.estado === 'vendido' ? `Você recebeu ${fmt(a.liquido)} Gold.` : a.estado === 'vendendo' ? 'Alguém está comprando agora.' : 'O item está de volta na sua Coleção.'}</small>
+                      </span>
+                      {a.estado === 'ativo' && <button type="button" class="lj-btn" disabled={ocupado} onClick={() => void cancelar(a)} aria-label={`Cancelar anúncio de ${s.nome}`}>Cancelar</button>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </section>
+      )}
+
+      {aba === 'pedidos' && (
+        <section id="lj-painel-pedidos" role="tabpanel" aria-labelledby="lj-aba-pedidos">
+          <PedidosCompra m={m} avisar={avisar} recarregar={() => void carregar()} verAnuncio={(a) => { setAba('comprar'); setConf(a); }} />
+        </section>
+      )}
+
+      <p class="lj-nota">Na venda, {r.taxaPct}% do preço fica com o jogo; anunciar ou pedir custa {r.taxaAnuncio} Gold. Anúncios e pedidos ficam abertos por {r.duracaoH} horas. Até {r.maxAtivos} anúncios e {r.maxAtivos} pedidos por vez, e {r.comprasDia} compras por dia.</p>
+
+      {vender && <VenderMercado s={vender} onClose={() => setVender(null)} onAnunciado={(res, texto) => {
+        guardarPosse({ moedas: res.saldo, moedasGanhas: res.moedasGanhas, inventario: res.inventario });
+        setVender(null);
+        avisar(texto);
+        void carregar();
+      }} />}
       {conf && sc && (
         <Modal title="Confirmar compra" onClose={() => { if (!ocupado) setConf(null); }}
           actions={<>
             <Button variant="ghost" disabled={ocupado} onClick={() => setConf(null)}>Cancelar</Button>
-            <Button disabled={ocupado} onClick={() => void comprar(conf)}>{ocupado ? 'Comprando…' : `Comprar por ${fmt(conf.preco)} Gold`}</Button>
+            <Button disabled={ocupado || !m.podeUsar || m.moedasGanhas < conf.preco} onClick={() => void comprar(conf)}>{ocupado ? 'Comprando…' : `Comprar por ${fmt(conf.preco)} Gold`}</Button>
           </>}>
           <div class="lj-conf">
             <Amostra s={sc} size={120} />
             <p><b>{sc.nome}</b> · {NOME_RARIDADE[conf.raridade]} · de {conf.apelido}</p>
             <p>Custa {fmt(conf.preco)} Gold. Você tem {fmt(m.moedasGanhas)}; depois da compra: {fmt(Math.max(0, m.moedasGanhas - conf.preco))}.</p>
             {m.medias[conf.itemId] && <p class="lj-nota">Esse item foi vendido {m.medias[conf.itemId].vendas === 1 ? '1 vez' : `${m.medias[conf.itemId].vendas} vezes`} nos últimos 7 dias, por {fmt(m.medias[conf.itemId].media)} Gold em média.</p>}
-            <p class="lj-nota">Itens comprados no mercado podem ser anunciados de novo {r.esperaH} horas depois.</p>
+            <p class="lj-nota">Itens comprados no Leilão podem ser vendidos de novo {r.esperaH} horas depois.</p>
           </div>
         </Modal>
       )}
-    </Card>
+    </div>
   );
 }

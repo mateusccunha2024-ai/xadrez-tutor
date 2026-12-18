@@ -17,13 +17,16 @@ export interface Tela {
 }
 
 export interface Barra { ordem: string[]; fora: string[] }
-export const ITENS_BARRA = ['home', 'train', 'aberturas', 'play', 'rankings', 'colecao', 'profile'];
-// cabem 6 num celular de 360px: o Perfil começa no "Mais" (tem cartão próprio lá em cima)
-export const barraPadrao = (): Barra => ({ ordem: [...ITENS_BARRA], fora: ['profile'] });
+export const ITENS_BARRA = ['home', 'train', 'aberturas', 'play', 'rankings', 'colecao', 'leilao', 'profile'];
+/** Cabem 6 num celular de 360px. */
+export const MAX_NA_BARRA = 6;
+// o Perfil começa no "Mais" (tem cartão próprio lá em cima) e as Aberturas também (estão em Treinar)
+export const barraPadrao = (): Barra => ({ ordem: [...ITENS_BARRA], fora: ['aberturas', 'profile'] });
 
 /** Ids desconhecidos saem, itens que faltam voltam ao fim e o Início nunca é escondido. */
 export function parseBarra(v: unknown): Barra {
   const j = (v && typeof v === 'object' ? v : {}) as Partial<Barra>;
+  if (!Array.isArray(j.ordem) && !Array.isArray(j.fora)) return barraPadrao(); // nada salvo ainda
   const lista = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((i): i is string => ITENS_BARRA.includes(i as string)))] : []);
   const ordem = lista(j.ordem);
   // quem já tinha salvo a barra antes da Coleção: ela entra antes do Perfil, não no fim
@@ -35,6 +38,13 @@ export function parseBarra(v: unknown): Barra {
     if (!fora.includes('profile')) fora.push('profile');
   }
   if (!ordem.length) return { ...barraPadrao(), fora };
+  // barra salva antes do Leilão: ele entra logo depois da Coleção; se a barra passar de 6, as Aberturas vão
+  // para o "Mais" (se já estavam lá, o Leilão é que vai)
+  if (!ordem.includes('leilao')) {
+    ordem.splice(ordem.includes('colecao') ? ordem.indexOf('colecao') + 1 : ordem.length, 0, 'leilao');
+    const completa = [...ordem, ...ITENS_BARRA.filter((i) => !ordem.includes(i))];
+    if (completa.filter((i) => !fora.includes(i)).length > MAX_NA_BARRA) fora.push(fora.includes('aberturas') ? 'leilao' : 'aberturas');
+  }
   return { ordem: [...ordem, ...ITENS_BARRA.filter((i) => !ordem.includes(i))], fora };
 }
 

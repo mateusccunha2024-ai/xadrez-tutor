@@ -40,6 +40,8 @@ export const IconBook = mk(<><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2
 export const IconRepeat = mk(<><path d="M17 2.5l3 3-3 3M4 11.5v-1a5 5 0 0 1 5-5h11" /><path d="M7 21.5l-3-3 3-3M20 12.5v1a5 5 0 0 1-5 5H4" /></>);
 export const IconEye = mk(<><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>);
 export const IconColecao = mk(<><path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v9H3z" /><path d="M3 11h18M10 9.5h4v5h-4z" /></>);
+// martelo de leilão
+export const IconLeilao = mk(<><path d="M13.5 3.5l7 7M10.5 6.5l7 7M12 5l-3.5 3.5 7 7L19 12" /><path d="M10.5 12.5L3.5 19.5l1 1 7-7M3 21.5h9" /></>);
 export const IconTrophy = mk(<><path d="M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M9 17.5h6V21H9z" /></>);
 export const IconTrend = mk(<><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>);
 export const IconBolt = mk(<path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z" />);

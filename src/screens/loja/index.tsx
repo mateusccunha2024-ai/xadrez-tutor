@@ -1,9 +1,9 @@
 // Loja: duas moedas. Gold é ganho jogando e é a única que circula entre jogadores; Fragmentos são comprados na Play e
 // valem só na Loja do jogo. Itens da Loja aceitam as duas (Fragmentos primeiro). Preço fixo e visível, confirmação
 // antes de comprar. A posse vem do servidor (inventário); sem conta a Loja é só para ver.
-// Ordem: Loja do jogo (vitrine e seções fixas), Comprar Fragmentos e a seção única Entre jogadores (mercado, trocas, envio).
+// Ordem: Loja do jogo (vitrine e seções fixas), Comprar Fragmentos e a seção única Entre jogadores (link para o Leilão, trocas, envio).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Button, Card, Icone, Modal, Mascot, Skeleton, dispararConfete } from '../../ui';
+import { Button, Card, Icone, IconLeilao, Modal, Mascot, Skeleton, dispararConfete } from '../../ui';
 import { boardCss } from '../../ui/boards';
 import { boardImage, getTheme } from '../../ui/themes';
 import { earnedPrizes } from '../../ui/collection';
@@ -22,7 +22,6 @@ import { ContadorMoedas, useSaldos } from './ContadorMoedas';
 import { textoDepois, textoPagamento } from './pagamento';
 import CompraMoedas from './CompraMoedas';
 import Vitrine from './Vitrine';
-import Mercado from './Mercado';
 import Trocas from './Trocas';
 import Envio from './Envio';
 import { SECOES, catalogoLocal, estadoItem, montarVitrine, possuido, textoCompra, type ItemVenda } from './catalogo';
@@ -181,7 +180,7 @@ export default function Loja() {
       <details class="lj-passos lj-moedas-info">
         <summary>Gold e Fragmentos: qual é a diferença?</summary>
         <ul>
-          <li><b>Gold</b> você ganha jogando: missões, baú diário, vitórias e desmanche. Compra tudo da Loja, abre baús e é a moeda entre jogadores (mercado e envio).</li>
+          <li><b>Gold</b> você ganha jogando: missões, baú diário, vitórias e desmanche. Compra tudo da Loja, abre baús e é a moeda entre jogadores (Leilão, trocas e envio).</li>
           <li><b>Fragmentos</b> são comprados na Google Play. Compram tudo da Loja do jogo, mas ficam só com você: não vão para outros jogadores e não abrem baús.</li>
           <li>Numa compra da Loja, os Fragmentos são usados primeiro e o Gold completa o que faltar. Você vê antes de confirmar.</li>
         </ul>
@@ -206,8 +205,12 @@ export default function Loja() {
       {logado && (
         <section class="lj-sec lj-entre" aria-labelledby="lj-entre">
           <h2 id="lj-entre" class="hub-sec__h" tabIndex={-1}>Entre jogadores</h2>
-          <p class="lj-nota">Tudo o que passa de um jogador para outro fica aqui, e só com Gold: anunciar e comprar itens no mercado, trocar itens com amigos e enviar Gold. Fragmentos não circulam entre contas.</p>
-          <Mercado avisar={setMsg} />
+          <p class="lj-nota">Tudo o que passa de um jogador para outro é só com Gold: comprar e vender no Leilão, trocar itens com amigos e enviar Gold. Fragmentos não circulam entre contas.</p>
+          <a class="lj-leilao-link" href="#/leilao">
+            <IconLeilao />
+            <span><b>Leilão</b><small>Compre e venda itens com outros jogadores, ou peça um item pelo preço que você quer pagar.</small></span>
+            <span aria-hidden="true">›</span>
+          </a>
           <Trocas avisar={setMsg} />
           <Envio avisar={setMsg} />
         </section>

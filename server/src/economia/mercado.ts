@@ -6,6 +6,8 @@
  * - O item anunciado sai da coleção do vendedor na hora (custódia) e volta se o anúncio for cancelado ou expirar.
  * - Só cópias livres vão ao mercado (nunca item preso à conta) e só moedas GANHAS compram ou pagam a taxa de anúncio.
  * - O vendedor recebe o preço menos a taxa (a taxa some do jogo). Item comprado espera `esperaH` horas para ser revendido.
+ * - Pedido de compra: quem quer um item oferece Gold; o Gold sai da conta na hora (fica guardado) e volta se o pedido
+ *   for cancelado ou vencer. Quem tem o item entrega uma cópia livre e recebe o preço menos a taxa, como numa venda.
  * - Cada passo tem um id de operação: repetir o mesmo passo não cobra nem entrega de novo, e `resolver` fecha um passo
  *   que não chegou (o DO usa isso para consertar uma venda que caiu no meio).
  */
@@ -50,18 +52,19 @@ export const MERCADO_PADRAO: MercadoDef = {
   comprasDia: 10,
   esperaH: 72,
   faixas: { comum: { min: 50, max: 300 }, raro: { min: 150, max: 900 }, epico: { min: 400, max: 2400 }, mitico: { min: 1000, max: 6000 }, lendario: { min: 2500, max: 15000 } },
-  nivelMin: 10,
+  nivelMin: 3,
   diasMin: 7,
   partidasMin: 3,
   exigeEmail: true,
 };
 
-export type TipoOp = 'res' | 'pag' | 'rec' | 'dev' | 'x';
+/** res/pag/rec/dev: anúncio. gua/ent/col/reb: pedido de compra (guardar o Gold, entregar, receber o item, reembolsar). */
+export type TipoOp = 'res' | 'pag' | 'rec' | 'dev' | 'gua' | 'ent' | 'col' | 'reb' | 'x';
 export interface OpMercado { id: string; t: TipoOp; em: number }
 export interface MercadoRec { ops: OpMercado[]; espera?: { item: string; ate: number }[]; dia?: string; compras?: number }
 
 export const MAX_OPS = 300;
-export const OP_RE = /^[rpvd]:[a-z0-9]{6,32}(:\d{1,4})?$/;
+export const OP_RE = /^[rpvdgecb]:[a-z0-9]{6,32}(:\d{1,4})?$/;
 
 const falha = (codigo: string, status = 409): Falha => ({ ok: false, codigo, status });
 const inteiro = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
@@ -195,6 +198,84 @@ export function devolver(c: EcoCampos & { mercado?: MercadoRec }, op: string, it
   }
   anotar(m, op, 'dev', now);
   return { ok: true, repetida: false, moedas };
+}
+
+/** Pedido de compra: guarda o Gold da oferta (e cobra a taxa de pedido) na conta de quem pede. Conta como compra do dia. */
+export function guardarOferta(
+  c: EcoCampos & { mercado?: MercadoRec }, op: string, itemId: string, preco: number, taxa: number,
+  o: { comprasDia: number; maxPorItem: number; dia: string }, now: number,
+): { ok: true; repetida: boolean } | Falha {
+  const m = recDe(c);
+  const ja = opDe(m, op);
+  if (ja) return ja.t === 'gua' ? { ok: true, repetida: true } : falha('operacao_encerrada');
+  if (!skinPorId(itemId)) return falha('item_inexistente', 404);
+  if (!inteiro(preco, 1, 1_000_000) || !inteiro(taxa, 0, 1_000_000)) return falha('quantia_invalida', 400);
+  if (m.dia !== o.dia) { m.dia = o.dia; m.compras = 0; }
+  if ((m.compras ?? 0) >= o.comprasDia) return falha('limite_compras', 429);
+  if (totalDe(c, itemId) >= 1 + Math.max(0, o.maxPorItem)) return falha('ja_tem'); // não cabe mais uma cópia
+  const total = preco + taxa;
+  if (moedasGanhas(c) < total) return falha(saldoDe(c) >= total ? 'so_moedas_ganhas' : 'saldo_insuficiente', 402);
+  const t = debitarGanhas(c, taxa, `mercado:pedidotaxa:${itemId}`, now);
+  if (!t.ok) return t;
+  const d = debitarGanhas(c, preco, `mercado:pedido:${itemId}`, now);
+  if (!d.ok) return d; // não acontece: o total foi conferido acima
+  m.compras = (m.compras ?? 0) + 1;
+  anotar(m, op, 'gua', now);
+  return { ok: true, repetida: false };
+}
+
+/** Quem atende um pedido: tira uma cópia livre do item e recebe o valor líquido, no mesmo passo. */
+export function entregar(c: EcoCampos & { mercado?: MercadoRec }, op: string, itemId: string, valor: number, now: number): { ok: true; repetida: boolean } | Falha {
+  const m = recDe(c);
+  const ja = opDe(m, op);
+  if (ja) return ja.t === 'ent' ? { ok: true, repetida: true } : falha('operacao_encerrada');
+  if (!skinPorId(itemId)) return falha('item_inexistente', 404);
+  if (!inteiro(valor, 0, 1_000_000)) return falha('quantia_invalida', 400);
+  if (totalDe(c, itemId) === 0) return falha('nao_tem');
+  if (livresDe(c, itemId) < 1) return falha(presoDe(c, itemId) ? 'item_preso' : 'nao_tem');
+  if (vendiveisDe(c, itemId, now) < 1) return falha('item_em_espera');
+  const antes = { inventario: c.inventario, copias: c.copias };
+  const t = tirarCopias(c, itemId, 1);
+  if (!t.ok) return t;
+  if (valor > 0) {
+    const r = creditar(c, valor, `mercado:venda:${itemId}`, now);
+    if (!r.ok) { c.inventario = antes.inventario; c.copias = antes.copias; if (!c.copias) delete c.copias; return r; }
+  }
+  anotar(m, op, 'ent', now);
+  return { ok: true, repetida: false };
+}
+
+/** Quem pediu recebe a cópia entregue (com a espera de revenda). Sem espaço na coleção, vira o valor do desmanche. */
+export function receberPedido(c: EcoCampos & { mercado?: MercadoRec }, op: string, itemId: string, esperaH: number, now: number): { ok: true; repetida: boolean; moedas: number } | Falha {
+  const m = recDe(c);
+  const ja = opDe(m, op);
+  if (ja) return ja.t === 'col' ? { ok: true, repetida: true, moedas: 0 } : falha('operacao_encerrada');
+  const s = skinPorId(itemId);
+  if (!s) return falha('item_inexistente', 404);
+  if (!inteiro(esperaH, 0, 720)) return falha('quantia_invalida', 400);
+  let moedas = 0;
+  if (darCopia(c, itemId, MAX_COPIAS_ITEM).ok) marcarEspera(c, itemId, esperaH, now);
+  else {
+    moedas = MOEDAS_DESMANCHE[s.r];
+    const r = creditar(c, moedas, `mercado:devolucao:${itemId}`, now);
+    if (!r.ok) return r;
+  }
+  anotar(m, op, 'col', now);
+  return { ok: true, repetida: false, moedas };
+}
+
+/** Pedido cancelado ou vencido: o Gold guardado volta (a taxa de pedido não volta). */
+export function reembolsar(c: EcoCampos & { mercado?: MercadoRec }, op: string, valor: number, itemId: string, now: number): { ok: true; repetida: boolean } | Falha {
+  const m = recDe(c);
+  const ja = opDe(m, op);
+  if (ja) return ja.t === 'reb' ? { ok: true, repetida: true } : falha('operacao_encerrada');
+  if (!inteiro(valor, 0, 1_000_000)) return falha('quantia_invalida', 400);
+  if (valor > 0) {
+    const r = creditar(c, valor, `mercado:reembolso:${itemId}`, now);
+    if (!r.ok) return r;
+  }
+  anotar(m, op, 'reb', now);
+  return { ok: true, repetida: false };
 }
 
 /** Diz se um passo já foi feito; se não foi, fecha-o (um pedido atrasado com esse id passa a ser recusado). */

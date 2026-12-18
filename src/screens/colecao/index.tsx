@@ -95,7 +95,7 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: 
       {meu && extras > 0 && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar 1 cópia ({valor} Gold)</Button>}
       {meu && extras > 1 && <Button variant="ghost" onClick={() => setConfirmar(extras)}>Desmanchar as {extras} cópias ({valor * extras} Gold)</Button>}
       {podeItem && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar ({valor} Gold)</Button>}
-      {meu && (extras > 0 || podeItem) && <Button variant="ghost" onClick={onVender}>Vender no mercado</Button>}
+      {meu && (extras > 0 || podeItem) && <Button variant="ghost" onClick={onVender}>Vender no Leilão</Button>}
       <Button onClick={onClose}>Fechar</Button>
     </>}>
       <div class={`cl-item cl-item--detalhe cl-r-${s.r}${meu ? '' : ' cl-item--falta'} cl-detalhe`}>
@@ -378,7 +378,7 @@ export default function Colecao() {
               const gold = Math.min(total, ganhas ?? total);
               return <p>Gold: <b>{gold.toLocaleString('pt-BR')}</b> · Fragmentos: <b>{(total - gold).toLocaleString('pt-BR')}</b></p>;
             })()}
-            <p class="cl-nota">Gold você ganha jogando: abre baús, compra na Loja e no mercado, e pode ser enviado a outros jogadores. Fragmentos são comprados na Play e compram tudo da Loja do jogo, mas ficam só com você.</p>
+            <p class="cl-nota">Gold você ganha jogando: abre baús, compra na Loja e no Leilão, e pode ser enviado a outros jogadores. Fragmentos são comprados na Play e compram tudo da Loja do jogo, mas ficam só com você.</p>
             <Button variant="secondary" href="#/loja">Abrir a Loja</Button>
           </Card>
           <CompraMoedas pacotes={null} />

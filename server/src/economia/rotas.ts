@@ -114,31 +114,38 @@ async function idadeDe(env: Env, id: string): Promise<boolean | null> {
 /** Mensagem dos códigos do mercado (alguns citam a regra atual). */
 function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = {}): string {
   switch (codigo) {
-    case 'mercado_fechado': return 'O mercado está fechado agora.';
-    case 'menor_de_13': return 'O mercado é só para quem tem 13 anos ou mais.';
-    case 'idade_nao_informada': return 'Informe sua idade no perfil para usar o mercado.';
-    case 'sem_email': return 'Cadastre um e-mail na sua conta para usar o mercado.';
-    case 'nivel_baixo': return `O mercado abre no nível ${d.nivelMin}.`;
-    case 'conta_nova': return `O mercado abre quando sua conta tiver ${d.diasMin} dias.`;
-    case 'poucas_partidas': return `Jogue ${d.partidasMin} partidas online para usar o mercado.`;
+    case 'mercado_fechado': return 'O Leilão está fechado agora.';
+    case 'menor_de_13': return 'O Leilão é só para quem tem 13 anos ou mais.';
+    case 'idade_nao_informada': return 'Informe sua idade no perfil para usar o Leilão.';
+    case 'sem_email': return 'Cadastre um e-mail na sua conta para usar o Leilão.';
+    case 'nivel_baixo': return `O Leilão abre no nível ${d.nivelMin}.`;
+    case 'conta_nova': return `O Leilão abre quando sua conta tiver ${d.diasMin} dias.`;
+    case 'poucas_partidas': return `Jogue ${d.partidasMin} partidas online para usar o Leilão.`;
     case 'conta_suspensa': return 'Sua conta está suspensa.';
-    case 'so_moedas_ganhas': return 'No mercado só vale Gold, a moeda ganha jogando.';
-    case 'item_em_espera': return `Item comprado no mercado pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
-    case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao mercado.';
+    case 'so_moedas_ganhas': return 'No Leilão só vale Gold, a moeda ganha jogando.';
+    case 'item_em_espera': return `Item comprado no Leilão pode ser anunciado de novo ${d.esperaH} horas depois da compra.`;
+    case 'item_preso': return 'Esse item está preso à sua conta e não pode ir ao Leilão.';
     case 'preco_fora_da_faixa': return `O preço precisa ficar entre ${extra.faixa?.min ?? '?'} e ${extra.faixa?.max ?? '?'} Gold.`;
     case 'limite_anuncios': return `Você já tem ${d.maxAtivos} anúncios no ar.`;
-    case 'limite_compras': return `Você já fez ${d.comprasDia} compras no mercado hoje. Volte amanhã!`;
-    case 'mercado_cheio': return 'O mercado está lotado agora. Tente mais tarde.';
+    case 'limite_compras': return `Você já fez ${d.comprasDia} compras no Leilão hoje. Volte amanhã!`;
+    case 'mercado_cheio': return 'O Leilão está lotado agora. Tente mais tarde.';
     case 'anuncio_indisponivel': return 'Esse anúncio não está mais disponível.';
     case 'anuncio_inexistente': return 'Anúncio não encontrado.';
     case 'proprio_anuncio': return 'Esse anúncio é seu.';
     case 'ja_tem': return 'Esse item já é seu.';
-    case 'tente_de_novo': return 'O mercado demorou para responder. Confira em alguns minutos se deu certo.';
+    case 'tente_de_novo': return 'O Leilão demorou para responder. Confira em alguns minutos se deu certo.';
+    case 'limite_pedidos': return `Você já tem ${d.maxAtivos} pedidos de compra abertos.`;
+    case 'pedido_repetido': return 'Você já tem um pedido aberto para esse item.';
+    case 'pedido_indisponivel': return 'Esse pedido não está mais aberto.';
+    case 'pedido_inexistente': return 'Pedido não encontrado.';
+    case 'proprio_pedido': return 'Esse pedido é seu.';
+    case 'ja_a_venda': return `Esse item já está à venda por ${extra.anuncio?.preco ?? '?'} Gold. Compre o anúncio em vez de pedir.`;
+    case 'nao_tem': return 'Você não tem uma cópia livre desse item.';
     default: return MSGS[codigo] ?? codigo;
   }
 }
 const falhaMercado = (codigo: string, status: number, d: MercadoDef, cors: Cors, extra: Record<string, any> = {}) =>
-  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.faixa ? { faixa: extra.faixa } : {}) }, status, cors);
+  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.faixa ? { faixa: extra.faixa } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}) }, status, cors);
 
 /** Regras do mercado que o app mostra. */
 const regrasMercado = (d: MercadoDef) => ({
@@ -176,7 +183,7 @@ function msgTrocas(codigo: string, d: TrocasDef): string {
     case 'sem_fichas': return 'Você está sem fichas de troca. Ganhe mais nas missões da semana e na Liga.';
     case 'nao_tem': return 'Você não tem mais esse item.';
     case 'item_preso': return 'Esse item está preso à sua conta e não pode ser trocado.';
-    case 'item_em_espera': return `Item recebido em troca ou comprado no mercado pode ser trocado ${d.esperaH} horas depois.`;
+    case 'item_em_espera': return `Item recebido em troca ou comprado no Leilão pode ser trocado ${d.esperaH} horas depois.`;
     case 'troca_desequilibrada': return `Os dois lados precisam valer o mesmo (${d.proporcao} Comuns valem 1 Raro).`;
     case 'proposta_aberta': return 'Você já tem uma proposta aberta com esse amigo.';
     case 'limite_propostas': return `Você já tem ${d.maxAbertas} propostas abertas.`;
@@ -352,7 +359,7 @@ export async function handleEconomia(
       return resp({
         aberto: d.ativa, regras: regrasMercado(d), podeUsar: motivo === null, motivo, mensagem: motivo ? msgMercado(motivo, d) : null,
         comprasHoje: e.j.comprasHoje, vendiveis: e.j.vendiveis, saldo: e.j.saldo, moedasGanhas: e.j.moedasGanhas,
-        anuncios: l.j.anuncios, meus: l.j.meus, medias: l.j.medias,
+        anuncios: l.j.anuncios, meus: l.j.meus, medias: l.j.medias, pedidos: l.j.pedidos ?? [], meusPedidos: l.j.meusPedidos ?? [],
       }, 200, cors);
     }
     if (metodo !== 'POST') return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
@@ -369,6 +376,15 @@ export async function handleEconomia(
     } else if (path === '/online/mercado/cancelar') {
       if (typeof b.anuncioId !== 'string' || !ID_ANUNCIO_RE.test(b.anuncioId)) return falha('corpo_invalido', 400, cors);
       r = await mercadoDo(env, 'cancelar', { vendedor: eu.id, anuncioId: b.anuncioId });
+    } else if (path === '/online/mercado/pedir') {
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId) || typeof b.preco !== 'number' || !Number.isInteger(b.preco)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'pedir', { comprador: eu.id, apelido: eu.apelido, itemId: b.itemId, preco: b.preco, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, dia: diaBR(now), copias: eco.copias });
+    } else if (path === '/online/mercado/atender') {
+      if (typeof b.pedidoId !== 'string' || !ID_ANUNCIO_RE.test(b.pedidoId)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'atender', { vendedor: eu.id, pedidoId: b.pedidoId, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel });
+    } else if (path === '/online/mercado/cancelar-pedido') {
+      if (typeof b.pedidoId !== 'string' || !ID_ANUNCIO_RE.test(b.pedidoId)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'cancelar-pedido', { comprador: eu.id, pedidoId: b.pedidoId });
     } else return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
     if (r.status !== 200) return falhaMercado(r.j?.codigo ?? 'erro_interno', r.status || 502, d, cors, r.j ?? {});
     const { repetida: _r, ...resto } = r.j;
