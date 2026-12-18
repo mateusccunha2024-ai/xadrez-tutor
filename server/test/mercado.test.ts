@@ -4,6 +4,7 @@ import { CHAVE_ECONOMIA, PADRAO, validarEconomia } from '../src/economia/catalog
 import { devolver, liquidoDe, MERCADO_PADRAO, mercadoDoCorpo, motivoInelegivel, pagar, PRECO_MAX_LEILAO, precoLeilaoValido, receber, reservar, resolver, vendiveisDe, type Perfil } from '../src/economia/mercado';
 import { GUARDAR_MS, Mercado, TRAVA_MS } from '../src/economia/mercado-do';
 import { SKINS } from '../src/economia/skins';
+import { DURACAO_LOTE_MS, incremento, minimoLance, novoFim, PRORROGA_MS } from '../src/economia/lances';
 import { handle, jsonRes, MemDO, mkDeps, mkEnvOnline, type MemKV } from './helpers';
 
 const T = Date.UTC(2026, 11, 17, 13);
@@ -296,5 +297,70 @@ describe('mercado: rotas', () => {
     expect((await s.req('GET', '/online/mercado', undefined, ana.token)).j).toMatchObject({ aberto: false, podeUsar: false, motivo: 'mercado_fechado' });
     s.env.MERCADO = undefined;
     expect((await s.req('GET', '/online/mercado', undefined, ana.token)).status).toBe(503);
+  });
+});
+
+describe('leilão com lances', () => {
+  it('regras puras: lance mínimo sobe 5% e lance no fim empurra o relógio', () => {
+    expect(minimoLance(100)).toBe(100);
+    expect(minimoLance(100, 100)).toBe(105);
+    expect(minimoLance(1, 10)).toBe(11);
+    expect(incremento(1)).toBe(1);
+    expect(novoFim(T + 3_600_000, T)).toBe(T + 3_600_000);
+    expect(novoFim(T + 60_000, T)).toBe(T + PRORROGA_MS);
+  });
+
+  it('lances: o Gold fica guardado, quem foi coberto recebe de volta e o vencedor leva o item no fim', async () => {
+    const s = await setup();
+    const ana = await s.conta('Ana_L', { moedas: 20, inventario: [RARO] });
+    const bia = await s.conta('Bia_L', { moedas: 1000 });
+    const caio = await s.conta('Caio_L', { moedas: 1000 });
+    const l = await s.req('POST', '/online/mercado/leiloar', { itemId: RARO, inicial: 100 }, ana.token);
+    expect(l).toMatchObject({ status: 200, j: { ok: true, lote: { itemId: RARO, inicial: 100, lance: null, minimo: 100, estado: 'ativo', fim: T + DURACAO_LOTE_MS }, inventario: [] } });
+    const id = l.j.lote.id;
+    expect((await s.req('GET', '/online/mercado', undefined, bia.token)).j.lotes).toEqual([expect.objectContaining({ id, apelido: 'Ana_L', minimo: 100 })]);
+    expect((await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 100 }, ana.token)).j.codigo).toBe('proprio_lote');
+    expect((await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 99 }, bia.token)).j).toMatchObject({ codigo: 'lance_baixo', minimo: 100 });
+    expect(await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 100 }, bia.token)).toMatchObject({ status: 200, j: { lote: { lance: 100, minimo: 105, situacao: 'ganhando' }, saldo: 900 } });
+    expect((await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 200 }, bia.token)).j.codigo).toBe('ja_ganhando');
+    expect((await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 104 }, caio.token)).j.codigo).toBe('lance_baixo');
+    expect(await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 150 }, caio.token)).toMatchObject({ status: 200, j: { saldo: 850 } });
+    expect(s.rec(bia.id).moedas).toBe(1000); // o Gold voltou
+    expect((await s.req('GET', '/online/mercado', undefined, bia.token)).j.lotes[0]).toMatchObject({ situacao: 'coberto', meuLance: 100, lance: 150 });
+    expect((await s.req('POST', '/online/mercado/cancelar-lote', { loteId: id }, ana.token)).j.codigo).toBe('lote_com_lance');
+    // lance nos últimos minutos empurra o fim
+    s.t.now = T + DURACAO_LOTE_MS - 60_000;
+    await s.req('POST', '/online/mercado/lance', { loteId: id, valor: 200 }, bia.token);
+    expect(s.rec(caio.id).moedas).toBe(1000);
+    expect(s.mercado.estado('global').alarme).toBe(s.t.now + PRORROGA_MS);
+    s.t.now += PRORROGA_MS;
+    await s.alarme();
+    expect(s.rec(bia.id)).toMatchObject({ moedas: 800, inventario: [RARO] });
+    expect(s.rec(ana.id).moedas).toBe(15 + 180);
+    const vb = (await s.req('GET', '/online/mercado', undefined, bia.token)).j;
+    expect(vb.lotes).toEqual([]);
+    expect(vb.lancesFechados).toEqual([expect.objectContaining({ id, situacao: 'venceu', estado: 'encerrado' })]);
+    expect(vb.medias[RARO]).toMatchObject({ media: 200, vendas: 1 });
+    expect((await s.req('GET', '/online/mercado', undefined, caio.token)).j.lancesFechados[0].situacao).toBe('perdeu');
+    expect((await s.req('GET', '/online/mercado', undefined, ana.token)).j.meusLotes[0]).toMatchObject({ estado: 'encerrado', liquido: 180 });
+  });
+
+  it('sem lances o item volta; sem lance dá para cancelar; lances ao mesmo tempo não cobram duas vezes', async () => {
+    const s = await setup();
+    const ana = await s.conta('Ana_S', { moedas: 20, inventario: [COMUM, RARO] });
+    const outros = await Promise.all(['Bia_S', 'Caio_S', 'Duda_S'].map((n) => s.conta(n, { moedas: 1000 })));
+    const x = (await s.req('POST', '/online/mercado/leiloar', { itemId: COMUM, inicial: 50 }, ana.token)).j.lote.id;
+    const y = (await s.req('POST', '/online/mercado/leiloar', { itemId: RARO, inicial: 50 }, ana.token)).j.lote.id;
+    expect(await s.req('POST', '/online/mercado/cancelar-lote', { loteId: x }, ana.token)).toMatchObject({ status: 200, j: { devolvido: true } });
+    expect(s.rec(ana.id).inventario).toEqual([COMUM]);
+    const rs = await Promise.all(outros.map((c) => s.req('POST', '/online/mercado/lance', { loteId: y, valor: 60 }, c.token)));
+    expect(rs.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(outros.map((c) => s.rec(c.id).moedas).sort()).toEqual([1000, 1000, 940]);
+    // um lote sem lance algum termina com o item de volta
+    const z = (await s.req('POST', '/online/mercado/leiloar', { itemId: COMUM, inicial: 500 }, ana.token)).j.lote.id;
+    s.t.now = T + DURACAO_LOTE_MS + 1;
+    await s.alarme();
+    expect(s.rec(ana.id).inventario).toEqual([COMUM]);
+    expect((await s.req('GET', '/online/mercado', undefined, ana.token)).j.meusLotes.find((l: any) => l.id === z).estado).toBe('sem_lances');
   });
 });

@@ -1,5 +1,5 @@
 // Leilão: o mercado entre jogadores, numa tela própria (#/leilao), no jeito dos leilões de servidor.
-// Três abas: Comprar (busca, raridade e ordem, o mais barato primeiro), Vender (os itens que dá para vender, sem
+// Quatro abas: Comprar (busca, raridade e ordem, o mais barato primeiro), Lances (leilões de 24h, o maior lance leva), Vender (os itens que dá para vender, sem
 // sair da tela) e Pedidos (pedidos de compra). O servidor guarda o item enquanto o anúncio está no ar; só Gold.
 // Sem contagem regressiva e sem "últimas unidades": o público tem menores, e nada aqui apressa a compra.
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -13,6 +13,7 @@ import Amostra from '../colecao/Amostra';
 import HistoricoPreco, { SetaTendencia } from './HistoricoPreco';
 import GerenciarAnuncio from './GerenciarAnuncio';
 import PedidosCompra from './PedidosCompra';
+import Lances from './Lances';
 import VenderMercado from './VenderMercado';
 import { detalheDaVenda, goldDasVendas, lerVistas, marcarVistas, melhorRaridade, premiosDaVenda, vendasNovas } from './vendidos';
 import { filtrarAnuncios, passosAnunciar, textoRequisitos, type OrdemLeilao } from './leilaoTextos';
@@ -20,9 +21,10 @@ import '../colecao/colecao.css';
 
 export { passosAnunciar, textoRequisitos } from './leilaoTextos';
 
-export type AbaLeilao = 'comprar' | 'vender' | 'pedidos';
+export type AbaLeilao = 'comprar' | 'lances' | 'vender' | 'pedidos';
 const ABAS: { id: AbaLeilao; nome: string }[] = [
   { id: 'comprar', nome: 'Comprar' },
+  { id: 'lances', nome: 'Lances' },
   { id: 'vender', nome: 'Vender' },
   { id: 'pedidos', nome: 'Pedidos' },
 ];
@@ -179,6 +181,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
             class={`lj-mc__aba${aba === x.id ? ' lj-mc__aba--on' : ''}`} onClick={() => setAba(x.id)}>
             {x.nome}
             {x.id === 'vender' && ativos > 0 && <span class="lj-mc__conta" aria-label={`${ativos} à venda`}>{ativos}</span>}
+            {x.id === 'lances' && m.lotes.length > 0 && <span class="lj-mc__conta" aria-label={`${m.lotes.length} leilões abertos`}>{m.lotes.length}</span>}
             {x.id === 'pedidos' && m.pedidos.length > 0 && <span class="lj-mc__conta" aria-label={`${m.pedidos.length} pedidos abertos`}>{m.pedidos.length}</span>}
           </button>
         ))}
@@ -264,6 +267,12 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
               </ul>
             </section>
           )}
+        </section>
+      )}
+
+      {aba === 'lances' && (
+        <section id="lj-painel-lances" role="tabpanel" aria-labelledby="lj-aba-lances">
+          <Lances m={m} avisar={avisar} recarregar={() => void carregar()} irVender={() => setAba('vender')} />
         </section>
       )}
 

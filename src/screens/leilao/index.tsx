@@ -1,12 +1,12 @@
 // Leilão: tela própria (fora da Loja) para comprar e vender itens entre jogadores com Gold, e fazer pedidos de compra.
-// #/leilao abre em Comprar; ?aba=vender e ?aba=pedidos abrem direto na aba.
+// #/leilao abre em Comprar; ?aba=lances, ?aba=vender e ?aba=pedidos abrem direto na aba.
 import { useState } from 'preact/hooks';
 import { useLocation } from '../../app/router';
 import { ContadorMoedas } from '../loja/ContadorMoedas';
 import Mercado, { type AbaLeilao } from '../loja/Mercado';
 import '../loja/loja.css';
 
-const ABAS: AbaLeilao[] = ['comprar', 'vender', 'pedidos'];
+const ABAS: AbaLeilao[] = ['comprar', 'lances', 'vender', 'pedidos'];
 
 export default function Leilao() {
   const { query } = useLocation();

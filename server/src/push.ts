@@ -5,12 +5,12 @@ import { b64urlEncode } from './util';
 export const MAX_TOKENS = 3;
 /** Canal Android dos avisos (AvisosService.CH_AVISOS). */
 export const CANAL_PUSH = 'avisos2';
-export type TipoPush = 'msg' | 'frase' | 'desafio' | 'pedido' | 'amizade' | 'vez' | 'teste';
+export type TipoPush = 'msg' | 'frase' | 'desafio' | 'pedido' | 'amizade' | 'vez' | 'lance' | 'teste';
 /** Grupos que a pessoa liga/desliga em Perfil → Notificações. */
 export type CategoriaPush = 'msg' | 'desafio' | 'amizade' | 'vez';
 export const CATEGORIAS_PUSH: CategoriaPush[] = ['msg', 'desafio', 'amizade', 'vez'];
 export function categoriaPush(t: TipoPush): CategoriaPush | null {
-  return t === 'msg' || t === 'frase' ? 'msg' : t === 'pedido' || t === 'amizade' ? 'amizade' : t === 'teste' ? null : t;
+  return t === 'msg' || t === 'frase' ? 'msg' : t === 'pedido' || t === 'amizade' ? 'amizade' : t === 'lance' ? 'vez' : t === 'teste' ? null : t;
 }
 /** Menores de 13 anos só recebem estes tipos (nada com texto livre nem pedido de desconhecido). */
 export const TIPOS_MENOR: TipoPush[] = ['frase', 'desafio', 'amizade', 'vez', 'teste'];

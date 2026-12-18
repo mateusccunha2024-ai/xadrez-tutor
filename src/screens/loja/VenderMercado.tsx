@@ -1,5 +1,6 @@
 // Anunciar uma cópia da Coleção no Leilão entre jogadores. O jogador escolhe o preço (Gold inteiro, de 1 ao limite técnico);
 // a tela mostra a taxa e quanto a pessoa recebe antes de confirmar. Aberto pela ficha do item na Coleção.
+// Também dá para pôr o item num leilão com lances (24 horas, o maior lance leva).
 import HistoricoPreco from './HistoricoPreco';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Modal } from '../../ui';
@@ -17,7 +18,11 @@ export function precoSugerido(m: Pick<MercadoSrv, 'regras' | 'medias'>, s: Pick<
   return Math.min(PRECO_MAX_LEILAO, Math.max(1, Math.round(media ?? m.regras.faixas[s.r].min)));
 }
 
-export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; onClose: () => void; onAnunciado: (r: RespMercado, texto: string) => void }) {
+type RespVenda = Pick<RespMercado, 'saldo' | 'moedasGanhas' | 'inventario' | 'vinculados' | 'copias'>;
+export type JeitoVenda = 'fixo' | 'lances';
+
+export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; onClose: () => void; onAnunciado: (r: RespVenda, texto: string) => void }) {
+  const [jeito, setJeito] = useState<JeitoVenda>('fixo');
   const [m, setM] = useState<MercadoSrv | null>(null);
   const [erro, setErro] = useState('');
   const [preco, setPreco] = useState('');
@@ -44,6 +49,11 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
     if (!token || !valido || !pode || ocupado) return;
     setOcupado(true);
     try {
+      if (jeito === 'lances') {
+        const r = await economia.leiloar(token, s.id, n);
+        onAnunciado(r, `O leilão de ${s.nome} começou, com lance inicial de ${fmt(n)} Gold. Ele fica aberto por 24 horas, e você acompanha em Lances.`);
+        return;
+      }
       const r = await economia.anunciar(token, s.id, n);
       onAnunciado(r, `${s.nome} está no Leilão por ${fmt(n)} Gold. Se vender, você recebe ${fmt(liquidoVenda(n, m!.regras.taxaPct))}.`);
     } catch (e) {
@@ -56,7 +66,7 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
     <Modal title="Vender no Leilão" onClose={() => { if (!ocupado) onClose(); }}
       actions={<>
         <Button variant="ghost" disabled={ocupado} onClick={onClose}>Voltar</Button>
-        {m && pode && <Button disabled={ocupado || !valido} onClick={() => void anunciar()}>{ocupado ? 'Anunciando…' : 'Anunciar'}</Button>}
+        {m && pode && <Button disabled={ocupado || !valido} onClick={() => void anunciar()}>{ocupado ? 'Anunciando…' : jeito === 'lances' ? 'Começar leilão' : 'Anunciar'}</Button>}
       </>}>
       <div class="lj-conf">
         <Amostra s={s} size={96} />
@@ -68,16 +78,22 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
         {m && m.podeUsar && vendiveis > 0 && m.moedasGanhas < m.regras.taxaAnuncio && <p class="lj-nota">Anunciar custa {m.regras.taxaAnuncio} Gold, e você tem {fmt(m.moedasGanhas)}.</p>}
         {m && pode && (
           <>
+            <div class="lj-mc__filtros" role="radiogroup" aria-label="Como vender">
+              <button type="button" role="radio" aria-checked={jeito === 'fixo'} class={`lj-mc__chip${jeito === 'fixo' ? ' lj-mc__chip--on' : ''}`} onClick={() => setJeito('fixo')}>Preço fixo</button>
+              <button type="button" role="radio" aria-checked={jeito === 'lances'} class={`lj-mc__chip${jeito === 'lances' ? ' lj-mc__chip--on' : ''}`} onClick={() => setJeito('lances')}>Leilão com lances (24h)</button>
+            </div>
             <label class="lj-mc__preco">
-              <span>Preço em Gold (você escolhe)</span>
+              <span>{jeito === 'lances' ? 'Lance inicial em Gold (você escolhe)' : 'Preço em Gold (você escolhe)'}</span>
               <input type="number" inputMode="numeric" min={1} max={PRECO_MAX_LEILAO} step={1} value={preco} onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} aria-invalid={!valido} />
             </label>
             {m.medias[s.id] && <HistoricoPreco m={m.medias[s.id]} preco={valido ? n : undefined} />}
-            {valido
+            {jeito === 'lances' && valido && <p>Quem der o maior lance em 24 horas leva o item; você recebe o lance menos {m.regras.taxaPct}%. Começar custa {m.regras.taxaAnuncio} Gold. Se ninguém der lance, o item volta. Depois do primeiro lance, não dá para cancelar.</p>}
+            {jeito === 'lances' ? null : valido
               ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, m.regras.taxaPct))} Gold</b> ({m.regras.taxaPct}% fica com o jogo). Anunciar custa {m.regras.taxaAnuncio} Gold agora.</p>
               : <p class="lj-msg">Escolha um preço em Gold, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}
             {valido && avisoPrecoBaixo(n, m.regras) && <p class="lj-msg" role="status">{avisoPrecoBaixo(n, m.regras)}</p>}
-            <p class="lj-nota">Uma cópia sai da sua Coleção enquanto o anúncio estiver no ar ({m.regras.duracaoH} horas). Se ninguém comprar, ou se você cancelar, ela volta.</p>
+            {jeito === 'fixo' && <p class="lj-nota">Uma cópia sai da sua Coleção enquanto o anúncio estiver no ar ({m.regras.duracaoH} horas). Se ninguém comprar, ou se você cancelar, ela volta.</p>}
+            {jeito === 'lances' && !valido && <p class="lj-msg">Escolha o lance inicial em Gold, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}
           </>
         )}
       </div>

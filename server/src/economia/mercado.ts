@@ -233,6 +233,25 @@ export function guardarOferta(
   return { ok: true, repetida: false };
 }
 
+/**
+ * Lance num leilão: guarda o Gold do lance na conta de quem dá o lance (volta se alguém cobrir ou o leilão for
+ * cancelado). Não conta como compra do dia; só confere se ainda cabe mais uma cópia do item.
+ */
+export function guardarLance(
+  c: EcoCampos & { mercado?: MercadoRec }, op: string, itemId: string, valor: number, o: { maxPorItem: number }, now: number,
+): { ok: true; repetida: boolean } | Falha {
+  const m = recDe(c);
+  const ja = opDe(m, op);
+  if (ja) return ja.t === 'gua' ? { ok: true, repetida: true } : falha('operacao_encerrada');
+  if (!skinPorId(itemId)) return falha('item_inexistente', 404);
+  if (!inteiro(valor, 1, PRECO_MAX_LEILAO)) return falha('quantia_invalida', 400);
+  if (totalDe(c, itemId) >= 1 + Math.max(0, o.maxPorItem)) return falha('ja_tem');
+  const d = debitarGanhas(c, valor, `mercado:lance:${itemId}`, now);
+  if (!d.ok) return d;
+  anotar(m, op, 'gua', now);
+  return { ok: true, repetida: false };
+}
+
 /** Quem atende um pedido: tira uma cópia livre do item e recebe o valor líquido, no mesmo passo. */
 export function entregar(c: EcoCampos & { mercado?: MercadoRec }, op: string, itemId: string, valor: number, now: number): { ok: true; repetida: boolean } | Falha {
   const m = recDe(c);

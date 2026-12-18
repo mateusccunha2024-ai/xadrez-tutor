@@ -162,11 +162,19 @@ function msgMercado(codigo: string, d: MercadoDef, extra: Record<string, any> = 
       ? `Esse item já está à venda por ${extra.anuncio.preco.toLocaleString('pt-BR')} Gold. Compre o anúncio em vez de pedir.`
       : 'Esse item já está à venda no Leilão. Compre o anúncio em vez de pedir.';
     case 'nao_tem': return 'Você não tem uma cópia livre desse item.';
+    case 'limite_lotes': return `Você já tem ${extra.max ?? 3} leilões abertos.`;
+    case 'lote_indisponivel': return 'Esse leilão já terminou.';
+    case 'lote_inexistente': return 'Leilão não encontrado.';
+    case 'proprio_lote': return 'Esse leilão é seu.';
+    case 'lance_em_andamento': return 'Outra pessoa está dando um lance agora. Tente de novo em instantes.';
+    case 'ja_ganhando': return 'Seu lance já é o maior.';
+    case 'lance_baixo': return typeof extra.minimo === 'number' ? `O lance precisa ser de pelo menos ${extra.minimo.toLocaleString('pt-BR')} Gold.` : 'Esse lance é menor que o mínimo.';
+    case 'lote_com_lance': return 'Esse leilão já tem lance e não pode ser cancelado.';
     default: return MSGS[codigo] ?? codigo;
   }
 }
 const falhaMercado = (codigo: string, status: number, d: MercadoDef, cors: Cors, extra: Record<string, any> = {}) =>
-  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.max ? { max: extra.max } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}) }, status, cors);
+  resp({ erro: msgMercado(codigo, d, extra), codigo, ...(extra.max ? { max: extra.max } : {}), ...(extra.anuncio ? { anuncio: extra.anuncio } : {}), ...(typeof extra.minimo === 'number' ? { minimo: extra.minimo } : {}), ...(extra.lote ? { lote: extra.lote } : {}) }, status, cors);
 
 /** Regras do mercado que o app mostra. */
 const regrasMercado = (d: MercadoDef) => ({
@@ -416,6 +424,7 @@ export async function handleEconomia(
         aberto: d.ativa, regras: regrasMercado(d), podeUsar: motivo === null, motivo, mensagem: motivo ? msgMercado(motivo, d) : null,
         comprasHoje: e.j.comprasHoje, vendiveis: e.j.vendiveis, saldo: e.j.saldo, moedasGanhas: e.j.moedasGanhas,
         anuncios: l.j.anuncios, meus: l.j.meus, medias: l.j.medias, pedidos: l.j.pedidos ?? [], meusPedidos: l.j.meusPedidos ?? [],
+        lotes: l.j.lotes ?? [], meusLotes: l.j.meusLotes ?? [], lancesFechados: l.j.lancesFechados ?? [],
       }, 200, cors);
     }
     if (metodo !== 'POST') return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
@@ -448,6 +457,17 @@ export async function handleEconomia(
     } else if (path === '/online/mercado/cancelar-pedido') {
       if (typeof b.pedidoId !== 'string' || !ID_ANUNCIO_RE.test(b.pedidoId)) return falha('corpo_invalido', 400, cors);
       r = await mercadoDo(env, 'cancelar-pedido', { comprador: eu.id, pedidoId: b.pedidoId });
+    } else if (path === '/online/mercado/leiloar') {
+      if (typeof b.itemId !== 'string' || !ID_ITEM_RE.test(b.itemId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.inicial)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
+      r = await mercadoDo(env, 'leiloar', { vendedor: eu.id, apelido: eu.apelido, itemId: b.itemId, inicial: b.inicial, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel });
+    } else if (path === '/online/mercado/lance') {
+      if (typeof b.loteId !== 'string' || !ID_ANUNCIO_RE.test(b.loteId)) return falha('corpo_invalido', 400, cors);
+      if (!precoLeilaoValido(b.valor)) return falhaMercado('preco_invalido', 400, d, cors, { max: PRECO_MAX_LEILAO });
+      r = await mercadoDo(env, 'lance', { quem: eu.id, apelido: eu.apelido, loteId: b.loteId, valor: b.valor, mercado: d, maior13: await idadeDe(env, eu.id), nivel: eco.nivel, copias: eco.copias });
+    } else if (path === '/online/mercado/cancelar-lote') {
+      if (typeof b.loteId !== 'string' || !ID_ANUNCIO_RE.test(b.loteId)) return falha('corpo_invalido', 400, cors);
+      r = await mercadoDo(env, 'cancelar-lote', { vendedor: eu.id, loteId: b.loteId });
     } else return resp({ erro: 'Não encontrado.', codigo: 'nao_encontrado' }, 404, cors);
     if (r.status !== 200) return falhaMercado(r.j?.codigo ?? 'erro_interno', r.status || 502, d, cors, r.j ?? {});
     const { repetida: _r, ...resto } = r.j;
