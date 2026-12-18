@@ -12,6 +12,7 @@
  * no mesmo passo (`e:`), quem pediu recebe o item (`c:`) e, se o pedido for cancelado ou vencer, o Gold volta (`b:`).
  */
 import type { Env } from '../types';
+import { resumoPrecos, type Venda } from './precos';
 import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2 } from '../online/do';
 import { contaStub } from '../online/jogos';
@@ -219,20 +220,10 @@ export class Mercado {
         const ativos = [...mapa.values()].filter((a) => a.estado === 'ativo' && a.expira > now);
         const outros = ativos.filter((a) => a.vendedor !== eu).sort((x, y) => x.preco - y.preco || x.criado - y.criado).slice(0, LISTA_MAX).map(publico);
         const meus = [...mapa.values()].filter((a) => a.vendedor === eu && a.estado !== 'pendente').sort((x, y) => y.criado - x.criado).slice(0, 30).map(meu);
-        const soma = new Map<string, { total: number; vendas: number }>();
-        for (const a of mapa.values()) {
-          if (a.estado !== 'vendido' || !a.fimEm || now - a.fimEm > GUARDAR_MS) continue;
-          const s = soma.get(a.itemId) ?? { total: 0, vendas: 0 };
-          s.total += a.preco; s.vendas++;
-          soma.set(a.itemId, s);
-        }
-        for (const p of this.pedidos.values()) {
-          if (p.estado !== 'atendido' || !p.fimEm || now - p.fimEm > GUARDAR_MS) continue;
-          const s = soma.get(p.itemId) ?? { total: 0, vendas: 0 };
-          s.total += p.preco; s.vendas++;
-          soma.set(p.itemId, s);
-        }
-        const medias = Object.fromEntries([...soma].map(([id, s]) => [id, { media: Math.round(s.total / s.vendas), vendas: s.vendas }]));
+        const vendas: Venda[] = [];
+        for (const a of mapa.values()) if (a.estado === 'vendido' && a.fimEm) vendas.push({ itemId: a.itemId, preco: a.preco, fim: a.fimEm });
+        for (const p of this.pedidos.values()) if (p.estado === 'atendido' && p.fimEm) vendas.push({ itemId: p.itemId, preco: p.preco, fim: p.fimEm });
+        const medias = resumoPrecos(vendas, now);
         const pedAtivos = [...this.pedidos.values()].filter((p) => p.estado === 'ativo' && p.expira > now);
         const pedidos = pedAtivos.filter((p) => p.comprador !== eu).sort((x, y) => y.preco - x.preco || x.criado - y.criado).slice(0, LISTA_MAX).map(pedPublico);
         const meusPedidos = [...this.pedidos.values()].filter((p) => p.comprador === eu && p.estado !== 'pendente').sort((x, y) => y.criado - x.criado).slice(0, 30).map(meuPedido);

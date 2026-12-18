@@ -10,6 +10,7 @@ import { guardarPosse, saldosLocais } from '../../online/posse';
 import { somCompra } from '../../platform/sound';
 import { NOME_RARIDADE, RARIDADES_SKIN, skinPorId, type Skin } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
+import HistoricoPreco, { SetaTendencia } from './HistoricoPreco';
 import GerenciarAnuncio from './GerenciarAnuncio';
 import PedidosCompra from './PedidosCompra';
 import VenderMercado from './VenderMercado';
@@ -140,7 +141,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
         <span class="cl-selo">{NOME_RARIDADE[a.raridade]}</span>
         <span class="lj-item__preco"><Icone de="star-fill" size={14} class="ico-inline" /> {fmt(a.preco)} Gold</span>
         <span class="lj-mc__de">de {a.apelido}</span>
-        {media && <span class="lj-mc__media">Média da semana: {fmt(media.media)}</span>}
+        {media && <span class="lj-mc__media">Média da semana: {fmt(media.media)} <SetaTendencia m={media} /></span>}
         {!m.podeUsar ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: Leilão ainda não liberado para você`}>Comprar</button>
           : falta > 0 ? <button type="button" class="lj-btn" disabled aria-label={`${s.nome}: faltam ${falta} Gold`}>Faltam {fmt(falta)}</button>
             : <button type="button" class="lj-btn lj-btn--comprar" aria-label={`Comprar ${s.nome} de ${a.apelido} por ${a.preco} Gold`} onClick={(e) => { gatilho.current = e.currentTarget as HTMLElement; setConf(a); }}>Comprar</button>}
@@ -233,7 +234,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
                     <span class="lj-item__nome">{s.nome}</span>
                     <span class="cl-selo">{NOME_RARIDADE[s.r]}</span>
                     <span class="lj-mc__de">{n === 1 ? '1 cópia livre' : `${n} cópias livres`}</span>
-                    {m.medias[s.id] && <span class="lj-mc__media">Média da semana: {fmt(m.medias[s.id].media)}</span>}
+                    {m.medias[s.id] && <span class="lj-mc__media">Média da semana: {fmt(m.medias[s.id].media)} <SetaTendencia m={m.medias[s.id]} /></span>}
                     <button type="button" class="lj-btn lj-btn--comprar" disabled={!m.podeUsar} aria-label={`Vender ${s.nome}`} onClick={() => setVender(s)}>Vender</button>
                   </li>
                 ))}
@@ -280,7 +281,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
         avisar(texto);
         void carregar();
       }} />}
-      {gerir && <GerenciarAnuncio a={gerir} regras={r} media={m.medias[gerir.itemId]?.media} onClose={() => setGerir(null)} onFeito={(res, texto) => {
+      {gerir && <GerenciarAnuncio a={gerir} regras={r} media={m.medias[gerir.itemId]} onClose={() => setGerir(null)} onFeito={(res, texto) => {
         if (res) guardarPosse({ moedas: res.saldo, moedasGanhas: res.moedasGanhas, inventario: res.inventario });
         setGerir(null);
         avisar(texto);
@@ -296,7 +297,7 @@ export default function Mercado({ avisar, abaInicial = 'comprar' }: { avisar: (t
             <Amostra s={sc} size={120} />
             <p><b>{sc.nome}</b> · {NOME_RARIDADE[conf.raridade]} · de {conf.apelido}</p>
             <p>Custa {fmt(conf.preco)} Gold. Você tem {fmt(m.moedasGanhas)}; depois da compra: {fmt(Math.max(0, m.moedasGanhas - conf.preco))}.</p>
-            {m.medias[conf.itemId] && <p class="lj-nota">Esse item foi vendido {m.medias[conf.itemId].vendas === 1 ? '1 vez' : `${m.medias[conf.itemId].vendas} vezes`} nos últimos 7 dias, por {fmt(m.medias[conf.itemId].media)} Gold em média.</p>}
+            {m.medias[conf.itemId] && <HistoricoPreco m={m.medias[conf.itemId]} preco={conf.preco} />}
             <p class="lj-nota">Itens comprados no Leilão podem ser vendidos de novo {r.esperaH} horas depois.</p>
           </div>
         </Modal>
