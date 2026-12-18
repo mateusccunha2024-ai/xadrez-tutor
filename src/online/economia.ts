@@ -3,6 +3,9 @@
 import { ApiError, baseUrl, chamar, lerConta, onlineConfigurado } from './api';
 import { descontarFila, filaDaConta, type ItemFila, type TipoMissaoCliente } from '../progress/jornada';
 
+/** Preço no Leilão nos últimos 7 dias (min, max e dias vêm de servidores novos). */
+export interface MediaPreco { media: number; vendas: number; min?: number; max?: number; dias?: (number | null)[] }
+
 export interface NivelServidor { nivel: number; xp: number; xpNoNivel: number; xpDoNivel: number; xpProximo: number | null; faltam: number | null }
 export interface MissaoServidor {
   id: string; texto: string; evento: string; meta: number;
@@ -102,7 +105,7 @@ export interface MeuPedidoSrv extends PedidoSrv { estado: EstadoPedidoSrv; fimEm
 export interface MercadoSrv {
   aberto: boolean; regras: RegrasMercado; podeUsar: boolean; motivo: string | null; mensagem: string | null;
   comprasHoje: number; vendiveis: Record<string, number>; saldo: number; moedasGanhas: number;
-  anuncios: AnuncioSrv[]; meus: MeuAnuncioSrv[]; medias: Record<string, { media: number; vendas: number }>;
+  anuncios: AnuncioSrv[]; meus: MeuAnuncioSrv[]; medias: Record<string, MediaPreco>;
   pedidos: PedidoSrv[]; meusPedidos: MeuPedidoSrv[];
 }
 export interface RespMercado {
@@ -276,8 +279,14 @@ export function normalizarMercado(raw: unknown): MercadoSrv | null {
   if (!r || typeof r !== 'object' || !r.faixas || !RARIDADES_APP.every((x) => Number.isInteger(r.faixas?.[x]?.min) && Number.isInteger(r.faixas?.[x]?.max))) return null;
   const vendiveis: Record<string, number> = {};
   for (const [id, n] of Object.entries(m.vendiveis ?? {})) if (Number.isInteger(n) && n > 0) vendiveis[id] = n;
-  const medias: Record<string, { media: number; vendas: number }> = {};
-  for (const [id, v] of Object.entries(m.medias ?? {})) if (v && Number.isFinite(v.media) && Number.isFinite(v.vendas)) medias[id] = { media: v.media, vendas: v.vendas };
+  const medias: Record<string, MediaPreco> = {};
+  for (const [id, v] of Object.entries(m.medias ?? {}) as [string, any][]) {
+    if (!v || !Number.isFinite(v.media) || !Number.isFinite(v.vendas)) continue;
+    const x: MediaPreco = { media: v.media, vendas: v.vendas };
+    if (Number.isFinite(v.min) && Number.isFinite(v.max)) { x.min = v.min; x.max = v.max; }
+    if (Array.isArray(v.dias) && v.dias.length === 7 && v.dias.every((d: unknown) => d === null || Number.isFinite(d))) x.dias = v.dias;
+    medias[id] = x;
+  }
   return {
     aberto: m.aberto === true, regras: r as RegrasMercado, podeUsar: m.podeUsar === true, motivo: typeof m.motivo === 'string' ? m.motivo : null,
     mensagem: typeof m.mensagem === 'string' ? m.mensagem : null, comprasHoje: Math.max(0, numero(m.comprasHoje)), vendiveis,

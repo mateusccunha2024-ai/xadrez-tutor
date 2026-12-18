@@ -1,5 +1,7 @@
 // Gerenciar um anúncio seu no Leilão: mudar o preço ou cancelar (o item volta para a Coleção).
 // Aberto ao tocar num anúncio seu, na aba Comprar ou em "Seus anúncios" na aba Vender.
+import HistoricoPreco from './HistoricoPreco';
+import type { MediaPreco } from '../../online/economia';
 import { useState } from 'preact/hooks';
 import { Button, Modal } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
@@ -17,7 +19,7 @@ const dataHora = (ms: number) => {
 export default function GerenciarAnuncio({ a, regras, media, onClose, onFeito }: {
   a: MeuAnuncioSrv;
   regras: Pick<RegrasMercado, 'taxaPct' | 'taxaAnuncio'>;
-  media?: number;
+  media?: MediaPreco;
   onClose: () => void;
   /** Depois de mudar ou cancelar: a resposta do servidor (null se não mudou nada na posse) e o texto para avisar. */
   onFeito: (r: RespMercado | null, texto: string) => void;
@@ -90,7 +92,7 @@ export default function GerenciarAnuncio({ a, regras, media, onClose, onFeito }:
                 <input type="number" inputMode="numeric" min={1} max={PRECO_MAX_LEILAO} step={1} value={preco}
                   onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} aria-invalid={!valido} />
               </label>
-              {media !== undefined && <p class="lj-nota">Vendido por {fmt(media)} Gold em média nos últimos 7 dias.</p>}
+              {media && <HistoricoPreco m={media} preco={valido ? n : undefined} />}
               {valido
                 ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, regras.taxaPct))} Gold</b> ({regras.taxaPct}% fica com o jogo). Mudar o preço é grátis.</p>
                 : <p class="lj-msg">Escolha um preço em Gold, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}

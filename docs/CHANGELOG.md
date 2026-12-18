@@ -1,5 +1,11 @@
 # Changelog
 
+## Histórico de preço no Leilão
+
+- Ao comprar, vender, mudar o preço ou fazer um pedido de compra, aparece um gráfico com o preço médio de cada um dos últimos 7 dias, o mais barato, o mais caro e quantas vezes o item foi vendido.
+- Uma linha tracejada mostra onde o preço que você está vendo ou digitando fica em relação à semana.
+- Os cartões do Leilão mostram se o preço do item está subindo, caindo ou estável (compara os 3 últimos dias com os anteriores).
+- O servidor passa a mandar mínimo, máximo e médias por dia junto da média da semana; apps antigos continuam lendo só a média.
 ## Reações na partida online
 
 - Na partida online aparece uma barra com 6 reações rápidas (😮 Uau!, 👏 Boa!, 😅 Ops!, 🤔 Hmm…, 🔥 Que jogada!, 🤝 Bom jogo!).

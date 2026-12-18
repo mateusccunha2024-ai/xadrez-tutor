@@ -1,6 +1,7 @@
 // Pedidos de compra no Mercado: quem quer um item oferece Gold por ele; quem tem o item vende na hora.
 // O servidor guarda o Gold oferecido até alguém vender ou o pedido voltar. Só Gold, como no resto do Mercado.
 // Sem contagem regressiva e sem "corra": o público tem menores, e nada aqui apressa a decisão.
+import HistoricoPreco from './HistoricoPreco';
 import { useRef, useState } from 'preact/hooks';
 import { Button, Icone, Modal, dispararConfete } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
@@ -216,7 +217,7 @@ export default function PedidosCompra({ m, avisar, recarregar, verAnuncio }: Pro
                   onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} />
               </label>
             )}
-            {item && m.medias[item.id] && <p class="lj-nota">Esse item foi vendido por {fmt(m.medias[item.id].media)} Gold em média nos últimos 7 dias.</p>}
+            {item && m.medias[item.id] && <HistoricoPreco m={m.medias[item.id]} />}
             {precoOk && <p>Você paga {fmt(valor)} Gold, que ficam guardados, mais {fmt(r.taxaAnuncio)} Gold do pedido. Você tem {fmt(m.moedasGanhas)} Gold.</p>}
             {precoOk && falta > 0 && <p class="lj-msg" role="status">Faltam {fmt(falta)} Gold para esse pedido.</p>}
             {item && !precoOk && <p class="lj-msg">Escolha quanto Gold oferecer, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}

@@ -1,5 +1,6 @@
 // Anunciar uma cópia da Coleção no Leilão entre jogadores. O jogador escolhe o preço (Gold inteiro, de 1 ao limite técnico);
 // a tela mostra a taxa e quanto a pessoa recebe antes de confirmar. Aberto pela ficha do item na Coleção.
+import HistoricoPreco from './HistoricoPreco';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Modal } from '../../ui';
 import { ApiError, lerConta } from '../../online/api';
@@ -71,7 +72,7 @@ export default function VenderMercado({ s, onClose, onAnunciado }: { s: Skin; on
               <span>Preço em Gold (você escolhe)</span>
               <input type="number" inputMode="numeric" min={1} max={PRECO_MAX_LEILAO} step={1} value={preco} onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} aria-invalid={!valido} />
             </label>
-            {m.medias[s.id] && <p class="lj-nota">Vendido por {fmt(m.medias[s.id].media)} Gold em média nos últimos 7 dias.</p>}
+            {m.medias[s.id] && <HistoricoPreco m={m.medias[s.id]} preco={valido ? n : undefined} />}
             {valido
               ? <p>Se vender, você recebe <b>{fmt(liquidoVenda(n, m.regras.taxaPct))} Gold</b> ({m.regras.taxaPct}% fica com o jogo). Anunciar custa {m.regras.taxaAnuncio} Gold agora.</p>
               : <p class="lj-msg">Escolha um preço em Gold, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}
