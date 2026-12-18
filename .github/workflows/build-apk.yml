@@ -145,7 +145,7 @@ jobs:
           VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          ./gradlew --no-daemon :app:testDebugUnitTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/xadrez-tutor-0.1.${{ github.run_number }}.apk"
 
       - name: Pacote da Play Store (AAB, canal play)
