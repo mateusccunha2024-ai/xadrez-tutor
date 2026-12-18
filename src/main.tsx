@@ -27,6 +27,7 @@ import { aoAbrir as metricasAoAbrir, enviar as enviarMetricas } from './platform
 import { SERVER_URL } from './platform/config';
 import { getProgress } from './services';
 import { escalaFonteSistema } from './platform/sistema';
+import { confirmarAbertura } from './platform/atualizacaoWeb';
 
 const settings = getSettings();
 // Fonte do sistema (Android): vem do plugin nativo e fica guardada para a próxima abertura já nascer no tamanho certo.
@@ -44,6 +45,8 @@ void escalaFonteSistema().then((v) => {
 escutarPosse(aplicar); // comprou (ou entrou em outra conta): o tema liberado vale na hora
 
 render(<App />, document.getElementById('app')!);
+// versão web baixada sem APK: avisa o Android que abriu direito (senão ele volta para a anterior)
+confirmarAbertura();
 
 // Lembrete inteligente: anota a abertura e, com o modo ligado, ajusta o horário (só local).
 const ajuste = ajusteAoAbrir(localStorage, settings.get().lembrete);

@@ -13,6 +13,8 @@ export const APP_VERSION_CODE = Number(env.VITE_VERSION_CODE) || 0;
 export const APP_VERSION_NAME = env.VITE_VERSION_NAME || 'dev';
 /** Identificador dos puzzles que vieram dentro do APK. */
 export const BUNDLED_PUZZLES_ID = env.VITE_PUZZLES_ID || '';
+/** Id da parte nativa deste APK: igual ao do manifesto = a versão nova chega pela atualização web, sem APK. */
+export const NATIVE_ID = env.VITE_NATIVE_ID || '';
 export const CANAL: 'github' | 'play' = env.VITE_CANAL === 'play' ? 'play' : 'github';
 export const UPDATE_URL =
   env.VITE_UPDATE_URL || 'https://github.com/mateusccunha2024-ai/xadrez-tutor/releases/latest/download/update.json';
@@ -33,6 +35,8 @@ export interface Manifest {
   apkUrl: string;
   notas: string[];
   conteudo: { id: string; puzzlesUrl: string } | null;
+  /** Id da parte nativa da versão nova (ausente em manifestos antigos). */
+  nativeId?: string;
 }
 
 function allowedUrl(u: unknown, extraHost?: string): u is string {
@@ -67,7 +71,9 @@ export function parseManifest(raw: unknown, updateUrl = UPDATE_URL): Manifest | 
   if (c && typeof c.id === 'string' && /^[0-9a-f]{8,64}$/.test(c.id) && allowedUrl(c.puzzlesUrl, extra)) {
     conteudo = { id: c.id, puzzlesUrl: c.puzzlesUrl as string };
   }
-  return { versionCode: j.versionCode as number, versionName: j.versionName, apkUrl: j.apkUrl as string, notas, conteudo };
+  const out: Manifest = { versionCode: j.versionCode as number, versionName: j.versionName, apkUrl: j.apkUrl as string, notas, conteudo };
+  if (typeof j.nativeId === 'string' && /^[0-9a-f]{16,64}$/.test(j.nativeId)) out.nativeId = j.nativeId;
+  return out;
 }
 
 /* ---------- estado salvo ---------- */
@@ -91,9 +97,13 @@ export function saveUpdateState(kv: KV, s: UpdateState): void {
   try { kv.setItem(KEY, JSON.stringify(s)); } catch { /* sem espaço */ }
 }
 
-/** Há APK mais novo que este? (versão de desenvolvimento = 0 nunca oferece). */
-export function hasNewerApk(m: Manifest, current = APP_VERSION_CODE): boolean {
-  return current > 0 && m.versionCode > current;
+/**
+ * Há APK mais novo que este? (versão de desenvolvimento = 0 nunca oferece).
+ * Se a parte nativa da versão nova é a mesma deste APK, ela chega pela atualização web: não precisa de APK.
+ */
+export function hasNewerApk(m: Manifest, current = APP_VERSION_CODE, nativeId = NATIVE_ID): boolean {
+  if (current <= 0 || m.versionCode <= current) return false;
+  return !(nativeId && m.nativeId && m.nativeId === nativeId);
 }
 
 /** Deve mostrar o aviso automático (sem o usuário pedir)? */

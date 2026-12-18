@@ -6,7 +6,8 @@ import type { NomeIcone } from '../../ui';
 import { CARTOES_INICIO, mudarTela, type Tela } from '../../platform/tela';
 import { lerFundo, salvarFundo, tirarFundo } from '../../platform/fundo';
 import { DEFAULT_THEME, getTheme } from '../../ui/themes';
-import { APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
+import { APP_VERSION_CODE, APP_VERSION_NAME, checkForUpdates, type Manifest } from '../../platform/update';
+import { procurarVersaoWeb, textoVersaoWeb } from '../../platform/atualizacaoWeb';
 import { UpdateDialog } from '../../app/UpdateNotice';
 import { openExternal } from '../../platform/inappbrowser';
 import { voiceSupported } from '../../platform/voice';
@@ -586,17 +587,20 @@ function Updates() {
   async function procurar() {
     setBusy(true); setStatus('Procurando…');
     const r = await checkForUpdates(localStorage, { force: true });
+    // versão nova que chega sem APK: baixa agora e entra na próxima abertura
+    const web = r.manifest && r.manifest.versionCode > APP_VERSION_CODE ? textoVersaoWeb(await procurarVersaoWeb()) : null;
     setBusy(false);
     if (r.contentUpdated) resetPuzzles();
     if (r.error) setStatus('Não deu para verificar agora. Confira a internet e tente de novo.');
     else if (r.notify && r.manifest) { setStatus(`Versão ${r.manifest.versionName} disponível.`); setM(r.manifest); }
+    else if (web) setStatus(web);
     else setStatus(r.contentUpdated ? 'Puzzles novos baixados. O app já está na versão mais nova.' : 'O app já está na versão mais nova.');
   }
   return (
     <Card title="Atualização">
       <div class="stack" style={{ gap: 'var(--s-2)' }}>
         <div class="pf-row"><span>Versão instalada</span><b>{APP_VERSION_NAME}</b></div>
-        <p class="pf-muted">O app procura versões novas sozinho e baixa puzzles novos sem precisar reinstalar.</p>
+        <p class="pf-muted">O app procura versões novas sozinho. A maioria chega sem reinstalar e entra na próxima vez que você abrir o app.</p>
         <Button variant="secondary" full disabled={busy} onClick={() => void procurar()}>Procurar atualização</Button>
         {status && <p class="pf-muted" role="status">{status}</p>}
         <Button variant="ghost" full onClick={() => openExternal('https://github.com/mateusccunha2024-ai/xadrez-tutor/blob/main/docs/PRIVACIDADE.md')}>Política de privacidade</Button>

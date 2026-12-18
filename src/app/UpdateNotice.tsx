@@ -1,10 +1,11 @@
 import { EVENTO_ATUALIZAR, ID_ATUALIZACAO, registrar } from '../platform/sino';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
-import { checkForUpdates, hasNewerApk, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
+import { APP_VERSION_CODE, checkForUpdates, hasNewerApk, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
 import { atualizarAgora, autoAtualizavel, instalarBaixado, limparAntigas, pedirPermissaoInstalar, type ResultadoAtualizacao } from '../platform/atualizador';
 import { openExternal } from '../platform/inappbrowser';
 import { resetPuzzles } from '../services';
+import { procurarVersaoWeb } from '../platform/atualizacaoWeb';
 
 const kv = () => localStorage;
 
@@ -19,6 +20,8 @@ export function UpdateNotice() {
     void limparAntigas();
     const checar = async () => {
       const r = await checkForUpdates(kv());
+      // versão web nova (sem APK): baixa em segundo plano e entra na próxima abertura
+      if (r.manifest && r.manifest.versionCode > APP_VERSION_CODE) void procurarVersaoWeb();
       if (r.contentUpdated) resetPuzzles();
       if (r.manifest && hasNewerApk(r.manifest)) registrar({ id: ID_ATUALIZACAO, v: r.manifest.versionCode, titulo: 'Atualização disponível', corpo: `Versão ${r.manifest.versionName}` });
       if (r.notify && r.manifest) setM(r.manifest);
