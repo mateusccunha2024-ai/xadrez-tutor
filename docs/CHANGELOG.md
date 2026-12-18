@@ -1,5 +1,11 @@
 # Changelog
 
+## Lance brilhante na partida contra bot (2026-12-18, branch feat/lance-brilhante)
+- **"Lance brilhante!!"**: quando você joga exatamente o melhor lance do motor e ele entrega material (um sacrifício de 2 peões ou mais, contando a retomada), numa posição que ainda não estava ganha, o texto cai sobre o tabuleiro com uma onda na casa do lance, brilho azul nas bordas e um toque de sino subindo.
+- **"Caminho do mate!"**: quando há mate forçado em 2 a 5 lances e você acha o lance certo. Aparece uma vez por partida.
+- Usa a análise que a barra de avaliação já faz na sua vez, sem chamar o motor de novo. Não aparece entre amigos no mesmo aparelho nem revendo lances. Some sozinho em 1,8 s e não bloqueia o toque.
+- Lógica em `src/screens/play/destaque.ts` (com testes); efeito `LanceDestaque` em `src/ui/fx/ComboFx.tsx`; sons `brilhante` e `mate` em `src/ui/fx/sons.ts`.
+
 ## Gold voando até o saldo (2026-12-18, branch feat/gold-voando)
 - **Chuva de moedas** (`chuvaDeMoedas`, em `src/ui/fx/ChuvaMoedas.ts`): ao ganhar Gold, de 3 a 10 moedas desenhadas estouram num leque de onde veio o prêmio e voam uma atrás da outra até o contador de Gold. Cada moeda que chega faz um tique (que sobe de tom) e o contador pula e sobe aquele pedaço, número a número.
 - **O saldo espera as moedas**: `reservarGold` segura o número antigo enquanto a tela de recompensa está aberta; ele só sobe quando as moedas chegam. Se a chuva não vier (tela fechada de outro jeito), o saldo volta ao certo sozinho em 20 segundos.

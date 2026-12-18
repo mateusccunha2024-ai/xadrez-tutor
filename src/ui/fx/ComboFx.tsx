@@ -45,3 +45,16 @@ export function Perfeito() {
     </>
   );
 }
+
+/** "Lance brilhante!!" ou "Caminho do mate!" sobre o tabuleiro (dentro do .board), com onda na casa e brilho azul nas bordas. */
+export function LanceDestaque({ tipo, casa, orientacao }: { tipo: 'brilhante' | 'mate'; casa?: string; orientacao: 'white' | 'black' }) {
+  const [estatico] = useState(() => !efeitosPermitidos());
+  const texto = tipo === 'brilhante' ? 'Lance brilhante!!' : 'Caminho do mate!';
+  return (
+    <>
+      <OndaCasa casa={casa} orientacao={orientacao} />
+      <span class={`fx-raiz fx-perfeito fx-destaque fx-destaque--${tipo}${estatico ? ' fx-estatico' : ''}`} role="status" aria-label={texto}><b aria-hidden="true">{tipo === 'brilhante' && <i class="fx-destaque__ico">!!</i>}{texto}</b></span>
+      {typeof document !== 'undefined' && createPortal(<div class={`fx-raiz fx-borda fx-borda--destaque${estatico ? ' fx-estatico' : ''}`} aria-hidden="true" />, document.body)}
+    </>
+  );
+}

@@ -4,7 +4,7 @@ export { ConquistaToast, DURACAO_CONQUISTA } from './Conquista';
 export type { ConquistaToastProps } from './Conquista';
 export { NivelPalco, BauPalco, VsPalco, ResultadoPalco, PromocaoPalco, COR_BAU, DURACAO_VS, DURACAO_RESULTADO, textoRating } from './Cenas';
 export type { CorBau, TipoResultado } from './Cenas';
-export { ComboMedidor, OndaCasa, Perfeito } from './ComboFx';
+export { ComboMedidor, LanceDestaque, OndaCasa, Perfeito } from './ComboFx';
 export { passoCombo, segmentosCombo, COMBO_SEGMENTOS } from './comboLogica';
 export type { PassoCombo } from './comboLogica';
 export { useVezFx, pedirVez, liberarVez, ehVez, PRIORIDADE, FILA_VAZIA } from './fila';
