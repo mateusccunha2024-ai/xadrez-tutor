@@ -78,6 +78,9 @@
 .xt-voa--moeda { background: var(--mv-imprecisao); color: var(--mv-ink); }
 /* rastro do voo: cópia sem texto, só a pílula borrada pela opacidade */
 .xt-voa--rastro { color: transparent; box-shadow: none; }
+/* moeda da chuva de Gold (ChuvaMoedas.ts): moeda redonda com estrela, desenhada só com CSS */
+.xt-moeda { position: fixed; z-index: 2001; pointer-events: none; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c7 0 18%, #f6d365 30%, #e0a526 70%, #b07a12 100%); box-shadow: inset 0 0 0 2px #a86f0c, 0 2px 6px rgba(0, 0, 0, .35); opacity: 0; will-change: transform, opacity; }
+.xt-moeda::after { content: ''; position: absolute; inset: 5px; background: #a86f0c; opacity: .75; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 @keyframes xt-bump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
 .xt-bump { animation: xt-bump .4s var(--ease-spring); }
 
@@ -97,11 +100,11 @@ html.sem-animacao *, html.sem-animacao *::before, html.sem-animacao *::after {
   animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
 }
-html.sem-animacao .bfx, html.sem-animacao .xt-confete, html.sem-animacao .xt-voa { display: none; }
+html.sem-animacao .bfx, html.sem-animacao .xt-confete, html.sem-animacao .xt-voa, html.sem-animacao .xt-moeda { display: none; }
 html.sem-animacao .skel::after { animation: none; display: none; }
 html.sem-animacao .board piece.xt-pousou, html.sem-animacao .board piece.fading, html.sem-animacao .bend { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .xt-confete, .xt-voa, .skel::after { display: none; }
+  .xt-confete, .xt-voa, .xt-moeda, .skel::after { display: none; }
   html *, html *::before, html *::after {
     animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
