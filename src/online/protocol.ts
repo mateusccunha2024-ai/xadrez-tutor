@@ -126,7 +126,8 @@ export interface DesafioResp { codigo: string }
 /** `limiteRating`: o desafio pedia rating, mas os dois já jogaram o limite de partidas valendo do dia entre si. */
 export interface DesafioAceitoResp { jogoId: string; valendo?: boolean; limiteRating?: boolean }
 /** GET /online/desafio/:codigo (só quem criou): pronto quando alguém aceitou. */
-export interface DesafioStatusResp { pronto: boolean; jogoId?: string; valendo?: boolean; limiteRating?: boolean }
+/** Para quem criou: se já começou. Para quem abriu o link: `convite` (quem desafiou, ritmo, se vale rating). */
+export interface DesafioStatusResp { pronto: boolean; jogoId?: string; valendo?: boolean; limiteRating?: boolean; convite?: { apelido: string; ritmo: Ritmo; valendo: boolean; aceito: boolean } }
 /** POST /online/bloquear|desbloquear {apelido}|{jogoId}; POST /online/denuncia {jogoId, motivo} (alias /online/denunciar). */
 export interface BloquearReq { apelido?: string; jogoId?: string }
 export type MotivoDenuncia = 'trapaca' | 'ofensivo' | 'apelido' | 'abandono' | 'outro';

@@ -428,7 +428,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     if (ehDiaria(b.ritmo) && (eu.diarias?.length ?? 0) >= MAX_DIARIAS) return falha('diarias_demais', 400, cors);
     if (!(await counterOp(env, `desafio:cd:${eu.id}:${Math.floor(now / DESAFIO_INTERVALO_MS)}`, { op: 'incr', limit: 1, ttl: 60 })).ok) return falha('desafio_espere', 429, cors);
     const codigo = codigoAleatorio();
-    await env.KV.put(`des:${codigo}`, JSON.stringify({ conta: eu.id, ritmo: b.ritmo, valendo: b.valendo === true }), { expirationTtl: 3600 });
+    await env.KV.put(`des:${codigo}`, JSON.stringify({ conta: eu.id, apelido: eu.apelido, ritmo: b.ritmo, valendo: b.valendo === true }), { expirationTtl: 3600 });
     const antigo = await env.KV.get(`descr:${eu.id}`);
     if (antigo) await env.KV.delete(`des:${antigo}`); // um desafio pendente por jogador
     await env.KV.put(`descr:${eu.id}`, codigo, { expirationTtl: 3600 });
@@ -439,10 +439,18 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     const codigo = decodeURIComponent(des[1]).toUpperCase();
     if (!CODIGO_RE.test(codigo)) return falha('desafio_inexistente', 404, cors);
     const raw = await env.KV.get(`des:${codigo}`);
-    const d = raw ? (JSON.parse(raw) as { conta: string; ritmo: any; valendo: boolean; jogoId?: string; limiteRating?: boolean }) : null;
+    const d = raw ? (JSON.parse(raw) as { conta: string; apelido?: string; ritmo: any; valendo: boolean; jogoId?: string; limiteRating?: boolean }) : null;
     if (!d) return falha('desafio_inexistente', 404, cors);
+    if (metodo === 'GET' && d.conta !== eu.id) {
+      // quem recebeu o link: vê quem desafiou, o ritmo e se vale rating (bloqueio em qualquer lado = não existe)
+      if (eu.bloqueados.some((x) => x.id === d.conta)) return falha('desafio_inexistente', 404, cors);
+      const rc = await contaStub(env, d.conta).fetch('https://conta/dados', { method: 'POST', body: '{}' });
+      if (rc.status !== 200) return falha('desafio_inexistente', 404, cors);
+      const criador = (await rc.json()) as ContaInfo;
+      if (criador.bloqueados.some((x) => x.id === eu.id)) return falha('desafio_inexistente', 404, cors);
+      return resp({ pronto: false, convite: { apelido: criador.apelido ?? d.apelido ?? 'Um jogador', ritmo: d.ritmo, valendo: d.valendo, aceito: !!d.jogoId } }, 200, cors);
+    }
     if (metodo === 'GET') {
-      if (d.conta !== eu.id) return falha('desafio_inexistente', 404, cors);
       return resp(d.jogoId ? { pronto: true, jogoId: d.jogoId, valendo: d.valendo, ...(d.limiteRating ? { limiteRating: true } : {}) } : { pronto: false }, 200, cors);
     }
     if (metodo === 'POST') {

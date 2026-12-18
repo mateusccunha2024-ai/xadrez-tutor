@@ -280,10 +280,25 @@ describe('fila e desafio', () => {
     expect(ok.status).toBe(200);
     expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, a.token)).j).toEqual({ pronto: true, jogoId: ok.j.jogoId, valendo: false });
     expect((await s.req('POST', `/online/desafio/${d.j.codigo}`, undefined, c.token)).status).toBe(409);
-    expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, c.token)).status).toBe(404);
+    // quem abre o link depois: vê o convite, já aceito
+    expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, c.token)).j).toEqual({ pronto: false, convite: { apelido: 'Ana_A', ritmo: '10+0', valendo: false, aceito: true } });
     expect((await s.req('POST', '/online/desafio/ZZZZZZ', undefined, c.token)).status).toBe(404);
     expect((await s.req('POST', '/online/desafio/<x>', undefined, c.token)).status).toBe(404);
     s.t.now += 3 * 3600_000; // KV expira o desafio (o KV de teste não expira sozinho)
+  });
+
+  it('desafio por link: quem recebe vê quem desafiou, o ritmo e se vale rating; bloqueio esconde', async () => {
+    const s = setup();
+    const a = await s.conta('Ana_A');
+    const b = await s.conta('Beto_B');
+    const c = await s.conta('Caio_C');
+    const d = await s.req('POST', '/online/desafio', { ritmo: '5+0', valendo: true }, a.token);
+    const v = await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, b.token);
+    expect(v.j).toEqual({ pronto: false, convite: { apelido: 'Ana_A', ritmo: '5+0', valendo: true, aceito: false } });
+    expect(JSON.stringify(v.j)).not.toContain(a.id);
+    expect((await s.req('POST', '/online/bloquear', { apelido: 'Caio_C' }, a.token)).status).toBe(200);
+    expect((await s.req('GET', `/online/desafio/${d.j.codigo}`, undefined, c.token)).status).toBe(404);
+    expect((await s.req('GET', '/online/desafio/ZZZZZZ', undefined, b.token)).status).toBe(404);
   });
 
   it('desafio: se a partida não for criada, o contador de uso é desfeito e dá para aceitar de novo', async () => {

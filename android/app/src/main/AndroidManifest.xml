@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Desafio por link: metchess://desafio/CÓDIGO (o site oferece "Abrir no app") -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="metchess" android:host="desafio" />
+            </intent-filter>
+
             <!-- Receber imagens compartilhadas (ex.: WhatsApp: compartilhar -> Metchess) para virarem figurinhas -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
