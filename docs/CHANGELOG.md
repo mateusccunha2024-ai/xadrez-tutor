@@ -1,5 +1,12 @@
 # Changelog
 
+## Atualização sem APK novo (2026-12-18, branch feat/atualizacao-sem-apk)
+- **O app se atualiza sozinho, sem instalar APK**: depois de instalar esta versão uma vez, telas, regras, textos, preços, bots, lições e sons novos chegam pela internet. O app baixa em segundo plano só os arquivos que mudaram e a versão nova entra na próxima vez que o jogador abrir o Metchess (escolha do Mateus: "Na próxima abertura").
+- **APK novo só quando precisa**: o aviso de APK aparece apenas quando muda a parte nativa (código Android, plugins, permissões, notificações, widget, versão do Capacitor ou Firebase). O CI calcula esse "id nativo" (`scripts/atualizacao-web.mjs nativo`) e o grava no `update.json`.
+- **Segurança**: a cada versão o CI publica a pasta web do app (a mesma do APK) na Cloudflare Pages (`app-github.metchess.pages.dev` e `app-play.metchess.pages.dev`) com o manifesto `live.txt` (sha256 de cada arquivo) assinado pela mesma chave que assina o APK (`live.sig`). O app confere a assinatura com a chave pública que vem dentro do APK, o canal, o id nativo e o sha256 de cada arquivo; qualquer diferença e nada é trocado.
+- **Volta sozinho se der errado**: se a versão nova não chegar a abrir direito (o JS não confirma em 3 s), na abertura seguinte o app volta para a anterior e não tenta mais aquela versão. Instalar um APK novo apaga as versões baixadas.
+- Código: `android/.../PacoteWeb.java` (Java puro, testes em `PacoteWebTest.java`, rodam no CI com `testReleaseUnitTest`), `AtualizacaoWebPlugin.java` (escolhe a pasta antes do Capacitor abrir), `src/platform/atualizacaoWeb.ts`, `hasNewerApk` em `src/platform/update.ts`. Detalhes em `docs/ATUALIZACAO-WEB.md`.
+
 ## Trilha da semana e baús por nível (2026-12-18, branch feat/trilha-semanal)
 - **Trilha da semana** (`#/trilha`, cartão na Início): um passe gratuito inspirado no do Brawl Stars, pedido do Mateus. 20 degraus de 100 XP com Gold (360 no total), 4 Baús de Madeira, 2 de Prata, 1 Real, 1 item raro da semana (sorteado pela semana, igual para todos), 1 ficha de troca, 50 Fragmentos (20 no degrau 10 e 30 no fim, escolha do Mateus) e o Baú do Grande Mestre no último degrau. Botão Pegar em cada degrau e Pegar tudo.
 - **Toda segunda à 0h de Brasília** começa uma trilha nova. O que ficou alcançado e não foi pego é entregue sozinho, e a tela avisa. Sem contagem regressiva (público com menores).
@@ -8,6 +15,7 @@
 - Fragmentos da trilha entram como Fragmentos (não abrem baú nem saem da conta). Item raro repetido vira cópia extra (ou Gold, se as cópias estiverem desligadas). Gold da trilha conta no ranking de Gold.
 - Servidor: `server/src/economia/passe.ts` (`ganharXp`, `xpDeEvento`, `coletarPasse`, `visaoPasse`), campos novos na conta (`passe`, `nivelPremiado`, `bausNivel`, `xpPartidas`), rota `POST /online/passe/coletar {degrau}` (0 = todos), `passe` na carteira, `xp`/`ganhouXp`/`bausNivel` nas respostas de progresso, missão e baú. Testes em `server/test/passe.test.ts`.
 - App: `src/screens/trilha/` (tela e textos), `TrilhaMini` na Início, `normalizarPasse` e `economia.coletarPasse` em `src/online/economia.ts`. A carteira passa a ser pedida uma vez só quando vários cartões abrem juntos.
+
 ## Leilão com preço livre (2026-12-18, branch feat/leilao-preco-livre)
 - **O jogador escolhe o preço** no Leilão, sem piso nem teto por raridade (pedido do Mateus: "deixa o usuário escolher o preço que ele quer vender o item dele"). Vale para anúncios e para pedidos de compra. A única regra é ser Gold inteiro, de 1 a 1.000.000 (`PRECO_MAX_LEILAO`, limite técnico que a conta já usava, bem acima de qualquer saldo).
 - O app sugere um preço (a média da semana, ou o preço de referência da raridade quando o item não tem vendas) e a pessoa troca à vontade. Os textos do passo a passo e da tela não falam mais em faixa.

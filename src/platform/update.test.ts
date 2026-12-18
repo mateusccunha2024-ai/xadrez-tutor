@@ -75,3 +75,19 @@ describe('conteúdo novo', () => {
     expect(validPuzzleFile('lixo')).toBe(false);
   });
 });
+
+describe('parte nativa (atualização sem APK)', () => {
+  const N = '0123456789abcdef0123456789abcdef';
+  it('lê o id nativo só se for válido', () => {
+    expect(parseManifest({ ...ok, nativeId: N }, U)!.nativeId).toBe(N);
+    expect(parseManifest({ ...ok, nativeId: 'xyz' }, U)!.nativeId).toBeUndefined();
+    expect(parseManifest(ok, U)!.nativeId).toBeUndefined();
+  });
+  it('mesma parte nativa: a versão nova chega sem APK, então não avisa', () => {
+    const m = parseManifest({ ...ok, nativeId: N }, U)!;
+    expect(hasNewerApk(m, 9, N)).toBe(false);
+    expect(hasNewerApk(m, 9, 'ffffffffffffffff')).toBe(true); // mudou o nativo: precisa do APK
+    expect(hasNewerApk(m, 9, '')).toBe(true);                 // APK antigo (sem o id): avisa como antes
+    expect(hasNewerApk(parseManifest(ok, U)!, 9, N)).toBe(true); // manifesto antigo: avisa como antes
+  });
+});

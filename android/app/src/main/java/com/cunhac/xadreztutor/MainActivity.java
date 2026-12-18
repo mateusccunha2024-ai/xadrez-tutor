@@ -11,6 +11,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AtualizadorPlugin.class);
         registerPlugin(SistemaPlugin.class);
         registerPlugin(FalaPlugin.class);
+        registerPlugin(AtualizacaoWebPlugin.class);
+        // escolhe a versão web (a do APK ou uma baixada depois) antes do Capacitor abrir
+        AtualizacaoWebPlugin.aoAbrir(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // canal de avisos pronto desde a 1ª abertura: o push do Firebase usa o mesmo canal (pop-up + tela de bloqueio)

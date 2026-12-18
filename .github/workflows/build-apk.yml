@@ -80,11 +80,17 @@ jobs:
       - name: Testes e build web
         run: |
           npm ci
+          # id da parte nativa: igual entre versões = a versão nova chega pela atualização web, sem APK
+          NATIVE_ID=$(node scripts/atualizacao-web.mjs nativo)
+          echo "NATIVE_ID=$NATIVE_ID" >> "$GITHUB_ENV"
           node scripts/fetch-maia.mjs
           npm test
           PUZZLES_ID=$(node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}")
-          VITE_FCM="${FCM:-}" VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$PUZZLES_ID" VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
+          VITE_FCM="${FCM:-}" VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$PUZZLES_ID" VITE_NATIVE_ID="$NATIVE_ID" VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
           npx cap sync android
+          # a pasta web que vai no APK é a mesma que o app baixa depois: manifesto com o sha256 de cada arquivo
+          node scripts/atualizacao-web.mjs manifesto android/app/src/main/assets/public "${{ github.run_number }}" github "$NATIVE_ID"
+          rm -rf "$RUNNER_TEMP/live-github" && cp -r android/app/src/main/assets/public "$RUNNER_TEMP/live-github"
 
       - name: Chave de assinatura
         env:
@@ -103,6 +109,33 @@ jobs:
             echo "::warning::Sem KEYSTORE_B64: APK de teste (chave de debug muda a cada build). Publicado só como pré-lançamento, fora da atualização automática."
           fi
 
+      - name: Chave da atualização web (sem APK novo)
+        if: env.KEYSTORE_FILE != ''
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          # A mesma chave que assina o APK assina o manifesto da atualização web; a parte pública vai dentro do APK.
+          umask 077
+          keytool -importkeystore -noprompt -srckeystore "$KEYSTORE_FILE" -srcstorepass "$KEYSTORE_PASSWORD" -srcalias xadreztutor \
+            -srckeypass "$KEYSTORE_PASSWORD" -destkeystore "$RUNNER_TEMP/live.p12" -deststoretype PKCS12 \
+            -deststorepass "$KEYSTORE_PASSWORD" -destkeypass "$KEYSTORE_PASSWORD" >/dev/null 2>&1
+          openssl pkcs12 -in "$RUNNER_TEMP/live.p12" -nocerts -nodes -passin env:KEYSTORE_PASSWORD -out "$RUNNER_TEMP/live-key.pem" 2>/dev/null
+          PUB=$(openssl pkcs12 -in "$RUNNER_TEMP/live.p12" -nokeys -clcerts -passin env:KEYSTORE_PASSWORD 2>/dev/null | openssl x509 -pubkey -noout | grep -v -- '-----' | tr -d '\n')
+          rm -f "$RUNNER_TEMP/live.p12"
+          if [ -z "$PUB" ] || [ ! -s "$RUNNER_TEMP/live-key.pem" ]; then
+            echo "::warning::Não deu para tirar a chave da atualização web: o APK sai sem ela (só atualiza por APK)."
+            rm -f "$RUNNER_TEMP/live-key.pem"; exit 0
+          fi
+          printf '%s' "$PUB" | base64 -d | openssl pkey -pubin -inform DER -out "$RUNNER_TEMP/live-pub.pem"
+          assinar() { openssl dgst -sha256 -sign "$RUNNER_TEMP/live-key.pem" "$1/live.txt" | base64 -w0 > "$1/live.sig"
+                      openssl dgst -sha256 -verify "$RUNNER_TEMP/live-pub.pem" -signature <(base64 -d "$1/live.sig") "$1/live.txt" >/dev/null; }
+          assinar "$RUNNER_TEMP/live-github"
+          {
+            echo "LIVE_KEY=$PUB"
+            echo "LIVE_URL=https://app-github.metchess.pages.dev/"
+            echo "LIVE_CANAL=github"
+          } >> "$GITHUB_ENV"
+
       - name: Compilar APK
         working-directory: android
         env:
@@ -112,7 +145,7 @@ jobs:
           VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/xadrez-tutor-0.1.${{ github.run_number }}.apk"
 
       - name: Pacote da Play Store (AAB, canal play)
@@ -126,10 +159,48 @@ jobs:
           # A Play Store não permite autoatualização: tira a permissão de instalar pacotes só neste pacote.
           sed -i '/REQUEST_INSTALL_PACKAGES/d' android/app/src/main/AndroidManifest.xml
           VITE_FCM="${FCM:-}" VITE_CANAL=play VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$(node scripts/make-update-json.mjs '${{ github.repository }}' '${{ github.run_number }}')" \
-            VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
+            VITE_NATIVE_ID="$NATIVE_ID" VITE_VERSION_CODE="${{ github.run_number }}" VITE_VERSION_NAME="0.1.${{ github.run_number }}" npm run build
           npx cap sync android
-          (cd android && ./gradlew --no-daemon bundleRelease)
+          # atualização web do canal da Play (mesma regra do APK do GitHub, pasta e endereço próprios)
+          PLAY_LIVE_URL=""
+          if [ -s "$RUNNER_TEMP/live-key.pem" ]; then
+            node scripts/atualizacao-web.mjs manifesto android/app/src/main/assets/public "${{ github.run_number }}" play "$NATIVE_ID"
+            rm -rf "$RUNNER_TEMP/live-play" && cp -r android/app/src/main/assets/public "$RUNNER_TEMP/live-play"
+            openssl dgst -sha256 -sign "$RUNNER_TEMP/live-key.pem" "$RUNNER_TEMP/live-play/live.txt" | base64 -w0 > "$RUNNER_TEMP/live-play/live.sig"
+            PLAY_LIVE_URL="https://app-play.metchess.pages.dev/"
+          fi
+          (cd android && LIVE_URL="$PLAY_LIVE_URL" LIVE_CANAL=play ./gradlew --no-daemon bundleRelease)
           cp android/app/build/outputs/bundle/release/app-release.aab "xadrez-tutor-0.1.${{ github.run_number }}-play.aab"
+
+      - name: Apagar a chave da atualização web
+        if: always()
+        run: rm -f "$RUNNER_TEMP/live-key.pem" "$RUNNER_TEMP/live.p12"
+
+      - name: Publicar atualização web (Cloudflare Pages)
+        if: env.LIVE_KEY != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Sem CLOUDFLARE_API_TOKEN: versão só por APK."; exit 0; fi
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
+          ok=1
+          for canal in github play; do
+            dir="$RUNNER_TEMP/live-$canal"
+            [ -f "$dir/live.sig" ] || continue
+            rm -f "$dir/_headers" "$dir/_redirects"  # nomes que a Pages trata como configuração (fora do manifesto)
+            if ! (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/server/node_modules/.bin/wrangler" pages deploy "$dir" --project-name=metchess --branch="app-$canal" --commit-dirty=true); then
+              echo "::warning::Publicação da atualização web ($canal) falhou."; ok=0; continue
+            fi
+            # confere que o endereço fixo já entrega este manifesto
+            certo=0
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS "https://app-$canal.metchess.pages.dev/live.txt?v=${{ github.run_number }}" -o "$RUNNER_TEMP/conf.txt" && cmp -s "$RUNNER_TEMP/conf.txt" "$dir/live.txt"; then certo=1; break; fi
+              sleep 10
+            done
+            [ "$certo" = 1 ] || { echo "::warning::app-$canal.metchess.pages.dev não entregou o manifesto novo."; ok=0; }
+          done
+          [ "$ok" = 1 ] && echo "LIVE_OK=1" >> "$GITHUB_ENV" || true
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -142,6 +213,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # atualização web publicada: o app só avisa de APK novo quando a parte nativa mudar
+          if [ "${LIVE_OK:-}" = 1 ]; then node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "$NATIVE_ID" >/dev/null; fi
           cp public/data/puzzles.json dist-update/puzzles.json
           if [ -n "${KEYSTORE_FILE:-}" ]; then
             gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \
