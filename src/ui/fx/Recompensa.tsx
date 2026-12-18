@@ -33,6 +33,8 @@ export interface RecompensaFxProps {
   premios: PremioFx[];
   /** Ícone da medalha quando não há baú. */
   icone?: string;
+  /** Carimbo que bate por cima da medalha no estouro ("VENDIDO"). */
+  carimbo?: string;
   onFechar: () => void;
   aoAbrir?: () => void;
 }
@@ -77,7 +79,7 @@ export function RecompensaPalco(p: RecompensaFxProps) {
   );
 }
 
-function CenaRecompensa({ titulo, selo, detalhe, bau, cor = '#f0c14b', forca = 0, premios, icone = 'trophy' }: RecompensaFxProps) {
+function CenaRecompensa({ titulo, selo, detalhe, bau, cor = '#f0c14b', forca = 0, premios, icone = 'trophy', carimbo }: RecompensaFxProps) {
   const anima = useRef(efeitosPermitidos()).current;
   const t = tempos(forca, !!bau);
   const [fase, setFase] = useState<Fase>(!anima ? 'premios' : bau ? 'cai' : 'estouro');
@@ -119,6 +121,7 @@ function CenaRecompensa({ titulo, selo, detalhe, bau, cor = '#f0c14b', forca = 0
       <span class="fx-rc__centro" aria-hidden="true">
         {bau ? <span class="fx-rc__bau"><BauArte tipo={bau} size={fase === 'premios' ? 112 : 180} /></span>
           : <span class="fx-rc__medalha"><Icone de={icone} size={64} /></span>}
+        {carimbo && fase !== 'carga' && <span class="fx-rc__carimbo">{carimbo}</span>}
       </span>
       <div class="fx-rc__corpo">
         {selo && <span class="fx-rot fx-rc__selo">{selo}</span>}

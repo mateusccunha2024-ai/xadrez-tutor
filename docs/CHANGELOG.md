@@ -1,5 +1,10 @@
 # Changelog
 
+## Vendido no Leilão (2026-12-18, branch feat/vendido-leilao)
+- **Ao abrir o Leilão**, se algum anúncio seu foi comprado desde a última visita, a tela comemora uma vez: medalha com aperto de mão, carimbo "VENDIDO" batendo por cima, o Gold que entrou contando e cada item vendido com o preço (até 4, o resto vira "+N itens vendidos"). Ao fechar, as moedas voam até o saldo.
+- Vale para vendas dos últimos 7 dias; as que já foram comemoradas ficam guardadas no aparelho (`leilao:vendas-vistas`). O Gold já cai na conta pelo servidor na hora da venda; isto é só o aviso.
+- Lógica em `src/screens/loja/vendidos.ts`, com testes; carimbo novo (`carimbo`) no `RecompensaPalco`.
+
 ## Trilha acendendo (2026-12-18, branch feat/trilha-acende)
 - **Ao abrir a Trilha da semana**, a barra sobe do XP que você viu da última vez até o de agora, com o número contando, e cada degrau alcançado nesse meio acende um por um: brilho, número saltando, um anel que se espalha e um sino que sobe de tom a cada degrau.
 - A barra tem um reflexo passando de tempos em tempos.

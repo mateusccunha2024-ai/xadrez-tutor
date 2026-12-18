@@ -13,6 +13,6 @@ export { tocarFx, tocarNotas, notasFx } from './sons';
 export type { SomFx, Nota } from './sons';
 export { RecompensaPalco } from './Recompensa';
 export type { RecompensaFxProps } from './Recompensa';
-export { premiosBasicos, premiosDaTrilha, melhorBau } from './recompensa';
+export { premiosBasicos, premiosDaTrilha, melhorBau, COR_ITEM } from './recompensa';
 export type { PremioFx } from './recompensa';
 export { chuvaDeMoedas, reservarGold, soltarGold, useGoldPendente, goldPendente, ALVO_GOLD, type GanhoGold } from './ChuvaMoedas';
