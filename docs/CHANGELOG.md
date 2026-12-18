@@ -1,5 +1,9 @@
 # Changelog
 
+## Xeque e captura no tabuleiro (2026-12-18, branch feat/xeque-captura)
+- **Captura**: a peça tomada não some de repente. Uma cópia dela, no conjunto de peças que você usa, salta, gira, clareia e se desfaz na casa em pouco mais de meio segundo (en passant incluído), junto com os estilhaços que já existiam.
+- **Xeque**: o tabuleiro dá um tremor curto e leve, além do rei tremendo e da câmera que já havia.
+- Só quando o lance acabou de ser jogado (navegar pela análise não dispara) e com animações liberadas. Lógica `pecaCapturada` em `src/ui/board-logic.ts`, com testes; CSS em `src/ui/boardfx.css`.
 ## Raros brilhando na Coleção (2026-12-18, branch feat/raros-brilham)
 - **Na grade da Coleção**, os itens que você tem brilham conforme a raridade: Épico com um reflexo passando de tempos em tempos, Mítico com reflexo e a borda pulsando na cor da raridade, Lendário com tudo isso, fundo mais aceso e faíscas piscando. Cada item tem seu próprio tempo, para não brilharem todos juntos.
 - **"Novo!"**: itens que entraram desde a última vez que você abriu a Coleção ganham um selo vermelho saltando e um contorno na cor da raridade, até a próxima visita. Itens ganhos durante a visita (baú, forja) também. A primeira visita num aparelho não marca nada; a lista fica por conta, no aparelho.
