@@ -23,6 +23,7 @@ import VenderMercado from '../loja/VenderMercado';
 import Abertura from './Abertura';
 import { opcoesAbrir, type Resultado } from './aberturaLote';
 import Amostra from './Amostra';
+import { BAU_FORJA, COPIAS_FORJA, podeForjar, raridadeAcima } from './forja';
 import BauArte from './BauArte';
 import '../loja/loja.css';
 import './colecao.css';
@@ -67,8 +68,8 @@ function Chances({ tipo, onClose }: { tipo: TipoBau; onClose: () => void }) {
 }
 
 /** Ficha do item: o que é, de onde vem e a história dele. `extras` = cópias além da que está na coleção. */
-function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: {
-  s: Skin; meu: boolean; preso: boolean; uso: boolean; extras: number; onClose: () => void; onDesmanchar: (qtd: number) => Promise<void>; onVender: () => void;
+function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender, onForjar }: {
+  s: Skin; meu: boolean; preso: boolean; uso: boolean; extras: number; onClose: () => void; onDesmanchar: (qtd: number) => Promise<void>; onVender: () => void; onForjar: () => Promise<void>;
 }) {
   const fontes = TIPOS_BAU.filter((t) => BAUS[t].chances[s.r] > 0);
   const [confirmar, setConfirmar] = useState(0);
@@ -77,6 +78,23 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: 
   // com cópias extras, só elas saem (o item continua na coleção); sem extras, o próprio item sai, se não estiver preso nem em uso
   const podeItem = meu && extras === 0 && !preso && !uso;
   const desmanchar = async (qtd: number) => { setOcupado(true); try { await onDesmanchar(qtd); } finally { setOcupado(false); } };
+  const [forja, setForja] = useState(false);
+  const acima = raridadeAcima(s.r);
+  const forjar = meu && podeForjar(s.r, extras, preso, uso);
+  if (forja && acima) {
+    // a cópia da coleção só entra se faltar extra; aí o item sai da coleção
+    const saiDaColecao = extras < COPIAS_FORJA;
+    return (
+      <Modal title="Forjar?" onClose={() => { if (!ocupado) setForja(false); }}
+        actions={<>
+          <Button variant="ghost" disabled={ocupado} onClick={() => setForja(false)}>Cancelar</Button>
+          <Button disabled={ocupado} onClick={() => { setOcupado(true); void onForjar().finally(() => setOcupado(false)); }}>{ocupado ? 'Forjando…' : `Forjar 1 item ${NOME_RARIDADE[acima]}`}</Button>
+        </>}>
+        <p>{COPIAS_FORJA} cópias de <b>{s.nome}</b> viram 1 item <b>{NOME_RARIDADE[acima]}</b> sorteado, de preferência um que você ainda não tem.</p>
+        {saiDaColecao ? <p class="cl-nota">A cópia da sua coleção também entra, então {s.nome} sai da Coleção.</p> : <p class="cl-nota">{s.nome} continua na sua Coleção.</p>}
+      </Modal>
+    );
+  }
   if (confirmar) {
     const moedas = valor * confirmar;
     return (
@@ -97,6 +115,7 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: 
       {meu && extras > 1 && <Button variant="ghost" onClick={() => setConfirmar(extras)}>Desmanchar as {extras} cópias ({valor * extras} Gold)</Button>}
       {podeItem && <Button variant="ghost" onClick={() => setConfirmar(1)}>Desmanchar ({valor} Gold)</Button>}
       {meu && (extras > 0 || podeItem) && <Button variant="ghost" onClick={onVender}>Vender no Leilão</Button>}
+      {forjar && acima && <Button variant="secondary" onClick={() => setForja(true)}>Forjar {COPIAS_FORJA} → 1 {NOME_RARIDADE[acima]}</Button>}
       <Button onClick={onClose}>Fechar</Button>
     </>}>
       <div class={`cl-item cl-item--detalhe cl-r-${s.r}${meu ? '' : ' cl-item--falta'} cl-detalhe`}>
@@ -106,6 +125,7 @@ function Ficha({ s, meu, preso, uso, extras, onClose, onDesmanchar, onVender }: 
         <p>Sai em: <b>{fontes.map((t) => BAUS[t].nome).join(' ou ')}</b></p>
         {meu && extras > 0 && <p>Você tem <b>{extras + 1} cópias</b>: uma na coleção e {extras === 1 ? '1 extra' : `${extras} extras`}, que vieram de baús repetidos.</p>}
         {s.saiba && <div class="cl-saiba"><b>Saiba mais</b><p>{s.saiba}</p></div>}
+        {meu && acima && !forjar && extras > 0 && <p class="cl-nota">Com {COPIAS_FORJA} cópias livres você forja 1 item {NOME_RARIDADE[acima]}.</p>}
         {meu && preso && <p class="cl-nota">A cópia da sua coleção está presa à conta (presente, item dado pela equipe ou compra com Fragmentos) e não pode ser desmanchada.{extras > 0 && ' As cópias extras podem.'}</p>}
         {meu && !preso && uso && extras === 0 && <p class="cl-nota">Tire o item de uso para poder desmanchá-lo.</p>}
       </div>
@@ -145,7 +165,7 @@ export default function Colecao() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [chances, setChances] = useState<TipoBau | null>(null);
-  const [abrindo, setAbrindo] = useState<{ bau: TipoBau; qtd: number; rs: Resultado[] | null } | null>(null);
+  const [abrindo, setAbrindo] = useState<{ bau: TipoBau; qtd: number; rs: Resultado[] | null; titulo?: string } | null>(null);
   const [tipo, setTipo] = useState<TipoSkin | ''>('');
   const [raridade, setRaridade] = useState<RaridadeSkin | ''>('');
   const [ficha, setFicha] = useState<Skin | null>(null);
@@ -190,6 +210,27 @@ export default function Colecao() {
     } catch (e) {
       setFicha(null);
       setErro(e instanceof ApiError && e.codigo === 'item_preso' ? 'Esse item está preso à sua conta e não pode ser desmanchado.' : 'Não deu para desmanchar agora. Nada mudou; tente de novo daqui a pouco.');
+      void carregar();
+    }
+  };
+  const forjar = async (s: Skin) => {
+    const token = lerConta()?.token;
+    if (!token) return;
+    const acima = raridadeAcima(s.r);
+    if (!acima) return;
+    setFicha(null);
+    setErro('');
+    setAviso('');
+    setAbrindo({ bau: BAU_FORJA[acima], qtd: 1, rs: null, titulo: 'Forja' });
+    try {
+      const r = await economia.forjar(token, s.id);
+      guardarPosse({ inventario: r.inventario });
+      setCarteira((c) => (c ? { ...c, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
+      setAbrindo({ bau: BAU_FORJA[r.raridade], qtd: 1, titulo: 'Forja', rs: [{ item: r.item, raridade: r.raridade, repetido: !r.novo, moedas: 0, copia: !r.novo }] });
+    } catch (e) {
+      setAbrindo(null);
+      const c = e instanceof ApiError ? e.codigo : '';
+      setErro(c === 'item_preso' ? 'Esse item não pode ir para a forja.' : c === 'copias_insuficientes' ? `Faltam cópias livres: a forja pede ${COPIAS_FORJA}.` : c === 'copias_cheias' || c === 'inventario_cheio' ? 'Não coube o item novo na sua Coleção. Nada mudou.' : 'Não deu para forjar agora. Nada mudou; tente de novo daqui a pouco.');
       void carregar();
     }
   };
@@ -364,7 +405,7 @@ export default function Colecao() {
                         <Amostra s={s} size={s.tipo === 'hans' ? 96 : 82} />
                         {!meu && <Cadeado />}
                         {on && <span class="cl-item__check" aria-hidden="true">✓</span>}
-                        {extras > 0 && <span class="cl-item__copias" aria-hidden="true">×{extras + 1}</span>}
+                        {extras > 0 && <span class={`cl-item__copias${podeForjar(s.r, extras, (carteira?.vinculados ?? []).includes(s.id), on) ? ' cl-item__copias--forja' : ''}`} aria-hidden="true">×{extras + 1}</span>}
                       </span>
                       <span class="cl-item__nome">{s.nome}</span>
                       <span class="cl-item__sub">{descricaoTipo(s)}</span>
@@ -404,7 +445,7 @@ export default function Colecao() {
 
       {ficha && <Ficha s={ficha} meu={inventario.includes(ficha.id)} preso={(carteira?.vinculados ?? []).includes(ficha.id)} uso={inventario.includes(ficha.id) && emUso(ficha, lerEquipados(kv()))}
         extras={inventario.includes(ficha.id) ? extrasDe(ficha.id) : 0} onClose={() => setFicha(null)} onDesmanchar={(qtd) => desmanchar(ficha, qtd)}
-        onVender={() => { setVender(ficha); setFicha(null); }} />}
+        onVender={() => { setVender(ficha); setFicha(null); }} onForjar={() => forjar(ficha)} />}
       {vender && <VenderMercado s={vender} onClose={() => setVender(null)} onAnunciado={(r, texto) => {
         guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario });
         setCarteira((c) => (c ? { ...c, moedas: r.saldo, moedasGanhas: r.moedasGanhas, inventario: r.inventario, vinculados: r.vinculados, copias: normalizarCopias(r.copias) } : c));
@@ -413,7 +454,7 @@ export default function Colecao() {
         setAviso(texto);
       }} />}
       {chances && <Chances tipo={chances} onClose={() => setChances(null)} />}
-      {abrindo && <Abertura bau={abrindo.bau} qtd={abrindo.qtd} resultados={abrindo.rs} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
+      {abrindo && <Abertura bau={abrindo.bau} qtd={abrindo.qtd} resultados={abrindo.rs} titulo={abrindo.titulo} onClose={() => setAbrindo(null)} onUsar={(id) => { const s = SKINS.find((x) => x.id === id); if (s) usar(s, [...inventario, id]); redesenhar((x) => x + 1); }} />}
     </div>
   );
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Forja: 3 cópias viram 1 item da raridade de cima (2026-12-18, branch feat/forja)
+- **Na ficha do item** (Coleção → Inventário), quem tem 3 cópias livres do mesmo item vê "Forjar 3 → 1 Raro" (ou Épico, Mítico, Lendário). Confirmando, as 3 cópias somem e sai 1 item da raridade de cima, sorteado entre os que a pessoa ainda não tem; se já tem todos, vira uma cópia extra.
+- Cópias livres = as extras, mais a da coleção se não estiver presa (presente, item da equipe, compra com Fragmentos) nem em uso. Se a cópia da coleção entrar, o aviso diz que o item sai da Coleção.
+- O resultado aparece com a mesma cena de abertura de baú, com o título "Forja" e o baú da raridade que saiu.
+- No Inventário, o contador "×N" fica laranja e pulsando quando o item já dá para forjar.
+- Servidor: `POST /online/colecao/forjar {itemId}` (sorteio no servidor, tudo ou nada; recusa Lendário, item da Loja, item preso e cópias em espera de compra recente). Regra em `server/src/economia/forja.ts`, com testes.
+
 ## Lance brilhante na partida contra bot (2026-12-18, branch feat/lance-brilhante)
 - **"Lance brilhante!!"**: quando você joga exatamente o melhor lance do motor e ele entrega material (um sacrifício de 2 peões ou mais, contando a retomada), numa posição que ainda não estava ganha, o texto cai sobre o tabuleiro com uma onda na casa do lance, brilho azul nas bordas e um toque de sino subindo.
 - **"Caminho do mate!"**: quando há mate forçado em 2 a 5 lances e você acha o lance certo. Aparece uma vez por partida.
