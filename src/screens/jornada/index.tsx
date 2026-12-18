@@ -1,7 +1,7 @@
 // Jornada (Fase M3): barra de XP, "+XP" voando, tela "Subiu de nível!", missões diárias/semanais e baú diário grátis.
 // Moedas e XP de missões vêm do servidor (só mostramos). Sem conta/offline nada trava: avisamos com calma e seguimos.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BauPalco, Contador, dispararConfete, Icone, NivelPalco, premiosBasicos, RecompensaPalco, voarAte } from '../../ui';
+import { BauPalco, chuvaDeMoedas, Contador, dispararConfete, Icone, NivelPalco, premiosBasicos, RecompensaPalco, reservarGold, soltarGold, useGoldPendente, voarAte, type GanhoGold } from '../../ui';
 import BauArte from '../colecao/BauArte';
 import type { RespBau } from '../../online/economia';
 import { JORNADA_KEY, metaCurta, nivelPorXp, textoCombo, type SubiuNivel } from '../../progress/jornada';
@@ -140,6 +140,8 @@ export function BauDiario() {
   const [rar, setRar] = useState<RaridadeBau | null>(null);
   const [premio, setPremio] = useState<RespBau | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const ganhoBau = useRef<GanhoGold | null>(null);
+  const voando = useGoldPendente();
   const timer = useRef<ReturnType<typeof setTimeout> | 0>(0);
   const vivo = useRef(true);
 
@@ -169,6 +171,7 @@ export function BauDiario() {
         const r = await economia.bau(token);
         if (!vivo.current) return;
         setAberto(true);
+        ganhoBau.current = reservarGold(r.ganhou.moedas); // o saldo só sobe quando as moedas chegarem voando
         setSaldo(r.moedasGanhas ?? r.saldo);
         guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
         setRar(r.ganhou.raridade);
@@ -187,7 +190,11 @@ export function BauDiario() {
     setPremio(null);
     if (!r) return;
     dispararConfete({ origem: btn.current ?? undefined, quantidade: r.ganhou.raridade === 'lendaria' ? 24 : r.ganhou.raridade === 'rara' ? 20 : 14 });
-    if (btn.current && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: document.querySelector('.lj-moedas--home') ?? `#${ID_MOEDAS_BAU}`, tom: 'moeda' });
+    const alvoGold = document.querySelector(`#${ID_MOEDAS}`) ?? document.querySelector(`#${ID_MOEDAS_BAU}`);
+    if (btn.current && alvoGold && ganhoBau.current) chuvaDeMoedas({ de: btn.current, ganho: ganhoBau.current, para: alvoGold });
+    else soltarGold(ganhoBau.current); // sem alvo: o saldo fica certo na hora
+    ganhoBau.current = null;
+    if (btn.current && alvoGold && r.ganhou.moedas > 0) voarAte({ texto: `+${r.ganhou.moedas}`, de: btn.current, para: alvoGold, tom: 'moeda' });
     if (btn.current && r.ganhou.xp > 0) voarAte({ texto: `+${r.ganhou.xp} XP`, de: btn.current, para: `#${ID_BARRA_XP}`, tom: 'xp' });
   };
   const texto = msg || (!conta ? 'Entre na conta para abrir o baú.' : aberto ? 'Já aberto hoje. Tem outro amanhã, sem pressa.' : 'Grátis, uma vez por dia: Gold, XP e um baú de skins (até 3 grátis por dia).');
@@ -204,7 +211,7 @@ export function BauDiario() {
         {conta && aberto && <a class="jx-bau__s" href="#/colecao">Ver seus baús na Coleção</a>}
       </div>
       {premio && <BauPalco raridade={premio.ganhou.raridade} moedas={premio.ganhou.moedas} xp={premio.ganhou.xp} onFechar={fecharPremio} />}
-      {saldo !== null && <span class="jx-moedas" id={ID_MOEDAS_BAU} aria-label={`${saldo} Gold`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={saldo} /></span>}
+      {saldo !== null && <span class="jx-moedas" id={ID_MOEDAS_BAU} aria-label={`${saldo} Gold`}><Icone de="star-fill" size={16} class="ico-inline" /> <Contador valor={Math.max(0, saldo - voando)} /></span>}
     </section>
   );
 }
@@ -242,11 +249,13 @@ export function PainelMissoes() {
   const vivo = useRef(true);
   const permitido = missoesPermitidas();
   // missão resgatada: a tela de recompensa abre primeiro; o "+N" voando para o saldo e a barra vem ao fechar
-  const [festa, setFesta] = useState<{ texto: string; semanal: boolean; moedas: number; xp: number; el: HTMLElement } | null>(null);
+  const [festa, setFesta] = useState<{ texto: string; semanal: boolean; moedas: number; xp: number; el: HTMLElement; ganho: GanhoGold } | null>(null);
   const fecharFesta = () => {
     const f = festa;
     setFesta(null);
-    if (!f || !f.el.isConnected) return;
+    if (!f) return;
+    if (!f.el.isConnected) { soltarGold(f.ganho); return; }
+    chuvaDeMoedas({ de: f.el, ganho: f.ganho, para: `#${ID_MOEDAS}` });
     if (f.moedas > 0) voarAte({ texto: `+${f.moedas}`, de: f.el, para: `#${ID_MOEDAS}`, tom: 'moeda' });
     if (f.xp > 0) voarAte({ texto: `+${f.xp} XP`, de: f.el, para: `#${ID_BARRA_XP}`, tom: 'xp' });
   };
@@ -277,10 +286,11 @@ export function PainelMissoes() {
     try {
       const r = await economia.resgatar(token, m.id);
       if (!vivo.current) return;
+      const ganho = reservarGold(r.ganhou.moedas); // o saldo sobe quando as moedas chegarem, depois da tela de recompensa
       setEst((e) => (e.t === 'ok' ? { t: 'ok', c: { ...e.c, moedas: r.saldo, xp: r.xp, nivel: r.nivel, missoes: normalizarCarteira({ ...e.c, missoes: r.missoes })!.missoes } } : e));
       guardarPosse({ moedas: r.saldo, moedasGanhas: r.moedasGanhas });
       const semanal = est.t === 'ok' && est.c.missoes.semanais.some((x) => x.id === m.id);
-      setFesta({ texto: m.texto, semanal, moedas: r.ganhou.moedas, xp: r.ganhou.xp, el });
+      setFesta({ texto: m.texto, semanal, moedas: r.ganhou.moedas, xp: r.ganhou.xp, el, ganho });
       setMsg(`Missão resgatada: ${r.ganhou.moedas} Gold e ${r.ganhou.xp} XP.`);
       creditarXpServidor(r.xp, r.ganhou.xp); // atualiza a barra e abre a tela de nível, se subiu
     } catch (e) {

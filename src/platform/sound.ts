@@ -153,6 +153,11 @@ export function somMoedas(qtd = 3): void {
   });
 }
 
+/** Uma moeda caindo no saldo: um tique só, que sobe de tom a cada moeda da mesma chuva. */
+export function somMoedaCai(i = 0): void {
+  tocarChat((c, t) => sino(c, t, 1568 + Math.min(i, 10) * 70, 0.12, 0.07));
+}
+
 /** Compra feita na loja ou na vitrine: dois toques que sobem. */
 export function somCompra(): void {
   tocarChat((c, t) => { sino(c, t, 880, 0.22, 0.14); sino(c, t + 0.09, 1318.5, 0.35, 0.14); });

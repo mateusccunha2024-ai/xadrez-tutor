@@ -1,5 +1,10 @@
 # Changelog
 
+## Gold voando até o saldo (2026-12-18, branch feat/gold-voando)
+- **Chuva de moedas** (`chuvaDeMoedas`, em `src/ui/fx/ChuvaMoedas.ts`): ao ganhar Gold, de 3 a 10 moedas desenhadas estouram num leque de onde veio o prêmio e voam uma atrás da outra até o contador de Gold. Cada moeda que chega faz um tique (que sobe de tom) e o contador pula e sobe aquele pedaço, número a número.
+- **O saldo espera as moedas**: `reservarGold` segura o número antigo enquanto a tela de recompensa está aberta; ele só sobe quando as moedas chegam. Se a chuva não vier (tela fechada de outro jeito), o saldo volta ao certo sozinho em 20 segundos.
+- Usado no baú do dia, nas missões e na Trilha da semana. Com "menos animação", nada voa e o saldo fica certo na hora.
+
 ## Telas de recompensa caprichadas: baú do dia, baú da liga, missões e Trilha (2026-12-18, branch feat/resgates-caprichados)
 - **Nova tela de recompensa** (`RecompensaPalco`, em `src/ui/fx/Recompensa.tsx`): com baú, o baú desenhado da Coleção cai e quica, treme cada vez mais forte acendendo na cor da raridade, estoura com clarão, tampa voando, faíscas e onda, e os prêmios saltam um por um com os números contando de 0. Cada fase tem som próprio (toques de carga, estouro na força da raridade, moedas no Gold). Sem baú, uma medalha estoura no lugar. Tocar adianta para o fim; depois, tocar ou Continuar fecha. Animação e sons próprios.
 - **Baú do dia** (Jornada) e **baú da liga** (Rankings) usam a nova tela no lugar do retângulo antigo. O botão do baú do dia agora mostra um baú de verdade (madeira, prata, real ou mestre conforme a raridade sorteada), que pula de leve e tem um brilho girando atrás quando está pronto.

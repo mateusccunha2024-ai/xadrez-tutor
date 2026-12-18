@@ -15,3 +15,4 @@ export { RecompensaPalco } from './Recompensa';
 export type { RecompensaFxProps } from './Recompensa';
 export { premiosBasicos, premiosDaTrilha, melhorBau } from './recompensa';
 export type { PremioFx } from './recompensa';
+export { chuvaDeMoedas, reservarGold, soltarGold, useGoldPendente, goldPendente, ALVO_GOLD, type GanhoGold } from './ChuvaMoedas';
