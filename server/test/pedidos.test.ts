@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EcoCampos } from '../src/economia/carteira';
 import { PADRAO } from '../src/economia/catalogo';
-import { entregar, guardarOferta, receberPedido, reembolsar, resolver, type MercadoRec } from '../src/economia/mercado';
+import { entregar, guardarOferta, receberPedido, PRECO_MAX_LEILAO, reembolsar, resolver, type MercadoRec } from '../src/economia/mercado';
 import { GUARDAR_MS, Mercado, TRAVA_MS } from '../src/economia/mercado-do';
 import { SKINS } from '../src/economia/skins';
 import { handle, MemDO, mkDeps, mkEnvOnline, jsonRes } from './helpers';
@@ -169,7 +169,7 @@ describe('pedidos de compra: rotas', () => {
     expect(s.rec(ana.id)).toMatchObject({ moedas: 180, inventario: [] });
   });
 
-  it('regras: já à venda mais barato, faixa de preço, pedido repetido, limite e quem pode usar', async () => {
+  it('regras: já à venda mais barato, preço livre, pedido repetido, limite e quem pode usar', async () => {
     const s = await setup();
     const ana = await s.conta('Ana_L', { moedas: 100, inventario: [COMUM] });
     const bia = await s.conta('Bia_L', { moedas: 5000 });
@@ -178,9 +178,10 @@ describe('pedidos de compra: rotas', () => {
     expect(s.rec(bia.id).moedas).toBe(5000);
     expect((await s.req('POST', '/online/mercado/pedir', { itemId: COMUM, preco: 120 }, bia.token)).status).toBe(200);
     expect((await s.req('POST', '/online/mercado/pedir', { itemId: COMUM, preco: 130 }, bia.token)).j.codigo).toBe('pedido_repetido');
-    expect((await s.req('POST', '/online/mercado/pedir', { itemId: OUTRO, preco: 49 }, bia.token)).j).toMatchObject({ codigo: 'preco_fora_da_faixa', faixa: { min: 50 } });
+    for (const preco of [0, 1.5, PRECO_MAX_LEILAO + 1]) expect((await s.req('POST', '/online/mercado/pedir', { itemId: OUTRO, preco }, bia.token)).j).toMatchObject({ codigo: 'preco_invalido' });
     const outros = SKINS.filter((x) => x.r === 'comum' && x.id !== COMUM).slice(0, 5);
-    for (const o of outros.slice(0, 4)) expect((await s.req('POST', '/online/mercado/pedir', { itemId: o.id, preco: 60 }, bia.token)).status).toBe(200);
+    // 1 Gold, abaixo da faixa antiga (50 no comum), agora passa
+    for (const [i, o] of outros.slice(0, 4).entries()) expect((await s.req('POST', '/online/mercado/pedir', { itemId: o.id, preco: i === 0 ? 1 : 60 }, bia.token)).status).toBe(200);
     expect(await s.req('POST', '/online/mercado/pedir', { itemId: outros[4].id, preco: 60 }, bia.token)).toMatchObject({ status: 429, j: { codigo: 'limite_pedidos' } });
     const sem = await s.conta('Sem_L', { moedas: 1000, email: false });
     expect(await s.req('POST', '/online/mercado/pedir', { itemId: OUTRO, preco: 60 }, sem.token)).toMatchObject({ status: 403, j: { codigo: 'sem_email' } });

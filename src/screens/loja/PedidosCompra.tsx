@@ -10,6 +10,7 @@ import { somCompra } from '../../platform/sound';
 import { NOME_RARIDADE, RARIDADES_SKIN, SKINS, skinPorId } from '../../../server/src/economia/skins';
 import Amostra from '../colecao/Amostra';
 import { precoSugerido } from './VenderMercado';
+import { PRECO_MAX_LEILAO, precoLeilaoValido } from './leilaoTextos';
 
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 const dataHora = (ms: number) => {
@@ -25,7 +26,7 @@ const NOME_ESTADO: Record<MeuPedidoSrv['estado'], string> = {
 export function passosPedido(r: Pick<RegrasMercado, 'taxaAnuncio' | 'taxaPct' | 'duracaoH'>): string[] {
   return [
     'Toque em Fazer um pedido e escolha o item que você quer.',
-    'Escolha quanto Gold você oferece, dentro da faixa da raridade.',
+    'Escolha quanto Gold você quer oferecer.',
     `Toque em Fazer pedido. O Gold oferecido fica guardado pelo jogo, e o pedido custa mais ${fmt(r.taxaAnuncio)} Gold.`,
     `Quando alguém vender, o item chega na sua Coleção. Se ninguém vender em ${r.duracaoH} horas, ou se você cancelar, o Gold oferecido volta.`,
     `Tem um item que alguém pediu? Toque em Vender no pedido e receba o Gold oferecido, menos ${r.taxaPct}%.`,
@@ -58,9 +59,8 @@ export default function PedidosCompra({ m, avisar, recarregar, verAnuncio }: Pro
 
   const opcoes = SKINS.filter((s) => s.r === raridade);
   const item = skinPorId(itemId);
-  const faixa = item ? r.faixas[item.r] : null;
   const valor = Number(preco);
-  const precoOk = !!faixa && Number.isInteger(valor) && valor >= faixa.min && valor <= faixa.max;
+  const precoOk = !!item && preco.trim() !== '' && precoLeilaoValido(valor);
   const total = precoOk ? valor + r.taxaAnuncio : 0;
   const falta = Math.max(0, total - m.moedasGanhas);
   const barato = item && precoOk ? anuncioMaisBarato(m.anuncios, item.id, valor) : undefined;
@@ -209,16 +209,17 @@ export default function PedidosCompra({ m, avisar, recarregar, verAnuncio }: Pro
               </select>
             </label>
             {item && <Amostra s={item} size={96} />}
-            {faixa && (
+            {item && (
               <label class="lj-mc__preco">
-                Quanto você oferece (de {fmt(faixa.min)} a {fmt(faixa.max)} Gold)
-                <input type="number" inputMode="numeric" min={faixa.min} max={faixa.max} step={1} value={preco} aria-invalid={!precoOk}
+                Quanto Gold você oferece
+                <input type="number" inputMode="numeric" min={1} max={PRECO_MAX_LEILAO} step={1} value={preco} aria-invalid={!precoOk}
                   onInput={(e) => setPreco((e.currentTarget as HTMLInputElement).value)} />
               </label>
             )}
             {item && m.medias[item.id] && <p class="lj-nota">Esse item foi vendido por {fmt(m.medias[item.id].media)} Gold em média nos últimos 7 dias.</p>}
             {precoOk && <p>Você paga {fmt(valor)} Gold, que ficam guardados, mais {fmt(r.taxaAnuncio)} Gold do pedido. Você tem {fmt(m.moedasGanhas)} Gold.</p>}
             {precoOk && falta > 0 && <p class="lj-msg" role="status">Faltam {fmt(falta)} Gold para esse pedido.</p>}
+            {item && !precoOk && <p class="lj-msg">Escolha quanto Gold oferecer, um número inteiro de 1 a {fmt(PRECO_MAX_LEILAO)}.</p>}
             {barato && (
               <p class="lj-msg" role="status">
                 {skinPorId(barato.itemId)?.nome} já está à venda por {fmt(barato.preco)} Gold, de {barato.apelido}.{' '}
