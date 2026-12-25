@@ -59,8 +59,9 @@ export async function chamar<T>(metodo: string, caminho: string, corpo?: unknown
 export const api = {
   criarConta: (apelido: string, senha?: string, email?: string, codigo?: string) => chamar<ContaResp>('POST', '/online/conta', senha ? { apelido, senha, email, codigo } : { apelido }),
   /** Manda o código de 6 dígitos para o e-mail; `exige: false` = servidor sem verificação ligada. */
-  codigoEmail: (email: string) => chamar<{ exige: boolean }>('POST', '/online/email/codigo', { email }),
-  login: (apelido: string, senha: string) => chamar<ContaResp>('POST', '/online/login', { apelido, senha }),
+  codigoEmail: (email: string, finalidade: 'cadastro' | 'recuperacao' = 'cadastro') => chamar<{ exige: boolean }>('POST', '/online/email/codigo', { email, finalidade }),
+  login: (apelido: string, senha: string) => chamar<ContaResp>('POST', '/online/login', { apelido: apelido.trim(), senha }),
+  recuperarSenha: (apelido: string, email: string, codigo: string, senha: string) => chamar<{ ok: true }>('POST', '/online/senha/recuperar', { apelido: apelido.trim(), email: email.trim().toLowerCase(), codigo, senha }),
   /** Exclui a conta de vez (LGPD). `confirmar` = apelido exato; quem tem senha manda a senha. */
   excluirConta: (token: string, confirmar: string, senha?: string) => chamar<{ ok: true }>('POST', '/online/conta/excluir', { confirmar, senha }, token),
   senha: (token: string, senha: string, email?: string, atual?: string, codigo?: string) => chamar<{ ok: true }>('POST', '/online/senha', { senha, email, atual, codigo }, token),
