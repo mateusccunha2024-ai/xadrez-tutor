@@ -66,7 +66,7 @@ describe('recuperação de senha por e-mail', () => {
     const envio = await req('/online/email/codigo', { email: 'BIA@example.com', finalidade: 'recuperacao' });
     expect(envio.j).toMatchObject({ exige: true, ok: true });
     expect(enviados[1].para).toBe('bia@example.com');
-    expect(enviados[1].codigo).toMatch(/^\\d{6}$/);
+    expect(enviados[1].codigo).toMatch(/^\d{6}$/);
     const codigo = enviados[1].codigo;
 
     const emailErrado = await req('/online/senha/recuperar', { apelido: 'Bia22', email: 'outra@example.com', codigo, senha: 'senha-nova' });
