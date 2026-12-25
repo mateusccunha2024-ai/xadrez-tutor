@@ -1,7 +1,7 @@
 .so { display: flex; flex-direction: column; gap: var(--s-4); }
 /* altura exata do shell__main (padding-top s-4+safe-top, padding-bottom nav+safe+s-6): sem rolagem dupla */
-.so--chat { gap: var(--s-2); min-height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--nav-h) - var(--safe-bottom) - var(--s-6)); }
-html.kb:not(.tablet) .so--chat { min-height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--s-2)); }
+.so--chat { gap: 0; height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--nav-h) - var(--safe-bottom) - var(--s-6)); min-height: 0; box-sizing: border-box; overflow: hidden; }
+html.kb:not(.tablet) .so--chat { height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--s-2)); }
 .so__h1 { margin: 0; font-size: var(--fs-xl); }
 .so__h2 { margin: 0; font-size: var(--fs-md); }
 .so__sec, .so__form { display: flex; flex-direction: column; gap: var(--s-3); }
@@ -30,7 +30,7 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-xs); font-weight: 800; }
 .so__chead { display: flex; align-items: center; gap: var(--s-1); }
 .so__ctitle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.so__msgs { flex: 1; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) 0; }
+.so__msgs { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) 0; overflow-y: auto; overscroll-behavior: contain; }
 .so__bub { align-self: flex-start; max-width: 85%; display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); overflow-wrap: anywhere; }
 .so__bub--me { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent); }
 .so__txt { margin: 0; white-space: pre-wrap; }
@@ -77,7 +77,7 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__ib--round { background: var(--surface-2); }
 .so__ctitle b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.so__msgs { gap: 0; padding: var(--s-3) 0; }
+.so__msgs { flex: 1 1 0; min-height: 0; gap: 0; padding: var(--s-3) var(--s-2); overflow-y: auto; overscroll-behavior: contain; background: var(--so-fundo, transparent); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; background-attachment: local; border-radius: var(--r-md, 16px); }
 .so__sep { margin: var(--s-3) 0 var(--s-2); text-align: center; font-size: var(--fs-xs); color: var(--text-muted); }
 .so__row2 { display: flex; align-items: flex-end; gap: var(--s-2); margin-top: 2px; }
 .so__row2--me { justify-content: flex-end; }
@@ -110,9 +110,7 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__wave i { flex: 1; min-width: 2px; border-radius: 2px; background: currentColor; opacity: .45; }
 .so__wave i.is-on { opacity: 1; }
 
-.so__compose { gap: var(--s-2); padding-top: var(--s-2); position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom)); background: var(--bg); }
-/* teclado aberto: a barra de baixo some (ui.css), a caixa cola no teclado */
-html.kb:not(.tablet) .so__compose { bottom: 0; padding-bottom: var(--safe-bottom); }
+.so__compose { flex: 0 0 auto; gap: var(--s-2); padding-top: var(--s-2); padding-bottom: var(--s-2); position: relative; bottom: auto; background: var(--bg); }
 .so__cam { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--so-grad); color: #fff; cursor: pointer; }
 .so__pill { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: var(--s-2); padding: 0 6px 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
 .so__pinput { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; min-height: 42px; }
@@ -156,8 +154,7 @@ html.kb:not(.tablet) .so__compose { bottom: 0; padding-bottom: var(--safe-bottom
 .so__rb--red svg { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) { .so__av--pulso, .so__rec-dot { animation: none; } }
 
-/* temas da conversa */
-.so--chat { background: var(--so-fundo, transparent); background-attachment: fixed; }
+/* O tema pertence à área rolável das mensagens, não à tela inteira do aplicativo. */
 .so__temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
 .so__tema { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--s-2); border: 2px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; min-height: var(--tap); }
 .so__tema[aria-checked="true"] { border-color: var(--accent); }
@@ -171,10 +168,6 @@ html.kb:not(.tablet) .so__compose { bottom: 0; padding-bottom: var(--safe-bottom
 .so__baixar:disabled { opacity: .6; }
 
 /* ---------- Reforma do chat (2026-12) ---------- */
-.so__msgs { background:
-  radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--accent) 7%, transparent) 0 30%, transparent 31%),
-  radial-gradient(circle at 85% 70%, color-mix(in srgb, var(--accent) 5%, transparent) 0 25%, transparent 26%);
-  background-attachment: local; border-radius: var(--r-md, 16px); padding-inline: var(--s-2); }
 .so__sep { display: flex; justify-content: center; }
 .so__sep > * , .so__sep:not(:has(*)) { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--surface-2); font-weight: 600; letter-spacing: .02em; }
 .so__bub { box-shadow: 0 1px 2px rgba(0,0,0,.25); animation: so-entra .18s ease-out; }
