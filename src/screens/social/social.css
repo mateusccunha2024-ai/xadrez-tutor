@@ -2,6 +2,7 @@
 /* altura exata do shell__main (padding-top s-4+safe-top, padding-bottom nav+safe+s-6): sem rolagem dupla */
 .so--chat { gap: 0; height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--nav-h) - var(--safe-bottom) - var(--s-6)); min-height: 0; box-sizing: border-box; overflow: hidden; }
 html.kb:not(.tablet) .so--chat { height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--s-2)); }
+html.tablet .so--chat { height: calc(100dvh - var(--safe-top) - var(--s-4) - var(--s-6)); }
 .so__h1 { margin: 0; font-size: var(--fs-xl); }
 .so__h2 { margin: 0; font-size: var(--fs-md); }
 .so__sec, .so__form { display: flex; flex-direction: column; gap: var(--s-3); }
