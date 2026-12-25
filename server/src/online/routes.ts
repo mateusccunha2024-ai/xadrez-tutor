@@ -58,6 +58,8 @@ const MSGS: Record<string, string> = {
   senha_invalida: 'A senha precisa ter de 6 a 100 caracteres e o e-mail precisa ser válido.',
   senha_atual: 'A senha atual não confere.',
   login_invalido: 'Usuário ou senha incorretos.',
+  recuperacao_invalida: 'Não foi possível validar os dados. Confira usuário, e-mail e código.',
+  recuperacao_indisponivel: 'A recuperação por e-mail está temporariamente indisponível. Tente mais tarde.',
   confirmar_apelido: 'Para excluir, digite o seu apelido exatamente como aparece.',
   senha_errada: 'Senha incorreta.',
   conta_suspensa: 'Sua conta está suspensa pela moderação.',
@@ -152,9 +154,10 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   // ---- verificação de e-mail: manda um código de 6 dígitos (antes de criar a conta ou de trocar o e-mail) ----
   if (path === '/online/email/codigo' && metodo === 'POST') {
     const b = await corpo(request);
-    if (!b || !emailValido(b.email)) return falha('email_invalido', 400, cors);
+    if (!b || !emailValido(b.email) || (b.finalidade !== undefined && !['cadastro', 'recuperacao'].includes(b.finalidade))) return falha('email_invalido', 400, cors);
     if (!verificacaoLigada(env)) return resp({ exige: false }, 200, cors);
-    const erro = await enviarCodigo(env, b.email, ip, now, deps.fetch);
+    const finalidade = b.finalidade === 'recuperacao' ? 'recuperacao' : 'cadastro';
+    const erro = await enviarCodigo(env, b.email, ip, now, deps.fetch, finalidade);
     return erro ? falha(erro, erro === 'muitas_requisicoes' ? 429 : 502, cors) : resp({ exige: true, ok: true }, 200, cors);
   }
 
@@ -192,6 +195,32 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
     const r = await contaStub(env, info.id).fetch('https://conta/login', { method: 'POST', body: JSON.stringify({ senha: b.senha }) });
     if (r.status !== 200) return falha('login_invalido', 401, cors);
     return resp(await r.json(), 200, cors);
+  }
+
+  // ---- recuperar senha sem sessão: usuário + e-mail cadastrado + código de uso único ----
+  if (path === '/online/senha/recuperar' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.apelido !== 'string' || b.apelido.trim().length < 3 || b.apelido.trim().length > 40 ||
+        !emailValido(b.email) || !senhaValida(b.senha) || typeof b.codigo !== 'string') {
+      return falha('recuperacao_invalida', 400, cors);
+    }
+    if (!verificacaoLigada(env)) return falha('recuperacao_indisponivel', 503, cors);
+    if (!(await counterOp(env, `recuperacao:ip:${ip}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 10, ttl: 7200 })).ok) {
+      return falha('muitas_requisicoes', 429, cors);
+    }
+    const info = await contaPorApelido(env, b.apelido.trim());
+    if (!info) return falha('recuperacao_invalida', 400, cors);
+    if (!(await counterOp(env, `recuperacao:conta:${info.id}:${Math.floor(now / 3_600_000)}`, { op: 'incr', limit: 5, ttl: 7200 })).ok) {
+      return falha('muitas_requisicoes', 429, cors);
+    }
+    const atual = ((await (await contaStub(env, info.id).fetch('https://conta/email', { method: 'POST', body: '{}' })).json()) as { email: string | null }).email;
+    if (atual !== b.email.trim().toLowerCase() || !(await conferirCodigo(env, b.email, b.codigo, 'recuperacao'))) {
+      return falha('recuperacao_invalida', 400, cors);
+    }
+    const r = await contaStub(env, info.id).fetch('https://conta/senha/recuperar', {
+      method: 'POST', body: JSON.stringify({ senha: b.senha }),
+    });
+    return r.status === 200 ? resp({ ok: true }, 200, cors) : falha('recuperacao_invalida', 400, cors);
   }
 
   // ---- tudo abaixo exige token ----
