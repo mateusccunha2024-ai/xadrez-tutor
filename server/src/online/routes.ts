@@ -326,11 +326,8 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
   if (path === '/online/push/teste' && metodo === 'POST') {
     if (!lerConfig(env)) return resp({ enviado: false, motivo: 'sem_firebase' }, 200, cors);
     if (!(await counterOp(env, `pushteste:${eu.id}:${Math.floor(now / 30_000)}`, { op: 'incr', limit: 1, ttl: 90 })).ok) return resp({ enviado: false, motivo: 'espere' }, 200, cors);
-    const alvo = (await (await contaStub(env, eu.id).fetch('https://conta/push/alvo', { method: 'POST', body: JSON.stringify({ de: '' }) })).json()) as { tokens: string[] };
-    const n = alvo.tokens.length;
-    if (!n) return resp({ enviado: false, motivo: 'sem_aparelho' }, 200, cors);
-    await notificarConta(env, eu.id, 'teste', eu.id, { titulo: 'Metchess', corpo: 'Notificação de teste: está tudo funcionando! ♞', dados: { tipo: 'teste' } });
-    return resp({ enviado: true, aparelhos: n }, 200, cors);
+    const resultado = await notificarConta(env, eu.id, 'teste', eu.id, { titulo: 'Metchess', corpo: 'Notificação de teste: está tudo funcionando! ♞', dados: { tipo: 'teste' } });
+    return resp(resultado, 200, cors);
   }
 
   // ---- trocar o apelido (o id da conta não muda; o apelido novo fica reservado para esta conta) ----
