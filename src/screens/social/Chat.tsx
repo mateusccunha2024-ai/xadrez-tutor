@@ -17,6 +17,7 @@ import {
   type AmigoInfo, type Mensagem, type MotivoDenunciaSocial, type MsgSocialServidor, type ResumoConversa, type Temporarias,
 } from '../../social/protocol';
 import { lerTemaChat, salvarTemaChat, TEMAS_CHAT } from '../../social/temas';
+import { estaPertoDoFim } from '../../social/chat-layout';
 import { agruparBolhas, duracaoTexto, fraseTexto, gestoGravacao, horaCurta, lerLimpos, limparLocal, mesclar, nomeConversa, outroMembro, resumoMsg, textoPresenca, textoValido, visiveis } from '../../social/state';
 import { Avatar, AudioPilula, IcPausa, IcCamera, IcEnviar, IcFone, IcGaleria, IcLixo, IcMais, IcMic, IcRelogio, IcVideo, IcVoltar, TelaLigacao } from './ui';
 import { msgErro } from './index';
@@ -56,7 +57,9 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const canal = useRef<CanalSocial | null>(null);
   const ligRef = useRef<Ligacao | null>(null);
   const grav = useRef<Gravacao | null>(null);
-  const fim_ = useRef<HTMLDivElement>(null);
+  const mensagensRef = useRef<HTMLDivElement>(null);
+  const pertoDoFim = useRef(true);
+  const primeiraCarga = useRef(true);
   const ultimoDigitando = useRef(0);
   /** Timer que apaga o "digitando…": um só por vez (um novo aviso reinicia a contagem). */
   const timerDigitando = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -119,7 +122,16 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     return () => { vivo = false; clearTimeout(timerDigitando.current); c.fechar(); l.encerrarLocal(); grav.current?.cancelar(); };
   }, [convId]);
 
-  useEffect(() => { fim_.current?.scrollIntoView?.({ block: 'end' }); }, [msgs.length]);
+  useEffect(() => {
+    const el = mensagensRef.current;
+    if (!el) return;
+    // A rolagem pertence à lista, nunca à página inteira nem à barra de composição.
+    if (primeiraCarga.current || pertoDoFim.current) {
+      el.scrollTop = el.scrollHeight;
+      pertoDoFim.current = true;
+    }
+    primeiraCarga.current = false;
+  }, [msgs.length]);
   useEffect(() => {
     if (!gravando) return;
     const t = setInterval(() => setGrav_((v) => ({ ...v, ms: Date.now() - ponteiro.current.t0 })), 200);
@@ -265,7 +277,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
       {fechada && <p class="so__note" role="status">Essa conversa foi encerrada (amizade desfeita ou bloqueio).</p>}
       {resumo && resumo.temporarias !== 'off' && <p class="so__note so__temp"><IcRelogio size={14} /> Mensagens temporárias: somem em {TEMP_TXT[resumo.temporarias]}.</p>}
 
-      <div class="so__msgs" role="log" aria-label="Mensagens">
+      <div class="so__msgs" ref={mensagensRef} role="log" aria-label="Mensagens" onScroll={(e) => { pertoDoFim.current = estaPertoDoFim(e.currentTarget as HTMLDivElement); }}>
         {!fim && lista.length > 0 && <Button size="sm" variant="ghost" onClick={() => void maisAntigas()}>Ver mensagens antigas</Button>}
         {lista.length === 0 && <p class="so__note so__vazio">Nenhuma mensagem ainda. Diga oi!</p>}
         {lista.map((m, i) => {
@@ -306,7 +318,6 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             </>
           );
         })}
-        <div ref={fim_} />
       </div>
 
       {!fechada && (
