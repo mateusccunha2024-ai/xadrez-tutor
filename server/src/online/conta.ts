@@ -773,7 +773,7 @@ export class Conta {
       }
       case '/senha/recuperar': {
         // Recuperação já validada pelo Worker com código enviado ao e-mail cadastrado.
-        if (!senhaValida(b.senha)) return jsonRes({ codigo: 'senha_invalida' }, 400);
+        if (!senhaValida(b.senha) || !emailValido(b.email) || c.email !== b.email.trim().toLowerCase()) return jsonRes({ codigo: 'recuperacao_invalida' }, 403);
         const novaSenha = await hashSenha(b.senha);
         const f = (await this.ler()) ?? c;
         const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
