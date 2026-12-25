@@ -9,7 +9,7 @@ function Campo({ id, rotulo, tipo = 'text', valor, mudar, auto }: { id: string; 
   return (
     <label class="pf-campo" for={id}>
       <span>{rotulo}</span>
-      <input id={id} class="so__input" type={tipo} value={valor} autoComplete={auto} onInput={(e) => mudar((e.target as HTMLInputElement).value)} />
+      <input id={id} class="so__input" type={tipo as "text"} value={valor} autoComplete={auto} onInput={(e) => mudar((e.target as HTMLInputElement).value)} />
     </label>
   );
 }
