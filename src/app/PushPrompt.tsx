@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
-import { api, lerConta } from '../online/api';
+import { api, EVENTO_CONTA_ATUALIZADA, lerConta } from '../online/api';
 import { useLocation } from './router';
 import {
-  abrirAjustesNotificacao, adiarAviso, ativarPush, deveAvisarNotificacao, devePerguntar, lerSoneca, notificacoesAtivas, notificacoesSuportadas,
+  abrirAjustesNotificacao, adiarAviso, ativarPush, iniciarPush, deveAvisarNotificacao, devePerguntar, lerEstado, lerSoneca, notificacoesAtivas, notificacoesSuportadas,
   pedirNotificacoes, pushNativo, salvarEstado, type NotifEstado,
 } from '../platform/push';
 
@@ -11,11 +11,49 @@ import {
 export const pushServidor = {
   registrar: async (t: string) => { const c = lerConta(); if (!c) throw new Error('sem conta online'); await api.registrarPush(c.token, t); },
   remover: async (t: string) => { const c = lerConta(); if (c) await api.removerPush(c.token, t); },
+  contaId: () => lerConta()?.id,
 };
 
 /** Cartão "Permitir notificações?": uma vez só, ao criar a conta online ou abrir Amigos. */
 export function PushPrompt() {
   const { path } = useLocation();
+
+  // Com permissão já concedida, registra o aparelho no FCM automaticamente ao abrir e após cada login/troca de conta.
+  // Sem isso, o app acabava dependendo do serviço de consulta periódica e só avisava minutos depois.
+  useEffect(() => {
+    let contaProcessada = '';
+    let emAndamento = false;
+    let vivo = true;
+    const sincronizar = async () => {
+      const conta = lerConta();
+      if (!conta) { contaProcessada = ''; return; }
+      if (!pushNativo() || emAndamento || contaProcessada === conta.id || lerEstado().desligou) return;
+      const estado = lerEstado();
+      if (estado.ativo && estado.token && estado.contaId === conta.id) {
+        contaProcessada = conta.id;
+        return;
+      }
+      emAndamento = true;
+      try {
+        if (await notificacoesAtivas() !== 'sim') return; // a permissão continua sendo pedida pela interface normal
+        const resultado = await iniciarPush(pushServidor);
+        if (vivo && resultado === 'ativo' && lerConta()?.id === conta.id) contaProcessada = conta.id;
+      } finally {
+        emAndamento = false;
+        const atual = lerConta();
+        if (vivo && atual && atual.id !== conta.id) void sincronizar();
+      }
+    };
+    const aoMudarConta = () => { void sincronizar(); };
+    void sincronizar();
+    window.addEventListener(EVENTO_CONTA_ATUALIZADA, aoMudarConta);
+    document.addEventListener('visibilitychange', aoMudarConta);
+    return () => {
+      vivo = false;
+      window.removeEventListener(EVENTO_CONTA_ATUALIZADA, aoMudarConta);
+      document.removeEventListener('visibilitychange', aoMudarConta);
+    };
+  }, []);
   const [fechado, setFechado] = useState(false);
   const velho = !fechado && (path === '/amigos' || path === '/online') && devePerguntar(pushNativo(), !!lerConta());
   if (!velho) return <AvisoNotificacoes />;
