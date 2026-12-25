@@ -771,6 +771,18 @@ export class Conta {
         await this.gravar(f);
         return jsonRes({ ok: true });
       }
+      case '/senha/recuperar': {
+        // Recuperação já validada pelo Worker com código enviado ao e-mail cadastrado.
+        if (!senhaValida(b.senha)) return jsonRes({ codigo: 'senha_invalida' }, 400);
+        const novaSenha = await hashSenha(b.senha);
+        const f = (await this.ler()) ?? c;
+        const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+        f.senha = novaSenha;
+        f.tokenHash = await sha256Hex(segredo);
+        delete f.tokens2; // invalida todos os aparelhos; a pessoa entra novamente com a nova senha
+        await this.gravar(f);
+        return jsonRes({ ok: true });
+      }
       case '/login': {
         if (!(await confereSenha(b.senha, c.senha))) return jsonRes({ codigo: 'login_invalido' }, 401);
         const segredo = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
