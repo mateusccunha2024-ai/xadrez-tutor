@@ -98,49 +98,71 @@ export async function tokenAcesso(sa: ServiceAccount, f: typeof fetch = fetch, a
   }
 }
 
-/** Envia a mesma notificação a vários tokens. Devolve os tokens que o FCM disse serem inválidos. */
-export async function enviarFcm(sa: ServiceAccount, tokens: string[], msg: PushMsg, f: typeof fetch = fetch): Promise<string[]> {
+/** Resultado real do provedor: diferencia entrega aceita de falha de autenticação/rede. */
+export interface ResultadoFcm { enviados: number; invalidos: string[]; falhas: number; motivo?: 'autenticacao' | 'provedor' }
+
+/** Envia a mesma notificação a vários tokens. FCM aceita a mensagem para entrega; devolve tokens inválidos e falhas. */
+export async function enviarFcm(sa: ServiceAccount, tokens: string[], msg: PushMsg, f: typeof fetch = fetch): Promise<ResultadoFcm> {
   const at = await tokenAcesso(sa, f);
-  if (!at) return [];
+  if (!at) return { enviados: 0, invalidos: [], falhas: tokens.length, motivo: 'autenticacao' };
   const invalidos: string[] = [];
+  let enviados = 0;
+  let falhas = 0;
   for (const token of tokens) {
     try {
       const r = await f(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`, {
         method: 'POST',
         headers: { authorization: `Bearer ${at}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          // canal "avisos2": importância alta (pop-up), visível na tela de bloqueio, som e vibração
+          // HIGH + notification payload: Android exibe pelo próprio sistema mesmo com o processo do app encerrado.
           message: {
             token, notification: { title: msg.titulo, body: msg.corpo }, data: msg.dados,
             android: { priority: 'HIGH', notification: { channel_id: CANAL_PUSH, notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC', default_sound: true, default_vibrate_timings: true } },
           },
         }),
       });
-      if (r.status === 404) invalidos.push(token);
-      else if (!r.ok) {
-        const t = await r.text().catch(() => '');
-        if (/UNREGISTERED|NOT_FOUND/.test(t) || (r.status === 400 && /INVALID_ARGUMENT/.test(t) && /registration token/i.test(t))) invalidos.push(token);
-      }
+      if (r.ok) { enviados++; continue; }
+      const t = await r.text().catch(() => '');
+      if (r.status === 404 || /UNREGISTERED|NOT_FOUND/.test(t) || (r.status === 400 && /INVALID_ARGUMENT/.test(t) && /registration token/i.test(t))) invalidos.push(token);
+      else falhas++;
     } catch {
-      // rede: ignora este token
+      falhas++;
     }
   }
-  return invalidos;
+  return { enviados, invalidos, falhas, motivo: falhas > 0 && enviados === 0 ? 'provedor' : undefined };
 }
 
-/** Avisa uma conta (melhor esforço: nunca lança). Sem FCM configurado, não faz nada. */
-export async function notificarConta(env: Env, destino: string, tipo: TipoPush, de: string, msg: PushMsg, f: typeof fetch = fetch): Promise<void> {
+/** Diagnóstico seguro do envio; não expõe tokens nem dados da conta. */
+export interface ResultadoNotificacao {
+  enviado: boolean;
+  motivo?: 'sem_firebase' | 'sem_conta' | 'sem_aparelho' | 'bloqueado' | 'nao_elegivel' | 'autenticacao' | 'falha_fcm' | 'erro_interno';
+  aparelhos: number;
+  entregues: number;
+  falhas: number;
+}
+
+/** Avisa uma conta (melhor esforço: nunca lança). */
+export async function notificarConta(env: Env, destino: string, tipo: TipoPush, de: string, msg: PushMsg, f: typeof fetch = fetch): Promise<ResultadoNotificacao> {
   try {
     const sa = lerConfig(env);
-    if (!sa || !env.CONTAS || (destino === de && tipo !== 'teste')) return;
+    if (!sa) return { enviado: false, motivo: 'sem_firebase', aparelhos: 0, entregues: 0, falhas: 0 };
+    if (!env.CONTAS) return { enviado: false, motivo: 'sem_conta', aparelhos: 0, entregues: 0, falhas: 0 };
+    if (destino === de && tipo !== 'teste') return { enviado: false, motivo: 'nao_elegivel', aparelhos: 0, entregues: 0, falhas: 0 };
     const stub = env.CONTAS.get(env.CONTAS.idFromName(destino));
     const r = await stub.fetch('https://conta/push/alvo', { method: 'POST', body: JSON.stringify({ de }) });
-    if (r.status !== 200) return;
+    if (r.status !== 200) return { enviado: false, motivo: 'sem_conta', aparelhos: 0, entregues: 0, falhas: 0 };
     const alvo = (await r.json()) as ContaAlvo;
-    if (!deveEnviar(tipo, alvo)) return;
-    const ruins = await enviarFcm(sa, alvo.tokens, msg, f);
-    for (const token of ruins) await stub.fetch('https://conta/push/del', { method: 'POST', body: JSON.stringify({ token }) });
+    if (alvo.tokens.length === 0) return { enviado: false, motivo: 'sem_aparelho', aparelhos: 0, entregues: 0, falhas: 0 };
+    if (alvo.bloqueou) return { enviado: false, motivo: 'bloqueado', aparelhos: alvo.tokens.length, entregues: 0, falhas: 0 };
+    if (!deveEnviar(tipo, alvo)) return { enviado: false, motivo: 'nao_elegivel', aparelhos: alvo.tokens.length, entregues: 0, falhas: 0 };
+    const envio = await enviarFcm(sa, alvo.tokens, msg, f);
+    for (const token of envio.invalidos) await stub.fetch('https://conta/push/del', { method: 'POST', body: JSON.stringify({ token }) });
+    return {
+      enviado: envio.enviados > 0,
+      motivo: envio.enviados > 0 ? undefined : envio.motivo === 'autenticacao' ? 'autenticacao' : 'falha_fcm',
+      aparelhos: alvo.tokens.length, entregues: envio.enviados, falhas: envio.falhas,
+    };
   } catch {
-    // melhor esforço
+    return { enviado: false, motivo: 'erro_interno', aparelhos: 0, entregues: 0, falhas: 1 };
   }
 }
