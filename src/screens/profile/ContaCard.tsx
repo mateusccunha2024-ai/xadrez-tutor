@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card } from '../../ui';
-import { api, lerConta, salvarConta, type ContaLocal } from '../../online/api';
+import { api, ApiError, lerConta, salvarConta, type ContaLocal } from '../../online/api';
 import { sairDaConta, sincronizar, sincronizarConta } from '../../platform/contaProgresso';
 
 const msgErro = (x: unknown) => (x as Error)?.message || 'Algo deu errado.';
@@ -9,7 +9,7 @@ function Campo({ id, rotulo, tipo = 'text', valor, mudar, auto }: { id: string; 
   return (
     <label class="pf-campo" for={id}>
       <span>{rotulo}</span>
-      <input id={id} class="so__input" type={tipo as "text"} value={valor} autoComplete={auto} onInput={(e) => mudar((e.target as HTMLInputElement).value)} />
+      <input id={id} class="so__input" type={tipo} value={valor} autoComplete={auto} onInput={(e) => mudar((e.target as HTMLInputElement).value)} />
     </label>
   );
 }
@@ -17,11 +17,13 @@ function Campo({ id, rotulo, tipo = 'text', valor, mudar, auto }: { id: string; 
 /** Conta: criar com usuário, senha e e-mail; entrar em outro aparelho. O progresso deste aparelho se junta ao da conta (nunca apaga). */
 export default function ContaCard() {
   const [conta, setConta] = useState<ContaLocal | null>(() => lerConta());
-  const [modo, setModo] = useState<'entrar' | 'criar'>('criar');
+  const [modo, setModo] = useState<'entrar' | 'criar' | 'recuperar'>('criar');
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
   const [email, setEmail] = useState('');
   const [codigo, setCodigo] = useState('');
+  const [senhaNova, setSenhaNova] = useState('');
+  const [enviadoFinalidade, setEnviadoFinalidade] = useState<'cadastro' | 'recuperacao' | ''>('');
   /** e-mail para o qual o código foi enviado ('' = ainda não enviou) */
   const [enviadoPara, setEnviadoPara] = useState('');
   const [aviso, setAviso] = useState('');
@@ -35,49 +37,80 @@ export default function ContaCard() {
   }
   const okSenha = senha.length >= 6;
   const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
-  const aguardando = !!enviadoPara && enviadoPara === email.trim().toLowerCase();
+  const finalidadeAtual = modo === 'recuperar' ? 'recuperacao' : 'cadastro';
+  const aguardando = !!enviadoPara && enviadoPara === email.trim().toLowerCase() && enviadoFinalidade === finalidadeAtual;
   /** 1º passo: manda o código. Devolve true se o servidor não exige verificação (pode concluir direto). */
-  async function pedirCodigo(): Promise<boolean> {
-    const r = await api.codigoEmail(email.trim());
-    if (!r.exige) return true;
-    setEnviadoPara(email.trim().toLowerCase()); setCodigo('');
+  async function pedirCodigo(finalidade: 'cadastro' | 'recuperacao' = 'cadastro'): Promise<boolean> {
+    const r = await api.codigoEmail(email.trim(), finalidade);
+    if (!r.exige) {
+      if (finalidade === 'recuperacao') throw new ApiError(503, 'A recuperação por e-mail está temporariamente indisponível.');
+      return true;
+    }
+    setEnviadoPara(email.trim().toLowerCase()); setEnviadoFinalidade(finalidade); setCodigo('');
     return false;
   }
   const campoCodigo = aguardando && (
     <>
       <p class="pf-note" role="status">Enviamos um código de 6 dígitos para <b>{email.trim()}</b>. Olhe também a caixa de spam.</p>
       <Campo id="ct-cod" rotulo="Código do e-mail" valor={codigo} mudar={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))} auto="one-time-code" />
-      <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => void fazer(async () => { await pedirCodigo(); return 'Código reenviado.'; })}>Reenviar código</Button>
+      <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => void fazer(async () => { await pedirCodigo(finalidadeAtual); return 'Código reenviado.'; })}>Reenviar código</Button>
     </>
   );
 
   if (!conta) {
     return (
       <Card title="Conta">
-        <div class="tt-filtros" role="group" aria-label="Entrar ou criar conta">
-          <button type="button" class={`tt-f${modo === 'criar' ? ' tt-f--on' : ''}`} aria-pressed={modo === 'criar'} onClick={() => setModo('criar')}>Criar conta</button>
-          <button type="button" class={`tt-f${modo === 'entrar' ? ' tt-f--on' : ''}`} aria-pressed={modo === 'entrar'} onClick={() => setModo('entrar')}>Já tenho conta</button>
-        </div>
-        <Campo id="ct-u" rotulo="Nome de usuário" valor={usuario} mudar={setUsuario} auto="username" />
-        <Campo id="ct-s" rotulo="Senha (mínimo 6)" tipo="password" valor={senha} mudar={setSenha} auto={modo === 'criar' ? 'new-password' : 'current-password'} />
-        {modo === 'criar' && <Campo id="ct-e" rotulo="E-mail (seu ou de um responsável)" tipo="email" valor={email} mudar={setEmail} auto="email" />}
-        {modo === 'criar' && campoCodigo}
-        <Button full disabled={ocupado || usuario.trim().length < 3 || !okSenha || (modo === 'criar' && (!okEmail || (aguardando && codigo.length !== 6)))} onClick={() => void fazer(async () => {
-          if (modo === 'criar') {
-            if (!aguardando && !(await pedirCodigo())) return 'Código enviado! Digite-o abaixo para concluir o cadastro.';
-            const c = await api.criarConta(usuario.trim(), senha, email.trim(), aguardando ? codigo : undefined);
-            setEnviadoPara('');
-            salvarConta({ ...c, temSenha: true });
-            await sincronizar(c, { puxar: true });
-            return 'Conta criada e progresso guardado nela.';
-          }
-          const c = await api.login(usuario.trim(), senha);
-          salvarConta({ ...c, temSenha: true });
-          // junta o progresso da conta com o deste aparelho (nada se perde dos dois lados)
-          const r = await sincronizar(c, { puxar: true });
-          if (r.mudouLocal) { setTimeout(() => location.reload(), 900); return 'Entrou! Juntando seu progresso…'; }
-          return r.contaTinha ? 'Entrou! Progresso em dia.' : 'Entrou! O progresso deste aparelho foi guardado na conta.';
-        })}>{modo === 'criar' ? (aguardando ? 'Confirmar e criar conta' : 'Verificar e-mail') : 'Entrar'}</Button>
+        {modo === 'recuperar' ? (
+          <>
+            <p class="pf-note">Informe seu nome de usuário e o e-mail cadastrado. Vamos enviar um código para confirmar que a conta é sua.</p>
+            <Campo id="ct-rec-u" rotulo="Nome de usuário" valor={usuario} mudar={setUsuario} auto="username" />
+            <Campo id="ct-rec-e" rotulo="E-mail cadastrado" tipo="email" valor={email} mudar={setEmail} auto="email" />
+            <Button full variant="secondary" disabled={ocupado || usuario.trim().length < 3 || !okEmail} onClick={() => void fazer(async () => {
+              const enviado = await pedirCodigo('recuperacao');
+              return enviado ? 'A recuperação por e-mail não está disponível.' : 'Código enviado! Confira sua caixa de entrada e o spam.';
+            })}>{aguardando ? 'Reenviar código' : 'Enviar código por e-mail'}</Button>
+            {campoCodigo}
+            <Campo id="ct-rec-s" rotulo="Nova senha (mínimo 6)" tipo="password" valor={senhaNova} mudar={setSenhaNova} auto="new-password" />
+            <Button full disabled={ocupado || !aguardando || codigo.length !== 6 || senhaNova.length < 6} onClick={() => void fazer(async () => {
+              await api.recuperarSenha(usuario.trim(), email.trim(), codigo, senhaNova);
+              setModo('entrar'); setSenha(''); setSenhaNova(''); setCodigo(''); setEnviadoPara(''); setEnviadoFinalidade('');
+              return 'Senha redefinida! Agora entre com sua nova senha.';
+            })}>Redefinir senha</Button>
+            <Button full variant="ghost" disabled={ocupado} onClick={() => { setModo('entrar'); setCodigo(''); setSenhaNova(''); setAviso(''); }}>Voltar ao login</Button>
+          </>
+        ) : (
+          <>
+            <div class="tt-filtros" role="group" aria-label="Entrar ou criar conta">
+              <button type="button" class={`tt-f${modo === 'criar' ? ' tt-f--on' : ''}`} aria-pressed={modo === 'criar'} onClick={() => setModo('criar')}>Criar conta</button>
+              <button type="button" class={`tt-f${modo === 'entrar' ? ' tt-f--on' : ''}`} aria-pressed={modo === 'entrar'} onClick={() => setModo('entrar')}>Já tenho conta</button>
+            </div>
+            <Campo id="ct-u" rotulo="Nome de usuário" valor={usuario} mudar={setUsuario} auto="username" />
+            <Campo id="ct-s" rotulo="Senha (mínimo 6)" tipo="password" valor={senha} mudar={setSenha} auto={modo === 'criar' ? 'new-password' : 'current-password'} />
+            {modo === 'criar' && <Campo id="ct-e" rotulo="E-mail (seu ou de um responsável)" tipo="email" valor={email} mudar={setEmail} auto="email" />}
+            {modo === 'criar' && campoCodigo}
+            <Button full disabled={ocupado || usuario.trim().length < 3 || !okSenha || (modo === 'criar' && (!okEmail || (aguardando && codigo.length !== 6)))} onClick={() => void fazer(async () => {
+              if (modo === 'criar') {
+                if (!aguardando && !(await pedirCodigo('cadastro'))) return 'Código enviado! Digite-o abaixo para concluir o cadastro.';
+                const c = await api.criarConta(usuario.trim(), senha, email.trim(), aguardando ? codigo : undefined);
+                setEnviadoPara(''); setEnviadoFinalidade('');
+                salvarConta({ ...c, temSenha: true });
+                try { await sincronizar(c, { puxar: true }); } catch { return 'Conta criada e conectada! A sincronização do progresso ficou pendente; tente sincronizar novamente quando a conexão estiver estável.'; }
+                return 'Conta criada e progresso guardado nela.';
+              }
+              const c = await api.login(usuario.trim(), senha);
+              // O login é concluído assim que o servidor entrega o token. Falha na sincronização não deve parecer falha de autenticação.
+              salvarConta({ ...c, temSenha: true });
+              try {
+                const r = await sincronizar(c, { puxar: true });
+                if (r.mudouLocal) { setTimeout(() => location.reload(), 900); return 'Entrou! Juntando seu progresso…'; }
+                return r.contaTinha ? 'Entrou! Progresso em dia.' : 'Entrou! O progresso deste aparelho foi guardado na conta.';
+              } catch {
+                return 'Login realizado! Sua conta B já está conectada. A sincronização do progresso ficou pendente; use “Sincronizar agora” quando a conexão estiver estável.';
+              }
+            })}>{modo === 'criar' ? (aguardando ? 'Confirmar e criar conta' : 'Verificar e-mail') : 'Entrar'}</Button>
+            {modo === 'entrar' && <Button full variant="ghost" disabled={ocupado} onClick={() => { setModo('recuperar'); setEmail(''); setCodigo(''); setEnviadoPara(''); setEnviadoFinalidade(''); setSenhaNova(''); setAviso(''); }}>Esqueci minha senha</Button>}
+          </>
+        )}
         {aviso && <p class="pf-note" role="status">{aviso}</p>}
       </Card>
     );
