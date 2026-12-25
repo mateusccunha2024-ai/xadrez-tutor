@@ -128,9 +128,41 @@ async function carregar(): Promise<PushApi | null> {
   } catch { return null; }
 }
 
+let ouvintesPushInstalados = false;
+let instalandoOuvintesPush: Promise<void> | null = null;
+
+async function instalarOuvintesPush(api: PushApi): Promise<void> {
+  if (ouvintesPushInstalados) return;
+  if (!instalandoOuvintesPush) {
+    instalandoOuvintesPush = (async () => {
+      await api.addListener('pushNotificationActionPerformed', (a) => {
+        guardarNoSino(a?.notification);
+        aoTocar(a?.notification?.data);
+      });
+      await api.addListener('pushNotificationReceived', (n) => guardarNoSino(n));
+      const lerEntregues = () => api.getDeliveredNotifications?.().then((r) => r.notifications.forEach(guardarNoSino)).catch(() => {});
+      void lerEntregues();
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') void lerEntregues();
+        });
+      }
+      ouvintesPushInstalados = true;
+    })().finally(() => { instalandoOuvintesPush = null; });
+  }
+  await instalandoOuvintesPush;
+}
+
+/** Ativa FCM, instala os ouvintes uma única vez e registra o token na conta atual. */
 export async function ativarPush(srv: PushServidor): Promise<ResultadoPush> {
   const api = await carregar();
-  return api ? ativarCom(api, srv) : 'indisponivel';
+  if (!api) return 'indisponivel';
+  try {
+    await instalarOuvintesPush(api);
+    return await ativarCom(api, srv);
+  } catch {
+    return 'indisponivel';
+  }
 }
 
 /** Toda notificação recebida vai também para o sino do app. */
@@ -139,29 +171,21 @@ function guardarNoSino(n: { id?: string; title?: string; body?: string; data?: D
   anotar({ id: n.id || `${n.title}|${n.body}`, titulo: n.title || 'Metchess', corpo: n.body || '', rota: n.data ? rotaDaNotificacao(n.data) : undefined });
 }
 
-/** Ao abrir o app: escuta toques nas notificações e renova o token (ele pode mudar). */
-export async function iniciarPush(srv: PushServidor): Promise<void> {
+/** Ao abrir o app ou trocar de conta: se a permissão já foi concedida, registra/atualiza o token sem pedir outra autorização. */
+export async function iniciarPush(srv: PushServidor): Promise<ResultadoPush> {
   const api = await carregar();
-  if (!api) return;
+  if (!api) return 'indisponivel';
   try {
-    await api.addListener('pushNotificationActionPerformed', (a) => { guardarNoSino(a?.notification); aoTocar(a?.notification?.data); });
-    await api.addListener('pushNotificationReceived', (n) => guardarNoSino(n));
-    const lerEntregues = () => api.getDeliveredNotifications?.().then((r) => r.notifications.forEach(guardarNoSino)).catch(() => {});
-    void lerEntregues();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void lerEntregues(); });
-    // Permissão dada = push ligado, sem depender do cartão "Permitir" (que só aparece uma vez) nem de uma marca
-    // "indisponível" antiga (APK de antes do Firebase). O token vai ao servidor a cada abertura (idempotente).
-    if ((await api.checkPermissions()).receive !== 'granted') { salvarEstado({ ativo: false }); return; }
-    if (lerEstado().desligou) return;
-    await api.addListener('registration', (x) => {
-      if (typeof x?.value !== 'string') return;
-      void srv.registrar(x.value).then(() => {
-        salvarEstado({ ativo: true, token: x.value, indisponivel: false, perguntou: true });
-        if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
-      }).catch(() => {});
-    });
-    await api.register();
-  } catch { /* sem push: segue */ }
+    await instalarOuvintesPush(api);
+    if ((await api.checkPermissions()).receive !== 'granted') {
+      salvarEstado({ ativo: false }, kv());
+      return 'negado';
+    }
+    if (lerEstado().desligou) return 'negado';
+    return await ativarCom(api, srv);
+  } catch {
+    return 'indisponivel';
+  }
 }
 
 // ---- Permissão de notificações (aviso ao abrir/voltar ao app) ----
