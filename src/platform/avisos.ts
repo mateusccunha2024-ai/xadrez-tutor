@@ -3,7 +3,7 @@
 import { Capacitor } from '@capacitor/core';
 import { aoTocar, FCM_CONFIGURADO, lerEstado, type DadosPush } from './push';
 import { avisosNativosLigados, ouvirToquesAvisos, sincronizarAvisos } from './sistema';
-import { baseUrl, lerConta } from '../online/api';
+import { baseUrl, EVENTO_CONTA_ATUALIZADA, lerConta } from '../online/api';
 import { avisoLiberado, lerTela } from './tela';
 
 interface LN {
@@ -45,6 +45,9 @@ export async function iniciarAvisos(): Promise<void> {
   const sync = () => { if (!document.hidden) void sincronizarAvisos(!lerTela().avisos || (FCM_CONFIGURADO && lerEstado().ativo) ? null : lerConta(), baseUrl()); };
   sync();
   document.addEventListener('visibilitychange', sync);
+  // A conta pode ser criada ou autenticada depois da inicialização do app. Sem este evento,
+  // o serviço nativo continuava desligado até o usuário fechar/reabrir o Metchess.
+  window.addEventListener(EVENTO_CONTA_ATUALIZADA, sync);
   const api = await ln();
   if (!api) return;
   try {

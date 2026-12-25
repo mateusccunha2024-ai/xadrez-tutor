@@ -21,6 +21,23 @@ describe('permissão de push', () => {
     expect(sv.c).toEqual(['+TOKEN-ABC']);
     expect(lerEstado(s)).toMatchObject({ ativo: true, token: 'TOKEN-ABC' });
   });
+  it('aguarda o bridge instalar os listeners antes de registrar no FCM', async () => {
+    const listeners: Record<string, (x: any) => void> = {};
+    const api: PushApi = {
+      checkPermissions: async () => ({ receive: 'granted' }),
+      requestPermissions: async () => ({ receive: 'granted' }),
+      addListener: async (ev, cb) => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        listeners[ev] = cb;
+        return { remove: async () => {} };
+      },
+      register: async () => { listeners.registration?.({ value: 'TOKEN-DELAYED' }); },
+    };
+    const s = mem(), sv = srv();
+    expect(await ativarCom(api, sv, s, 100)).toBe('ativo');
+    expect(sv.c).toEqual(['+TOKEN-DELAYED']);
+    expect(lerEstado(s)).toMatchObject({ ativo: true, token: 'TOKEN-DELAYED' });
+  });
   it('negado: não registra', async () => {
     const s = mem(), sv = srv();
     expect(await ativarCom(fake('prompt', 'denied'), sv, s)).toBe('negado');

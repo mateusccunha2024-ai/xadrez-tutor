@@ -6,6 +6,8 @@ import type {
 
 const URL_KEY = 'xt.online.url';
 const CONTA_KEY = 'xt.online.conta';
+/** Conta criada/alterada: permite religar o serviço nativo de avisos sem precisar fechar e abrir o app. */
+export const EVENTO_CONTA_ATUALIZADA = 'xt:conta-atualizada';
 
 /** Base do servidor. Só VITE_COACH_URL; `xt.online.url` no localStorage serve para testes/desenvolvimento. */
 export function baseUrl(): string {
@@ -25,6 +27,7 @@ export function lerConta(s: Pick<Storage, 'getItem'> = localStorage): ContaLocal
 }
 export function salvarConta(c: ContaLocal, s: Pick<Storage, 'setItem'> = localStorage): void {
   try { s.setItem(CONTA_KEY, JSON.stringify(c)); } catch { /* sem storage */ }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
 }
 
 export class ApiError extends Error {

@@ -3,6 +3,7 @@ import { anotar } from './sino';
 // Sem google-services.json o register() falha: marcamos "indisponível" e escondemos o pedido.
 import { abrirAjustesNotificacoesNativo, estadoNotificacoesNativo, garantirNotificacoesNativo } from './sistema';
 import { Capacitor } from '@capacitor/core';
+import { EVENTO_CONTA_ATUALIZADA } from '../online/api';
 
 const KEY = 'xt.push';
 export interface EstadoPush {
@@ -58,13 +59,20 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
     const token = await new Promise<string | null>((ok) => {
       const t = setTimeout(() => ok(null), esperaMs);
       const fim = (v: string | null) => { clearTimeout(t); ok(v); };
-      void api.addListener('registration', (x) => fim(typeof x?.value === 'string' ? x.value : null)).then((h) => remover.push(h));
-      void api.addListener('registrationError', () => fim(null)).then((h) => remover.push(h));
-      api.register().catch(() => fim(null));
+      void (async () => {
+        try {
+          // O bridge nativo pode demorar para instalar os listeners. Só registrar depois de ambos
+          // estarem prontos evita perder o evento `registration` e nunca enviar o token ao servidor.
+          remover.push(await api.addListener('registration', (x) => fim(typeof x?.value === 'string' ? x.value : null)));
+          remover.push(await api.addListener('registrationError', () => fim(null)));
+          await api.register();
+        } catch { fim(null); }
+      })();
     });
     if (!token) { salvarEstado({ ativo: false, indisponivel: true }, s); return 'indisponivel'; }
     try { await srv.registrar(token); } catch { salvarEstado({ ativo: false }, s); return 'servidor'; }
     salvarEstado({ ativo: true, token, indisponivel: false, desligou: false }, s);
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
     return 'ativo';
   } catch {
     salvarEstado({ ativo: false }, s);
@@ -147,7 +155,10 @@ export async function iniciarPush(srv: PushServidor): Promise<void> {
     if (lerEstado().desligou) return;
     await api.addListener('registration', (x) => {
       if (typeof x?.value !== 'string') return;
-      void srv.registrar(x.value).then(() => salvarEstado({ ativo: true, token: x.value, indisponivel: false, perguntou: true })).catch(() => {});
+      void srv.registrar(x.value).then(() => {
+        salvarEstado({ ativo: true, token: x.value, indisponivel: false, perguntou: true });
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
+      }).catch(() => {});
     });
     await api.register();
   } catch { /* sem push: segue */ }
