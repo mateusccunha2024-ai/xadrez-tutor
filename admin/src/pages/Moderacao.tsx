@@ -63,6 +63,8 @@ export function Moderacao() {
       {det && <Detalhe d={det} onFechar={() => setDet(null)} onResolver={resolver} onTirar={tirar}
         onSuspender={(ap, dur, motivo) => setConf({ titulo: 'Banir conta', texto: `Banir ${ap} (${NOME_DUR[dur]})? Ele sai de partidas, conversas e ligações abertas.`, confirmar: 'Banir', acao: () => suspender(ap, dur, motivo) })} />}
       <ConsultaConta />
+      <LimparConversa />
+
       <Confirmacao pedido={conf} onFechar={() => setConf(null)} />
     </div>
   );
@@ -129,6 +131,39 @@ function ConsultaConta() {
       </form>
       <Aviso erro={erro} />
       {r && <p><b>{r.apelido}</b>: {r.suspensao ? `suspenso ${r.suspensao.ate ? `até ${dataHora(r.suspensao.ate)}` : '(permanente)'}` : 'sem suspensão'} · idade: {r.maior13 === null ? 'não informada' : r.maior13 ? '13 anos ou mais' : 'menor de 13'}</p>}
+    </Cartao>
+  );
+}
+
+function LimparConversa() {
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [conf, setConf] = useState<PedidoConfirmacao | null>(null);
+  const [erro, setErro] = useState('');
+  const [ok, setOk] = useState('');
+  function pedir(e: Event) {
+    e.preventDefault();
+    const A = a.trim(); const B = b.trim();
+    if (A.length < 3 || B.length < 3 || A.toLowerCase() === B.toLowerCase()) { setErro('Informe dois apelidos diferentes.'); return; }
+    setErro(''); setOk('');
+    setConf({ titulo: 'Limpar conversa entre os usuários', texto: `Apagar permanentemente todas as mensagens e mídias da conversa direta entre ${A} (A) e ${B} (B)? As conversas deles com outras pessoas não serão alteradas. Esta ação não pode ser desfeita.`, confirmar: 'Apagar conversa', acao: async () => {
+      try {
+        const r = await req<{ a: string; b: string; mensagensRemovidas: number }>('POST', '/conversas/limpar', { apelidoA: A, apelidoB: B });
+        setOk(`Conversa entre ${r.a} e ${r.b} limpa. ${r.mensagensRemovidas} mensagens removidas.`);
+        setA(''); setB('');
+      } catch (x) { setErro(msgErro(x)); }
+    } });
+  }
+  return (
+    <Cartao titulo="Limpar conversa entre dois usuários" id="limpar-conversa">
+      <p>Apaga o histórico e as mídias somente da conversa direta entre A e B. Não remove amizade nem outras conversas.</p>
+      <form class="linha" onSubmit={pedir}>
+        <Campo rotulo="Usuário A (apelido)"><input value={a} onInput={(e) => setA((e.target as HTMLInputElement).value)} maxLength={40} /></Campo>
+        <Campo rotulo="Usuário B (apelido)"><input value={b} onInput={(e) => setB((e.target as HTMLInputElement).value)} maxLength={40} /></Campo>
+        <Botao tipo="submit" variante="perigo" desabilitado={a.trim().length < 3 || b.trim().length < 3 || a.trim().toLowerCase() === b.trim().toLowerCase()}>Limpar conversa…</Botao>
+      </form>
+      <Aviso erro={erro} ok={ok} />
+      <Confirmacao pedido={conf} onFechar={() => setConf(null)} />
     </Cartao>
   );
 }

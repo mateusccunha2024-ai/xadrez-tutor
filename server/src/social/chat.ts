@@ -346,6 +346,28 @@ export class Chat {
 
     // --- internas do servidor (sem x-conta de membro) ---
     switch (p) {
+      case '/adm/limpar': {
+        // Rota interna chamada apenas pelo Worker após validar o JWT de ADM.
+        const a = String(b.a ?? '');
+        const outro = String(b.b ?? '');
+        if (m.tipo !== 'dm' || !this.membro(m, a) || !this.membro(m, outro) || a === outro) return jsonRes({ codigo: 'conversa_inexistente' }, 404);
+        if (m.chamada) await this.encerrarChamada(m, 'saiu', a);
+        const todas = await this.st.list!<Mensagem>({ prefix: 'm:' });
+        let removidas = 0;
+        for (const [k, x] of todas) {
+          if (x.midia) await this.st.delete(`b:${x.midia.id}`);
+          await this.st.delete(k);
+          this.enviar({ t: 'apagada', id: x.id });
+          removidas++;
+        }
+        m.limpo[a] = m.seq;
+        m.limpo[outro] = m.seq;
+        m.lidos[a] = m.seq;
+        m.lidos[outro] = m.seq;
+        await this.salvar(m);
+        await this.difundirResumo(m);
+        return jsonRes({ ok: true, mensagensRemovidas: removidas });
+      }
       case '/renomear': {
         // apelido novo de um membro (troca de nome na aba online)
         const mb = this.membro(m, String(b.id));

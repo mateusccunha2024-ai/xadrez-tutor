@@ -16,7 +16,7 @@ import { chaveApelido } from '../online/nick';
 import { renomearConta } from '../online/renomear';
 import { handleAdminSocial } from '../social/admin';
 import { rankingStub } from '../ranking/ranking';
-import { suspensa } from '../social/routes';
+import { idDm, suspensa } from '../social/routes';
 import type { Deps, Env } from '../types';
 import { admDoPedido } from './auth';
 import { auditar, listarAuditoria, auditarLeitura } from './auditoria';
@@ -84,6 +84,23 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
   const audLer = (alvo: string, tipo: string) => auditarLeitura(env, quem, alvo, tipo, now);
 
   if (sub === '/eu' && metodo === 'GET') return resp({ login: quem }, 200, cors);
+
+  // Limpa somente a conversa direta entre duas contas selecionadas; nunca afeta outros diálogos.
+  if (sub === '/conversas/limpar' && metodo === 'POST') {
+    const b = await corpo(request);
+    if (!b || typeof b.apelidoA !== 'string' || typeof b.apelidoB !== 'string' || b.apelidoA.trim().length < 3 || b.apelidoA.length > 40 || b.apelidoB.trim().length < 3 || b.apelidoB.length > 40) return invalido(cors, 'usuarios_invalidos');
+    const [a, outro] = await Promise.all([contaPorApelido(env, b.apelidoA.trim()), contaPorApelido(env, b.apelidoB.trim())]);
+    if (!a || !outro) return resp({ erro: 'Um dos jogadores não foi encontrado.', codigo: 'usuario_inexistente' }, 404, cors);
+    if (a.id === outro.id) return invalido(cors, 'usuarios_invalidos');
+    if (!env.CHATS) return resp({ erro: 'Chat indisponível no servidor.', codigo: 'social_desativado' }, 503, cors);
+    const conversa = await idDm(a.id, outro.id);
+    const r = await env.CHATS.get(env.CHATS.idFromName(conversa)).fetch('https://chat/adm/limpar', post({ a: a.id, b: outro.id }));
+    const resultado = await r.json().catch(() => ({})) as Record<string, unknown>;
+    if (!r.ok) return resp(resultado, r.status, cors);
+    await aud(`${a.apelido} ↔ ${outro.apelido}`, 'conversa:limpar', { conversa, participantes: [a.id, outro.id] }, { mensagensRemovidas: resultado.mensagensRemovidas ?? 0 });
+    return resp({ ok: true, a: a.apelido, b: outro.apelido, mensagensRemovidas: resultado.mensagensRemovidas ?? 0 }, 200, cors);
+  }
+
 
   // ---------------- retenção (métricas anônimas) ----------------
   if (sub === '/metricas' && metodo === 'GET') {
