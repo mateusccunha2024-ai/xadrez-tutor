@@ -105,7 +105,7 @@ export default function ContaCard() {
                 if (r.mudouLocal) { setTimeout(() => location.reload(), 900); return 'Entrou! Juntando seu progresso…'; }
                 return r.contaTinha ? 'Entrou! Progresso em dia.' : 'Entrou! O progresso deste aparelho foi guardado na conta.';
               } catch {
-                return 'Login realizado! Sua conta B já está conectada. A sincronização do progresso ficou pendente; use “Sincronizar agora” quando a conexão estiver estável.';
+                return 'Login realizado! Sua conta já está conectada. A sincronização do progresso ficou pendente; use “Sincronizar agora” quando a conexão estiver estável.';
               }
             })}>{modo === 'criar' ? (aguardando ? 'Confirmar e criar conta' : 'Verificar e-mail') : 'Entrar'}</Button>
             {modo === 'entrar' && <Button full variant="ghost" disabled={ocupado} onClick={() => { setModo('recuperar'); setEmail(''); setCodigo(''); setEnviadoPara(''); setEnviadoFinalidade(''); setSenhaNova(''); setAviso(''); }}>Esqueci minha senha</Button>}
