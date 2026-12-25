@@ -357,6 +357,7 @@ export class Chat {
         for (const [k, x] of todas) {
           if (x.midia) await this.st.delete(`b:${x.midia.id}`);
           await this.st.delete(k);
+          this.enviar({ t: 'apagada', id: x.id });
           removidas++;
         }
         m.limpo[a] = m.seq;
@@ -364,7 +365,6 @@ export class Chat {
         m.lidos[a] = m.seq;
         m.lidos[outro] = m.seq;
         await this.salvar(m);
-        for (let id = 1; id <= m.seq; id++) this.enviar({ t: 'apagada', id });
         await this.difundirResumo(m);
         return jsonRes({ ok: true, mensagensRemovidas: removidas });
       }
