@@ -13,6 +13,8 @@ export interface EstadoPush {
   ativo: boolean;
   /** Último token FCM enviado ao servidor. */
   token?: string;
+  /** Conta online atualmente associada ao token deste aparelho. */
+  contaId?: string;
   /** FCM não configurado neste build (register falhou). */
   indisponivel?: boolean;
   /** O usuário desligou os avisos instantâneos no app: não religar sozinho ao abrir. */
@@ -27,7 +29,7 @@ const kv = (): KV | null => { try { return globalThis.localStorage ?? null; } ca
 export function lerEstado(s: KV | null = kv()): EstadoPush {
   try {
     const j = JSON.parse(s?.getItem(KEY) || 'null');
-    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, indisponivel: j?.indisponivel === true, desligou: j?.desligou === true };
+    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, contaId: typeof j?.contaId === 'string' ? j.contaId : undefined, indisponivel: j?.indisponivel === true, desligou: j?.desligou === true };
   } catch { return { perguntou: false, ativo: false }; }
 }
 export function salvarEstado(e: Partial<EstadoPush>, s: KV | null = kv()): EstadoPush {
@@ -47,6 +49,7 @@ export interface PushApi {
 export interface PushServidor {
   registrar(token: string): Promise<unknown>;
   remover(token: string): Promise<unknown>;
+  contaId?(): string | undefined;
 }
 
 /** Pede permissão, registra no FCM e manda o token ao servidor. Nunca lança. */
@@ -71,7 +74,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
     });
     if (!token) { salvarEstado({ ativo: false, indisponivel: true }, s); return 'indisponivel'; }
     try { await srv.registrar(token); } catch { salvarEstado({ ativo: false }, s); return 'servidor'; }
-    salvarEstado({ ativo: true, token, indisponivel: false, desligou: false }, s);
+    salvarEstado({ ativo: true, token, contaId: srv.contaId?.(), indisponivel: false, desligou: false }, s);
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
     return 'ativo';
   } catch {
@@ -84,7 +87,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
 
 export async function desativarCom(srv: PushServidor, s: KV | null = kv()): Promise<void> {
   const { token } = lerEstado(s);
-  salvarEstado({ ativo: false, token: undefined, desligou: true }, s);
+  salvarEstado({ ativo: false, token: undefined, contaId: undefined, desligou: true }, s);
   if (token) { try { await srv.remover(token); } catch { /* sem rede: o servidor limpa token morto sozinho */ } }
 }
 
