@@ -53,3 +53,36 @@ describe('verificação de e-mail no cadastro', () => {
     expect((await req('/online/conta', { apelido: 'Ana1', senha: 'segredo1', email: 'ana@x.com' })).status).toBe(201);
   });
 });
+
+describe('recuperação de senha por e-mail', () => {
+  it('confere usuário e e-mail, redefine a senha e invalida sessões antigas', async () => {
+    const { req, enviados } = setup();
+    await req('/online/email/codigo', { email: 'bia@example.com' });
+    const cadastro = enviados[0].codigo;
+    const conta = await req('/online/conta', { apelido: 'Bia22', senha: 'senha-antiga', email: 'bia@example.com', codigo: cadastro });
+    expect(conta.status).toBe(201);
+    const tokenAntigo = conta.j.token as string;
+
+    const envio = await req('/online/email/codigo', { email: 'BIA@example.com', finalidade: 'recuperacao' });
+    expect(envio.j).toMatchObject({ exige: true, ok: true });
+    expect(enviados[1].para).toBe('bia@example.com');
+    expect(enviados[1].codigo).toMatch(/^\\d{6}$/);
+    const codigo = enviados[1].codigo;
+
+    const emailErrado = await req('/online/senha/recuperar', { apelido: 'Bia22', email: 'outra@example.com', codigo, senha: 'senha-nova' });
+    expect(emailErrado.status).toBe(400);
+    const reset = await req('/online/senha/recuperar', { apelido: 'Bia22', email: 'bia@example.com', codigo, senha: 'senha-nova' });
+    expect(reset.status).toBe(200);
+    expect((await req('/online/me', {}, tokenAntigo)).status).toBe(401);
+    expect((await req('/online/login', { apelido: 'Bia22', senha: 'senha-antiga' })).status).toBe(401);
+    expect((await req('/online/login', { apelido: 'Bia22', senha: 'senha-nova' })).status).toBe(200);
+    expect((await req('/online/senha/recuperar', { apelido: 'Bia22', email: 'bia@example.com', codigo, senha: 'senha-terceira' })).status).toBe(400);
+  });
+
+  it('não permite recuperar senha se o envio de e-mail não está configurado', async () => {
+    const { req } = setup(false);
+    const r = await req('/online/senha/recuperar', { apelido: 'Bia22', email: 'bia@example.com', codigo: '123456', senha: 'senha-nova' });
+    expect(r.status).toBe(503);
+    expect(r.j.codigo).toBe('recuperacao_indisponivel');
+  });
+});
