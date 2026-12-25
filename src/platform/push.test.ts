@@ -12,14 +12,23 @@ function fake(perm: string, depois: string, modo: 'token' | 'erro' | 'mudo' = 't
   };
   return api;
 }
-const srv = () => { const c: string[] = []; return { c, registrar: async (t: string) => void c.push('+' + t), remover: async (t: string) => void c.push('-' + t) }; };
+const srv = () => { const c: string[] = []; let conta = 'conta-A'; return { c, contaId: () => conta, trocarConta: (id: string) => { conta = id; }, registrar: async (t: string) => void c.push('+' + t), remover: async (t: string) => void c.push('-' + t) }; };
 
 describe('permissão de push', () => {
   it('permite: registra e envia o token ao servidor', async () => {
     const s = mem(), sv = srv();
     expect(await ativarCom(fake('prompt', 'granted'), sv, s)).toBe('ativo');
     expect(sv.c).toEqual(['+TOKEN-ABC']);
-    expect(lerEstado(s)).toMatchObject({ ativo: true, token: 'TOKEN-ABC' });
+    expect(lerEstado(s)).toMatchObject({ ativo: true, token: 'TOKEN-ABC', contaId: 'conta-A' });
+  });
+  it('reassocia o mesmo token à conta B depois da troca de conta', async () => {
+    const s = mem(), sv = srv();
+    expect(await ativarCom(fake('granted', 'granted'), sv, s)).toBe('ativo');
+    expect(lerEstado(s).contaId).toBe('conta-A');
+    sv.trocarConta('conta-B');
+    expect(await ativarCom(fake('granted', 'granted'), sv, s)).toBe('ativo');
+    expect(sv.c).toEqual(['+TOKEN-ABC', '+TOKEN-ABC']);
+    expect(lerEstado(s).contaId).toBe('conta-B');
   });
   it('aguarda o bridge instalar os listeners antes de registrar no FCM', async () => {
     const listeners: Record<string, (x: any) => void> = {};

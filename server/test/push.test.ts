@@ -80,7 +80,9 @@ describe('envio FCM (fetch falso)', () => {
   it('envia a cada token, guarda o access token em cache e devolve inválidos (404)', async () => {
     const { f, chamadas } = fake((t) => (t === 'ruim' ? 404 : 200));
     const inv = await enviarFcm(sa, ['bom', 'ruim'], msg, f);
-    expect(inv).toEqual(['ruim']);
+    expect(inv.invalidos).toEqual(['ruim']);
+    expect(inv.enviados).toBe(1);
+    expect(inv.falhas).toBe(0);
     expect(chamadas.filter((c) => c.url.includes('oauth2')).length).toBe(1);
     const envio = chamadas.find((c) => c.url.includes('/projects/proj/messages:send'))!;
     expect(envio.body.message.notification).toEqual({ title: 'T', body: 'C' });
@@ -91,7 +93,11 @@ describe('envio FCM (fetch falso)', () => {
   });
   it('UNREGISTERED no corpo também invalida', async () => {
     const f = (async (url: string) => String(url).includes('oauth2') ? new Response(JSON.stringify({ access_token: 'AT' })) : new Response('{"error":{"status":"UNREGISTERED"}}', { status: 400 })) as unknown as typeof fetch;
-    expect(await enviarFcm(sa, ['a'], msg, f)).toEqual(['a']);
+    expect((await enviarFcm(sa, ['a'], msg, f)).invalidos).toEqual(['a']);
+  });
+  it('diferencia falha de autenticação do FCM de uma entrega aceita', async () => {
+    const f = (async () => new Response('forbidden', { status: 403 })) as unknown as typeof fetch;
+    expect(await enviarFcm(sa, ['a'], msg, f)).toMatchObject({ enviados: 0, falhas: 1, motivo: 'autenticacao' });
   });
   it('config ausente ou inválida = null', () => {
     expect(lerConfig({})).toBeNull();
@@ -158,7 +164,7 @@ describe('push de ponta a ponta', () => {
     expect(await alvo(a.id)).toEqual([tok]);
   });
 
-  it('mensagem para quem está fora da conversa; quem está com ela aberta não recebe', async () => {
+  it('envia push mesmo com WebSocket conectado em segundo plano', async () => {
     const s = await setup(true);
     const a = await s.conta('Alfa1');
     const b = await s.conta('Beta1');
@@ -173,12 +179,13 @@ describe('push de ponta a ponta', () => {
     expect(e.length).toBe(1);
     expect(e[0].notification.body).toBe('Alfa1: oi tudo bem');
     expect(e[0].data).toMatchObject({ tipo: 'msg', conversa: conv });
-    // B abre a conversa: sem push
+    // A conexão pode continuar viva com o app em segundo plano ou tela bloqueada: não suprimir o FCM.
     await s.chats.obj(conv).ligar(new FakeWs(), b.id);
     ff.mockClear();
     s.t.now += 1000;
     await a.api('POST', `/conversa/${conv}/mensagem`, { texto: 'e agora?' });
-    expect(s.envios().length).toBe(0);
+    expect(s.envios().length).toBe(1);
+    expect(s.envios()[0].notification.body).toBe('Alfa1: e agora?');
   });
 
   it('pedido de amizade e amizade aceita; token inválido é removido', async () => {
@@ -193,6 +200,16 @@ describe('push de ponta a ponta', () => {
     expect(await alvoB()).toEqual([]); // 404 removeu
     await b.api('POST', '/amigos/aceitar', { id: a.id });
     expect(s.envios().map((m) => m.notification.body)).toContain('Beta1 aceitou seu pedido de amizade');
+  });
+
+  it('endpoint de teste só confirma envio quando o FCM aceita a mensagem', async () => {
+    const s = await setup(true);
+    const b = await s.conta('BetaTeste');
+    await s.req('POST', '/online/push', { token: 't'.repeat(30) }, b.token);
+    const r = await s.req('POST', '/online/push/teste', {}, b.token);
+    expect(r.status).toBe(200);
+    expect(r.j).toMatchObject({ enviado: true, aparelhos: 1, entregues: 1, falhas: 0 });
+    expect(s.envios()[0].notification.body).toContain('Notificação de teste');
   });
 
   it('sem FCM_SERVICE_ACCOUNT não envia nada nem dá erro', async () => {

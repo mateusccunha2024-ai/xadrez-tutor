@@ -139,7 +139,7 @@ export class Chat {
     }
     return msg;
   }
-  /** Push para quem não está com esta conversa aberta (melhor esforço, nunca lança). */
+  /** Push para todos os destinatários (inclusive com WebSocket vivo em segundo plano); FCM decide a entrega ao SO. */
   private async avisarFora(m: Meta, msg: Mensagem) {
     try {
       if (!msg.de || msg.tipo === 'sistema' || !this.env.FCM_SERVICE_ACCOUNT) return;
@@ -157,7 +157,7 @@ export class Chat {
       const dados: Record<string, string> = { tipo: tipo === 'desafio' ? 'desafio' : 'msg', conversa: m.id, de: msg.de, apelido: msg.apelido };
       if (msg.desafio) Object.assign(dados, { codigo: msg.desafio.codigo, ritmo: msg.desafio.ritmo, valendo: msg.desafio.valendo ? '1' : '0' });
       for (const mb of m.membros) {
-        if (mb.id === msg.de || this.state.getWebSockets(mb.id).length > 0) continue;
+        if (mb.id === msg.de) continue;
         await notificarConta(this.env, mb.id, tipo, msg.de, { titulo, corpo, dados });
       }
     } catch {

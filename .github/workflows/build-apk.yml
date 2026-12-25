@@ -68,14 +68,33 @@ jobs:
           echo "Servidor online: $URL"
           echo "ONLINE_URL=$URL" >> "$GITHUB_ENV"
 
-      - name: Firebase (notificações), se configurado
+      - name: Validar configuração Firebase para push
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" | node -e 'JSON.parse(require("fs").readFileSync(0,"utf8"))'; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            echo "FCM=1" >> "$GITHUB_ENV"
-          else echo "Sem GOOGLE_SERVICES_JSON válido: notificações fora do app desligadas."; fi
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::Sem GOOGLE_SERVICES_JSON: este APK não terá notificações push."
+            exit 0
+          fi
+          if [ -z "$FCM_SERVICE_ACCOUNT" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON está configurado, mas FCM_SERVICE_ACCOUNT está ausente no servidor."
+            exit 1
+          fi
+          node - <<'NODE'
+          const google = JSON.parse(process.env.GOOGLE_SERVICES_JSON);
+          const service = JSON.parse(process.env.FCM_SERVICE_ACCOUNT);
+          const pacote = 'com.cunhac.xadreztutor';
+          if (!google.project_info?.project_id || google.project_info.project_id !== service.project_id) {
+            throw new Error('O projeto do google-services.json não corresponde ao projeto da conta de serviço FCM.');
+          }
+          if (!(google.client || []).some(c => c.client_info?.android_client_info?.package_name === pacote)) {
+            throw new Error('google-services.json não contém o pacote Android ' + pacote + '.');
+          }
+          console.log('Firebase validado: projeto do app e servidor corresponde; pacote Android correto.');
+          NODE
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          echo "FCM=1" >> "$GITHUB_ENV"
 
       - name: Testes e build web
         run: |

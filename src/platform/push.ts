@@ -13,6 +13,8 @@ export interface EstadoPush {
   ativo: boolean;
   /** Último token FCM enviado ao servidor. */
   token?: string;
+  /** Conta online atualmente associada ao token deste aparelho. */
+  contaId?: string;
   /** FCM não configurado neste build (register falhou). */
   indisponivel?: boolean;
   /** O usuário desligou os avisos instantâneos no app: não religar sozinho ao abrir. */
@@ -27,7 +29,7 @@ const kv = (): KV | null => { try { return globalThis.localStorage ?? null; } ca
 export function lerEstado(s: KV | null = kv()): EstadoPush {
   try {
     const j = JSON.parse(s?.getItem(KEY) || 'null');
-    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, indisponivel: j?.indisponivel === true, desligou: j?.desligou === true };
+    return { perguntou: j?.perguntou === true, ativo: j?.ativo === true, token: typeof j?.token === 'string' ? j.token : undefined, contaId: typeof j?.contaId === 'string' ? j.contaId : undefined, indisponivel: j?.indisponivel === true, desligou: j?.desligou === true };
   } catch { return { perguntou: false, ativo: false }; }
 }
 export function salvarEstado(e: Partial<EstadoPush>, s: KV | null = kv()): EstadoPush {
@@ -47,6 +49,7 @@ export interface PushApi {
 export interface PushServidor {
   registrar(token: string): Promise<unknown>;
   remover(token: string): Promise<unknown>;
+  contaId?(): string | undefined;
 }
 
 /** Pede permissão, registra no FCM e manda o token ao servidor. Nunca lança. */
@@ -71,7 +74,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
     });
     if (!token) { salvarEstado({ ativo: false, indisponivel: true }, s); return 'indisponivel'; }
     try { await srv.registrar(token); } catch { salvarEstado({ ativo: false }, s); return 'servidor'; }
-    salvarEstado({ ativo: true, token, indisponivel: false, desligou: false }, s);
+    salvarEstado({ ativo: true, token, contaId: srv.contaId?.(), indisponivel: false, desligou: false }, s);
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
     return 'ativo';
   } catch {
@@ -84,7 +87,7 @@ export async function ativarCom(api: PushApi, srv: PushServidor, s: KV | null = 
 
 export async function desativarCom(srv: PushServidor, s: KV | null = kv()): Promise<void> {
   const { token } = lerEstado(s);
-  salvarEstado({ ativo: false, token: undefined, desligou: true }, s);
+  salvarEstado({ ativo: false, token: undefined, contaId: undefined, desligou: true }, s);
   if (token) { try { await srv.remover(token); } catch { /* sem rede: o servidor limpa token morto sozinho */ } }
 }
 
@@ -128,9 +131,41 @@ async function carregar(): Promise<PushApi | null> {
   } catch { return null; }
 }
 
+let ouvintesPushInstalados = false;
+let instalandoOuvintesPush: Promise<void> | null = null;
+
+async function instalarOuvintesPush(api: PushApi): Promise<void> {
+  if (ouvintesPushInstalados) return;
+  if (!instalandoOuvintesPush) {
+    instalandoOuvintesPush = (async () => {
+      await api.addListener('pushNotificationActionPerformed', (a) => {
+        guardarNoSino(a?.notification);
+        aoTocar(a?.notification?.data);
+      });
+      await api.addListener('pushNotificationReceived', (n) => guardarNoSino(n));
+      const lerEntregues = () => api.getDeliveredNotifications?.().then((r) => r.notifications.forEach(guardarNoSino)).catch(() => {});
+      void lerEntregues();
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') void lerEntregues();
+        });
+      }
+      ouvintesPushInstalados = true;
+    })().finally(() => { instalandoOuvintesPush = null; });
+  }
+  await instalandoOuvintesPush;
+}
+
+/** Ativa FCM, instala os ouvintes uma única vez e registra o token na conta atual. */
 export async function ativarPush(srv: PushServidor): Promise<ResultadoPush> {
   const api = await carregar();
-  return api ? ativarCom(api, srv) : 'indisponivel';
+  if (!api) return 'indisponivel';
+  try {
+    await instalarOuvintesPush(api);
+    return await ativarCom(api, srv);
+  } catch {
+    return 'indisponivel';
+  }
 }
 
 /** Toda notificação recebida vai também para o sino do app. */
@@ -139,29 +174,21 @@ function guardarNoSino(n: { id?: string; title?: string; body?: string; data?: D
   anotar({ id: n.id || `${n.title}|${n.body}`, titulo: n.title || 'Metchess', corpo: n.body || '', rota: n.data ? rotaDaNotificacao(n.data) : undefined });
 }
 
-/** Ao abrir o app: escuta toques nas notificações e renova o token (ele pode mudar). */
-export async function iniciarPush(srv: PushServidor): Promise<void> {
+/** Ao abrir o app ou trocar de conta: se a permissão já foi concedida, registra/atualiza o token sem pedir outra autorização. */
+export async function iniciarPush(srv: PushServidor): Promise<ResultadoPush> {
   const api = await carregar();
-  if (!api) return;
+  if (!api) return 'indisponivel';
   try {
-    await api.addListener('pushNotificationActionPerformed', (a) => { guardarNoSino(a?.notification); aoTocar(a?.notification?.data); });
-    await api.addListener('pushNotificationReceived', (n) => guardarNoSino(n));
-    const lerEntregues = () => api.getDeliveredNotifications?.().then((r) => r.notifications.forEach(guardarNoSino)).catch(() => {});
-    void lerEntregues();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void lerEntregues(); });
-    // Permissão dada = push ligado, sem depender do cartão "Permitir" (que só aparece uma vez) nem de uma marca
-    // "indisponível" antiga (APK de antes do Firebase). O token vai ao servidor a cada abertura (idempotente).
-    if ((await api.checkPermissions()).receive !== 'granted') { salvarEstado({ ativo: false }); return; }
-    if (lerEstado().desligou) return;
-    await api.addListener('registration', (x) => {
-      if (typeof x?.value !== 'string') return;
-      void srv.registrar(x.value).then(() => {
-        salvarEstado({ ativo: true, token: x.value, indisponivel: false, perguntou: true });
-        if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_CONTA_ATUALIZADA));
-      }).catch(() => {});
-    });
-    await api.register();
-  } catch { /* sem push: segue */ }
+    await instalarOuvintesPush(api);
+    if ((await api.checkPermissions()).receive !== 'granted') {
+      salvarEstado({ ativo: false }, kv());
+      return 'negado';
+    }
+    if (lerEstado().desligou) return 'negado';
+    return await ativarCom(api, srv);
+  } catch {
+    return 'indisponivel';
+  }
 }
 
 // ---- Permissão de notificações (aviso ao abrir/voltar ao app) ----
