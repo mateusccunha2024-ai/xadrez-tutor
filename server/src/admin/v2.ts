@@ -88,9 +88,10 @@ export async function handleAdminV2(request: Request, env: Env, deps: Deps, cors
   // Limpa somente a conversa direta entre duas contas selecionadas; nunca afeta outros diálogos.
   if (sub === '/conversas/limpar' && metodo === 'POST') {
     const b = await corpo(request);
-    if (!b || typeof b.a !== 'string' || typeof b.b !== 'string' || !ID_RE.test(b.a) || !ID_RE.test(b.b) || b.a === b.b) return invalido(cors, 'usuarios_invalidos');
-    const [a, outro] = await Promise.all([dadosDe(env, b.a), dadosDe(env, b.b)]);
+    if (!b || typeof b.apelidoA !== 'string' || typeof b.apelidoB !== 'string' || b.apelidoA.trim().length < 3 || b.apelidoA.length > 40 || b.apelidoB.trim().length < 3 || b.apelidoB.length > 40) return invalido(cors, 'usuarios_invalidos');
+    const [a, outro] = await Promise.all([contaPorApelido(env, b.apelidoA.trim()), contaPorApelido(env, b.apelidoB.trim())]);
     if (!a || !outro) return resp({ erro: 'Um dos jogadores não foi encontrado.', codigo: 'usuario_inexistente' }, 404, cors);
+    if (a.id === outro.id) return invalido(cors, 'usuarios_invalidos');
     if (!env.CHATS) return resp({ erro: 'Chat indisponível no servidor.', codigo: 'social_desativado' }, 503, cors);
     const conversa = await idDm(a.id, outro.id);
     const r = await env.CHATS.get(env.CHATS.idFromName(conversa)).fetch('https://chat/adm/limpar', post({ a: a.id, b: outro.id }));
