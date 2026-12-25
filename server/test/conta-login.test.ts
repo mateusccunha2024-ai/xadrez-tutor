@@ -87,6 +87,18 @@ describe('conta com senha, progresso e painel ADM', () => {
     // a nova senha entra normalmente
     expect((await req('POST', '/online/login', { apelido: 'Sen1', senha: 'nova1234' })).status).toBe(200);
   });
+  it('aceita trocar de uma conta para outra com uma nova autenticação', async () => {
+    const { req } = setup();
+    await req('POST', '/online/conta', { apelido: 'ContaA1', senha: 'senha-a1' });
+    await req('POST', '/online/conta', { apelido: 'ContaB1', senha: 'senha-b1' });
+    const a = await req('POST', '/online/login', { apelido: 'ContaA1', senha: 'senha-a1' });
+    expect(a.status).toBe(200);
+    const b = await req('POST', '/online/login', { apelido: 'ContaB1', senha: 'senha-b1' });
+    expect(b.status).toBe(200);
+    expect(b.j.id).not.toBe(a.j.id);
+    expect((await req('GET', '/online/me', undefined, b.j.token)).j.apelido).toBe('ContaB1');
+  });
+
   it('login: no máximo 10 tentativas por hora para a mesma conta, mesmo de IPs diferentes', async () => {
     const { req, m } = setup();
     await req('POST', '/online/conta', { apelido: 'Lim1', senha: 'segredo1' });
