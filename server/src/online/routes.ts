@@ -218,7 +218,7 @@ export async function handleOnline(request: Request, env: Env, deps: Deps, cors:
       return falha('recuperacao_invalida', 400, cors);
     }
     const r = await contaStub(env, info.id).fetch('https://conta/senha/recuperar', {
-      method: 'POST', body: JSON.stringify({ senha: b.senha }),
+      method: 'POST', body: JSON.stringify({ senha: b.senha, email: b.email }),
     });
     return r.status === 200 ? resp({ ok: true }, 200, cors) : falha('recuperacao_invalida', 400, cors);
   }
