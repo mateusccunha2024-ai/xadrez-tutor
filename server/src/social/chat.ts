@@ -351,6 +351,7 @@ export class Chat {
         const a = String(b.a ?? '');
         const outro = String(b.b ?? '');
         if (m.tipo !== 'dm' || !this.membro(m, a) || !this.membro(m, outro) || a === outro) return jsonRes({ codigo: 'conversa_inexistente' }, 404);
+        if (m.chamada) await this.encerrarChamada(m, 'saiu', a);
         const todas = await this.st.list!<Mensagem>({ prefix: 'm:' });
         let removidas = 0;
         for (const [k, x] of todas) {
@@ -362,7 +363,6 @@ export class Chat {
         m.limpo[outro] = m.seq;
         m.lidos[a] = m.seq;
         m.lidos[outro] = m.seq;
-        if (m.chamada) await this.encerrarChamada(m, 'saiu', a);
         await this.salvar(m);
         for (let id = 1; id <= m.seq; id++) this.enviar({ t: 'apagada', id });
         await this.difundirResumo(m);
