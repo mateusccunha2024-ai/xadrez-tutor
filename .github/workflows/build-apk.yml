@@ -3,10 +3,22 @@ name: Build APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_production:
+        description: 'Autorizar publicação do servidor, atualização web e GitHub Release'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+
+env:
+  # URL estável do Worker para builds que não publicam. Configure como Actions Variable ONLINE_URL.
+  ONLINE_URL: ${{ vars.ONLINE_URL }}
 
 jobs:
   apk:
@@ -34,6 +46,7 @@ jobs:
           npx vitest run
 
       - name: Publicar servidor online na Cloudflare (se configurado)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
@@ -196,7 +209,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/live-key.pem" "$RUNNER_TEMP/live.p12"
 
       - name: Publicar atualização web (Cloudflare Pages)
-        if: env.LIVE_KEY != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true && env.LIVE_KEY != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -229,6 +242,7 @@ jobs:
             xadrez-tutor-*-play.aab
 
       - name: Publicar em Releases
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

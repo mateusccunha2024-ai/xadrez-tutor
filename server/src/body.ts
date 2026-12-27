@@ -16,13 +16,15 @@ export async function readBytesLimited(request: Request, maxBytes: number): Prom
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
+        // Em Request.clone(), cancel() pode aguardar o consumo do outro ramo do tee.
+        // Não aguardamos aqui: o handler original precisa continuar e também rejeitar o corpo.
+        void reader.cancel().catch(() => {});
         return null;
       }
       chunks.push(value);
     }
   } catch {
-    await reader.cancel().catch(() => {});
+    void reader.cancel().catch(() => {});
     return null;
   }
   const out = new Uint8Array(total);

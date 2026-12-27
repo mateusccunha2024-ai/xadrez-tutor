@@ -561,6 +561,29 @@ describe('denúncia e moderação', () => {
     expect((await s.raw('GET', `/admin/v2/moderacao/denuncias/${d.j.id}/midia/${ultima.midia.id}`, undefined, { authorization: `Bearer ${await tokenAdm(s.env, s.t.now)}` })).status).toBe(404);
     void b;
   });
+  it('não resolve denúncia quando o corpo da moderação é inválido ou excede 64 KiB', async () => {
+    const s = setup();
+    const a = await s.conta('Alfa1');
+    const b = await s.conta('Beta1');
+    await s.amigos(a, b);
+    const conv = await s.dm(a, b);
+    const d = await a.api('POST', '/denunciar', { conversa: conv, motivo: 'assedio' });
+    expect(d.status).toBe(200);
+    const token = await tokenAdm(s.env, s.t.now);
+    const path = `/admin/v2/moderacao/denuncias/${d.j.id}/resolver`;
+    const grande = await s.raw('POST', path, ' '.repeat(64 * 1024 + 1), {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    });
+    expect(grande.status).toBe(400);
+    const array = await s.raw('POST', path, '[]', {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    });
+    expect(array.status).toBe(400);
+    const lista = (await s.admin('GET', '/online/admin/denuncias?estado=todas')).j.denuncias;
+    expect(lista[0]).toMatchObject({ resolvida: false });
+  });
   it('suspender (1 dia, 7 dias, permanente) bloqueia fila, chat e ligação; remover e expirar liberam', async () => {
     const s = setup();
     const a = await s.conta('Alfa1');

@@ -1,5 +1,8 @@
 import type { Env } from '../types';
 import { safeEqual } from '../util';
+import { readTextLimited } from '../body';
+
+const MAX_BACKUP_BODY = 2 * 1024 * 1024;
 
 /**
  * Backup e restauração do servidor (para trocar de conta Cloudflare). Só com Bearer ADMIN_SECRET.
@@ -18,7 +21,11 @@ export async function handleBackup(request: Request, env: Env, cors: Cors): Prom
   const m = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '');
   if (!segredo || !m || !(await safeEqual(m[1], segredo))) return resp({ codigo: 'nao_encontrado' }, 404, cors);
   let b: any = {};
-  try { b = request.method === 'POST' ? JSON.parse(await request.text()) : {}; } catch { return resp({ codigo: 'corpo_invalido' }, 400, cors); }
+  if (request.method === 'POST') {
+    const raw = await readTextLimited(request, MAX_BACKUP_BODY);
+    if (raw === null) return resp({ codigo: 'corpo_grande' }, 413, cors);
+    try { b = raw ? JSON.parse(raw) : {}; } catch { return resp({ codigo: 'corpo_invalido' }, 400, cors); }
+  }
   const h = { 'x-backup': segredo };
   const dump = async (stub: DurableObjectStubLike) => (await stub.fetch('https://do/_backup', { method: 'POST', body: '{}', headers: h })).json();
   const lista = (x: unknown) => (Array.isArray(x) ? x.filter((s) => typeof s === 'string').slice(0, LOTE) : []) as string[];
@@ -26,12 +33,12 @@ export async function handleBackup(request: Request, env: Env, cors: Cors): Prom
   if (p === '/online/admin/backup/contas') {
     // ids: ids hex dos objetos (da API da Cloudflare)
     const out: Record<string, unknown> = {};
-    for (const hex of lista(b.ids)) out[hex] = await dump(env.CONTAS!.get(env.CONTAS!.idFromString!(hex)));
+    for (const hex of lista(b.ids)) if (/^[a-f0-9]{32}$/i.test(hex)) out[hex] = await dump(env.CONTAS!.get(env.CONTAS!.idFromString!(hex)));
     return resp({ objetos: out }, 200, cors);
   }
   if (p === '/online/admin/backup/chats') {
     const out: Record<string, unknown> = {};
-    for (const nome of lista(b.nomes)) out[nome] = await dump(env.CHATS!.get(env.CHATS!.idFromName(nome)));
+    for (const nome of lista(b.nomes)) if (/^[a-f0-9]{24}$/.test(nome)) out[nome] = await dump(env.CHATS!.get(env.CHATS!.idFromName(nome)));
     return resp({ chats: out }, 200, cors);
   }
   if (p === '/online/admin/backup/kv') {
@@ -44,7 +51,7 @@ export async function handleBackup(request: Request, env: Env, cors: Cors): Prom
     const ns = p.endsWith('/conta') ? env.CONTAS! : env.CHATS!;
     let n = 0;
     for (const o of (Array.isArray(b.objetos) ? b.objetos : []).slice(0, LOTE)) {
-      if (typeof o?.nome !== 'string' || !o.dados) continue;
+      if (typeof o?.nome !== 'string' || !o.dados || !(p.endsWith('/conta') ? /^[a-f0-9]{16}$/i.test(o.nome) : /^[a-f0-9]{24}$/.test(o.nome))) continue;
       await ns.get(ns.idFromName(o.nome)).fetch('https://do/_restaurar', { method: 'POST', body: JSON.stringify(o.dados), headers: h });
       n++;
     }
@@ -54,7 +61,7 @@ export async function handleBackup(request: Request, env: Env, cors: Cors): Prom
     const agora = Date.now() / 1000;
     let n = 0;
     for (const k of (Array.isArray(b.chaves) ? b.chaves : []).slice(0, LOTE)) {
-      if (typeof k?.nome !== 'string' || typeof k.valor !== 'string') continue;
+      if (typeof k?.nome !== 'string' || k.nome.length < 1 || k.nome.length > 512 || typeof k.valor !== 'string' || k.valor.length > MAX_BACKUP_BODY) continue;
       if (k.exp && k.exp < agora + 61) continue; // já expirou (ou quase)
       await env.KV.put(k.nome, k.valor, k.exp ? { expirationTtl: Math.floor(k.exp - agora) } : undefined);
       n++;
@@ -79,7 +86,12 @@ export async function rotaBackupDO(request: Request, storage: any, env: Env): Pr
   const esperado = p === '/_restaurar' ? segredoRestauracao(env) : env.ADMIN_SECRET;
   if (!esperado || !(await safeEqual(seg, esperado))) return new Response('{}', { status: 404 });
   if (p === '/_backup') return new Response(JSON.stringify(await dumpStorage(storage)), { headers: { 'content-type': 'application/json' } });
-  await restaurarStorage(storage, JSON.parse(await request.text()));
+  const raw = await readTextLimited(request, MAX_BACKUP_BODY);
+  if (raw === null) return new Response('{\"codigo\":\"corpo_grande\"}', { status: 413, headers: { 'content-type': 'application/json' } });
+  let dados: unknown;
+  try { dados = JSON.parse(raw); } catch { return new Response('{\"codigo\":\"corpo_invalido\"}', { status: 400, headers: { 'content-type': 'application/json' } }); }
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return new Response('{\"codigo\":\"corpo_invalido\"}', { status: 400, headers: { 'content-type': 'application/json' } });
+  await restaurarStorage(storage, dados as Record<string, unknown>);
   return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });
 }
 

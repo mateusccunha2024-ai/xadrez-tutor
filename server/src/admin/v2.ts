@@ -483,7 +483,9 @@ function safeParse(raw: string): unknown {
 }
 async function resumoCorpoModeracao(request: Request): Promise<{ apelido?: string; duracao?: string; motivo?: string; nota?: string } | null> {
   try {
-    const b = JSON.parse(await request.clone().text()) as Record<string, unknown>;
+    const t = await readTextLimited(request.clone(), MAX_CORPO);
+    if (t === null) return null;
+    const b = JSON.parse(t) as Record<string, unknown>;
     const s = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);
     return { apelido: s(b.apelido, 40), duracao: s(b.duracao, 20), motivo: s(b.motivo, 200), nota: s(b.nota, 200) };
   } catch {
