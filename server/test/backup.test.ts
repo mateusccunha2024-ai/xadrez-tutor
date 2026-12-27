@@ -38,4 +38,21 @@ describe('backup do servidor', () => {
     expect(me.j.apelido).toBe('Zeca9');
     expect((await req(m2.env, 'POST', '/online/login', { apelido: 'Zeca9', senha: 'segredo1' })).status).toBe(200);
   });
+
+  it('rejeita corpo de backup acima de 2 MiB', async () => {
+    const m = mkEnvOnline({ ADMIN_SECRET: 'admin-segredo-backup-limite', ONLINE_IP_PER_MINUTE: '10000' });
+    const { deps } = mkDeps(() => jsonRes({}, 500), () => m.t.now);
+    const body = ' '.repeat(2 * 1024 * 1024 + 1);
+    const request = new Request('https://api.test/online/admin/backup/kv', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer admin-segredo-backup-limite',
+        'cf-connecting-ip': '10.9.0.2',
+      },
+      body,
+    });
+    const response = await handle(request, m.env, deps);
+    expect(response.status).toBe(413);
+  });
+
 });
