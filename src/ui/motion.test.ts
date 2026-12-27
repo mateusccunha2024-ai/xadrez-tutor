@@ -58,7 +58,7 @@ describe('fonte e layout', () => {
   });
 });
 
-import { duracaoContagem, easeOutCubic, efeitosPermitidos, gerarParticulas, limiteParticulas, trajetoriaVoo, valorContado } from './motion';
+import { duracaoContagem, easeOutCubic, efeitosPermitidos, gerarParticulas, geradorAleatorio, limiteParticulas, trajetoriaVoo, valorContado } from './motion';
 describe('efeitos', () => {
   it('easeOutCubic limita em 0..1 e é crescente', () => {
     expect(easeOutCubic(-1)).toBe(0);
@@ -99,6 +99,14 @@ describe('efeitos', () => {
     s = 7;
     expect(gerarParticulas(20, 100, rnd)).toEqual(a);
     expect(gerarParticulas(0)).toEqual([]);
+  });
+  it('geradorAleatorio: mesma seed repete a sequência e seeds distintas divergem', () => {
+    const a = Array.from({ length: 8 }, geradorAleatorio(12345));
+    const b = Array.from({ length: 8 }, geradorAleatorio(12345));
+    const c = Array.from({ length: 8 }, geradorAleatorio(54321));
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(c);
+    expect(a.every((n) => n >= 0 && n < 1)).toBe(true);
   });
   it('trajetoriaVoo termina no alvo, some ao chegar e só usa transform/opacity', () => {
     const t = trajetoriaVoo({ x: 10, y: 300 }, { x: 310, y: 20 });
