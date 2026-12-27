@@ -175,10 +175,3 @@ html.sem-animacao .cine-pendurada { animation: none; opacity: .5; }
 html.sem-animacao .cine-alvo, html.sem-animacao .cine-mira-box .cine-rastro { animation: none; }
 html.sem-animacao .board > .board__cam, html.sem-animacao .cine-etapa { animation: none !important; clip-path: none; }
 html.sem-animacao .board piece.cine-tomba { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .cine, .cine-etapa::before { display: none; }
-  .cine-pendurada { animation: none; opacity: .5; }
-  .cine-alvo, .cine-mira-box .cine-rastro { animation: none; }
-  .board > .board__cam, .cine-etapa { animation: none !important; clip-path: none; }
-  .board piece.cine-tomba { animation: none !important; }
-}
