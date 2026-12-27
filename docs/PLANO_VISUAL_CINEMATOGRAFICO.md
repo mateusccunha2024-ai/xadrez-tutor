@@ -56,7 +56,8 @@ A base existente permite uma evolução incremental sem trocar a stack. Há sobr
 ### Baseline executado em 26/12/2026 (branch `dev`, clone de validação)
 
 - `npm ci`: concluído; npm reportou 7 vulnerabilidades (4 moderate, 3 high) e avisou que scripts de instalação de `esbuild`, `onnxruntime-node` e `protobufjs` não estavam aprovados na política de scripts do npm. Isso deve ser investigado sem executar `npm audit fix --force` nem atualizar dependências nesta fase visual.
-- `npm test`: 104 arquivos passaram e 3 falharam (1.123 testes passaram, 7 foram ignorados, 3 falharam). `src/bots/maia.test.ts` não encontrou `public/models/maia-1500.onnx` (os modelos são baixados por `node scripts/fetch-maia.mjs`); `src/content/puzzles.test.ts` teve dois timeouts de 5 s; `src/platform/update.test.ts` teve um timeout de 5 s. A execução também gerou carga alta (107 workers) e demorou cerca de 120 s. Reexecutar com os pré-requisitos corretos e concorrência limitada antes de classificar os timeouts como defeitos.
+- `npm test` sem ajuste: 104/107 arquivos passaram; 1.123 testes passaram e 3 falharam. O teste Maia falhou porque os modelos não estavam baixados; puzzles/update excederam o timeout padrão de 5 s sob 107 workers.
+- Após baixar os modelos com `node scripts/fetch-maia.mjs` e limitar concorrência, `npx vitest run --maxWorkers=2 --testTimeout=30000 --exclude src/bots/maia.test.ts` passou: 106/106 arquivos e 1.121/1.121 testes. O teste Maia continua com incompatibilidade de caminho no Windows (`new URL` chega ao ONNX Runtime como `/C:/...`); não foi alterado por estar fora do escopo visual. Os modelos permanecem apenas no clone local, sem serem adicionados ao Git.
 - `npm run build`: passou (TypeScript + Vite). Avisos existentes: chunk JS principal ~899 kB (311.5 kB gzip), WASM ONNX ~14.85 MB e aviso de chunk >500 kB; há aviso de import dinâmico ineficaz de Capacitor.
 - `npm run admin:build`: passou.
 
@@ -64,21 +65,20 @@ Esses resultados são baseline anterior a qualquer alteração funcional desta i
 
 ## 4. Arquitetura proposta
 
-### 4.1 Módulos
+### 4.1 Módulos existentes e pontos de extensão
 
-Criar ou consolidar um núcleo isolado em `src/ui/cinema/` (nomes finais sujeitos à auditoria dos arquivos existentes):
+A auditoria do branch `dev` confirmou que a camada visual já está organizada em arquivos próprios. Não criar um segundo diretório de cinema nem duplicar mecanismos:
 
-- `types.ts`: contratos de cena, material, perfil de efeito e capacidades.
-- `settings.ts`: leitura/normalização de preferências e perfis de qualidade.
-- `capabilities.ts`: detecção conservadora de reduced motion, memória/GPU quando disponível e classes de dispositivo já existentes.
-- `procedural.ts`: funções puras e determinísticas para motivos, sementes, distribuição e limites.
-- `materials.ts`: composição de material 2.5D e tokens de roughness/relief/highlight.
-- `lighting.ts`: reflexos, bloom e feixes volumétricos.
-- `grading.ts`: perfis de tratamento cromático.
-- `lifecycle.ts`: montagem/desmontagem sob demanda, limpeza de listeners/observers e suspensão fora da tela.
-- `index.ts`: API pública pequena para UI.
+- `src/ui/cinema.ts`: lógica pura de leitura de cenas e geração de partículas; ampliar com PRNG determinístico e parâmetros de qualidade.
+- `src/ui/CinemaFx.tsx`: composição dos efeitos por evento do tabuleiro; consumir sementes/limites de forma estável e coordenar reflexos, bloom e feixes.
+- `src/ui/cinema.css`: animações, pulsos, luzes e moldura; adicionar materiais/iluminação sem aumentar filtros contínuos.
+- `src/ui/Board.tsx`: integração do Chessground, overlays, parallax e cenas; manter todos os overlays decorativos com `pointer-events: none`.
+- `src/ui/boards.ts`: catálogo de tabuleiros SVG; estender com metadados de material, roughness visual, relevo e reflexo por superfície.
+- `src/ui/boardfx.css`: sombra e profundidade das peças; concentrar nele os estilos de material que dependem do tabuleiro/peça.
+- `src/ui/motion.ts` e `src/ui/motion.css`: reduced motion, limites de partículas e animações; reutilizar o contrato existente.
+- `src/ui/themes.ts` / `src/ui/tokens.css`: paletas e tokens semânticos; adicionar tokens de grading sem alterar cores de avaliação/alertas.
 
-**Regra:** não criar todos os arquivos de antemão. Extrair módulos somente quando a implementação e os testes justificarem, evitando abstração vazia.
+Só extrair um módulo novo quando houver lógica compartilhada real e testes que justifiquem a separação. Não criar `types/settings/capabilities/lifecycle` vazios.
 
 ### 4.2 Contrato conceitual
 
