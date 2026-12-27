@@ -45,12 +45,22 @@ As técnicas serão adaptadas assim:
 - `src/ui/fundos.ts`: fundos SVG próprios, gerados sob demanda, com gradientes, ruído e vinheta.
 - `src/ui/boards.ts`: catálogo de tabuleiros originais com SVG, gradientes e texturas.
 - `src/ui/motion.ts` e `src/ui/motion.css`: preferências de movimento, limites de partículas e animações orientadas a transform/opacity.
+- `src/ui/cinema.ts` e `src/ui/cinema.test.ts`: já existe um módulo de coreografia de lances (lance, captura, xeque, promoção e mate), com enquadramento, partículas e vibração. Ele trata da lógica/temporização das cenas, não de um pipeline de materiais/iluminação; a nova camada deve integrá-lo e reutilizar seus limites, sem duplicar sua lógica.
 - `src/app/App.tsx`: shell responsivo com layout mobile/tablet/PC.
 - `e2e/perf-animacoes.cjs`: medição de FPS, p95, quadros travados, tarefas longas, layouts, estilos, repouso e vazamentos em Pixel 5 simulado com CPU throttling.
 
 ### Conclusão da auditoria
 
-A base existente permite uma evolução incremental sem trocar a stack. Há sobreposição com texturas, iluminação de tabuleiro, fundos e animações atuais; a primeira etapa de código deve consolidar e estender esses mecanismos, não criar um segundo sistema concorrente. A auditoria completa de componentes e estilos específicos será aprofundada no início de cada etapa antes de editar arquivos.
+A base existente permite uma evolução incremental sem trocar a stack. Há sobreposição com texturas, iluminação de tabuleiro, fundos e animações atuais; a primeira etapa de código deve consolidar e estender esses mecanismos, não criar um segundo sistema concorrente. O módulo `cinema.ts` existente é uma coreografia de eventos de xadrez, não uma engine gráfica: deve ser preservado como fonte de eventos para efeitos visuais. A auditoria completa de componentes e estilos específicos será aprofundada no início de cada etapa antes de editar arquivos.
+
+### Baseline executado em 26/12/2026 (branch `dev`, clone de validação)
+
+- `npm ci`: concluído; npm reportou 7 vulnerabilidades (4 moderate, 3 high) e avisou que scripts de instalação de `esbuild`, `onnxruntime-node` e `protobufjs` não estavam aprovados na política de scripts do npm. Isso deve ser investigado sem executar `npm audit fix --force` nem atualizar dependências nesta fase visual.
+- `npm test`: 104 arquivos passaram e 3 falharam (1.123 testes passaram, 7 foram ignorados, 3 falharam). `src/bots/maia.test.ts` não encontrou `public/models/maia-1500.onnx` (os modelos são baixados por `node scripts/fetch-maia.mjs`); `src/content/puzzles.test.ts` teve dois timeouts de 5 s; `src/platform/update.test.ts` teve um timeout de 5 s. A execução também gerou carga alta (107 workers) e demorou cerca de 120 s. Reexecutar com os pré-requisitos corretos e concorrência limitada antes de classificar os timeouts como defeitos.
+- `npm run build`: passou (TypeScript + Vite). Avisos existentes: chunk JS principal ~899 kB (311.5 kB gzip), WASM ONNX ~14.85 MB e aviso de chunk >500 kB; há aviso de import dinâmico ineficaz de Capacitor.
+- `npm run admin:build`: passou.
+
+Esses resultados são baseline anterior a qualquer alteração funcional desta iniciativa; não devem ser atribuídos aos seis efeitos.
 
 ## 4. Arquitetura proposta
 
