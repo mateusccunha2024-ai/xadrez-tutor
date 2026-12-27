@@ -27,6 +27,7 @@ describe('tabuleiros', () => {
     }
     expect(getBoardMaterial('marmore')).toEqual(BOARD_MATERIALS.marble);
     expect(getBoardMaterial('contraste')).toEqual(BOARD_MATERIALS.highContrast);
+    expect(getBoardMaterial('oceano').reflectivity).toBeGreaterThan(getBoardMaterial('madeira').reflectivity);
   });
 });
 
