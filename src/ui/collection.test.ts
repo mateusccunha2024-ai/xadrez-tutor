@@ -82,6 +82,7 @@ describe('settings da coleção e som', () => {
     expect(vars.get('--board-grain')).toBe(String(BOARD_MATERIALS.marble.grain));
     expect(vars.get('--board-reflectivity')).toBe(String(BOARD_MATERIALS.marble.reflectivity));
     expect(vars.get('--board-emission')).toBe(String(BOARD_MATERIALS.marble.emission));
+    expect(vars.get('--board-emission-blur')).toBe(`${Math.round(BOARD_MATERIALS.marble.emission * 22)}px`);
   });
   it('sanitiza escolhas inválidas', () => {
     const s = parseSettings(JSON.stringify({ tabuleiro: 'marmore', pecas: '../x', somLance: 'alto', vistos: ['sf1', 'zzz', 3] }));
