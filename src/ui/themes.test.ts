@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, contrast, getTheme, isThemeId, temasPorAcesso } from './themes';
+import { THEMES, THEME_GRADES, contrast, getTheme, isThemeId, temasPorAcesso } from './themes';
 
 describe('temas de cores', () => {
   it('tema desconhecido cai no escuro', () => {
@@ -47,9 +47,15 @@ describe('applyTheme', () => {
     const t = applyTheme('claro', f.doc);
     expect(t.id).toBe('claro');
     expect(f.vars['--bg']).toBe(t.palette.bg);
+    expect(f.vars['--grade-overlay']).toBe(THEME_GRADES.claro);
     expect(f.root.style.colorScheme).toBe('light');
     expect(f.root.dataset.theme).toBe('claro');
     expect(f.meta.content).toBe(t.palette.bg);
+  });
+  it('cada tema tem grading definido e alto contraste permanece neutro', () => {
+    expect(Object.keys(THEME_GRADES).sort()).toEqual(THEMES.map((t) => t.id).sort());
+    expect(THEME_GRADES.contraste).toBe('rgba(0, 0, 0, 0)');
+    for (const grade of Object.values(THEME_GRADES)) expect(grade).toMatch(/^rgba\\(/);
   });
   it('id inválido/nulo cai no tema padrão; sem meta não quebra', () => {
     const f = fakeDoc(false);
