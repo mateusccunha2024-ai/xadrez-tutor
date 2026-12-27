@@ -319,7 +319,7 @@ Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum result
 
 ## 9. Registro de execução
 
-**Estado geral:** implementação incremental em andamento na branch `dev`. Nenhuma alteração foi promovida para `main`.
+**Estado geral:** seis técnicas implementadas e validação automatizada concluída na branch `dev`. Nenhuma alteração foi promovida para `main`; validação em aparelho Android físico ainda não foi executada.
 
 | Etapa | Estado | Evidência |
 |---|---|---|
@@ -330,7 +330,7 @@ Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum result
 | 4 — Bloom emissivo | Implementada; unitários/build CI aprovados | Intensidade por evento, glow para material emissivo e fallback de CSS. E2E/performance ainda pendentes. |
 | 5 — Luz volumétrica | Implementada; unitários/build CI aprovados | Feixe de promoção com dispersão suave por pseudo-elementos, blur limitado e fallback sem blur. E2E/performance ainda pendentes. |
 | 6 — Color grading | Implementada; unitários/build CI aprovados | Perfis cromáticos por tema aplicados apenas ao fundo do tabuleiro; alto contraste sem tint. E2E/performance ainda pendentes. |
-| 7 — Integração e validação final | Em andamento | 107/107 arquivos e 1.139/1.139 testes unitários aprovados; build aprovado; E2E 15/15 aprovado em Chromium. Medição de performance 4x/6x em execução; validação física Android ainda pendente. |
+| 7 — Integração e validação final | Automatizada concluída; Android físico pendente | 107/107 arquivos e 1.139/1.139 testes unitários aprovados; build aprovado; E2E 15/15 aprovado; performance 4x/6x aprovada. Validação física Android ainda pendente. |
 
 ### Observações de implementação
 
@@ -340,4 +340,12 @@ Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum result
 - A prévia da branch `dev` é publicada em `https://dev.metchess.pages.dev`; a branch de produção `main` não foi alterada.
 - Foi criado o workflow `.github/workflows/visual-validation.yml`, restrito ao branch `dev`, para instalar Chromium, executar E2E e medir as animações nos perfis de CPU 4x e 6x, com relatório de performance como artefato.
 
-A etapa 7 só poderá ser marcada como concluída depois que a medição de performance passar, os efeitos forem inspecionados visualmente em viewport móvel e desktop e a limitação de validação em aparelho físico estiver explicitamente resolvida ou registrada.
+### Resultado final da validação automatizada
+
+- E2E: 15/15 cenários passaram em Chromium.
+- Performance: perfis de CPU 4x e 6x, em emulação Pixel 5; 15 cenas entre 58 e 60 FPS, P95 de 17 ms, 0 tarefas longas, 0 layouts extras e 0–1% de quadros travados. Todos os limites passaram.
+- Repouso: Início, Jogar, Treinar, Ranking e Perfil ficaram em 0 layouts/s e 0 estilos/s após a janela de estabilização.
+- Vazamentos: 0 overlays, 0 animações finitas residuais e 0 will-change de câmera. As 22 animações infinitas listadas são os loops visuais intencionais já presentes no catálogo de efeitos.
+- Relatório de performance: workflow `52046490440`, artefato `metchess-visual-validation`.
+
+A validação automatizada está concluída. A única validação não realizada é a inspeção em aparelho Android físico; os testes mobile foram feitos em emulação Pixel 5. A branch de produção `main` permanece intacta.
