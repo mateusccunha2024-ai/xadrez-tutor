@@ -14,10 +14,6 @@
 
 html.sem-animacao .board piece.xt-treme, html.sem-animacao .board piece.xt-empina { animation: none !important; }
 html.sem-animacao .board--3d piece { translate: 0 0; }
-@media (prefers-reduced-motion: reduce) {
-  .board piece.xt-treme, .board piece.xt-empina { animation: none !important; }
-  .board--3d piece { translate: 0 0; }
-}
 
 /* Modo aula (TV) */
 .aula { position: fixed; inset: 0; z-index: 1000; background: var(--bg, #111); color: var(--text, #fff); display: grid; grid-template-columns: 1fr; gap: 16px; padding: 16px; padding-top: calc(16px + var(--safe-top, 0px)); padding-bottom: calc(16px + var(--safe-bottom, 0px)); overflow: auto; align-content: start; }
