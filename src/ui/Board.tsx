@@ -281,7 +281,7 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
           </div>
         )}
         {penduradas.map((sq) => { const p = squarePos(sq, orientation); return <i key={`p${sq}`} class="cine-pendurada" style={{ left: `${p.left}%`, top: `${p.top}%` }} aria-hidden="true" />; })}
-        {cena && <CinemaFx key={`cena${cena.n}`} cena={cena.c} orientation={orientation} palco={raiz.current} onFim={() => setCena(null)} onMedidas={() => cg.current?.state.dom.bounds.clear()} />}
+        {cena && <CinemaFx key={`cena${cena.n}`} cena={cena.c} sequencia={cena.n} orientation={orientation} palco={raiz.current} onFim={() => setCena(null)} onMedidas={() => cg.current?.state.dom.bounds.clear()} />}
         {sobre}
       </div>
       {cena && <CinemaMoldura key={cena.n} cena={cena.c} />}
@@ -301,3 +301,5 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     </div>
   );
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
