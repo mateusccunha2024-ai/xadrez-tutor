@@ -100,11 +100,18 @@ function resumo(quadros) {
 /** Espera a página ficar quieta (menos de 60 ms de trabalho num segundo). Devolve quanto demorou (ms). */
 async function esperarQuieto(cdp, maxMs = 20000) {
   const t0 = Date.now();
-  let ant = (await metricas(cdp)).tarefasMs;
+  let ant = await metricas(cdp);
+  let janelasQuietas = 0;
   while (Date.now() - t0 < maxMs) {
     await sleep(1000);
-    const agora = (await metricas(cdp)).tarefasMs;
-    if (agora - ant < 60) return Date.now() - t0 - 1000;
+    const agora = await metricas(cdp);
+    const tarefas = agora.tarefasMs - ant.tarefasMs;
+    const layouts = agora.layouts - ant.layouts;
+    const estilos = agora.estilos - ant.estilos;
+    // Só mede a tela parada depois de duas janelas estáveis, incluindo recálculo de estilo.
+    if (tarefas < 60 && layouts <= REPOUSO_MAX && estilos <= REPOUSO_MAX) janelasQuietas++;
+    else janelasQuietas = 0;
+    if (janelasQuietas >= 2) return Date.now() - t0;
     ant = agora;
   }
   return maxMs;
