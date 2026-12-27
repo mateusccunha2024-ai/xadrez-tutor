@@ -555,6 +555,26 @@ describe('denúncia e moderação', () => {
     expect((await s.admin('POST', `/online/admin/denuncias/${d.j.id}/resolver`, { nota: 'ok' })).status).toBe(200);
     expect((await s.admin('GET', '/online/admin/denuncias')).j.denuncias).toHaveLength(0);
     expect((await s.admin('GET', '/online/admin/denuncias?estado=todas')).j.denuncias[0]).toMatchObject({ resolvida: true, nota: 'ok' });
+  });
+  it('não resolve denúncia quando o corpo da moderação é inválido ou excede 64 KiB', async () => {
+    const { s, a, conv } = await cenario();
+    const d = await a.api('POST', '/denunciar', { conversa: conv, motivo: 'assedio' });
+    expect(d.status).toBe(200);
+    const token = await tokenAdm(s.env, s.t.now);
+    const path = `/admin/v2/moderacao/denuncias/${d.j.id}/resolver`;
+    const grande = await s.raw('POST', path, ' '.repeat(64 * 1024 + 1), {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    });
+    expect(grande.status).toBe(400);
+    const array = await s.raw('POST', path, '[]', {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    });
+    expect(array.status).toBe(400);
+    const lista = (await s.admin('GET', '/online/admin/denuncias?estado=todas')).j.denuncias;
+    expect(lista[0]).toMatchObject({ resolvida: false });
+  });
     // 30 dias depois a mídia preservada some
     s.t.now += 31 * 86_400_000;
     await s.chats.obj(conv).alarm();
