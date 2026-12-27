@@ -18,7 +18,7 @@ async function corpo(request: Request): Promise<Record<string, any> | null> {
     const t = await readTextLimited(request, MAX_ADMIN_BODY);
     if (t === null) return null;
     const v = t ? JSON.parse(t) : {};
-    return v && typeof v === 'object' ? v : null;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
   } catch {
     return null;
   }
