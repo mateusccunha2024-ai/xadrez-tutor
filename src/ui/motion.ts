@@ -1,15 +1,14 @@
 // Animações: liga/desliga pela classe `sem-animacao` no <html> (o CSS em motion.css faz o resto).
-// `prefers-reduced-motion: reduce` também desliga (via media query no CSS e em animacoesAtivas).
+// A preferência explícita do Metchess controla as animações em todas as plataformas.
 
 export function aplicarAnimacoes(ligado: boolean, root: { classList: { toggle(c: string, f?: boolean): boolean } } = document.documentElement): boolean {
   root.classList.toggle('sem-animacao', !ligado);
   return ligado;
 }
 
-/** Vale para JS (ex.: chessground): setting ligado e sem pedido de movimento reduzido do sistema. */
+/** Vale para JS (ex.: chessground): respeita o controle de animações do próprio app. */
 export function animacoesAtivas(ligado: boolean): boolean {
-  const reduzido = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return ligado && !reduzido;
+  return ligado;
 }
 
 /** Classes de ajuste fino de layout conforme a escala (rótulos da barra, trilho do tablet, altura do tabuleiro). */
