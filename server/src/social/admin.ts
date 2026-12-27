@@ -65,7 +65,8 @@ export async function handleAdminSocial(request: Request, env: Env, cors: Cors, 
       return new Response(r.body, { status: r.status, headers: h });
     }
     if (d[2] && metodo === 'POST') {
-      const b = (await corpo(request)) ?? {};
+      const b = await corpo(request);
+      if (!b) return resp({ erro: 'Corpo inválido ou acima do limite permitido.', codigo: 'corpo_invalido' }, 400, cors);
       rec.resolvida = true;
       rec.resolvidaEm = now;
       if (typeof b.nota === 'string') rec.nota = b.nota.slice(0, 500);
