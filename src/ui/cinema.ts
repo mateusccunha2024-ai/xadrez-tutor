@@ -35,6 +35,14 @@ export const DURACAO_CENA: Record<TipoCena, number> = {
 /** Quanto tempo esperar antes de abrir o resultado em tela cheia depois de um mate (a câmera termina antes). */
 export const ESPERA_RESULTADO_MATE = 2100;
 
+/** Seed estável por cena e sequência: repetir o mesmo evento reproduz a mesma composição. */
+export function sementeCena(cena: Pick<Cena, 'tipo' | 'de' | 'para' | 'captura' | 'promocao'>, sequencia = 0): number {
+  const texto = `${sequencia}|${cena.tipo}|${cena.de}|${cena.para}|${cena.captura ? 1 : 0}|${cena.promocao ? 1 : 0}`;
+  let hash = 2166136261;
+  for (let i = 0; i < texto.length; i++) hash = Math.imul(hash ^ texto.charCodeAt(i), 16777619);
+  return hash >>> 0;
+}
+
 function casaDoRei(c: Chess, cor: 'w' | 'b'): string | undefined {
   for (const row of c.board()) for (const p of row) if (p && p.type === 'k' && p.color === cor) return p.square;
   return undefined;
@@ -188,3 +196,5 @@ export function rotuloCena(c: Cena): string | null {
   if (c.tipo === 'lance' && c.roque) return 'Roque';
   return null;
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
