@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { aplicarAnimacoes } from './motion';
+import { describe, it, expect, vi } from 'vitest';
+import { aplicarAnimacoes, animacoesAtivas } from './motion';
 import { SettingsStore, parseSettings, defaultSettings } from '../platform/settings';
 
 function fakeRoot() {
@@ -19,6 +19,12 @@ describe('animações', () => {
     const kv = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
     new SettingsStore(kv).update({ animacoes: false });
     expect(new SettingsStore(kv).get().animacoes).toBe(false);
+  });
+  it('respeita o controle do app mesmo quando o sistema prefere movimento reduzido', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(animacoesAtivas(true)).toBe(true);
+    expect(animacoesAtivas(false)).toBe(false);
+    vi.unstubAllGlobals();
   });
   it('alterna a classe sem-animacao no html', () => {
     const r = fakeRoot();
