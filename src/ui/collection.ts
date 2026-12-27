@@ -103,6 +103,13 @@ export function applyCollection(opts: { tabuleiro: string; pecas: string }, doc:
   const root = doc.documentElement;
   const css = boardCss(opts.tabuleiro);
   if (css) root.style.setProperty('--board-image', css); // "tema" mantém o que applyTheme definiu
+  // Material 2.5D: valores normalizados, sem filtro global sobre peças ou coordenadas.
+  const material = getBoardMaterial(opts.tabuleiro);
+  root.style.setProperty('--board-roughness', String(material.roughness));
+  root.style.setProperty('--board-relief', String(material.relief));
+  root.style.setProperty('--board-grain', String(material.grain));
+  root.style.setProperty('--board-reflectivity', String(material.reflectivity));
+  root.style.setProperty('--board-emission', String(material.emission));
   // cores das coordenadas: oposta da casa (claro sobre casa escura e vice-versa)
   if (css) { const b = getBoard(opts.tabuleiro); root.style.setProperty('--coord-light', b.light); root.style.setProperty('--coord-dark', b.dark); }
   else { root.style.removeProperty('--coord-light'); root.style.removeProperty('--coord-dark'); }
