@@ -3,13 +3,15 @@
 // CinemaFx fica dentro da câmera (.board__cam); CinemaMoldura fica fora, parada.
 // Sem animação (setting ou "reduzir movimento"), o Board nem monta este componente.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, rotuloCena, vibracao, type Cena } from './cinema';
+import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, rotuloCena, sementeCena, vibracao, type Cena } from './cinema';
 import { origemNaCasa, squarePos } from './board-logic';
-import { limiteParticulas } from './motion';
+import { geradorAleatorio, limiteParticulas } from './motion';
 import './cinema.css';
 
 export interface CinemaFxProps {
   cena: Cena;
+  /** Contador do evento: diferencia repetições da mesma jogada na mesma sessão. */
+  sequencia?: number;
   orientation: 'white' | 'black';
   /** Elemento que recebe as classes de câmera (.board) e onde estão as peças. */
   palco: HTMLElement | null;
@@ -37,17 +39,18 @@ export function Rastro({ de, para, o, tom }: { de: string; para: string; o: 'whi
   return <i class={`cine-rastro cine-rastro--${tom}`} style={{ left: `${a.x}%`, top: `${a.y}%`, width: `${comp}%`, transform: `rotate(${ang}deg)` }} />;
 }
 
-export function CinemaFx({ cena, orientation: o, palco, onFim, onMedidas }: CinemaFxProps) {
+export function CinemaFx({ cena, sequencia = 0, orientation: o, palco, onFim, onMedidas }: CinemaFxProps) {
   const dur = DURACAO_CENA[cena.tipo];
   const alvo = centro(cena.para, o);
   const rei = cena.rei ? centro(cena.rei, o) : null;
-  const estilhacos = useMemo(() => (cena.captura && !cena.promocao ? gerarEstilhacos(limiteParticulas(cena.tipo === 'captura' ? 16 : 10)) : []), [cena]);
-  const fios = useMemo(() => (cena.promocao ? gerarEstilhacos(limiteParticulas(16)) : []), [cena]);
-  const faiscas = useMemo(() => (cena.promocao ? gerarFaiscas(limiteParticulas(14)) : []), [cena]);
+  const seed = sementeCena(cena, sequencia);
+  const estilhacos = useMemo(() => (cena.captura && !cena.promocao ? gerarEstilhacos(limiteParticulas(cena.tipo === 'captura' ? 16 : 10), geradorAleatorio(seed ^ 0x9e3779b9)) : []), [cena, seed]);
+  const fios = useMemo(() => (cena.promocao ? gerarEstilhacos(limiteParticulas(16), geradorAleatorio(seed ^ 0x85ebca6b)) : []), [cena, seed]);
+  const faiscas = useMemo(() => (cena.promocao ? gerarFaiscas(limiteParticulas(14), geradorAleatorio(seed ^ 0xc2b2ae35)) : []), [cena, seed]);
   // a poeira só começa depois de 300 ms: monta depois, para não pesar no quadro do lance
   const [comPoeira, setComPoeira] = useState(false);
   useEffect(() => { if (cena.tipo !== 'mate') return; const t = setTimeout(() => setComPoeira(true), 250); return () => clearTimeout(t); }, [cena]);
-  const poeira = useMemo(() => (comPoeira ? gerarPoeira(limiteParticulas(14)) : []), [comPoeira]);
+  const poeira = useMemo(() => (comPoeira ? gerarPoeira(limiteParticulas(14), geradorAleatorio(seed ^ 0x27d4eb2d)) : []), [comPoeira, seed]);
   const rotulo = rotuloCena(cena);
 
   useEffect(() => {
@@ -157,8 +160,8 @@ export function CinemaMoldura({ cena }: { cena: Cena }) {
 }
 
 /** Puzzle resolvido: fios chegam de fora, se juntam no centro e viram um ✓ (por cima do tabuleiro). */
-export function ResolvidoFx() {
-  const fios = useMemo(() => gerarEstilhacos(limiteParticulas(18)), []);
+export function ResolvidoFx({ seed = 1 }: { seed?: number }) {
+  const fios = useMemo(() => gerarEstilhacos(limiteParticulas(18), geradorAleatorio(seed ^ 0x165667b1)), [seed]);
   // some do DOM ao terminar (a tela pode ficar parada no "resolvido" por muito tempo)
   const [vivo, setVivo] = useState(true);
   useEffect(() => { const t = setTimeout(() => setVivo(false), 2300); return () => clearTimeout(t); }, []);
@@ -173,3 +176,5 @@ export function ResolvidoFx() {
     </div>
   );
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
