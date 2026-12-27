@@ -1,4 +1,7 @@
 import type { Env } from '../types';
+import { readTextLimited } from '../body';
+
+const MAX_ADMIN_BODY = 64 * 1024;
 import type { ContaInfo } from '../online/conta';
 import { contaPorApelido as porApelido, contaStub } from '../online/jogos';
 import type { DenunciaSocialRec } from './protocol';
@@ -12,7 +15,8 @@ const DURACOES: Record<string, number | null> = { '1d': 86_400_000, '7d': 7 * 86
 
 async function corpo(request: Request): Promise<Record<string, any> | null> {
   try {
-    const t = await request.text();
+    const t = await readTextLimited(request, MAX_ADMIN_BODY);
+    if (t === null) return null;
     const v = t ? JSON.parse(t) : {};
     return v && typeof v === 'object' ? v : null;
   } catch {
