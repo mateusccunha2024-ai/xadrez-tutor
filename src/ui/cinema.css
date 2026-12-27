@@ -91,7 +91,11 @@
 
 /* promoção: coluna de luz descendo na casa, faíscas subindo, peça acesa */
 @keyframes cine-feixe { 0% { opacity: 0; scale: .2 1; } 20% { opacity: 1; scale: 1 1; } 70% { opacity: .8; } 100% { opacity: 0; scale: .6 1; } }
-.cine-feixe { top: 0; bottom: 0; width: 12.5%; background: linear-gradient(180deg, rgba(var(--cine-luz), 0), rgba(var(--cine-luz), calc(var(--cine-emissao, .72) * .55)) 55%, rgba(255,255,255,.9)); animation: cine-feixe 1.1s var(--cine-camera) forwards; }
+.cine-feixe { top: 0; bottom: 0; width: 12.5%; overflow: visible; background: linear-gradient(180deg, rgba(var(--cine-luz), 0), rgba(var(--cine-luz), calc(var(--cine-emissao, .72) * .55)) 55%, rgba(255,255,255,.9)); animation: cine-feixe 1.1s var(--cine-camera) forwards; mix-blend-mode: screen; }
+.cine-feixe::before, .cine-feixe::after { content: ''; position: absolute; pointer-events: none; }
+.cine-feixe::before { left: -120%; right: -120%; top: -2%; bottom: -2%; background: linear-gradient(180deg, transparent 0%, rgba(var(--cine-luz), calc(var(--cine-emissao, .72) * .12)) 32%, rgba(255,255,255, calc(var(--cine-emissao, .72) * .16)) 78%, transparent 100%); filter: blur(1.1vmin); opacity: .8; }
+.cine-feixe::after { left: -160%; right: -160%; top: 35%; bottom: -15%; background: radial-gradient(ellipse at 50% 78%, rgba(var(--cine-luz), calc(var(--cine-emissao, .72) * .18)), transparent 72%); filter: blur(.9vmin); }
+@supports not (filter: blur(1px)) { .cine-feixe::before, .cine-feixe::after { filter: none; opacity: .35; } }
 @keyframes cine-faisca { 0% { transform: translate3d(var(--x), 0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate3d(var(--x), var(--sobe), 0); opacity: 0; } }
 .cine-faisca { inset: 0; opacity: 0; animation: cine-faisca .8s ease-out forwards; will-change: transform, opacity; }
 .cine-faisca::after { content: ''; position: absolute; left: 50%; bottom: 20%; width: var(--tam); height: var(--tam); border-radius: 50%; background: #eaf6ff; box-shadow: 0 0 1vmin rgba(var(--cine-luz), calc(var(--cine-emissao, .72) * .95)); }
