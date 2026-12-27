@@ -19,6 +19,15 @@ describe('tabuleiros', () => {
     expect(isBoardId('madeira')).toBe(true);
     expect(isBoardId('x')).toBe(false);
   });
+  it('cada tabuleiro tem perfil de material 2.5D válido', () => {
+    expect(BOARDS.every((b) => BOARD_MATERIAL_BY_ID[b.id] !== undefined)).toBe(true);
+    for (const material of Object.values(BOARD_MATERIALS)) {
+      for (const value of Object.values(material)) expect(value).toBeGreaterThanOrEqual(0);
+      for (const value of Object.values(material)) expect(value).toBeLessThanOrEqual(1);
+    }
+    expect(getBoardMaterial('marmore')).toEqual(BOARD_MATERIALS.marble);
+    expect(getBoardMaterial('contraste')).toEqual(BOARD_MATERIALS.highContrast);
+  });
 });
 
 describe('desbloqueios', () => {
