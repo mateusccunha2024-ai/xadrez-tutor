@@ -543,6 +543,41 @@ scenario('J4. Social sem servidor configurado explica que não foi ativado', asy
   } finally { await ctx.close(); }
 });
 
+scenario('W1. Web desktop: animações ativas mesmo com preferência de movimento reduzido e layout amplo', async () => {
+  const ctx = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: 2,
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('xt.settings', JSON.stringify({ onboarded: true, animacoes: true }));
+  });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(BASE);
+    await page.locator('.shell__main').waitFor();
+    await page.locator('.xt-tela').waitFor();
+    const visual = await page.evaluate(() => {
+      const root = document.documentElement;
+      const main = document.querySelector('.shell__main');
+      const tela = document.querySelector('.xt-tela');
+      return {
+        motionPreference: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        enabled: root.classList.contains('animacoes-ativas'),
+        disabled: root.classList.contains('sem-animacao'),
+        width: main?.getBoundingClientRect().width ?? 0,
+        animation: tela ? getComputedStyle(tela).animationDuration : 'none',
+      };
+    });
+    assert(visual.motionPreference, 'teste não ativou prefers-reduced-motion');
+    assert(visual.enabled && !visual.disabled, 'preferência do app não habilitou animações');
+    assert(visual.width >= 1500, 'layout desktop continua estreito: ' + visual.width + 'px');
+    assert(visual.animation !== '0s' && visual.animation !== '1e-05s', 'animação de entrada foi suprimida: ' + visual.animation);
+  } finally { await ctx.close(); }
+});
+
 /* ---------- execução ---------- */
 (async () => {
   let server, failed = [];
