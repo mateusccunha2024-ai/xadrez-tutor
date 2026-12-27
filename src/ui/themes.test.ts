@@ -55,7 +55,7 @@ describe('applyTheme', () => {
   it('cada tema tem grading definido e alto contraste permanece neutro', () => {
     expect(Object.keys(THEME_GRADES).sort()).toEqual(THEMES.map((t) => t.id).sort());
     expect(THEME_GRADES.contraste).toBe('rgba(0, 0, 0, 0)');
-    for (const grade of Object.values(THEME_GRADES)) expect(grade).toMatch(/^rgba\\(/);
+    for (const grade of Object.values(THEME_GRADES)) expect(grade).toMatch(/^rgba\(/);
   });
   it('id inválido/nulo cai no tema padrão; sem meta não quebra', () => {
     const f = fakeDoc(false);
