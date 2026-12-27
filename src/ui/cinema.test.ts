@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, lanceUnico, lerCena, rotuloCena, vibracao } from './cinema';
+import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, lanceUnico, lerCena, rotuloCena, sementeCena, vibracao } from './cinema';
 
 function jogar(fen: string, san: string): { antes: string; depois: string; de: string; para: string } {
   const c = new Chess(fen);
@@ -69,6 +69,16 @@ describe('lerCena', () => {
 
   it('FEN inválida não quebra', () => {
     expect(lerCena(null, 'lixo', 'e2', 'e4').tipo).toBe('lance');
+  });
+});
+
+describe('semente procedural', () => {
+  it('é estável para a mesma cena e muda quando a sequência muda', () => {
+    const j = jogar(INICIO, 'e4');
+    const cena = lerCena(j.antes, j.depois, j.de, j.para);
+    expect(sementeCena(cena, 7)).toBe(sementeCena(cena, 7));
+    expect(sementeCena(cena, 7)).not.toBe(sementeCena(cena, 8));
+    expect(sementeCena(cena, 7)).not.toBe(sementeCena({ ...cena, para: 'd4' }, 7));
   });
 });
 
@@ -167,3 +177,5 @@ describe('avisos do tabuleiro', () => {
     expect(alvosDeCaptura(INICIO, 'e2')).toEqual([]);
   });
 });
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
