@@ -327,9 +327,9 @@ Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum result
 | 1 — Instanciamento procedural | Concluída | PRNG com seed por cena, variação por sequência, limites preservados e testes de determinismo. CI completo passou. |
 | 2 — Texturas PBR-inspired | Concluída | Perfis de material por tabuleiro e camadas CSS de roughness, relief e grain. Testes de perfil e aplicação de variáveis passaram; CI completo passou. |
 | 3 — Reflexos planares | Concluída | Reflexo em gradiente controlado pela reflectividade do material, restrito ao fundo do tabuleiro. Testes/build remotos passaram. |
-| 4 — Bloom emissivo | Implementada; validação final pendente | Intensidade por evento, glow para material emissivo e fallback de CSS. |
-| 5 — Luz volumétrica | Implementada; validação final pendente | Feixe de promoção com dispersão suave por pseudo-elementos, blur limitado e fallback sem blur. |
-| 6 — Color grading | Implementada; validação final pendente | Perfis cromáticos por tema aplicados apenas ao fundo do tabuleiro; alto contraste sem tint. |
+| 4 — Bloom emissivo | Implementada; unitários/build CI aprovados | Intensidade por evento, glow para material emissivo e fallback de CSS. E2E/performance ainda pendentes. |
+| 5 — Luz volumétrica | Implementada; unitários/build CI aprovados | Feixe de promoção com dispersão suave por pseudo-elementos, blur limitado e fallback sem blur. E2E/performance ainda pendentes. |
+| 6 — Color grading | Implementada; unitários/build CI aprovados | Perfis cromáticos por tema aplicados apenas ao fundo do tabuleiro; alto contraste sem tint. E2E/performance ainda pendentes. |
 | 7 — Integração e validação final | Pendente | E2E, performance, revisão final e validação Android real ainda precisam ser executados. |
 
 ### Observações de implementação
@@ -338,5 +338,6 @@ Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum result
 - O build existente já reportava chunk principal acima de 500 kB e WASM ONNX de aproximadamente 14,85 MB. Esses avisos são baseline e devem ser comparados, não escondidos ou usados para relaxar limites.
 - O npm reportou 7 vulnerabilidades de dependências (4 moderadas e 3 altas). Não foi executado `npm audit fix` nem alterada a árvore de dependências, pois isso seria uma mudança de escopo e poderia introduzir regressões.
 - A prévia da branch `dev` é publicada em `https://dev.metchess.pages.dev`; a branch de produção `main` não foi alterada.
+- Foi criado o workflow `.github/workflows/visual-validation.yml`, restrito ao branch `dev`, para instalar Chromium, executar E2E e medir as animações nos perfis de CPU 4x e 6x, com relatório de performance como artefato.
 
 A etapa 7 só poderá ser marcada como concluída depois que os testes E2E e de performance passarem, os efeitos forem inspecionados visualmente em viewport móvel e desktop e a limitação de validação em aparelho físico estiver explicitamente resolvida ou registrada.
