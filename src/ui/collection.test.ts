@@ -69,6 +69,17 @@ describe('desbloqueios', () => {
 });
 
 describe('settings da coleção e som', () => {
+  it('aplica os parâmetros de material no root sem alterar a seleção de peças', () => {
+    const vars = new Map<string, string>();
+    const style = { setProperty: (key: string, value: string) => vars.set(key, value), removeProperty: (key: string) => vars.delete(key) };
+    const doc = { documentElement: { style }, getElementById: () => null } as unknown as Document;
+    applyCollection({ tabuleiro: 'marmore', pecas: 'cburnett' }, doc);
+    expect(vars.get('--board-roughness')).toBe(String(BOARD_MATERIALS.marble.roughness));
+    expect(vars.get('--board-relief')).toBe(String(BOARD_MATERIALS.marble.relief));
+    expect(vars.get('--board-grain')).toBe(String(BOARD_MATERIALS.marble.grain));
+    expect(vars.get('--board-reflectivity')).toBe(String(BOARD_MATERIALS.marble.reflectivity));
+    expect(vars.get('--board-emission')).toBe(String(BOARD_MATERIALS.marble.emission));
+  });
   it('sanitiza escolhas inválidas', () => {
     const s = parseSettings(JSON.stringify({ tabuleiro: 'marmore', pecas: '../x', somLance: 'alto', vistos: ['sf1', 'zzz', 3] }));
     expect(s).toMatchObject({ tabuleiro: 'marmore', pecas: 'cburnett', somLance: 'madeira', vistos: ['sf1'] });
