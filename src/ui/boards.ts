@@ -12,6 +12,59 @@ export interface BoardDef {
   svg: (() => string) | null;
 }
 
+/** Parâmetros normalizados de material 2.5D; não representam um renderer PBR físico. */
+export type BoardMaterialKind = 'neutral' | 'wood' | 'matte' | 'ice' | 'stone' | 'marble' | 'slate' | 'paper' | 'neon' | 'water' | 'foliage' | 'sand' | 'highContrast';
+export interface BoardMaterialProfile {
+  /** 0 = polido, 1 = muito rugoso. */
+  roughness: number;
+  /** Relevo visual discreto, de 0 a 1. */
+  relief: number;
+  /** Microtextura superficial, de 0 a 1. */
+  grain: number;
+  /** Reflexividade reservada para a etapa de reflexos, de 0 a 1. */
+  reflectivity: number;
+  /** Intensidade emissiva reservada para a etapa de bloom, de 0 a 1. */
+  emission: number;
+}
+
+export const BOARD_MATERIALS: Record<BoardMaterialKind, BoardMaterialProfile> = {
+  neutral: { roughness: 0.55, relief: 0.04, grain: 0.02, reflectivity: 0.06, emission: 0 },
+  wood: { roughness: 0.82, relief: 0.16, grain: 0.08, reflectivity: 0.05, emission: 0 },
+  matte: { roughness: 0.92, relief: 0.03, grain: 0.02, reflectivity: 0.02, emission: 0 },
+  ice: { roughness: 0.22, relief: 0.03, grain: 0.01, reflectivity: 0.22, emission: 0 },
+  stone: { roughness: 0.62, relief: 0.08, grain: 0.04, reflectivity: 0.08, emission: 0 },
+  marble: { roughness: 0.28, relief: 0.05, grain: 0.02, reflectivity: 0.2, emission: 0 },
+  slate: { roughness: 0.88, relief: 0.1, grain: 0.06, reflectivity: 0.04, emission: 0 },
+  paper: { roughness: 0.98, relief: 0.08, grain: 0.07, reflectivity: 0.01, emission: 0 },
+  neon: { roughness: 0.3, relief: 0.02, grain: 0, reflectivity: 0.16, emission: 0.65 },
+  water: { roughness: 0.1, relief: 0.02, grain: 0.01, reflectivity: 0.3, emission: 0 },
+  foliage: { roughness: 0.88, relief: 0.09, grain: 0.05, reflectivity: 0.03, emission: 0 },
+  sand: { roughness: 0.99, relief: 0.13, grain: 0.09, reflectivity: 0.01, emission: 0 },
+  highContrast: { roughness: 1, relief: 0, grain: 0, reflectivity: 0, emission: 0 },
+};
+
+export const BOARD_MATERIAL_BY_ID: Record<string, BoardMaterialKind> = {
+  tema: 'neutral',
+  classica: 'wood',
+  torneio: 'matte',
+  gelo: 'ice',
+  noite: 'stone',
+  madeira: 'wood',
+  marmore: 'marble',
+  ardosia: 'slate',
+  papel: 'paper',
+  neon: 'neon',
+  oceano: 'water',
+  floresta: 'foliage',
+  areia: 'sand',
+  contraste: 'highContrast',
+};
+
+export function getBoardMaterial(id: string): BoardMaterialProfile {
+  const board = getBoard(id);
+  return BOARD_MATERIALS[BOARD_MATERIAL_BY_ID[board.id] ?? 'neutral'];
+}
+
 function darkRects(): string {
   let r = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2 === 1) r += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
