@@ -110,6 +110,7 @@ export function applyCollection(opts: { tabuleiro: string; pecas: string }, doc:
   root.style.setProperty('--board-grain', String(material.grain));
   root.style.setProperty('--board-reflectivity', String(material.reflectivity));
   root.style.setProperty('--board-emission', String(material.emission));
+  root.style.setProperty('--board-emission-blur', `${Math.round(material.emission * 22)}px`);
   // cores das coordenadas: oposta da casa (claro sobre casa escura e vice-versa)
   if (css) { const b = getBoard(opts.tabuleiro); root.style.setProperty('--coord-light', b.light); root.style.setProperty('--coord-dark', b.dark); }
   else { root.style.removeProperty('--coord-light'); root.style.removeProperty('--coord-dark'); }
