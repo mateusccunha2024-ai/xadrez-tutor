@@ -126,7 +126,6 @@ scenario('2. Jogar: partida vs Computador nível 1, dica, desistir, análise', a
   try {
     await go(page, '/play');
     await page.getByRole('radio', { name: /^Stockfish 1,/ }).click();
-    await page.getByRole('radio', { name: /^1\./ }).click();
     await page.getByRole('radio', { name: 'Brancas' }).click();
     await btn(page, 'Começar a partida').click();
     const listBtns = page.locator('.movelist button'); // existe só na vez do aluno
