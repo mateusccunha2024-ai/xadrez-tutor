@@ -301,5 +301,3 @@ export function Board({ fen, orientation = 'white', lastMove, check, arrows, hig
     </div>
   );
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
