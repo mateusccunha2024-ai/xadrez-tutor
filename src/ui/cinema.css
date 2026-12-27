@@ -164,16 +164,9 @@
 .cine-ok__a { left: 18%; top: 50%; width: 26%; animation: cine-ok-a .18s ease-out .6s both; }
 .cine-ok__b { left: 34%; top: 68%; width: 52%; animation: cine-ok-b .24s ease-out .76s both; }
 
-/* desligado: setting "Animações" ou sistema pedindo menos movimento */
+/* desligado: setting "Animações" no próprio app */
 html.sem-animacao .cine, html.sem-animacao .cine-etapa::before { display: none; }
 html.sem-animacao .cine-pendurada { animation: none; opacity: .5; }
 html.sem-animacao .cine-alvo, html.sem-animacao .cine-mira-box .cine-rastro { animation: none; }
 html.sem-animacao .board > .board__cam, html.sem-animacao .cine-etapa { animation: none !important; clip-path: none; }
 html.sem-animacao .board piece.cine-tomba { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .cine, .cine-etapa::before { display: none; }
-  .cine-pendurada { animation: none; opacity: .5; }
-  .cine-alvo, .cine-mira-box .cine-rastro { animation: none; }
-  .board > .board__cam, .cine-etapa { animation: none !important; clip-path: none; }
-  .board piece.cine-tomba { animation: none !important; }
-}
