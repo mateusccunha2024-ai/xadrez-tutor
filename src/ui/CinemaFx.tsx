@@ -176,5 +176,3 @@ export function ResolvidoFx({ seed = 1 }: { seed?: number }) {
     </div>
   );
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
