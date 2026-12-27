@@ -59,7 +59,9 @@ describe('applyTheme', () => {
   });
   it('id inválido/nulo cai no tema padrão; sem meta não quebra', () => {
     const f = fakeDoc(false);
-    expect(applyTheme('rosa', f.doc).id).toBe(DEFAULT_THEME);
+    const t = applyTheme('rosa', f.doc);
+    expect(t.id).toBe(DEFAULT_THEME);
+    expect(f.vars['--grade-overlay']).toBe(THEME_GRADES[DEFAULT_THEME]);
     expect(applyTheme(null, f.doc).id).toBe(DEFAULT_THEME);
   });
   it('contrast: preto/branco = 21 e é simétrico', () => {
