@@ -14,10 +14,6 @@
 
 html.sem-animacao .board piece.xt-treme, html.sem-animacao .board piece.xt-empina { animation: none !important; }
 html.sem-animacao .board--3d piece { translate: 0 0; }
-@media (prefers-reduced-motion: reduce) {
-  .board piece.xt-treme, .board piece.xt-empina { animation: none !important; }
-  .board--3d piece { translate: 0 0; }
-}
 
 /* Modo aula (TV) */
 .aula { position: fixed; inset: 0; z-index: 1000; background: var(--bg, #111); color: var(--text, #fff); display: grid; grid-template-columns: 1fr; gap: 16px; padding: 16px; padding-top: calc(16px + var(--safe-top, 0px)); padding-bottom: calc(16px + var(--safe-bottom, 0px)); overflow: auto; align-content: start; }
@@ -34,7 +30,6 @@ html.sem-animacao .board--3d piece { translate: 0 0; }
 html[data-lendario] .cg-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 236, 160, .26) 50%, transparent 70%); animation: brilho-lendario 7s ease-in-out infinite; }
 @keyframes brilho-lendario { 0%, 70%, 100% { opacity: 0; } 85% { opacity: 1; } }
 html.sem-animacao[data-lendario] .cg-wrap::after { display: none; }
-@media (prefers-reduced-motion: reduce) { html[data-lendario] .cg-wrap::after { display: none; } }
 
 
 /* Faixa horizontal de avaliações dentro do tabuleiro na tela de análise. */
@@ -65,4 +60,3 @@ html.sem-animacao[data-lendario] .cg-wrap::after { display: none; }
 @keyframes bfx-treme { 0%, 100% { translate: 0 0; } 20% { translate: -3px 1px; } 40% { translate: 3px -1px; } 60% { translate: -2px 0; } 80% { translate: 2px 1px; } }
 html.sem-animacao .board__host.bfx-treme { animation: none !important; }
 html.sem-animacao .bfx-fantasmas { display: none; }
-@media (prefers-reduced-motion: reduce) { .bfx-fantasmas { display: none; } .board__host.bfx-treme { animation: none; } }
