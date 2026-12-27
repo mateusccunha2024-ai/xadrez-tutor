@@ -1,0 +1,308 @@
+# Plano técnico — camada visual cinematográfica do Metchess
+
+**Status:** planejamento técnico aprovado para execução incremental  
+**Repositório:** `mateusccunha2024-ai/xadrez-tutor`  
+**Branch de trabalho:** `dev` (não publicar diretamente em `main` durante a execução)  
+**Objetivo:** incorporar seis técnicas visuais inspiradas em renderização 3D ao Metchess, mantendo o produto 2D, rápido, acessível e compatível com Android e navegador.
+
+---
+
+## 1. Resumo executivo
+
+O Metchess já usa Preact + TypeScript, CSS, SVG, Chessground e Capacitor. Já existem temas, fundos SVG, texturas de tabuleiro, efeitos de movimento, animações e uma bateria Playwright de desempenho. Portanto, não se deve introduzir automaticamente um motor 3D/WebGL ou uma dependência pesada: isso aumentaria o tamanho, o consumo de bateria e o risco de regressão no tabuleiro.
+
+A proposta é construir uma **camada visual cinematográfica 2.5D**, usando recursos nativos da stack atual (CSS, SVG, gradientes, texturas raster leves quando justificadas e geração procedural determinística). O tabuleiro e as peças continuam sendo elementos funcionais do Chessground; os efeitos decorativos nunca podem interceptar toques, alterar coordenadas, prejudicar leitura ou interferir na lógica do jogo.
+
+As técnicas serão adaptadas assim:
+
+1. **Instanciamento procedural:** gerar e reutilizar elementos decorativos repetidos (grãos, partículas ambientais, pontos de luz, motivos e detalhes de cenário) com sementes determinísticas, limites de quantidade e renderização sob demanda. Não duplicar 64 casas nem 32 peças em uma camada paralela.
+2. **Texturas PBR:** criar materiais 2.5D inspirados em PBR — base color, roughness visual, normal/relief simulado e variação de brilho — por meio de SVG/CSS e mapas compactos. Não alegar PBR físico real sem renderer 3D.
+3. **Reflexos planares:** simular reflexos locais e controlados em superfícies selecionadas (moldura, vidro, metal, mármore e peças compatíveis), com pseudo-elementos/gradientes; sem espelhar o tabuleiro inteiro nem criar superfícies animadas de alto custo.
+4. **Bloom emissivo:** halo aditivo/suave em elementos que realmente emitem luz (neon, seleção, xeque, promoção, recompensa), com fallback sem blur e limites para evitar excesso de brilho.
+5. **Luz volumétrica:** feixes de luz estilizados em fundos/cenas específicas, preferencialmente SVG/gradientes estáticos e com animação opcional reduzida; nunca sobre texto ou casas de forma a reduzir contraste.
+6. **Color grading:** camada final de tratamento cromático por tokens/filtros leves, aplicada a cenários e fundos elegíveis, com perfis coerentes por tema e sem alterar cores semânticas de avaliação, alertas, coordenadas ou peças.
+
+## 2. Princípios e restrições não negociáveis
+
+- **Prioridade funcional:** regras, seleção, arrasto, premove, promoção, relógio, acessibilidade e legibilidade do tabuleiro têm precedência sobre estética.
+- **Mobile-first:** validar Android pequeno, Android intermediário, tablet e desktop; não presumir GPU potente.
+- **Progressive enhancement:** cenário básico legível sempre disponível; cada efeito pode ser desativado individualmente e o sistema deve degradar para CSS simples.
+- **Respeito às preferências:** obedecer `prefers-reduced-motion`, ao controle de animações já existente e a um modo de efeitos visuais reduzidos.
+- **Bateria e memória:** não manter RAF, filtros animados, observers ou partículas ativos fora da tela/estado em que são necessários.
+- **Sem dependência 3D pesada nesta fase:** qualquer proposta de WebGL/Three.js exigiria benchmark separado e aprovação técnica explícita.
+- **Conteúdo original/licenças:** não copiar materiais, tabuleiros, peças, efeitos ou identidade visual proprietária de Chess.com/Lichess. Manter créditos e licenças dos assets usados.
+- **Sem regressões de UX:** preservar temas, coleção, loja, inventário, contraste alto e tamanhos de fonte/layout.
+- **Sem mudanças no backend/economia:** esta fase é visual; não alterar moedas, permissões, progresso, contas ou compras.
+- **Sem publicação direta:** implementar e validar em `dev`; só promover para `main` depois de revisão e autorização do responsável.
+
+## 3. Auditoria inicial da arquitetura
+
+### Evidências observadas no repositório
+
+- `package.json`: Preact 11, TypeScript, Vite, Chessground, Capacitor; testes Vitest e E2E Playwright.
+- `src/main.tsx`: carrega tokens, UI, ícones, motion, temas, fundos, coleção e configurações.
+- `src/ui/themes.ts`: catálogo de temas e paletas semânticas, incluindo alto contraste.
+- `src/ui/fundos.ts`: fundos SVG próprios, gerados sob demanda, com gradientes, ruído e vinheta.
+- `src/ui/boards.ts`: catálogo de tabuleiros originais com SVG, gradientes e texturas.
+- `src/ui/motion.ts` e `src/ui/motion.css`: preferências de movimento, limites de partículas e animações orientadas a transform/opacity.
+- `src/app/App.tsx`: shell responsivo com layout mobile/tablet/PC.
+- `e2e/perf-animacoes.cjs`: medição de FPS, p95, quadros travados, tarefas longas, layouts, estilos, repouso e vazamentos em Pixel 5 simulado com CPU throttling.
+
+### Conclusão da auditoria
+
+A base existente permite uma evolução incremental sem trocar a stack. Há sobreposição com texturas, iluminação de tabuleiro, fundos e animações atuais; a primeira etapa de código deve consolidar e estender esses mecanismos, não criar um segundo sistema concorrente. A auditoria completa de componentes e estilos específicos será aprofundada no início de cada etapa antes de editar arquivos.
+
+## 4. Arquitetura proposta
+
+### 4.1 Módulos
+
+Criar ou consolidar um núcleo isolado em `src/ui/cinema/` (nomes finais sujeitos à auditoria dos arquivos existentes):
+
+- `types.ts`: contratos de cena, material, perfil de efeito e capacidades.
+- `settings.ts`: leitura/normalização de preferências e perfis de qualidade.
+- `capabilities.ts`: detecção conservadora de reduced motion, memória/GPU quando disponível e classes de dispositivo já existentes.
+- `procedural.ts`: funções puras e determinísticas para motivos, sementes, distribuição e limites.
+- `materials.ts`: composição de material 2.5D e tokens de roughness/relief/highlight.
+- `lighting.ts`: reflexos, bloom e feixes volumétricos.
+- `grading.ts`: perfis de tratamento cromático.
+- `lifecycle.ts`: montagem/desmontagem sob demanda, limpeza de listeners/observers e suspensão fora da tela.
+- `index.ts`: API pública pequena para UI.
+
+**Regra:** não criar todos os arquivos de antemão. Extrair módulos somente quando a implementação e os testes justificarem, evitando abstração vazia.
+
+### 4.2 Contrato conceitual
+
+Um perfil de cena deve declarar:
+- identificador estável e versão;
+- superfície/alvo permitido;
+- material e paleta;
+- efeitos ativos;
+- intensidade e limites;
+- fallback estático;
+- preferência de movimento;
+- nível de qualidade (alto, equilibrado, econômico);
+- modo de acessibilidade/alto contraste.
+
+Os componentes não devem manipular diretamente filtros complexos. Devem consumir tokens/classes e contratos centralizados.
+
+### 4.3 Perfis de qualidade
+
+- **Econômico:** sem blur animado, sem partículas ambientais contínuas, texturas simplificadas, iluminação estática.
+- **Equilibrado (padrão):** materiais 2.5D leves, reflexos discretos e bloom restrito a estados pontuais.
+- **Alto:** maior resolução de textura e detalhes ambientais limitados; nunca sacrificar input ou estabilidade do tabuleiro.
+
+O perfil deve poder ser alterado pelo usuário. A detecção automática pode sugerir um perfil, mas não deve sobrescrever repetidamente uma escolha explícita.
+
+## 5. Plano de implementação por etapas
+
+### Etapa 0 — baseline, inventário e proteção contra regressões
+
+**Objetivo:** registrar como o app funciona antes das alterações.
+
+Tarefas:
+- mapear componentes/telas que usam tabuleiro, fundos, peças, temas, coleção e efeitos;
+- localizar testes existentes para temas, tabuleiro, fundos, animações, acessibilidade e responsividade;
+- executar instalação reproduzível, testes unitários, build web, build admin, E2E e bateria de performance disponíveis;
+- registrar falhas preexistentes separadamente, sem atribuí-las às mudanças;
+- obter screenshots de referência para telas-chave e anotar métricas de baseline;
+- confirmar comportamento do modo reduced motion e alto contraste.
+
+Critérios de saída:
+- baseline documentado;
+- testes e comandos conhecidos;
+- riscos e arquivos de integração identificados;
+- nenhuma mudança visual ainda.
+
+### Etapa 1 — fundação procedural
+
+**Técnica 1: instanciamento procedural**
+
+Tarefas:
+- criar geradores determinísticos com seed estável por tema/cena;
+- reutilizar definições de padrões e evitar recalcular SVG em cada render;
+- limitar densidade, tamanho e número de elementos;
+- gerar elementos apenas quando a cena estiver ativa/visível;
+- adicionar limpeza e cache limitado;
+- não instanciar peças ou casas de xadrez em duplicidade.
+
+Testes:
+- mesma seed produz a mesma saída;
+- seeds distintas podem produzir variações;
+- limites de quantidade nunca são ultrapassados;
+- cache não cresce sem limite;
+- montagem/desmontagem não deixa elementos ou listeners residuais;
+- o tabuleiro continua interativo.
+
+### Etapa 2 — materiais PBR-inspired
+
+**Técnica 2: texturas PBR**
+
+Tarefas:
+- definir paleta base, microtextura, roughness visual, relevo e highlight por família de material;
+- mapear materiais para madeira, mármore, ardósia, metal, couro, vidro e cristal já presentes na coleção;
+- preferir assets pequenos e reutilizáveis; SVG/CSS quando equivalentes;
+- criar fallback de cor/gradiente sem textura;
+- garantir que o material não mude a leitura das casas ou o contraste das peças.
+
+Testes:
+- snapshots/asserções de material por ID;
+- URLs/assets válidos e sem 404;
+- dimensões e peso dentro do orçamento definido na etapa 0;
+- contraste e legibilidade nos temas claro, escuro e alto contraste;
+- regressão de coleção, desbloqueio e seleção de tabuleiro.
+
+### Etapa 3 — reflexos planares
+
+**Técnica 3: reflexos planares**
+
+Tarefas:
+- aplicar reflexo estilizado somente a superfícies aprovadas;
+- manter reflexo em pseudo-elemento não interativo (`pointer-events: none`);
+- controlar ângulo, opacidade e área pelo material;
+- desligar ou reduzir no perfil econômico e reduced motion;
+- impedir que o reflexo cubra notação, coordenadas, setas ou peças.
+
+Testes:
+- reflexo não altera hit-testing nem drag/drop;
+- clipping correto em bordas arredondadas;
+- sem overflow/scroll inesperado;
+- sem animação contínua quando a cena está parada;
+- validação visual em portrait, landscape, tablet e desktop.
+
+### Etapa 4 — bloom emissivo
+
+**Técnica 4: bloom emissivo**
+
+Tarefas:
+- criar tokens de emissão por estado e material;
+- reservar bloom para neon, seleção, xeque, promoção e feedback de recompensa;
+- limitar blur, área, camadas e duração;
+- oferecer fallback por contorno/gradiente quando blur for caro ou indisponível;
+- evitar usar bloom em toda peça ou texto.
+
+Testes:
+- estados de xeque/seleção continuam distinguíveis sem bloom;
+- preferência de movimento reduz animação, não feedback essencial;
+- sem halos excessivos em alto contraste;
+- orçamento de FPS, p95 e quadros travados cumprido.
+
+### Etapa 5 — luz volumétrica
+
+**Técnica 5: luz volumétrica**
+
+Tarefas:
+- implementar feixes estilizados em fundos/cenas específicas usando SVG/gradientes estáticos;
+- movimento ambiental, se usado, deve ser lento, curto, opcional e suspenso fora da viewport;
+- nunca aplicar feixe por cima de conteúdo crítico;
+- definir máscaras/limites para não atravessar o tabuleiro de forma distrativa;
+- fallback sem blur e sem animação.
+
+Testes:
+- leitura de texto e tabuleiro permanece intacta;
+- animação suspende ao sair da tela e ao trocar de rota;
+- sem observers/RAF vazando;
+- perfis econômico/equilibrado/alto respeitados.
+
+### Etapa 6 — color grading
+
+**Técnica 6: color grading**
+
+Tarefas:
+- criar perfis por atmosfera/material (ex.: clássico quente, porcelana fria, cosmos, floresta, neon);
+- preferir tokens e camadas de fundo a filtros globais;
+- não alterar cores semânticas de lances, alertas, xeque, foco e acessibilidade;
+- não aplicar filtro global sobre o tabuleiro ou UI de texto;
+- permitir desligar o grading e respeitar alto contraste.
+
+Testes:
+- tokens semânticos permanecem inalterados;
+- tema claro/escuro/alto contraste continuam legíveis;
+- perfis não modificam estado funcional nem cor de feedback;
+- screenshots de comparação aprovados.
+
+### Etapa 7 — integração, calibração e validação final
+
+Tarefas:
+- integrar os seis recursos nos temas/fundos/coleções apropriados;
+- adicionar controles de qualidade e intensidade em Configurações, se a auditoria confirmar local adequado;
+- atualizar a tela de demonstração de design sem introduzir dependências de produção;
+- rodar a bateria completa de testes e a de performance;
+- corrigir regressões antes de seguir;
+- validar APK em aparelho Android real, além do navegador emulado;
+- revisar acessibilidade, licença, bundle e carregamento de assets;
+- atualizar CHANGELOG e ROADMAP;
+- preparar PR para `main`, sem merge/publicação automática antes da aprovação.
+
+## 6. Matriz de testes e aceite
+
+### Testes automatizados obrigatórios
+
+- `npm ci`
+- `npm test`
+- `npm run build`
+- `npm run admin:build`
+- `npm run e2e`
+- `npm run e2e:faseM` quando aplicável ao estado atual da branch
+- `npm run perf:anim` (ou escopo equivalente com perfis completos)
+- checks de lint/typecheck disponíveis no CI.
+
+### Critérios de performance
+
+Usar os orçamentos existentes de `e2e/perf-animacoes.cjs` como baseline, sem afrouxá-los para fazer a implementação passar:
+- CPU 4x: FPS mínimo 50, p95 máximo 34 ms, quadros travados máximo 10%, layouts extras máximo 25, tarefas longas máximo 1;
+- CPU 6x: FPS mínimo 40, p95 máximo 50 ms, quadros travados máximo 25%, layouts extras máximo 25, tarefas longas máximo 2;
+- repouso: no máximo 5 layouts/s e 5 recálculos de estilo/s nas telas cobertas pelo teste;
+- zero overlays de efeito órfãos, animações finitas indevidamente ativas ou classes temporárias esquecidas;
+- sem erro de console/pageerror durante cenários cobertos.
+
+Esses números são gates automatizados de regressão, não substituem medições em Android real. Registrar tamanho do bundle e assets antes/depois e justificar qualquer aumento.
+
+### Validação manual em Android real
+
+- tabuleiro: selecionar, arrastar, soltar, premove, promoção, roque, capturas e orientação;
+- telas de jogar, análise, puzzles, lições, perfil/coleção;
+- alternar temas e peças durante uso;
+- retrato/paisagem e retomada após segundo plano;
+- animações desligadas e reduced motion;
+- modo alto contraste;
+- aparelho de entrada/intermediário e tablet, quando disponíveis.
+
+### Definição de pronto
+
+Uma etapa só é concluída quando:
+1. implementação está no branch de trabalho;
+2. testes específicos passam;
+3. build passa;
+4. E2E relevante passa;
+5. performance não ultrapassa os gates;
+6. revisão de código não encontra falhas CRITICAL/HIGH;
+7. evidências/logs são registrados;
+8. a documentação é atualizada.
+
+A entrega final só acontece após todas as seis técnicas, integração e validação completa. Se não houver acesso a aparelho físico, essa limitação deve ser declarada; emulação não pode ser apresentada como teste físico.
+
+## 7. Riscos e mitigação
+
+| Risco | Mitigação |
+|---|---|
+| Efeitos prejudicam a interação do tabuleiro | camadas não interativas, testes de hit-testing e E2E de lances |
+| Queda de FPS/bateria | perfis de qualidade, suspensão fora da viewport e limites de partículas |
+| Filtros reduzem contraste | grading localizado, tokens semânticos preservados e teste de alto contraste |
+| Assets aumentam APK | SVG/CSS primeiro, assets compactos, medir bundle |
+| Incompatibilidade WebView | fallback CSS simples e teste em Android real |
+| Duplicação de mecanismos existentes | consolidar com fundos/boards/motion atuais |
+| Confusão entre PBR real e simulação | documentar como PBR-inspired 2.5D, sem alegação de renderer físico |
+
+## 8. Sequência de entrega
+
+A execução seguirá rigorosamente a ordem: **baseline → procedural → materiais → reflexos → bloom → volumetria → grading → integração e validação**.
+
+Ao concluir cada etapa, registrar:
+- arquivos alterados;
+- decisões técnicas;
+- comandos executados;
+- resultado de cada teste;
+- falhas corrigidas ou pendentes;
+- evidência/commit correspondente.
+
+Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum resultado parcial será anunciado como versão final. A entrega consolidada será feita apenas após todos os gates acima passarem.
