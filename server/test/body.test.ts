@@ -21,6 +21,12 @@ describe('limites de corpo em streaming', () => {
     expect(await readTextLimited(req, 10)).toBeNull();
   });
 
+  it('rejeita clone acima do limite sem bloquear a leitura do request original', async () => {
+    const req = new Request('https://api.test/upload', { method: 'POST', body: '1234567890' });
+    expect(await readTextLimited(req.clone(), 5)).toBeNull();
+    expect(await readTextLimited(req, 10)).toBe('1234567890');
+  });
+
   it('rejeita UTF-8 inválido em corpos de texto', async () => {
     const req = new Request('https://api.test/upload', {
       method: 'POST',
