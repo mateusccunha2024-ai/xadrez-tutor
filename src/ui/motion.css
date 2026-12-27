@@ -1,4 +1,4 @@
-/* Movimento: tokens + animações gentis (só transform/opacity). Desligar: html.sem-animacao ou prefers-reduced-motion. */
+/* Movimento: tokens + animações gentis (só transform/opacity). Desligar: html.sem-animacao. */
 :root {
   --dur-fast: 120ms; --dur: 220ms; --dur-slow: 340ms;
   --ease-out: cubic-bezier(.32, .72, 0, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
@@ -95,7 +95,7 @@
 .skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--surface-3), transparent); transform: translateX(-100%); animation: xt-skel 1.4s ease-in-out infinite; will-change: transform; }
 @keyframes xt-skel { to { transform: translateX(100%); } }
 
-/* chave geral: setting "Animações" desligado, ou sistema pede menos movimento */
+/* chave geral: setting "Animações" desligado no próprio app */
 html.sem-animacao *, html.sem-animacao *::before, html.sem-animacao *::after {
   animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
@@ -103,13 +103,6 @@ html.sem-animacao *, html.sem-animacao *::before, html.sem-animacao *::after {
 html.sem-animacao .bfx, html.sem-animacao .xt-confete, html.sem-animacao .xt-voa, html.sem-animacao .xt-moeda { display: none; }
 html.sem-animacao .skel::after { animation: none; display: none; }
 html.sem-animacao .board piece.xt-pousou, html.sem-animacao .board piece.fading, html.sem-animacao .bend { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .xt-confete, .xt-voa, .xt-moeda, .skel::after { display: none; }
-  html *, html *::before, html *::after {
-    animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
-  }
-}
 
 /* ---------- Fonte e layout (Perfil → Geral): --fs-k e --ui vêm de aplicarEscala ---------- */
 html:root, html:root body { font-size: calc(16px * var(--fs-k, 1)); }
@@ -136,4 +129,3 @@ html[data-fundo] body::before { content: ''; position: fixed; inset: 0; z-index:
 /* MDB 28: resposta ao toque em cartões, opções e chips. */
 :is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item) { transition: transform var(--dur-fast) var(--ease-out); -webkit-tap-highlight-color: transparent; }
 :is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item):active:not(:disabled) { transform: scale(.96); }
-@media (prefers-reduced-motion: reduce) { :is(.tile, .pf-opt, .pf-theme, .chip, .hub-chip, .hub-hero__btn, .cfg__item):active { transform: none; } }
