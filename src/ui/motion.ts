@@ -60,6 +60,21 @@ export function limiteParticulas(pedido: number, nucleos = typeof navigator !== 
   return Math.max(0, Math.min(Math.floor(pedido), teto));
 }
 
+/**
+ * PRNG pequeno e determinístico para efeitos visuais. Cada cena recebe sua própria
+ * instância; não usa estado global nem Math.random durante renderização.
+ */
+export function geradorAleatorio(seed: number): () => number {
+  let estado = (Number.isFinite(seed) ? Math.trunc(seed) : 0) >>> 0;
+  return () => {
+    estado = (estado + 0x6d2b79f5) >>> 0;
+    let t = estado;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export interface Particula {
   /** Deslocamento final em px. */
   dx: number; dy: number;
