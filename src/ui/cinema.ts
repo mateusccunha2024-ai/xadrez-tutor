@@ -43,6 +43,15 @@ export function sementeCena(cena: Pick<Cena, 'tipo' | 'de' | 'para' | 'captura' 
   return hash >>> 0;
 }
 
+/** Intensidade do bloom limitada por evento, sem filtros globais na superfície do tabuleiro. */
+export function intensidadeEmissao(cena: Pick<Cena, 'tipo' | 'captura' | 'promocao'>): number {
+  if (cena.tipo === 'mate') return 1;
+  if (cena.promocao) return 0.95;
+  if (cena.tipo === 'xeque') return 0.82;
+  if (cena.captura) return 0.72;
+  return 0.5;
+}
+
 function casaDoRei(c: Chess, cor: 'w' | 'b'): string | undefined {
   for (const row of c.board()) for (const p of row) if (p && p.type === 'k' && p.color === cor) return p.square;
   return undefined;
