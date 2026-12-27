@@ -44,11 +44,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Testes E2E em Chromium
-        env:
-          E2E_SKIP_BUILD: '1'
-        run: |
-          npm run build
-          npm run e2e
+        run: npm run e2e
 
       - name: Performance das cenas e animações
         env:
