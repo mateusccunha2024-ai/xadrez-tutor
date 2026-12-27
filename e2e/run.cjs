@@ -313,7 +313,7 @@ scenario('8. Escola: lista, aprender e praticar', async () => {
     await btn(page, /Avançar/).click();
     await page.getByText(/1\. d4/).first().waitFor();
     await page.getByRole('tab', { name: /Praticar/ }).click();
-    await page.getByText(/Sua vez/).waitFor();
+    await page.getByText(/Sua vez/).first().waitFor();
     await page.getByRole('tab', { name: /Jogar/ }).click();
     await btn(page, 'Desistir').waitFor();
   } finally { await ctx.close(); }
