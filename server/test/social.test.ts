@@ -555,7 +555,6 @@ describe('denúncia e moderação', () => {
     expect((await s.admin('POST', `/online/admin/denuncias/${d.j.id}/resolver`, { nota: 'ok' })).status).toBe(200);
     expect((await s.admin('GET', '/online/admin/denuncias')).j.denuncias).toHaveLength(0);
     expect((await s.admin('GET', '/online/admin/denuncias?estado=todas')).j.denuncias[0]).toMatchObject({ resolvida: true, nota: 'ok' });
-  });
     // 30 dias depois a mídia preservada some
     s.t.now += 31 * 86_400_000;
     await s.chats.obj(conv).alarm();
