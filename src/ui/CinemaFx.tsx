@@ -3,7 +3,7 @@
 // CinemaFx fica dentro da câmera (.board__cam); CinemaMoldura fica fora, parada.
 // Sem animação (setting ou "reduzir movimento"), o Board nem monta este componente.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, rotuloCena, sementeCena, vibracao, type Cena } from './cinema';
+import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, intensidadeEmissao, rotuloCena, sementeCena, vibracao, type Cena } from './cinema';
 import { origemNaCasa, squarePos } from './board-logic';
 import { geradorAleatorio, limiteParticulas } from './motion';
 import './cinema.css';
@@ -44,6 +44,7 @@ export function CinemaFx({ cena, sequencia = 0, orientation: o, palco, onFim, on
   const alvo = centro(cena.para, o);
   const rei = cena.rei ? centro(cena.rei, o) : null;
   const seed = sementeCena(cena, sequencia);
+  const emissao = intensidadeEmissao(cena);
   const estilhacos = useMemo(() => (cena.captura && !cena.promocao ? gerarEstilhacos(limiteParticulas(cena.tipo === 'captura' ? 16 : 10), geradorAleatorio(seed ^ 0x9e3779b9)) : []), [cena, seed]);
   const fios = useMemo(() => (cena.promocao ? gerarEstilhacos(limiteParticulas(16), geradorAleatorio(seed ^ 0x85ebca6b)) : []), [cena, seed]);
   const faiscas = useMemo(() => (cena.promocao ? gerarFaiscas(limiteParticulas(14), geradorAleatorio(seed ^ 0xc2b2ae35)) : []), [cena, seed]);
@@ -92,7 +93,7 @@ export function CinemaFx({ cena, sequencia = 0, orientation: o, palco, onFim, on
   const pos = (p: { x: number; y: number }) => ({ left: `${p.x}%`, top: `${p.y}%` });
 
   return (
-    <div class={`cine cine--${cena.tipo}`} aria-hidden="true">
+    <div class={`cine cine--${cena.tipo}`} style={{ '--cine-emissao': String(emissao) } as Record<string, string>} aria-hidden="true">
       {cena.tipo === 'lance' && <Rastro de={cena.de} para={cena.para} o={o} tom="luz" />}
       {(cena.tipo === 'xeque' || cena.tipo === 'mate') && cena.rei && <Rastro de={cena.para} para={cena.rei} o={o} tom="xeque" />}
       {cena.captura && (
@@ -167,7 +168,7 @@ export function ResolvidoFx({ seed = 1 }: { seed?: number }) {
   useEffect(() => { const t = setTimeout(() => setVivo(false), 2300); return () => clearTimeout(t); }, []);
   if (!vivo) return null;
   return (
-    <div class="cine cine-resolvido" aria-hidden="true">
+    <div class="cine cine-resolvido" style={{ '--cine-emissao': '0.9' }} aria-hidden="true">
       <span class="cine-ponto" style={{ left: '50%', top: '50%' }}>
         {fios.map((e, i) => <i key={i} class="cine-caco cine-caco--junta" style={{ '--ang': `${e.ang}deg`, '--dist': `${e.dist * 2.4}%`, '--tam': `${e.tam * 4}%`, animationDelay: `${e.atraso}ms` } as Record<string, string>} />)}
         <i class="cine-nucleo" />
