@@ -99,13 +99,6 @@ html.sem-animacao *, html.sem-animacao *::before, html.sem-animacao *::after {
 html.sem-animacao .bfx, html.sem-animacao .xt-confete, html.sem-animacao .xt-voa { display: none; }
 html.sem-animacao .skel::after { animation: none; display: none; }
 html.sem-animacao .board piece.xt-pousou, html.sem-animacao .board piece.fading, html.sem-animacao .bend { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .xt-confete, .xt-voa, .skel::after { display: none; }
-  html *, html *::before, html *::after {
-    animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
-  }
-}
 
 /* ---------- Fonte e layout (Perfil → Geral): --fs-k e --ui vêm de aplicarEscala ---------- */
 html:root, html:root body { font-size: calc(16px * var(--fs-k, 1)); }
