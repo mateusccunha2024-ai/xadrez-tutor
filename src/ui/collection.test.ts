@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_MATERIALS, BOARD_MATERIAL_BY_ID, BOARDS, boardCss, getBoardMaterial, isBoardId } from './boards';
-import { PIECE_SETS, earnedPrizes, newRewards, piecesCss, unlockedBoards, unlockedPieces, winStats, type GameLite } from './collection';
+import { PIECE_SETS, applyCollection, earnedPrizes, newRewards, piecesCss, unlockedBoards, unlockedPieces, winStats, type GameLite } from './collection';
 import { soundFor } from '../platform/sound';
 import { parseSettings } from '../platform/settings';
 
