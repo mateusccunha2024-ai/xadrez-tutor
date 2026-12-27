@@ -94,7 +94,7 @@ describe('ADM v2: acesso (login com GitHub e JWT)', () => {
     s.env.ADMIN_GITHUB_IDS = '';
     expect((await s.req('GET', '/admin/v2/eu', undefined, await tokenAdm(s.env, s.t.now, 'mateusccunha2024-ai'))).status).toBe(200); // legado: só login
     s.env.ADMIN_GITHUB_LOGINS = '';
-    expect((await cb()).status).toBe(404); // nada configurado
+    expect((await s.raw('GET', '/admin/oauth/login')).status).toBe(404); // nada configurado
   });
 
   it('o JWT de ADM vence em 30 min', async () => {
