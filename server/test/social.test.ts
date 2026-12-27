@@ -562,7 +562,11 @@ describe('denúncia e moderação', () => {
     void b;
   });
   it('não resolve denúncia quando o corpo da moderação é inválido ou excede 64 KiB', async () => {
-    const { s, a, conv } = await cenario();
+    const s = setup();
+    const a = await s.conta('Alfa1');
+    const b = await s.conta('Beta1');
+    await s.amigos(a, b);
+    const conv = await s.dm(a, b);
     const d = await a.api('POST', '/denunciar', { conversa: conv, motivo: 'assedio' });
     expect(d.status).toBe(200);
     const token = await tokenAdm(s.env, s.t.now);
