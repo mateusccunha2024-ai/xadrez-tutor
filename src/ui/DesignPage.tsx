@@ -84,7 +84,7 @@ function CinemaDemo() {
       <Board
         fen={pos.fen} lastMove={pos.last} check={pos.check} label="Tabuleiro de demonstração do cinema"
         movable={brancas ? 'white' : undefined} dests={brancas ? destinos(pos.fen) : undefined} onMove={jogar} avisos={brancas}
-        sobre={ok > 0 ? <ResolvidoFx key={ok} /> : undefined}
+        sobre={ok > 0 ? <ResolvidoFx key={ok} seed={ok} /> : undefined}
       />
     </>
   );
@@ -159,3 +159,5 @@ export function DesignPage() {
     </>
   );
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
