@@ -115,7 +115,7 @@ scenario('1. Primeira abertura, teste de nível e saudação', async () => {
     assert(await page.getByText('Prazer, Mateus!').count() > 0, 'resultado não saudou o nome');
     await fim.click();
     await expectHash(page, /^#\/$/, 'depois de concluir');
-    await page.getByText(/(Bom dia|Boa tarde|Boa noite), Mateus!/).waitFor({ timeout: 15000 });
+    await page.getByText(/(Bom dia|Boa tarde|Boa noite), Mateus!/).first().waitFor({ timeout: 15000 });
     const onb = await page.evaluate(() => JSON.parse(localStorage.getItem('xt.settings')).onboarded);
     assert(onb === true, 'settings.onboarded não ficou true');
   } finally { await ctx.close(); }
@@ -125,7 +125,7 @@ scenario('2. Jogar: partida vs Computador nível 1, dica, desistir, análise', a
   const { ctx, page } = await newCtx();
   try {
     await go(page, '/play');
-    await page.getByRole('radio', { name: 'Computador' }).click();
+    await page.getByRole('radio', { name: /^Stockfish 1,/ }).click();
     await page.getByRole('radio', { name: /^1\./ }).click();
     await page.getByRole('radio', { name: 'Brancas' }).click();
     await btn(page, 'Começar a partida').click();
@@ -173,7 +173,7 @@ scenario('3. Puzzles (solução, próximo) e Lições (deep link)', async () => 
     await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Ver solução'); return b && !b.disabled; }, null, { timeout: 30000 });
     const antes = await page.locator('.turn').textContent();
     await sol.click();
-    await page.getByText(/Solução:/).waitFor();
+    await page.getByText(/Solução:/).first().waitFor();
     const prox = btn(page, 'Próximo puzzle');
     await prox.click();
     await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Ver solução'); return b && !b.disabled; }, null, { timeout: 30000 });
@@ -199,7 +199,7 @@ scenario('4. Temas de cores e persistência', async () => {
   const { ctx, page } = await newCtx();
   try {
     await go(page, '/profile?cfg=geral');
-    const temas = page.locator('.pf-theme');
+    const temas = page.locator('.pf-theme:not([disabled])');
     await temas.first().waitFor();
     const n = await temas.count();
     assert(n >= 5, `esperava 5 temas, achei ${n}`);
@@ -312,7 +312,7 @@ scenario('8. Escola: lista, aprender e praticar', async () => {
     await page.locator('.escola__card').first().click();
     await page.getByRole('heading', { name: 'Sistema London' }).waitFor();
     await btn(page, /Avançar/).click();
-    await page.getByText(/1\. d4/).waitFor();
+    await page.getByText(/1\. d4/).first().waitFor();
     await page.getByRole('tab', { name: /Praticar/ }).click();
     await page.getByText(/Sua vez/).waitFor();
     await page.getByRole('tab', { name: /Jogar/ }).click();
@@ -324,6 +324,8 @@ scenario('8. Escola: lista, aprender e praticar', async () => {
 const FEN0 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const FEN1 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
 const FEN2 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
+const carteiraFake = { moedas: 0, inventario: [], xp: 0, nivel: { nivel: 1, xp: 0, xpNoNivel: 0, xpDoNivel: 0, xpProximo: null, faltam: null }, missoes: { dia: '', semana: '', diarias: [], semanais: [] }, evento: null, historicoMoedas: [] };
+const ligaFake = { div: 0, nome: 'Peão', melhor: '', escudos: 0, semana: '2026-12-21', sobem: 5, descem: 5, ultimo: null, grupo: null };
 const fakeOnline = (sent) => async (ctx) => {
   const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   let meChamadas = 0;
@@ -334,6 +336,9 @@ const fakeOnline = (sent) => async (ctx) => {
     const json = (o, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(o) });
     if (u.pathname === '/online/conta') { sent.push('conta:' + JSON.parse(q.postData()).apelido); return json({ id: 'u1', token: 'tok1', apelido: 'Tester', rating: 1500 }); }
     if (u.pathname === '/online/me') { meChamadas++; return json({ id: 'u1', apelido: 'Tester', rating: meChamadas > 4 ? 1516 : 1500, jogoId: meChamadas >= 3 ? 'g1' : undefined }); }
+    if (u.pathname === '/online/carteira') return json(carteiraFake);
+    if (u.pathname === '/online/ranking/liga') return json(ligaFake);
+    if (u.pathname === '/online/social/conversas') return json({ conversas: [] });
     if (u.pathname === '/online/fila' && q.method() === 'POST') { sent.push('fila'); return json({ esperando: true }); }
     if (u.pathname === '/online/fila') return json({});
     if (u.pathname === '/online/bloquear') { sent.push('bloquear'); return json({ ok: true }); }
@@ -422,7 +427,7 @@ scenario('H. Escola: currículo até mestre (uma lição de cada nível) e méto
       await page.getByRole('tab', { name: /2 · Exercícios/ }).click();
       await page.getByText(/Exercício 1\//).waitFor();
       await btn(page, /Ver solução/).click();
-      await page.getByText(/A solução é/).waitFor();
+      await page.getByText(/A solução é/).first().waitFor();
       await btn(page, new RegExp(`^← Nível ${n}`)).click();
       await btn(page, /← Níveis/).click();
     }
@@ -453,6 +458,8 @@ const fakeSocial = (sent, opt = {}) => async (ctx) => {
     const body = () => { try { return JSON.parse(q.postData() || '{}'); } catch { return {}; } };
     const p = u.pathname;
     if (p === '/online/me') return json({ id: 'eu1', apelido: 'Eu', rating: 1500, partidas: 0, historico: [], bloqueados: [], temSenha: false, admin: null, dados: [] });
+    if (p === '/online/carteira') return json(carteiraFake);
+    if (p === '/online/ranking/liga') return json(ligaFake);
     if (p === '/online/social/estado') return json({ maior13, amigos, recebidos: pedidos, enviados: [] });
     if (p === '/online/social/idade') { maior13 = body().maior13; sent.push('idade:' + maior13); return json({ maior13 }); }
     if (p === '/online/social/conversas') return json({ conversas: [{ ...conv(), ultima: msgs[msgs.length - 1] }] });
