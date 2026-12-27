@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { aplicarAnimacoes } from './motion';
+import { describe, it, expect, vi } from 'vitest';
+import { aplicarAnimacoes, animacoesAtivas } from './motion';
 import { SettingsStore, parseSettings, defaultSettings } from '../platform/settings';
 
 function fakeRoot() {
@@ -14,6 +14,12 @@ describe('animações', () => {
     expect(parseSettings(JSON.stringify({ animacoes: false })).animacoes).toBe(false);
     expect(parseSettings(null).animacoes).toBe(true);
   });
+  it('a preferência explícita do app mantém animações mesmo com redução de movimento no sistema', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(animacoesAtivas(true)).toBe(true);
+    expect(animacoesAtivas(false)).toBe(false);
+    vi.unstubAllGlobals();
+  });
   it('persiste a escolha', () => {
     const m = new Map<string, string>();
     const kv = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
@@ -26,6 +32,9 @@ describe('animações', () => {
     expect(r.s.has('sem-animacao')).toBe(true);
     aplicarAnimacoes(true, r);
     expect(r.s.has('sem-animacao')).toBe(false);
+    expect(r.s.has('animacoes-ativas')).toBe(true);
+    aplicarAnimacoes(false, r);
+    expect(r.s.has('animacoes-ativas')).toBe(false);
   });
 });
 
