@@ -316,3 +316,27 @@ Ao concluir cada etapa, registrar:
 - evidência/commit correspondente.
 
 Nenhuma etapa com falha bloqueadora será marcada como concluída. Nenhum resultado parcial será anunciado como versão final. A entrega consolidada será feita apenas após todos os gates acima passarem.
+
+## 9. Registro de execução
+
+**Estado geral:** implementação incremental em andamento na branch `dev`. Nenhuma alteração foi promovida para `main`.
+
+| Etapa | Estado | Evidência |
+|---|---|---|
+| 0 — Baseline e auditoria | Concluída | Builds web/admin passaram; arquitetura existente mapeada. A primeira execução local de testes encontrou dependência Maia ausente e timeouts de 5 s; a execução completa do GitHub Actions passou após os pré-requisitos de CI. |
+| 1 — Instanciamento procedural | Concluída | PRNG com seed por cena, variação por sequência, limites preservados e testes de determinismo. CI completo passou. |
+| 2 — Texturas PBR-inspired | Concluída | Perfis de material por tabuleiro e camadas CSS de roughness, relief e grain. Testes de perfil e aplicação de variáveis passaram; CI completo passou. |
+| 3 — Reflexos planares | Concluída | Reflexo em gradiente controlado pela reflectividade do material, restrito ao fundo do tabuleiro. Testes/build remotos passaram. |
+| 4 — Bloom emissivo | Implementada; validação final pendente | Intensidade por evento, glow para material emissivo e fallback de CSS. |
+| 5 — Luz volumétrica | Implementada; validação final pendente | Feixe de promoção com dispersão suave por pseudo-elementos, blur limitado e fallback sem blur. |
+| 6 — Color grading | Implementada; validação final pendente | Perfis cromáticos por tema aplicados apenas ao fundo do tabuleiro; alto contraste sem tint. |
+| 7 — Integração e validação final | Pendente | E2E, performance, revisão final e validação Android real ainda precisam ser executados. |
+
+### Observações de implementação
+
+- A execução local no Windows teve uma incompatibilidade preexistente no teste Maia: o caminho `file://` é entregue ao ONNX Runtime como `/C:/...`. O workflow Linux baixou os modelos e executou a suíte com sucesso; nenhum teste ou modelo Maia foi removido do projeto.
+- O build existente já reportava chunk principal acima de 500 kB e WASM ONNX de aproximadamente 14,85 MB. Esses avisos são baseline e devem ser comparados, não escondidos ou usados para relaxar limites.
+- O npm reportou 7 vulnerabilidades de dependências (4 moderadas e 3 altas). Não foi executado `npm audit fix` nem alterada a árvore de dependências, pois isso seria uma mudança de escopo e poderia introduzir regressões.
+- A prévia da branch `dev` é publicada em `https://dev.metchess.pages.dev`; a branch de produção `main` não foi alterada.
+
+A etapa 7 só poderá ser marcada como concluída depois que os testes E2E e de performance passarem, os efeitos forem inspecionados visualmente em viewport móvel e desktop e a limitação de validação em aparelho físico estiver explicitamente resolvida ou registrada.
