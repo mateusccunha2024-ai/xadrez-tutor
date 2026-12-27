@@ -16,7 +16,7 @@ permissions:
 
 env:
   # URL estável do Worker para builds que não publicam. Configure como Actions Variable ONLINE_URL.
-  ONLINE_URL: \${{ vars.ONLINE_URL }}
+  ONLINE_URL: ${{ vars.ONLINE_URL }}
 
 jobs:
   apk:
