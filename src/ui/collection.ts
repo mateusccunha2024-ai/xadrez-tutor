@@ -1,5 +1,5 @@
 // Coleção desbloqueável: tabuleiros (boards.ts), conjuntos de peças e prêmios por vitória.
-import { BOARDS, boardCss, getBoard } from './boards';
+import { BOARDS, boardCss, getBoard, getBoardMaterial } from './boards';
 
 export interface PieceSetDef { id: string; nome: string; autor: string; licenca: string }
 /** `cburnett` é o conjunto padrão do chessground (já embutido); os demais ficam em public/pieces/<id>/. */
