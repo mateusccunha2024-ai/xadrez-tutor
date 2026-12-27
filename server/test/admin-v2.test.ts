@@ -67,9 +67,16 @@ describe('ADM v2: acesso (login com GitHub e JWT)', () => {
 
   it('allowlist por id numérico: id E login quando os dois estão configurados; só o id basta sem logins; id errado = 404', async () => {
     const s = setup();
-    const state = new URL((await s.raw('GET', '/admin/oauth/login')).headers.get('location')!).searchParams.get('state')!;
-    const cb = () => s.raw('GET', `/admin/oauth/callback?code=abc&state=${state}`);
-    expect((await cb()).status).toBe(302);
+    const cb = async () => {
+      const state = new URL((await s.raw('GET', '/admin/oauth/login')).headers.get('location')!).searchParams.get('state')!;
+      return s.raw('GET', `/admin/oauth/callback?code=abc&state=${state}`);
+    };
+    const primeiro = await cb();
+    expect(primeiro.status).toBe(302);
+    // O mesmo state não pode ser reutilizado para iniciar outro callback.
+    const repetidoState = new URL((await s.raw('GET', '/admin/oauth/login')).headers.get('location')!).searchParams.get('state')!;
+    expect((await s.raw('GET', `/admin/oauth/callback?code=abc&state=${repetidoState}`)).status).toBe(302);
+    expect((await s.raw('GET', `/admin/oauth/callback?code=abc&state=${repetidoState}`)).status).toBe(400);
     s.github.id(999); // login certo, id de outra pessoa (login reaproveitado)
     expect((await cb()).status).toBe(404);
     s.github.id(4242);
@@ -131,7 +138,8 @@ describe('ADM v2: acesso (login com GitHub e JWT)', () => {
 
   it('callback: login da lista (qualquer caixa) recebe JWT de 30 min (com o id do GitHub) no fragmento da URL do site; fora da lista = 404', async () => {
     const s = setup();
-    const state = new URL((await s.raw('GET', '/admin/oauth/login')).headers.get('location')!).searchParams.get('state')!;
+    const novoState = async () => new URL((await s.raw('GET', '/admin/oauth/login')).headers.get('location')!).searchParams.get('state')!;
+    const state = await novoState();
     s.github.login('MateusCCunha2024-AI');
     const r = await s.raw('GET', `/admin/oauth/callback?code=abc123&state=${state}`);
     expect(r.status).toBe(302);
@@ -149,7 +157,8 @@ describe('ADM v2: acesso (login com GitHub e JWT)', () => {
 
     for (const intruso of ['alguem-qualquer', 'mateusccunha2024-ai-fake', '']) {
       s.github.login(intruso);
-      const x = await s.raw('GET', `/admin/oauth/callback?code=abc123&state=${state}`);
+      const stateIntruso = await novoState();
+      const x = await s.raw('GET', `/admin/oauth/callback?code=abc123&state=${stateIntruso}`);
       expect(x.status).toBe(404);
       expect(x.headers.get('location')).toBeNull();
       expect(JSON.stringify(await x.text())).not.toContain('token');
