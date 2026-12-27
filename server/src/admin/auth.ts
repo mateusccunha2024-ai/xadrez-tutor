@@ -72,9 +72,16 @@ export async function admDoPedido(env: Env, request: Request, nowMs: number): Pr
 export async function emitirState(env: Env, nowMs: number): Promise<string> {
   const iat = Math.floor(nowMs / 1000);
   const nonce = b64urlEncode(crypto.getRandomValues(new Uint8Array(12)));
+  await env.KV.put(`admstate:${nonce}`, '1', { expirationTtl: STATE_TTL_S });
   return signJwt({ sub: `state:${nonce}`, plan: 'free', iat, exp: iat + STATE_TTL_S, aud: AUD_STATE }, env.JWT_SECRET);
 }
 export async function stateValido(env: Env, state: string, nowMs: number): Promise<boolean> {
   const c = await verifyJwt(state, env.JWT_SECRET, nowMs);
-  return !!c && c.aud === AUD_STATE && c.sub.startsWith('state:');
+  if (!c || c.aud !== AUD_STATE || !c.sub.startsWith('state:')) return false;
+  const nonce = c.sub.slice('state:'.length);
+  if (!/^[A-Za-z0-9_-]{16}$/.test(nonce)) return false;
+  const key = `admstate:${nonce}`;
+  if ((await env.KV.get(key)) !== '1') return false;
+  await env.KV.delete(key);
+  return true;
 }
