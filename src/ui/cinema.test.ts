@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, lanceUnico, lerCena, rotuloCena, sementeCena, vibracao } from './cinema';
+import { DURACAO_CENA, enquadrar, gerarEstilhacos, gerarFaiscas, gerarPoeira, intensidadeEmissao, lanceUnico, lerCena, rotuloCena, sementeCena, vibracao } from './cinema';
 
 function jogar(fen: string, san: string): { antes: string; depois: string; de: string; para: string } {
   const c = new Chess(fen);
@@ -79,6 +79,18 @@ describe('semente procedural', () => {
     expect(sementeCena(cena, 7)).toBe(sementeCena(cena, 7));
     expect(sementeCena(cena, 7)).not.toBe(sementeCena(cena, 8));
     expect(sementeCena(cena, 7)).not.toBe(sementeCena({ ...cena, para: 'd4' }, 7));
+  });
+});
+
+describe('bloom emissivo', () => {
+  it('prioriza mate, promoção, xeque e captura sem brilho excessivo no lance comum', () => {
+    const j = jogar(INICIO, 'e4');
+    const cena = lerCena(j.antes, j.depois, j.de, j.para);
+    expect(intensidadeEmissao(cena)).toBe(0.5);
+    expect(intensidadeEmissao({ ...cena, captura: true })).toBe(0.72);
+    expect(intensidadeEmissao({ ...cena, promocao: true })).toBe(0.95);
+    expect(intensidadeEmissao({ ...cena, tipo: 'xeque' })).toBe(0.82);
+    expect(intensidadeEmissao({ ...cena, tipo: 'mate' })).toBe(1);
   });
 });
 
