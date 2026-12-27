@@ -26,6 +26,22 @@ export interface Theme {
   preco?: number;
 }
 
+/** Tint cinematográfico discreto aplicado apenas ao fundo do tabuleiro, nunca a cores semânticas. */
+export const THEME_GRADES: Record<ThemeId, string> = {
+  escuro: 'rgba(30, 48, 76, .045)',
+  claro: 'rgba(255, 244, 222, .035)',
+  madeira: 'rgba(160, 82, 36, .075)',
+  azul: 'rgba(38, 100, 190, .065)',
+  contraste: 'rgba(0, 0, 0, 0)',
+  aurora: 'rgba(48, 160, 148, .065)',
+  floresta: 'rgba(36, 104, 54, .07)',
+  poente: 'rgba(208, 92, 42, .075)',
+  neon: 'rgba(128, 54, 218, .075)',
+  menta: 'rgba(38, 164, 134, .055)',
+  areia: 'rgba(190, 142, 70, .075)',
+  sakura: 'rgba(218, 112, 150, .065)',
+};
+
 const MV_DARK = { 'mv-otimo': '#2fd6c4', 'mv-bom': '#6fcf6f', 'mv-imprecisao': '#f2d541', 'mv-erro': '#f29a3a', 'mv-capivarada': '#f2564f', 'mv-ink': '#11141a' };
 const MV_LIGHT = { 'mv-otimo': '#0b7d71', 'mv-bom': '#2a7d36', 'mv-imprecisao': '#8a6d00', 'mv-erro': '#b35a00', 'mv-capivarada': '#c42b24', 'mv-ink': '#ffffff' };
 
@@ -200,6 +216,7 @@ export function applyTheme(id: string | undefined | null, doc: Document = docume
   const root = doc.documentElement;
   for (const [k, v] of Object.entries(t.palette)) root.style.setProperty(`--${k}`, v);
   root.style.setProperty('--board-image', boardImage(t.palette['board-light'], t.palette['board-dark']));
+  root.style.setProperty('--grade-overlay', THEME_GRADES[t.id]);
   root.style.colorScheme = t.scheme;
   root.dataset.theme = t.id;
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.palette.bg);
