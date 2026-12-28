@@ -38,4 +38,4 @@ NÃO usar R2 (exige cartão): mídia fica no Durable Object da conversa (SQLite,
   cópia, suspensão, sinalização de ligação só entre amigos. App: unitários e e2e com servidor falso.
 - docs/PRIVACIDADE.md (mensagens, mídia, prazos, denúncia, idade) e docs/ONLINE.md atualizados.
 
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
+

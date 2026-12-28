@@ -246,4 +246,4 @@ export interface DenunciaSocialRec {
  *  GET /online/admin/conta?apelido= → { apelido, suspensao: null | { ate: number | null, em: number }, maior13: boolean | null } */
 export interface SuspenderReq { apelido: string; duracao: DuracaoSuspensao; motivo?: string }
 
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
+

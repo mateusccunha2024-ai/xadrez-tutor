@@ -139,4 +139,4 @@ export interface CoachResponse {
   falaId?: string; // id assinado desta fala (usar em historicoConversa)
 }
 
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
+

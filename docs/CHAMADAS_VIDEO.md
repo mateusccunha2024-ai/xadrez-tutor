@@ -27,4 +27,4 @@ A descoberta de caminhos de rede usa STUN público e gratuito: stun:stun.cloudfl
 - A disponibilidade depende das políticas de rede dos dois participantes. Redes restritivas podem impedir o estabelecimento da conexão.
 - Nenhum secret, deploy, publicação ou configuração de produção é alterado por este patch.
 
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
+

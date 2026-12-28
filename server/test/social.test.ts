@@ -459,6 +459,8 @@ describe('ligação (sinalização)', () => {
     const b = await s.conta('BetaStunB');
     await s.amigos(a, b);
     const conv = await s.dm(a, b);
+    // Mesmo que secrets antigos ainda existam no ambiente, esta implementação não deve consultá-los.
+    Object.assign(s.env, { TURN_KEY_ID: 'turn-key-id', TURN_KEY_API_TOKEN: 'must-not-be-used' });
     const fetcher = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetcher);
     try {
@@ -471,6 +473,7 @@ describe('ligação (sinalização)', () => {
       await wa.enviar({ t: 'chamar', video: true });
       expect(fetcher).not.toHaveBeenCalled();
       expect(wa.ws.recebidas.some((m: any) => m.t === 'ice-config')).toBe(false);
+      expect(wb.ws.recebidas.some((m: any) => m.t === 'ice-config')).toBe(false);
       expect(wb.ws.ultimo('chamada')).toMatchObject({ de: a.id, video: true });
       await wb.enviar({ t: 'aceitar' });
       expect(wa.ws.ultimo('aceitou').de).toBe(b.id);
@@ -649,4 +652,4 @@ describe('denúncia e moderação', () => {
   });
 });
 
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
+
