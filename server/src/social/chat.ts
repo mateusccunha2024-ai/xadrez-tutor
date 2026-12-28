@@ -5,6 +5,7 @@ import { jsonRes, lerJson, type DOState2, type WsLike } from '../online/do';
 import { limparTexto, nomeGrupoValido } from './filtro';
 import { midiaValida } from './midia';
 import { readBytesLimited } from '../body';
+import { gerarIceServers } from './turn';
 import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
   APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MAX_MIDIA_BYTES, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
@@ -614,7 +615,8 @@ export class Chat {
     this.state.acceptWebSocket(ws, [conta]);
     ws.serializeAttachment?.({ conta });
     const c = m.chamada;
-    ws.send(JSON.stringify({ t: 'oi', resumo: await this.resumo(m, conta), ligacao: c ? { video: c.video, de: c.de, estado: c.estado } : undefined, stun: STUN } satisfies MsgSocialServidor));
+    const iceServers = m.tipo === 'dm' && !this.restrita(m) ? await gerarIceServers(this.env) : [{ urls: STUN }];
+    ws.send(JSON.stringify({ t: 'oi', resumo: await this.resumo(m, conta), ligacao: c ? { video: c.video, de: c.de, estado: c.estado } : undefined, stun: STUN, iceServers } satisfies MsgSocialServidor));
   }
 
   async webSocketMessage(ws: WsLike, raw: string | ArrayBuffer): Promise<void> {
