@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm } from './helpers';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(40).fill(7)]);
@@ -452,6 +452,35 @@ describe('ligação (sinalização)', () => {
     const w = new FakeWs();
     await s.chats.obj(conv).ligar(w, c.id);
     expect(w.recebidas).toHaveLength(0);
+  });
+  it('só gera um conjunto TURN quando a chamada começa, nunca ao abrir o chat', async () => {
+    const s = setup();
+    const a = await s.conta('AlfaTurnA');
+    const b = await s.conta('BetaTurnB');
+    await s.amigos(a, b);
+    const conv = await s.dm(a, b);
+    s.env.TURN_KEY_ID = 'turn-key-id';
+    s.env.TURN_KEY_API_TOKEN = 'turn-secret';
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ iceServers: [
+      { urls: ['stun:stun.cloudflare.com:3478'] },
+      { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'temporary-user', credential: 'temporary-password' },
+    ] }), { status: 201, headers: { 'content-type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      const wa = await s.ligar(a, conv);
+      const wb = await s.ligar(b, conv);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(wa.ws.ultimo('oi').iceServers).toBeUndefined();
+      expect(wb.ws.ultimo('oi').iceServers).toBeUndefined();
+      await wa.enviar({ t: 'chamar', video: true });
+      expect(fetcher).toHaveBeenCalledOnce();
+      expect(wa.ws.ultimo('ice-config').iceServers).toEqual(wb.ws.ultimo('ice-config').iceServers);
+      expect(wb.ws.ultimo('chamada')).toMatchObject({ de: a.id, video: true });
+      await wb.enviar({ t: 'aceitar' });
+      expect(wa.ws.ultimo('aceitou').de).toBe(b.id);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('sem resposta em 45 s vira perdida (alarm); desconectar encerra; amizade desfeita encerra', async () => {
     const s = setup();
