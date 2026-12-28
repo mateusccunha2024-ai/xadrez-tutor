@@ -1,5 +1,5 @@
 // Ligação de voz/vídeo 1:1 (WebRTC P2P). A sinalização passa pelo WebSocket da conversa. Sem TURN: pode não conectar.
-import { STUN, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
+import { STUN, type IceServerConfig, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
 
 export type EstadoLigacao = 'idle' | 'chamando' | 'tocando' | 'conectando' | 'ativa' | 'falhou' | 'fim';
 
@@ -20,11 +20,14 @@ export class Ligacao {
   private local: MediaStream | null = null;
   private fila: RTCIceCandidateInit[] = [];
   private stun = STUN;
+  private iceServers: IceServerConfig[] = [{ urls: STUN }];
+  private timerDesconexao: ReturnType<typeof setTimeout> | null = null;
   private timerFalha: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private h: LigacaoHandlers) {}
 
-  setStun(s?: string) { if (s) this.stun = s; }
+  setStun(s?: string) { if (s) { this.stun = s; if (!this.iceServers.some((x) => (Array.isArray(x.urls) ? x.urls : [x.urls]).some((u) => u.startsWith('turn:') || u.startsWith('turns:')))) this.iceServers = [{ urls: s }]; } }
+  setIceServers(servers?: IceServerConfig[]) { if (servers?.length) this.iceServers = servers; }
   private set(e: EstadoLigacao) { this.estado = e; this.h.onEstado(e); }
 
   /** Eu liguei. */
@@ -38,13 +41,21 @@ export class Ligacao {
 
   private async preparar(): Promise<RTCPeerConnection> {
     if (this.pc) return this.pc;
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: this.stun }] });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceCandidatePoolSize: 2 });
     this.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
     pc.ontrack = (e) => { if (e.streams[0]) this.h.onRemoto(e.streams[0]); };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') { this.cancelaTimer(); this.inicio = Date.now(); this.set('ativa'); }
-      else if (pc.connectionState === 'failed') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+      if (pc.connectionState === 'connected') {
+        this.cancelaTimer(); this.cancelaDesconexao(); this.inicio = Date.now(); this.set('ativa');
+      } else if (pc.connectionState === 'disconnected') {
+        this.cancelaDesconexao();
+        this.timerDesconexao = setTimeout(() => {
+          if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+        }, 12_000);
+      } else if (pc.connectionState === 'failed') {
+        this.h.enviar({ t: 'desligar' }); this.limpar('falhou');
+      }
     };
     this.timerFalha = setTimeout(() => { if (this.estado === 'conectando') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); } }, 20_000);
     try {
@@ -99,12 +110,14 @@ export class Ligacao {
     for (const c of this.fila.splice(0)) await pc.addIceCandidate(c).catch(() => {});
   }
   private cancelaTimer() { if (this.timerFalha) { clearTimeout(this.timerFalha); this.timerFalha = null; } }
+  private cancelaDesconexao() { if (this.timerDesconexao) { clearTimeout(this.timerDesconexao); this.timerDesconexao = null; } }
 
   mudo(v: boolean) { this.local?.getAudioTracks().forEach((t) => { t.enabled = !v; }); }
   camera(v: boolean) { this.local?.getVideoTracks().forEach((t) => { t.enabled = v; }); }
 
   private limpar(fim: EstadoLigacao) {
     this.cancelaTimer();
+    this.cancelaDesconexao();
     this.local?.getTracks().forEach((t) => t.stop());
     this.local = null;
     this.pc?.close();
