@@ -95,7 +95,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
       onMsg: (m: MsgSocialServidor) => {
         switch (m.t) {
           case 'oi':
-            setResumo(m.resumo); l.setStun(m.stun); l.setIceServers(m.iceServers);
+            setResumo(m.resumo); l.setStun(m.stun);
             if (m.ligacao?.estado === 'tocando' && m.ligacao.de !== conta.id) l.receber(m.ligacao.video);
             break;
           case 'resumo': setResumo(m.resumo); break;
@@ -111,6 +111,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             setDigitando(nome); timerDigitando.current = setTimeout(() => setDigitando(''), DIGITANDO_MS); break;
           }
           case 'lido': setResumo((r) => (r ? { ...r, lidos: { ...r.lidos, [m.de]: m.ate } } : r)); break;
+          case 'ice-config': l.setIceServers(m.iceServers); break;
           case 'chamada': l.receber(m.video); break;
           case 'erro': setErro(m.msg); break;
           case 'expulso': setErro('Você não está mais nessa conversa.'); break;
