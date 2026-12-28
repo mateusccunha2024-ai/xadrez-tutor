@@ -95,7 +95,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
       onMsg: (m: MsgSocialServidor) => {
         switch (m.t) {
           case 'oi':
-            setResumo(m.resumo); l.setStun(m.stun);
+            setResumo(m.resumo); l.setStun(m.stun); l.setIceServers(m.iceServers);
             if (m.ligacao?.estado === 'tocando' && m.ligacao.de !== conta.id) l.receber(m.ligacao.video);
             break;
           case 'resumo': setResumo(m.resumo); break;
