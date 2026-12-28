@@ -206,6 +206,7 @@ export type MsgSocialServidor =
   | { t: 'lido'; de: string; ate: number }
   | { t: 'resumo'; resumo: ResumoConversa } // membros/nome/temporarias/fechada mudaram
   | { t: 'chamada'; de: string; video: boolean } // tocando
+  | { t: 'ice-config'; iceServers: IceServerConfig[] } // TURN temporário, emitido só quando uma chamada começa
   | { t: 'aceitou'; de: string }
   | { t: 'recusou'; de: string }
   | { t: 'desligou'; de: string; motivo: 'desligou' | 'perdida' | 'recusada' | 'saiu' }
