@@ -8,6 +8,7 @@ export interface LigacaoHandlers {
   onEstado(e: EstadoLigacao): void;
   onRemoto(s: MediaStream): void;
   onLocal(s: MediaStream): void;
+  onErro?(mensagem: string): void;
 }
 
 export const AVISO_REDE = 'Não consegui conectar a ligação. Algumas redes (como Wi-Fi de escola ou dados móveis) bloqueiam chamadas diretas. Tente em outra rede.';
@@ -18,6 +19,7 @@ export class Ligacao {
   inicio = 0;
   private pc: RTCPeerConnection | null = null;
   private local: MediaStream | null = null;
+  private remoto: MediaStream | null = null;
   private fila: RTCIceCandidateInit[] = [];
   private iceServers: IceServerConfig[] = [{ urls: STUN }];
   private timerDesconexao: ReturnType<typeof setTimeout> | null = null;
@@ -43,7 +45,14 @@ export class Ligacao {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceCandidatePoolSize: 2 });
     this.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
-    pc.ontrack = (e) => { if (e.streams[0]) this.h.onRemoto(e.streams[0]); };
+    pc.ontrack = (e) => {
+      if (e.streams[0]) this.h.onRemoto(e.streams[0]);
+      else {
+        this.remoto ??= new MediaStream();
+        if (!this.remoto.getTracks().some((t) => t.id === e.track.id)) this.remoto.addTrack(e.track);
+        this.h.onRemoto(this.remoto);
+      }
+    };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') {
         this.cancelaTimer(); this.cancelaDesconexao(); this.inicio = Date.now(); this.set('ativa');
@@ -56,15 +65,18 @@ export class Ligacao {
         this.h.enviar({ t: 'desligar' }); this.limpar('falhou');
       }
     };
-    this.timerFalha = setTimeout(() => { if (this.estado === 'conectando') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); } }, 20_000);
+    this.timerFalha = setTimeout(() => { if (this.estado === 'conectando') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); this.h.onErro?.(AVISO_REDE); } }, 30_000);
     try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Este navegador não disponibiliza câmera e microfone. Abra o Metchess em uma conexão HTTPS e atualize o navegador.');
       this.local = await navigator.mediaDevices.getUserMedia({ audio: true, video: this.video });
       this.h.onLocal(this.local);
       this.local.getTracks().forEach((t) => pc.addTrack(t, this.local!));
-    } catch {
+    } catch (error) {
       this.h.enviar({ t: 'desligar' });
       this.limpar('falhou');
-      throw new Error('Sem permissão de microfone/câmera.');
+      const mensagem = error instanceof Error && error.message !== 'Permission denied' ? error.message : 'Não foi possível acessar o microfone ou a câmera. Verifique as permissões do Metchess nas configurações do aparelho.';
+      this.h.onErro?.(mensagem);
+      throw error instanceof Error ? error : new Error(mensagem);
     }
     return pc;
   }
@@ -118,7 +130,9 @@ export class Ligacao {
     this.cancelaTimer();
     this.cancelaDesconexao();
     this.local?.getTracks().forEach((t) => t.stop());
+    this.remoto?.getTracks().forEach((t) => t.stop());
     this.local = null;
+    this.remoto = null;
     this.pc?.close();
     this.pc = null;
     this.fila = [];
