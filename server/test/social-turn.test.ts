@@ -15,7 +15,8 @@ describe('gerarIceServers', () => {
     ] }), { status: 201, headers: { 'content-type': 'application/json' } }));
     const result = await gerarIceServers({ TURN_KEY_ID: 'key-id', TURN_KEY_API_TOKEN: 'segredo-nao-devolvido' }, fetcher);
     expect(fetcher).toHaveBeenCalledOnce();
-    const [url, init] = fetcher.mock.calls[0];
+    const call = fetcher.mock.calls[0]!;
+    const [url, init] = call;
     expect(String(url)).toContain('/turn/keys/key-id/credentials/generate-ice-servers');
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer segredo-nao-devolvido');
     expect(JSON.parse(String(init?.body))).toMatchObject({ ttl: 86400, customIdentifier: 'metchess' });
