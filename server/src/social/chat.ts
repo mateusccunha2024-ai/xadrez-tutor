@@ -269,6 +269,14 @@ export class Chat {
         await this.salvar(m);
         await this.st.put(kExp(m.chamada.ini + CHAMADA_TOCA_MS, 'c', String(m.chamada.ini)), { k: 'c', ref: m.chamada.ini });
         await this.agendar(m.chamada.ini + CHAMADA_TOCA_MS);
+        // Uma única emissão por chamada, compartilhada entre os dois peers. STUN continua sendo o caminho preferido;
+        // TURN só transporta mídia se o ICE selecionar um relay por falta de rota direta.
+        const iceServers = await gerarIceServers(this.env);
+        const temTurn = iceServers.some((server) => (Array.isArray(server.urls) ? server.urls : [server.urls]).some((url) => url.startsWith('turn:') || url.startsWith('turns:')));
+        if (temTurn) {
+          this.enviar({ t: 'ice-config', iceServers }, eu);
+          this.enviar({ t: 'ice-config', iceServers }, outro.id);
+        }
         this.enviar({ t: 'chamada', de: eu, video: m.chamada.video }, outro.id);
         return null;
       case 'aceitar':
@@ -615,8 +623,8 @@ export class Chat {
     this.state.acceptWebSocket(ws, [conta]);
     ws.serializeAttachment?.({ conta });
     const c = m.chamada;
-    const iceServers = m.tipo === 'dm' && !this.restrita(m) ? await gerarIceServers(this.env) : [{ urls: STUN }];
-    ws.send(JSON.stringify({ t: 'oi', resumo: await this.resumo(m, conta), ligacao: c ? { video: c.video, de: c.de, estado: c.estado } : undefined, stun: STUN, iceServers } satisfies MsgSocialServidor));
+    // TURN não é provisionado ao abrir o chat: só é gerado quando uma chamada realmente começa.
+    ws.send(JSON.stringify({ t: 'oi', resumo: await this.resumo(m, conta), ligacao: c ? { video: c.video, de: c.de, estado: c.estado } : undefined, stun: STUN } satisfies MsgSocialServidor));
   }
 
   async webSocketMessage(ws: WsLike, raw: string | ArrayBuffer): Promise<void> {
