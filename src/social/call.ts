@@ -42,7 +42,7 @@ export class Ligacao {
 
   private async preparar(): Promise<RTCPeerConnection> {
     if (this.pc) return this.pc;
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceCandidatePoolSize: 2 });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: 'all' });
     this.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
     pc.ontrack = (e) => {
