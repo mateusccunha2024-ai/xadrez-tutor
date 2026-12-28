@@ -5,7 +5,6 @@ import { jsonRes, lerJson, type DOState2, type WsLike } from '../online/do';
 import { limparTexto, nomeGrupoValido } from './filtro';
 import { midiaValida } from './midia';
 import { readBytesLimited } from '../body';
-import { gerarIceServers } from './turn';
 import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
   APAGAR_PARA_TODOS_MS, CHAMADA_TOCA_MS, DENUNCIA_COPIA, DENUNCIA_DIAS, DIGITANDO_MS, MAX_GRUPO, MAX_MIDIA_BYTES, MSG_POR_MIN, MAX_NOME_GRUPO, PAGINA_MAX, PAGINA_PADRAO,
@@ -269,14 +268,7 @@ export class Chat {
         await this.salvar(m);
         await this.st.put(kExp(m.chamada.ini + CHAMADA_TOCA_MS, 'c', String(m.chamada.ini)), { k: 'c', ref: m.chamada.ini });
         await this.agendar(m.chamada.ini + CHAMADA_TOCA_MS);
-        // Uma única emissão por chamada, compartilhada entre os dois peers. STUN continua sendo o caminho preferido;
-        // TURN só transporta mídia se o ICE selecionar um relay por falta de rota direta.
-        const iceServers = await gerarIceServers(this.env);
-        const temTurn = iceServers.some((server) => (Array.isArray(server.urls) ? server.urls : [server.urls]).some((url) => url.startsWith('turn:') || url.startsWith('turns:')));
-        if (temTurn) {
-          this.enviar({ t: 'ice-config', iceServers }, eu);
-          this.enviar({ t: 'ice-config', iceServers }, outro.id);
-        }
+        // A mídia usa WebRTC P2P com STUN público; nenhum relay TURN é provisionado ou cobrado.
         this.enviar({ t: 'chamada', de: eu, video: m.chamada.video }, outro.id);
         return null;
       case 'aceitar':
@@ -729,3 +721,5 @@ export class Chat {
     for (const chave of prox.keys()) await this.agendar(Number(chave.slice(2, 17)));
   }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

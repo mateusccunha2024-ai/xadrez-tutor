@@ -50,8 +50,6 @@ export interface Env {
   RANKING?: DONamespace; // Durable Object `Ranking` (1 só, "global"): aba Rankings
   MERCADO?: DONamespace; // Durable Object `Mercado` (1 só, "global"): anúncios entre jogadores
   TROCAS?: DONamespace; // Durable Object `Trocas` (1 só, "global"): trocas entre amigos e envios de moedas
-  TURN_KEY_ID?: string; // Cloudflare Realtime TURN: identificador da chave (não é segredo)
-  TURN_KEY_API_TOKEN?: string; // Cloudflare Realtime TURN: segredo da chave, configurar via wrangler secret
   FCM_SERVICE_ACCOUNT?: string; // JSON da conta de serviço do Firebase (notificações push); vazio = sem push
   BREVO_API_KEY?: string; // envio do código de verificação de e-mail (Brevo)
   EMAIL_REMETENTE?: string; // remetente confirmado no Brevo (ex.: seu Gmail)
@@ -140,3 +138,5 @@ export interface CoachResponse {
   fallback?: boolean;
   falaId?: string; // id assinado desta fala (usar em historicoConversa)
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

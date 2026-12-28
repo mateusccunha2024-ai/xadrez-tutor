@@ -23,7 +23,7 @@ NÃO usar R2 (exige cartão): mídia fica no Durable Object da conversa (SQLite,
 - Denunciar mensagem/conversa: guarda cópia das últimas 30 mensagens (texto + ids de mídia, preservadas 30 dias)
   mesmo se forem temporárias.
 ## J4. Ligação (voz e vídeo, só 1:1 entre amigos)
-- WebRTC P2P; sinalização pelo WebSocket da conversa (oferta/resposta/ICE); STUN como caminho padrão e TURN Cloudflare Realtime com credenciais temporárias geradas uma única vez quando a chamada realmente começa (nunca ao abrir/reconectar o chat). As credenciais são compartilhadas apenas com os dois participantes adultos da DM. O ICE prefere rota direta; TURN só retransmite mídia se a rota relay for selecionada. Sem chaves TURN, mantém STUN como fallback e redes restritivas ainda podem falhar. Tocar, aceitar, recusar, mudo, câmera on/off, desligar. Android: permissões RECORD_AUDIO, CAMERA, MODIFY_AUDIO_SETTINGS no manifest.
+- WebRTC P2P; sinalização pelo WebSocket da conversa (oferta/resposta/ICE); STUN público e gratuito para descobrir caminhos diretos. Não usar TURN, SFU nem relay pago: a mídia deve trafegar diretamente entre os dois participantes. Não exige chave/secret adicional nem gera custo de relay. Em redes com NAT/firewall restritivo, a chamada pode falhar porque não há fallback de retransmissão. Tocar, aceitar, recusar, mudo, câmera on/off, desligar. Android: permissões RECORD_AUDIO, CAMERA, MODIFY_AUDIO_SETTINGS no manifest.
 ## J5. Moderação (ADMIN_SECRET, já existe GET /online/admin/revisao)
 - Endpoints admin: listar denúncias (com as mensagens copiadas e mídias), marcar como resolvida, suspender conta
   (1 dia, 7 dias, permanente) e remover suspensão. Conta suspensa não entra na fila, no chat nem em ligação.
@@ -37,3 +37,5 @@ NÃO usar R2 (exige cartão): mídia fica no Durable Object da conversa (SQLite,
 - Servidor: amizade, bloqueio, menor de 13 bloqueado de mídia, filtro, temporárias expirando, grupo, denúncia com
   cópia, suspensão, sinalização de ligação só entre amigos. App: unitários e e2e com servidor falso.
 - docs/PRIVACIDADE.md (mensagens, mídia, prazos, denúncia, idade) e docs/ONLINE.md atualizados.
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

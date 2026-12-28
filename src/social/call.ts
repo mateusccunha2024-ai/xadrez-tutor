@@ -1,5 +1,5 @@
-// Ligação de voz/vídeo 1:1 (WebRTC P2P). Sinalização pelo WebSocket; STUN + TURN quando configurado.
-import { STUN, type IceServerConfig, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
+// Ligação de voz/vídeo 1:1 (WebRTC P2P). Sinalização pelo WebSocket; STUN público e gratuito.
+import { STUN, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
 
 export type EstadoLigacao = 'idle' | 'chamando' | 'tocando' | 'conectando' | 'ativa' | 'falhou' | 'fim';
 
@@ -21,14 +21,13 @@ export class Ligacao {
   private local: MediaStream | null = null;
   private remoto: MediaStream | null = null;
   private fila: RTCIceCandidateInit[] = [];
-  private iceServers: IceServerConfig[] = [{ urls: STUN }];
+  private iceServers: RTCIceServer[] = [{ urls: STUN }];
   private timerDesconexao: ReturnType<typeof setTimeout> | null = null;
   private timerFalha: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private h: LigacaoHandlers) {}
 
-  setStun(s?: string) { if (s && !this.iceServers.some((x) => (Array.isArray(x.urls) ? x.urls : [x.urls]).some((u) => u.startsWith('turn:') || u.startsWith('turns:')))) this.iceServers = [{ urls: s }]; }
-  setIceServers(servers?: IceServerConfig[]) { if (servers?.length) this.iceServers = servers; }
+  setStun(s?: string) { if (s) this.iceServers = [{ urls: s }]; }
   private set(e: EstadoLigacao) { this.estado = e; this.h.onEstado(e); }
 
   /** Eu liguei. */
@@ -141,3 +140,5 @@ export class Ligacao {
   /** Ao sair da tela sem mensagem ao servidor extra. */
   encerrarLocal() { if (this.estado !== 'idle' && this.estado !== 'fim') this.limpar('fim'); }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

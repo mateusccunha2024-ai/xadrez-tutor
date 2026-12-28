@@ -25,8 +25,7 @@ export const DENUNCIA_COPIA = 30; // últimas mensagens guardadas na denúncia
 export const DENUNCIA_DIAS = 30;
 export const STUN = 'stun:stun.cloudflare.com:3478';
 
-/** Configuração ICE segura para envio ao cliente; credenciais TURN são temporárias. */
-export interface IceServerConfig { urls: string | string[]; username?: string; credential?: string }
+/** Servidor STUN público usado para descobrir caminhos diretos P2P; não retransmite mídia. */
 export const PRESENCA_MS = 90_000; // visto há menos que isso = online
 
 /** Mensagens temporárias (ms): 0 = desligado. */
@@ -200,7 +199,7 @@ export type MsgSocialCliente =
   | { t: 'ice'; candidato: unknown };
 
 export type MsgSocialServidor =
-  | { t: 'oi'; resumo: ResumoConversa; ligacao?: { video: boolean; de: string; estado: 'tocando' | 'ativa' }; stun: string; iceServers?: IceServerConfig[] }
+  | { t: 'oi'; resumo: ResumoConversa; ligacao?: { video: boolean; de: string; estado: 'tocando' | 'ativa' }; stun: string }
   | { t: 'msg'; m: Mensagem }
   | { t: 'apagada'; id: number }
   | { t: 'expirou'; ids: number[] }
@@ -208,7 +207,6 @@ export type MsgSocialServidor =
   | { t: 'lido'; de: string; ate: number }
   | { t: 'resumo'; resumo: ResumoConversa } // membros/nome/temporarias/fechada mudaram
   | { t: 'chamada'; de: string; video: boolean } // tocando
-  | { t: 'ice-config'; iceServers: IceServerConfig[] } // TURN temporário, emitido só quando uma chamada começa
   | { t: 'aceitou'; de: string }
   | { t: 'recusou'; de: string }
   | { t: 'desligou'; de: string; motivo: 'desligou' | 'perdida' | 'recusada' | 'saiu' }
@@ -219,7 +217,7 @@ export type MsgSocialServidor =
   | { t: 'expulso'; motivo: 'suspensa' | 'removido' | 'fechada' };
 
 /** Fluxo da ligação: A 'chamar' → B recebe 'chamada' → B 'aceitar' → A recebe 'aceitou' e envia 'oferta' → B 'resposta' → ambos trocam 'ice'.
- *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. TURN é obtido pelo servidor com credenciais temporárias; sem configuração, usa STUN como fallback. */
+ *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. A conexão tenta STUN e mídia P2P direta; sem relay TURN, redes restritivas podem bloquear a chamada. */
 
 // ---------- Moderação (ADMIN_SECRET: Authorization: Bearer <segredo>) ----------
 export type DuracaoSuspensao = '1d' | '7d' | '30d' | 'permanente';
@@ -247,3 +245,5 @@ export interface DenunciaSocialRec {
  *  POST /online/admin/suspensao/remover {apelido}
  *  GET /online/admin/conta?apelido= → { apelido, suspensao: null | { ate: number | null, em: number }, maior13: boolean | null } */
 export interface SuspenderReq { apelido: string; duracao: DuracaoSuspensao; motivo?: string }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

@@ -453,28 +453,24 @@ describe('ligação (sinalização)', () => {
     await s.chats.obj(conv).ligar(w, c.id);
     expect(w.recebidas).toHaveLength(0);
   });
-  it('só gera um conjunto TURN quando a chamada começa, nunca ao abrir o chat', async () => {
+  it('usa apenas STUN gratuito e nunca solicita ou envia configuração TURN', async () => {
     const s = setup();
-    const a = await s.conta('AlfaTurnA');
-    const b = await s.conta('BetaTurnB');
+    const a = await s.conta('AlfaStunA');
+    const b = await s.conta('BetaStunB');
     await s.amigos(a, b);
     const conv = await s.dm(a, b);
-    s.env.TURN_KEY_ID = 'turn-key-id';
-    s.env.TURN_KEY_API_TOKEN = 'turn-secret';
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ iceServers: [
-      { urls: ['stun:stun.cloudflare.com:3478'] },
-      { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'temporary-user', credential: 'temporary-password' },
-    ] }), { status: 201, headers: { 'content-type': 'application/json' } }));
+    const fetcher = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetcher);
     try {
       const wa = await s.ligar(a, conv);
       const wb = await s.ligar(b, conv);
-      expect(fetcher).not.toHaveBeenCalled();
+      expect(wa.ws.ultimo('oi').stun).toBe('stun:stun.cloudflare.com:3478');
+      expect(wb.ws.ultimo('oi').stun).toBe('stun:stun.cloudflare.com:3478');
       expect(wa.ws.ultimo('oi').iceServers).toBeUndefined();
       expect(wb.ws.ultimo('oi').iceServers).toBeUndefined();
       await wa.enviar({ t: 'chamar', video: true });
-      expect(fetcher).toHaveBeenCalledOnce();
-      expect(wa.ws.ultimo('ice-config').iceServers).toEqual(wb.ws.ultimo('ice-config').iceServers);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(wa.ws.recebidas.some((m: any) => m.t === 'ice-config')).toBe(false);
       expect(wb.ws.ultimo('chamada')).toMatchObject({ de: a.id, video: true });
       await wb.enviar({ t: 'aceitar' });
       expect(wa.ws.ultimo('aceitou').de).toBe(b.id);
@@ -652,3 +648,5 @@ describe('denúncia e moderação', () => {
     expect((await s.admin('GET', '/online/admin/conta?apelido=Beta1')).j.suspensao).toBeNull();
   });
 });
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

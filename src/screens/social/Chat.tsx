@@ -114,7 +114,6 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             setDigitando(nome); timerDigitando.current = setTimeout(() => setDigitando(''), DIGITANDO_MS); break;
           }
           case 'lido': setResumo((r) => (r ? { ...r, lidos: { ...r.lidos, [m.de]: m.ate } } : r)); break;
-          case 'ice-config': l.setIceServers(m.iceServers); break;
           case 'chamada': l.receber(m.video); break;
           case 'erro': setErro(m.msg); break;
           case 'expulso': setErro('Você não está mais nessa conversa.'); break;
@@ -589,3 +588,5 @@ function GrupoGestao({ resumo, conta, amigos, souAdmin, convId, onErro, onAviso 
     </div>
   );
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

@@ -1,35 +1,30 @@
 # Chamadas de voz e vídeo — Metchess
 
-## Arquitetura
+## Arquitetura gratuita
 
-O Metchess mantém WebRTC P2P e usa o WebSocket autenticado da conversa para sinalização (offer/answer/ICE). STUN tenta descobrir caminhos diretos; TURN retransmite mídia quando NAT/firewall impede a conexão direta. O Worker gera um único conjunto de credenciais temporárias do Cloudflare Realtime TURN somente quando uma chamada 1:1 adulta realmente começa e compartilha essa configuração com os dois participantes. Abrir/reconectar o chat não gera credenciais. A chave permanente permanece no servidor. A política ICE padrão continua tentando conexão direta; TURN só retransmite mídia quando a rota relay é selecionada.
+O Metchess usa WebRTC P2P (peer-to-peer) para transmitir áudio e vídeo diretamente entre os dois participantes. O WebSocket autenticado da conversa, já existente no backend, transporta somente a sinalização (oferta, resposta e candidatos ICE).
 
-## Configuração necessária
+A descoberta de caminhos de rede usa STUN público e gratuito: stun:stun.cloudflare.com:3478. STUN não retransmite áudio/vídeo. Não usamos Cloudflare Realtime TURN, SFU, servidor de mídia pago, API de credenciais TURN ou serviço com cobrança por GB. Nenhuma chave TURN ou secret adicional é necessária.
 
-1. No Cloudflare Dashboard, abra **Realtime → TURN Server** e crie uma TURN key.
-2. Guarde o identificador retornado como `TURN_KEY_ID` e o segredo como `TURN_KEY_API_TOKEN`.
-3. Configure ambos como secrets do Worker (nunca em variáveis públicas, código, GitHub artifacts ou frontend):
+## Custos e limites
 
-```sh
-npx wrangler secret put TURN_KEY_ID
-npx wrangler secret put TURN_KEY_API_TOKEN
-```
-
-4. Publique o Worker somente pelo fluxo de publicação aprovado do projeto. Sem esses secrets, o código mantém STUN como fallback; isso não garante conexão em redes restritivas.
-
-O Worker solicita credenciais com TTL de 24 horas pelo endpoint `generate-ice-servers`, uma vez por chamada iniciada (não por conexão WebSocket). O browser/Android recebe apenas a lista `iceServers` com username/password temporários. A chave TURN nunca é enviada ao cliente. O TTL não representa tráfego faturável; o custo depende dos GB efetivamente retransmitidos.
+- A mídia é enviada diretamente entre os participantes sempre que a rede permite, sem passar pelo Worker.
+- O backend existente continua sendo usado para autenticação e sinalização WebSocket; não foi adicionada infraestrutura de mídia.
+- STUN é usado apenas para descobrir endereços/candidatos de conexão; não é um relay.
+- Em redes com NAT simétrico, firewall restritivo ou bloqueio de UDP/P2P, a conexão pode falhar. Sem TURN/SFU, não existe fallback de retransmissão e não é possível garantir chamadas em todas as redes.
+- A política é manter a ferramenta de chamada sem custo de serviço de mídia. O uso da infraestrutura já existente do Metchess continua sujeito aos limites e termos do plano atual do provedor.
 
 ## Validação
 
 - Testar duas contas adultas em redes diferentes (Wi-Fi doméstico ↔ dados móveis).
 - Testar vídeo e voz, permissões concedidas/negadas, recusar, desligar, perda de rede e reconexão.
-- No Chrome, inspecionar `chrome://webrtc-internals`; procurar candidate pair selecionado e candidate type `relay` quando a rota direta não funcionar.
+- No Chrome, inspecionar chrome://webrtc-internals; confirmar que o candidate pair selecionado é direto (host/srflx), nunca relay.
 - Confirmar no Android que a origem Capacitor tem permissões de câmera/microfone e testar aparelho real.
-- Monitorar consumo TURN por GB retransmitido. Cloudflare documenta franquia gratuita de 1.000 GB e US$ 0,05/GB acima dela para TURN sem Realtime SFU.
 
 ## Limitações conhecidas
 
 - A chamada continua sendo 1:1 P2P; não é uma sala multiponto/SFU.
-- Credenciais TURN só são emitidas quando os dois participantes são adultos e a conversa é DM.
-- Se as chaves não estiverem configuradas ou a API TURN estiver indisponível, há fallback STUN e redes restritivas ainda podem falhar.
-- Nenhum secret, deploy ou configuração de produção é alterado por este patch.
+- A disponibilidade depende das políticas de rede dos dois participantes. Redes restritivas podem impedir o estabelecimento da conexão.
+- Nenhum secret, deploy, publicação ou configuração de produção é alterado por este patch.
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
