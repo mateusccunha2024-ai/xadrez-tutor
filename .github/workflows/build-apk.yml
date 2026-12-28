@@ -227,7 +227,7 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Sem CLOUDFLARE_API_TOKEN: versão só por APK."; exit 0; fi
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
           ok=1
-          for canal in github play; do
+          for canal in github; do
             dir="$RUNNER_TEMP/live-$canal"
             [ -f "$dir/live.sig" ] || continue
             rm -f "$dir/_headers" "$dir/_redirects"  # nomes que a Pages trata como configuração (fora do manifesto)
