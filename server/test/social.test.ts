@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm } from './helpers';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(40).fill(7)]);
@@ -162,6 +162,7 @@ describe('chat 1:1', () => {
     const conv = await s.dm(a, b);
     const wb = await s.ligar(b, conv);
     expect(wb.ws.ultimo('oi').stun).toBe('stun:stun.cloudflare.com:3478');
+    expect(wb.ws.ultimo('oi').iceServers).toBeUndefined(); // abrir chat não emite credenciais TURN
     s.t.now += 1000;
     const r = await a.api('POST', `/conversa/${conv}/mensagem`, { texto: '  você é um idiota e burro  ' });
     expect(r.status).toBe(201);
@@ -451,6 +452,34 @@ describe('ligação (sinalização)', () => {
     const w = new FakeWs();
     await s.chats.obj(conv).ligar(w, c.id);
     expect(w.recebidas).toHaveLength(0);
+  });
+  it('usa apenas STUN gratuito e nunca solicita ou envia configuração TURN', async () => {
+    const s = setup();
+    const a = await s.conta('AlfaStunA');
+    const b = await s.conta('BetaStunB');
+    await s.amigos(a, b);
+    const conv = await s.dm(a, b);
+    // Mesmo que secrets antigos ainda existam no ambiente, esta implementação não deve consultá-los.
+    Object.assign(s.env, { TURN_KEY_ID: 'turn-key-id', TURN_KEY_API_TOKEN: 'must-not-be-used' });
+    const fetcher = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      const wa = await s.ligar(a, conv);
+      const wb = await s.ligar(b, conv);
+      expect(wa.ws.ultimo('oi').stun).toBe('stun:stun.cloudflare.com:3478');
+      expect(wb.ws.ultimo('oi').stun).toBe('stun:stun.cloudflare.com:3478');
+      expect(wa.ws.ultimo('oi').iceServers).toBeUndefined();
+      expect(wb.ws.ultimo('oi').iceServers).toBeUndefined();
+      await wa.enviar({ t: 'chamar', video: true });
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(wa.ws.recebidas.some((m: any) => m.t === 'ice-config')).toBe(false);
+      expect(wb.ws.recebidas.some((m: any) => m.t === 'ice-config')).toBe(false);
+      expect(wb.ws.ultimo('chamada')).toMatchObject({ de: a.id, video: true });
+      await wb.enviar({ t: 'aceitar' });
+      expect(wa.ws.ultimo('aceitou').de).toBe(b.id);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('sem resposta em 45 s vira perdida (alarm); desconectar encerra; amizade desfeita encerra', async () => {
     const s = setup();

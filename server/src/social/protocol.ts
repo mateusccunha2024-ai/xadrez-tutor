@@ -23,7 +23,9 @@ export const MSG_POR_MIN = 120;
 export const CHAMADA_TOCA_MS = 45_000; // sem resposta = perdida
 export const DENUNCIA_COPIA = 30; // últimas mensagens guardadas na denúncia
 export const DENUNCIA_DIAS = 30;
-export const STUN = 'stun:stun.cloudflare.com:3478'; // sem TURN por enquanto
+export const STUN = 'stun:stun.cloudflare.com:3478';
+
+/** Servidor STUN público usado para descobrir caminhos diretos P2P; não retransmite mídia. */
 export const PRESENCA_MS = 90_000; // visto há menos que isso = online
 
 /** Mensagens temporárias (ms): 0 = desligado. */
@@ -215,7 +217,7 @@ export type MsgSocialServidor =
   | { t: 'expulso'; motivo: 'suspensa' | 'removido' | 'fechada' };
 
 /** Fluxo da ligação: A 'chamar' → B recebe 'chamada' → B 'aceitar' → A recebe 'aceitou' e envia 'oferta' → B 'resposta' → ambos trocam 'ice'.
- *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. Sem TURN: algumas redes não conectam — o app mostra aviso amigável. */
+ *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. A conexão tenta STUN e mídia P2P direta; sem relay TURN, redes restritivas podem bloquear a chamada. */
 
 // ---------- Moderação (ADMIN_SECRET: Authorization: Bearer <segredo>) ----------
 export type DuracaoSuspensao = '1d' | '7d' | '30d' | 'permanente';

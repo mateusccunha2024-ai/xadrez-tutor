@@ -1,4 +1,4 @@
-// Ligação de voz/vídeo 1:1 (WebRTC P2P). A sinalização passa pelo WebSocket da conversa. Sem TURN: pode não conectar.
+// Ligação de voz/vídeo 1:1 (WebRTC P2P). Sinalização pelo WebSocket; STUN público e gratuito.
 import { STUN, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
 
 export type EstadoLigacao = 'idle' | 'chamando' | 'tocando' | 'conectando' | 'ativa' | 'falhou' | 'fim';
@@ -8,6 +8,7 @@ export interface LigacaoHandlers {
   onEstado(e: EstadoLigacao): void;
   onRemoto(s: MediaStream): void;
   onLocal(s: MediaStream): void;
+  onErro?(mensagem: string): void;
 }
 
 export const AVISO_REDE = 'Não consegui conectar a ligação. Algumas redes (como Wi-Fi de escola ou dados móveis) bloqueiam chamadas diretas. Tente em outra rede.';
@@ -18,13 +19,15 @@ export class Ligacao {
   inicio = 0;
   private pc: RTCPeerConnection | null = null;
   private local: MediaStream | null = null;
+  private remoto: MediaStream | null = null;
   private fila: RTCIceCandidateInit[] = [];
-  private stun = STUN;
+  private iceServers: RTCIceServer[] = [{ urls: STUN }];
+  private timerDesconexao: ReturnType<typeof setTimeout> | null = null;
   private timerFalha: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private h: LigacaoHandlers) {}
 
-  setStun(s?: string) { if (s) this.stun = s; }
+  setStun(s?: string) { if (s) this.iceServers = [{ urls: s }]; }
   private set(e: EstadoLigacao) { this.estado = e; this.h.onEstado(e); }
 
   /** Eu liguei. */
@@ -38,23 +41,43 @@ export class Ligacao {
 
   private async preparar(): Promise<RTCPeerConnection> {
     if (this.pc) return this.pc;
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: this.stun }] });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: 'all' });
     this.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
-    pc.ontrack = (e) => { if (e.streams[0]) this.h.onRemoto(e.streams[0]); };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') { this.cancelaTimer(); this.inicio = Date.now(); this.set('ativa'); }
-      else if (pc.connectionState === 'failed') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+    pc.ontrack = (e) => {
+      if (e.streams[0]) {
+        this.remoto = e.streams[0];
+        this.h.onRemoto(this.remoto);
+      } else {
+        this.remoto ??= new MediaStream();
+        if (!this.remoto.getTracks().some((t) => t.id === e.track.id)) this.remoto.addTrack(e.track);
+        this.h.onRemoto(this.remoto);
+      }
     };
-    this.timerFalha = setTimeout(() => { if (this.estado === 'conectando') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); } }, 20_000);
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        this.cancelaTimer(); this.cancelaDesconexao(); this.inicio = Date.now(); this.set('ativa');
+      } else if (pc.connectionState === 'disconnected') {
+        this.cancelaDesconexao();
+        this.timerDesconexao = setTimeout(() => {
+          if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+        }, 12_000);
+      } else if (pc.connectionState === 'failed') {
+        this.h.enviar({ t: 'desligar' }); this.limpar('falhou');
+      }
+    };
+    this.timerFalha = setTimeout(() => { if (this.estado === 'conectando') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); this.h.onErro?.(AVISO_REDE); } }, 30_000);
     try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Este navegador não disponibiliza câmera e microfone. Abra o Metchess em uma conexão HTTPS e atualize o navegador.');
       this.local = await navigator.mediaDevices.getUserMedia({ audio: true, video: this.video });
       this.h.onLocal(this.local);
       this.local.getTracks().forEach((t) => pc.addTrack(t, this.local!));
-    } catch {
+    } catch (error) {
       this.h.enviar({ t: 'desligar' });
       this.limpar('falhou');
-      throw new Error('Sem permissão de microfone/câmera.');
+      const mensagem = error instanceof Error && error.message !== 'Permission denied' ? error.message : 'Não foi possível acessar o microfone ou a câmera. Verifique as permissões do Metchess nas configurações do aparelho.';
+      this.h.onErro?.(mensagem);
+      throw error instanceof Error ? error : new Error(mensagem);
     }
     return pc;
   }
@@ -99,14 +122,18 @@ export class Ligacao {
     for (const c of this.fila.splice(0)) await pc.addIceCandidate(c).catch(() => {});
   }
   private cancelaTimer() { if (this.timerFalha) { clearTimeout(this.timerFalha); this.timerFalha = null; } }
+  private cancelaDesconexao() { if (this.timerDesconexao) { clearTimeout(this.timerDesconexao); this.timerDesconexao = null; } }
 
   mudo(v: boolean) { this.local?.getAudioTracks().forEach((t) => { t.enabled = !v; }); }
   camera(v: boolean) { this.local?.getVideoTracks().forEach((t) => { t.enabled = v; }); }
 
   private limpar(fim: EstadoLigacao) {
     this.cancelaTimer();
+    this.cancelaDesconexao();
     this.local?.getTracks().forEach((t) => t.stop());
+    this.remoto?.getTracks().forEach((t) => t.stop());
     this.local = null;
+    this.remoto = null;
     this.pc?.close();
     this.pc = null;
     this.fila = [];
