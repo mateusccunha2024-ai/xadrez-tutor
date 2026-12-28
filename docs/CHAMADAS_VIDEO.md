@@ -16,6 +16,8 @@ A descoberta de caminhos de rede usa STUN público e gratuito: stun:stun.cloudfl
 
 ## Validação
 
+- Testes automatizados em `src/social/call.test.ts`: oferta/resposta, configuração STUN, envio e fila de ICE, `ontrack` com e sem stream, permissões negadas, falha de conexão, timeout e encerramento explícito das tracks locais/remotas.
+- O cliente mantém referência ao stream remoto recebido pelo navegador para interromper suas tracks ao encerrar a ligação, evitando manter mídia remota ativa após sair da chamada.
 - Testar duas contas adultas em redes diferentes (Wi-Fi doméstico ↔ dados móveis).
 - Testar vídeo e voz, permissões concedidas/negadas, recusar, desligar, perda de rede e reconexão.
 - No Chrome, inspecionar chrome://webrtc-internals; confirmar que o candidate pair selecionado é direto (host/srflx), nunca relay.

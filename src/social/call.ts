@@ -45,8 +45,10 @@ export class Ligacao {
     this.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
     pc.ontrack = (e) => {
-      if (e.streams[0]) this.h.onRemoto(e.streams[0]);
-      else {
+      if (e.streams[0]) {
+        this.remoto = e.streams[0];
+        this.h.onRemoto(this.remoto);
+      } else {
         this.remoto ??= new MediaStream();
         if (!this.remoto.getTracks().some((t) => t.id === e.track.id)) this.remoto.addTrack(e.track);
         this.h.onRemoto(this.remoto);
