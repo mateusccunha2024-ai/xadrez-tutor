@@ -23,9 +23,7 @@ NÃO usar R2 (exige cartão): mídia fica no Durable Object da conversa (SQLite,
 - Denunciar mensagem/conversa: guarda cópia das últimas 30 mensagens (texto + ids de mídia, preservadas 30 dias)
   mesmo se forem temporárias.
 ## J4. Ligação (voz e vídeo, só 1:1 entre amigos)
-- WebRTC P2P; sinalização pelo WebSocket da conversa (oferta/resposta/ICE); STUN stun:stun.cloudflare.com:3478.
-  Sem TURN por enquanto (algumas redes podem não conectar: mostrar aviso amigável). Tocar, aceitar, recusar,
-  mudo, câmera on/off, desligar. Android: permissões RECORD_AUDIO, CAMERA, MODIFY_AUDIO_SETTINGS no manifest.
+- WebRTC P2P; sinalização pelo WebSocket da conversa (oferta/resposta/ICE); STUN + TURN Cloudflare Realtime com credenciais temporárias geradas no Worker. Sem chaves TURN configuradas, mantém STUN como fallback e redes restritivas ainda podem falhar. Tocar, aceitar, recusar, mudo, câmera on/off, desligar. Android: permissões RECORD_AUDIO, CAMERA, MODIFY_AUDIO_SETTINGS no manifest.
 ## J5. Moderação (ADMIN_SECRET, já existe GET /online/admin/revisao)
 - Endpoints admin: listar denúncias (com as mensagens copiadas e mídias), marcar como resolvida, suspender conta
   (1 dia, 7 dias, permanente) e remover suspensão. Conta suspensa não entra na fila, no chat nem em ligação.
