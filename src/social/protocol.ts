@@ -18,6 +18,8 @@ export const APAGAR_PARA_TODOS_MS = 3600_000; // 1 h
 export const PAGINA_PADRAO = 30;
 export const PAGINA_MAX = 100;
 export const DIGITANDO_MS = 5000;
+/** Teto anti-enxurrada de mensagens de texto por conta, por conversa, em 1 minuto (WebSocket e HTTP). */
+export const MSG_POR_MIN = 120;
 export const CHAMADA_TOCA_MS = 45_000; // sem resposta = perdida
 export const DENUNCIA_COPIA = 30; // últimas mensagens guardadas na denúncia
 export const DENUNCIA_DIAS = 30;
