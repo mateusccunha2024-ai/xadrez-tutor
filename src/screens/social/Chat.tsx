@@ -65,6 +65,8 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const timerDigitando = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const remotoRef = useRef<HTMLVideoElement>(null);
   const localRef = useRef<HTMLVideoElement>(null);
+  const remotoStreamRef = useRef<MediaStream | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
   const resumoRef = useRef<ResumoConversa | null>(null);
   resumoRef.current = resumo;
 
@@ -86,8 +88,9 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     const l = new Ligacao({
       enviar: (m) => canal.current?.enviar(m),
       onEstado: (e) => { setLig(e); if (e === 'falhou') setLigInfo(AVISO_REDE); },
-      onRemoto: (s) => { if (remotoRef.current) remotoRef.current.srcObject = s; },
-      onLocal: (s) => { if (localRef.current) localRef.current.srcObject = s; },
+      onErro: setLigInfo,
+      onRemoto: (s) => { remotoStreamRef.current = s; if (remotoRef.current) { remotoRef.current.srcObject = s; void remotoRef.current.play().catch(() => {}); } },
+      onLocal: (s) => { localStreamRef.current = s; if (localRef.current) { localRef.current.srcObject = s; void localRef.current.play().catch(() => {}); } },
     });
     ligRef.current = l;
     const c = abrirConversa(convId, conta.token, {
@@ -122,6 +125,24 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     canal.current = c;
     return () => { vivo = false; clearTimeout(timerDigitando.current); c.fechar(); l.encerrarLocal(); grav.current?.cancelar(); };
   }, [convId]);
+
+  useEffect(() => {
+    // Reanexa os streams depois que a tela de chamada monta; getUserMedia/ontrack pode resolver antes do ref existir.
+    if (remotoRef.current && remotoStreamRef.current) {
+      remotoRef.current.srcObject = remotoStreamRef.current;
+      void remotoRef.current.play().catch(() => {});
+    }
+    if (localRef.current && localStreamRef.current) {
+      localRef.current.srcObject = localStreamRef.current;
+      void localRef.current.play().catch(() => {});
+    }
+    if (lig === 'idle' || lig === 'fim' || lig === 'falhou') {
+      if (remotoRef.current) remotoRef.current.srcObject = null;
+      if (localRef.current) localRef.current.srcObject = null;
+      remotoStreamRef.current = null;
+      localStreamRef.current = null;
+    }
+  }, [lig]);
 
   useEffect(() => {
     const el = mensagensRef.current;
