@@ -162,6 +162,7 @@ describe('chat 1:1', () => {
     const conv = await s.dm(a, b);
     const wb = await s.ligar(b, conv);
     expect(wb.ws.ultimo('oi').stun).toBe('stun:stun.cloudflare.com:3478');
+    expect(wb.ws.ultimo('oi').iceServers).toBeUndefined(); // abrir chat não emite credenciais TURN
     s.t.now += 1000;
     const r = await a.api('POST', `/conversa/${conv}/mensagem`, { texto: '  você é um idiota e burro  ' });
     expect(r.status).toBe(201);
