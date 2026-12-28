@@ -26,5 +26,3 @@ A descoberta de caminhos de rede usa STUN público e gratuito: stun:stun.cloudfl
 - A chamada continua sendo 1:1 P2P; não é uma sala multiponto/SFU.
 - A disponibilidade depende das políticas de rede dos dois participantes. Redes restritivas podem impedir o estabelecimento da conexão.
 - Nenhum secret, deploy, publicação ou configuração de produção é alterado por este patch.
-
-

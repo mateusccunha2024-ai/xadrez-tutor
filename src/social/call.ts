@@ -140,5 +140,3 @@ export class Ligacao {
   /** Ao sair da tela sem mensagem ao servidor extra. */
   encerrarLocal() { if (this.estado !== 'idle' && this.estado !== 'fim') this.limpar('fim'); }
 }
-
-

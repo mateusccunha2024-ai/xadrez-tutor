@@ -245,5 +245,3 @@ export interface DenunciaSocialRec {
  *  POST /online/admin/suspensao/remover {apelido}
  *  GET /online/admin/conta?apelido= → { apelido, suspensao: null | { ate: number | null, em: number }, maior13: boolean | null } */
 export interface SuspenderReq { apelido: string; duracao: DuracaoSuspensao; motivo?: string }
-
-

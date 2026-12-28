@@ -37,5 +37,3 @@ NÃO usar R2 (exige cartão): mídia fica no Durable Object da conversa (SQLite,
 - Servidor: amizade, bloqueio, menor de 13 bloqueado de mídia, filtro, temporárias expirando, grupo, denúncia com
   cópia, suspensão, sinalização de ligação só entre amigos. App: unitários e e2e com servidor falso.
 - docs/PRIVACIDADE.md (mensagens, mídia, prazos, denúncia, idade) e docs/ONLINE.md atualizados.
-
-

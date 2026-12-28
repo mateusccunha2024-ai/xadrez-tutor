@@ -721,5 +721,3 @@ export class Chat {
     for (const chave of prox.keys()) await this.agendar(Number(chave.slice(2, 17)));
   }
 }
-
-

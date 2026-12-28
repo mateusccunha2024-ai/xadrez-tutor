@@ -651,5 +651,3 @@ describe('denúncia e moderação', () => {
     expect((await s.admin('GET', '/online/admin/conta?apelido=Beta1')).j.suspensao).toBeNull();
   });
 });
-
-

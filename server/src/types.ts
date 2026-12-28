@@ -138,5 +138,3 @@ export interface CoachResponse {
   fallback?: boolean;
   falaId?: string; // id assinado desta fala (usar em historicoConversa)
 }
-
-

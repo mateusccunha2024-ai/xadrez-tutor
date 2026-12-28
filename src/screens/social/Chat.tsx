@@ -588,5 +588,3 @@ function GrupoGestao({ resumo, conta, amigos, souAdmin, convId, onErro, onAviso 
     </div>
   );
 }
-
-
