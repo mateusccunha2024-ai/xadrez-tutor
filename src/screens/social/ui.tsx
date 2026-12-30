@@ -113,38 +113,68 @@ export function TelaLigacao(p: TelaLigacaoProps) {
   const [mudo, setMudo] = useState(false);
   const [camOff, setCamOff] = useState(false);
   const [alto, setAlto] = useState(false);
+  const [minimizada, setMinimizada] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const arrasto = useRef<{ id: number; dx: number; dy: number } | null>(null);
   useEffect(() => { if (p.estado !== 'ativa') return; const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, [p.estado]);
   const foto = useFoto(p.contaId, p.avatar);
   const status = p.estado === 'tocando' ? (p.video ? 'Chamada de vídeo recebida' : 'Ligação recebida')
     : p.estado === 'chamando' ? 'chamando…' : p.estado === 'conectando' ? 'conectando…' : duracaoTexto((Date.now() - p.inicio) / 1000);
   const comVideo = p.video && p.estado === 'ativa';
+  function iniciarArrasto(e: PointerEvent) {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const painel = (e.currentTarget as HTMLElement).parentElement;
+    if (!painel) return;
+    const r = painel.getBoundingClientRect();
+    arrasto.current = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    setPos({ x: r.left, y: r.top });
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function moverArrasto(e: PointerEvent) {
+    const a = arrasto.current;
+    if (!a || a.id !== e.pointerId) return;
+    const painel = (e.currentTarget as HTMLElement).parentElement;
+    const w = painel?.offsetWidth ?? 280;
+    const h = painel?.offsetHeight ?? 220;
+    setPos({
+      x: Math.max(8, Math.min(window.innerWidth - w - 8, e.clientX - a.dx)),
+      y: Math.max(8, Math.min(window.innerHeight - h - 8, e.clientY - a.dy)),
+    });
+  }
+  function fimArrasto(e: PointerEvent) {
+    if (arrasto.current?.id === e.pointerId) arrasto.current = null;
+  }
   return (
-    <div class="so__tela" role="dialog" aria-label={p.estado === 'tocando' ? 'Ligação recebida' : 'Ligação em andamento'}>
+    <div class={`so__tela${minimizada ? ' so__tela--mini' : ''}`} style={pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : undefined}
+      role="dialog" aria-label={p.estado === 'tocando' ? 'Ligação recebida' : 'Ligação em andamento'}>
       <div class={`so__tela-bg${foto ? ' so__tela-bg--foto' : ''}`} style={{ background: foto ? `center / cover no-repeat url("${foto}")`
-        : 'radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 65%), color-mix(in srgb, var(--bg) 45%, #000)' }} />
+        : 'radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 65%), #14101f' }} />
       <video ref={p.remotoRef} class={`so__vremoto${comVideo ? '' : ' so__vremoto--off'}`} autoPlay playsInline />
       <video ref={p.localRef} class={`so__vlocal${p.video && p.estado !== 'tocando' ? '' : ' so__vremoto--off'}`} autoPlay playsInline muted />
-      {!comVideo && (
+      <header class="so__tela-head" onPointerDown={iniciarArrasto} onPointerMove={moverArrasto} onPointerUp={fimArrasto} onPointerCancel={fimArrasto}>
+        <span class="so__tela-head-title"><b>{p.nome}</b><small role="status">{status}</small></span>
+        <button type="button" class="so__tela-mini" aria-label={minimizada ? 'Restaurar chamada' : 'Minimizar chamada'} onClick={() => setMinimizada(!minimizada)}>{minimizada ? '□' : '—'}</button>
+      </header>
+      {!minimizada && !comVideo && (
         <div class="so__tela-id">
-          <Avatar nome={p.nome} tam={132} class="so__av--pulso" avatar={p.avatar} contaId={p.contaId} />
-          <h2 class="so__tela-nome">{p.nome}</h2>
-          <p class="so__tela-st" role="status">{status}</p>
+          <Avatar nome={p.nome} tam={64} class="so__av--pulso" avatar={p.avatar} contaId={p.contaId} />
+          <p class="so__tela-st" role="status">{p.estado === 'tocando' ? 'Chamada recebida' : status}</p>
         </div>
       )}
-      {comVideo && <p class="so__tela-st so__tela-st--topo" role="status">{p.nome} · {status}</p>}
-      {p.estado === 'tocando' ? (
+      {!minimizada && p.estado === 'tocando' ? (
         <div class="so__tela-btns">
-          <Rotulo txt="Recusar"><button type="button" class="so__rb so__rb--red" aria-label="Recusar" onClick={p.onRecusar}><IcDesligar size={28} /></button></Rotulo>
-          <Rotulo txt="Atender"><button type="button" class="so__rb so__rb--green" aria-label="Atender" onClick={p.onAceitar}>{p.video ? <IcVideo size={28} /> : <IcFone size={28} />}</button></Rotulo>
+          <Rotulo txt="Recusar"><button type="button" class="so__rb so__rb--red" aria-label="Recusar" onClick={p.onRecusar}><IcDesligar size={22} /></button></Rotulo>
+          <Rotulo txt="Atender"><button type="button" class="so__rb so__rb--green" aria-label="Atender" onClick={p.onAceitar}>{p.video ? <IcVideo size={22} /> : <IcFone size={22} />}</button></Rotulo>
         </div>
-      ) : (
+      ) : !minimizada && (
         <div class="so__tela-btns">
           <Rotulo txt="Mudo"><button type="button" class={`so__rb${mudo ? ' so__rb--on' : ''}`} aria-label={mudo ? 'Ativar microfone' : 'Silenciar microfone'} aria-pressed={mudo} onClick={() => { setMudo(!mudo); p.onMudo(!mudo); }}>{mudo ? <IcMicMudo /> : <IcMic />}</button></Rotulo>
           {p.video && <Rotulo txt="Câmera"><button type="button" class={`so__rb${camOff ? ' so__rb--on' : ''}`} aria-label={camOff ? 'Ligar câmera' : 'Desligar câmera'} aria-pressed={camOff} onClick={() => { setCamOff(!camOff); p.onCamera(camOff); }}>{camOff ? <IcCameraOff /> : <IcVideo />}</button></Rotulo>}
           <Rotulo txt="Alto-falante"><button type="button" class={`so__rb${alto ? ' so__rb--on' : ''}`} aria-label="Alto-falante" aria-pressed={alto} onClick={() => { setAlto(!alto); p.onAlto(!alto); }}><IcAlto /></button></Rotulo>
-          <Rotulo txt="Desligar"><button type="button" class="so__rb so__rb--red" aria-label="Desligar" onClick={p.onDesligar}><IcDesligar size={28} /></button></Rotulo>
+          <Rotulo txt="Desligar"><button type="button" class="so__rb so__rb--red" aria-label="Desligar" onClick={p.onDesligar}><IcDesligar size={22} /></button></Rotulo>
         </div>
       )}
+      {minimizada && <button type="button" class="so__mini-end" aria-label="Encerrar chamada" onClick={p.onDesligar}>Encerrar</button>}
     </div>
   );
 }
