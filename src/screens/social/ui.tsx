@@ -145,7 +145,7 @@ export function TelaLigacao(p: TelaLigacaoProps) {
     if (arrasto.current?.id === e.pointerId) arrasto.current = null;
   }
   return (
-    <div class={`so__tela${minimizada ? ' so__tela--mini' : ''}`} style={pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : undefined}
+    <div class={`so__tela${minimizada ? ' so__tela--mini' : ''}`} style={{ ...(pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : {}), ...(!minimizada && tamanho ? { width: tamanho.w + 'px', height: tamanho.h + 'px' } : {}) }}
       role="dialog" aria-label={p.estado === 'tocando' ? 'Ligação recebida' : 'Ligação em andamento'}>
       <div class={`so__tela-bg${foto ? ' so__tela-bg--foto' : ''}`} style={{ background: foto ? `center / cover no-repeat url("${foto}")`
         : 'radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 65%), #14101f' }} />
@@ -175,6 +175,11 @@ export function TelaLigacao(p: TelaLigacaoProps) {
         </div>
       )}
       {minimizada && <button type="button" class="so__mini-end" aria-label="Encerrar chamada" onClick={p.onDesligar}>Encerrar</button>}
+      {!minimizada && ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map((dir) => (
+        <button key={dir} type="button" class={`so__resize so__resize--${dir}`} aria-label={`Redimensionar janela ${dir}`}
+          onPointerDown={(e) => iniciarRedimensionamento(e, dir)} onPointerMove={moverRedimensionamento}
+          onPointerUp={fimRedimensionamento} onPointerCancel={fimRedimensionamento} />
+      ))}
     </div>
   );
 }
