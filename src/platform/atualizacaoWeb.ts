@@ -38,6 +38,6 @@ export async function procurarVersaoWeb(): Promise<EstadoWeb | null> {
 /** Texto curto para a tela de Perfil. */
 export function textoVersaoWeb(r: EstadoWeb | null): string | null {
   if (!r) return null;
-  if (r.pendente > r.atual) return 'Versão nova baixada. Ela entra na próxima vez que você abrir o app.';
+  if (r.pendente > r.atual) return 'Atualização baixada. Feche e abra o Metchess novamente para carregar a nova versão.';
   return null;
 }
