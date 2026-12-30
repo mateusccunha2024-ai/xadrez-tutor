@@ -234,8 +234,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          TURN_KEY_ID: ${{ secrets.TURN_KEY_ID }}
-          TURN_KEY_API_TOKEN: ${{ secrets.TURN_KEY_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Sem CLOUDFLARE_API_TOKEN: versão só por APK."; exit 0; fi
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
@@ -286,3 +284,5 @@ jobs:
               --prerelease --title "Metchess 0.1.${{ github.run_number }} (teste)" \
               --notes "Versão de TESTE assinada com chave temporária: para instalar, desinstale a anterior (o progresso do aparelho é apagado; exporte o backup antes)."
           fi
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
