@@ -1,7 +1,7 @@
 import { EVENTO_ATUALIZAR, ID_ATUALIZACAO, registrar } from '../platform/sino';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, Modal } from '../ui';
-import { APP_VERSION_CODE, checkForUpdates, hasNewerApk, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
+import { checkForUpdates, hasNewerApk, skipVersion, updateTarget, CANAL, type Manifest } from '../platform/update';
 import { atualizarAgora, autoAtualizavel, instalarBaixado, limparAntigas, pedirPermissaoInstalar, type ResultadoAtualizacao } from '../platform/atualizador';
 import { openExternal } from '../platform/inappbrowser';
 import { resetPuzzles } from '../services';
