@@ -163,7 +163,7 @@ export function TelaLigacao(p: TelaLigacaoProps) {
     e.preventDefault();
     const dx = e.clientX - a.pointerX;
     const dy = e.clientY - a.pointerY;
-    const minW = 200, minH = 140, margem = 8;
+    const minW = 200, minH = 190, margem = 8;
     let x = a.x, y = a.y, w = a.w, h = a.h;
     if (a.direcao.includes('w')) { x = Math.max(margem, Math.min(a.x + dx, a.x + a.w - minW)); w = a.w + a.x - x; }
     if (a.direcao.includes('e')) w = Math.max(minW, Math.min(a.w + dx, window.innerWidth - a.x - margem));
