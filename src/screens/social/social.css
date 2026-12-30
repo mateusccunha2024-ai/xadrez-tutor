@@ -129,30 +129,37 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .so__rec-hint { font-size: 0.6875rem; color: var(--text-muted); white-space: nowrap; }
 .so__rec-hint--x { color: var(--danger); font-weight: 700; }
 
-/* ligação em tela cheia */
-/* Ligação: sempre escura (texto branco em qualquer tema), com as margens seguras do Android. */
-.so__tela { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: calc(var(--s-4) + var(--safe-top)) calc(var(--s-4) + env(safe-area-inset-right, 0px)) calc(var(--s-6) + var(--safe-bottom)) calc(var(--s-4) + env(safe-area-inset-left, 0px)); color: #fff; background: #14101f; overflow: hidden; }
-.so__tela-bg { position: absolute; inset: -40px; filter: blur(36px); }
-.so__tela-bg--foto { filter: blur(36px) brightness(.45); }
+/* Chamada flutuante: mantém a conversa visível enquanto áudio/vídeo continua ativo. */
+.so__tela { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: calc(12px + var(--safe-bottom, 0px)); z-index: 1000; width: min(360px, 86vw); height: min(30vh, 280px); min-height: 190px; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 5px; padding: 8px; color: #fff; background: #14101f; border: 1px solid rgba(255,255,255,.22); border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.48); overflow: hidden; }
+.so__tela--mini { width: min(260px, 76vw); height: 58px; min-height: 58px; gap: 0; padding: 5px 8px; }
+.so__tela-bg { position: absolute; inset: -30px; filter: blur(28px); opacity: .85; pointer-events: none; }
+.so__tela-bg--foto { filter: blur(28px) brightness(.45); }
 .so__tela .so__vremoto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .so__tela .so__vremoto--off { opacity: 0; pointer-events: none; width: 1px; height: 1px; inset: auto; }
-.so__tela .so__vlocal { position: absolute; top: calc(var(--s-4) + var(--safe-top)); right: var(--s-4); width: 100px; border-radius: 16px; border: 2px solid rgba(255,255,255,.4); background: #111; object-fit: cover; z-index: 2; }
+.so__tela .so__vlocal { position: absolute; top: 42px; right: 8px; width: 64px; max-height: 82px; border-radius: 10px; border: 1px solid rgba(255,255,255,.55); background: #111; object-fit: cover; z-index: 2; }
 .so__tela .so__vlocal.so__vremoto--off { width: 1px; height: 1px; }
-.so__tela-id { position: relative; flex: 1; min-height: 0; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); }
-.so__tela-nome { margin: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 1.7rem; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
-.so__tela-st { position: relative; margin: 0; font-size: var(--fs-md); opacity: .9; font-variant-numeric: tabular-nums; }
-.so__tela-st--topo { position: absolute; top: calc(var(--s-4) + var(--safe-top)); left: var(--s-4); z-index: 2; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
-.so__tela-btns { position: relative; display: flex; justify-content: center; width: 100%; max-width: 420px; z-index: 2; }
-.so__tela-btns .so__rbwrap { flex: 1 1 0; min-width: 0; text-align: center; }
-.so__tela-btns .so__rb { flex: none; max-width: 100%; }
-@media (max-height: 460px) { .so__tela { padding-bottom: calc(var(--s-3) + var(--safe-bottom)); } .so__tela-id { gap: var(--s-1); } .so__tela-id .so__av { zoom: .65; } }
-.so__rbwrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.so__rbwrap small { font-size: var(--fs-xs); opacity: .85; }
-.so__rb { width: 62px; height: 62px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.2); backdrop-filter: blur(6px); cursor: pointer; }
+.so__tela-head { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 0 2px; cursor: grab; touch-action: none; user-select: none; }
+.so__tela-head:active { cursor: grabbing; }
+.so__tela-head-title { display: flex; flex-direction: column; min-width: 0; text-shadow: 0 1px 5px #000; }
+.so__tela-head-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
+.so__tela-head-title small { font-size: .68rem; opacity: .9; }
+.so__tela-mini, .so__mini-end { position: relative; z-index: 6; min-width: 32px; min-height: 30px; border: 1px solid rgba(255,255,255,.28); border-radius: 9px; background: rgba(255,255,255,.16); color: #fff; font: inherit; cursor: pointer; }
+.so__mini-end { align-self: flex-end; min-height: 28px; padding: 2px 10px; font-size: .72rem; }
+.so__tela-id { position: relative; z-index: 2; flex: 1; min-height: 0; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-shadow: 0 1px 6px #000; }
+.so__tela-st { position: relative; margin: 0; font-size: .72rem; opacity: .95; font-variant-numeric: tabular-nums; }
+.so__tela-btns { position: relative; display: flex; justify-content: center; width: 100%; z-index: 4; }
+.so__tela-btns .so__rbwrap { flex: 1 1 0; min-width: 0; text-align: center; gap: 2px; }
+.so__tela-btns .so__rb { flex: none; width: 42px; height: 42px; max-width: 100%; }
+.so__rbwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.so__rbwrap small { font-size: 9px; opacity: .95; }
+.so__rb { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.2); backdrop-filter: blur(6px); cursor: pointer; }
 .so__rb--on { background: #fff; color: #14101f; }
 .so__rb--red { background: var(--danger); }
 .so__rb--green { background: var(--accent); color: var(--text-on-accent); }
 .so__rb--red svg { transform: rotate(0deg); }
+.so__tela--mini .so__vlocal, .so__tela--mini .so__tela-id, .so__tela--mini .so__tela-btns { display: none; }
+.so__tela--mini .so__vremoto { opacity: .22; }
+@media (max-height: 460px) { .so__tela { height: min(42vh, 230px); min-height: 170px; } }
 @media (prefers-reduced-motion: reduce) { .so__av--pulso, .so__rec-dot { animation: none; } }
 
 /* O tema pertence à área rolável das mensagens, não à tela inteira do aplicativo. */
