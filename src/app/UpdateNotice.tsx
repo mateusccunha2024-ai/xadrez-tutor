@@ -16,17 +16,29 @@ const kv = () => localStorage;
  */
 export function UpdateNotice() {
   const [m, setM] = useState<Manifest | null>(null);
+  const [webPronta, setWebPronta] = useState(false);
+  const verificando = useRef(false);
   useEffect(() => {
     void limparAntigas();
     const checar = async () => {
-      const r = await checkForUpdates(kv());
-      // versão web nova (sem APK): baixa em segundo plano e entra na próxima abertura
-      if (r.manifest && r.manifest.versionCode > APP_VERSION_CODE) void procurarVersaoWeb();
-      if (r.contentUpdated) resetPuzzles();
-      if (r.manifest && hasNewerApk(r.manifest)) registrar({ id: ID_ATUALIZACAO, v: r.manifest.versionCode, titulo: 'Atualização disponível', corpo: `Versão ${r.manifest.versionName}` });
-      if (r.notify && r.manifest) setM(r.manifest);
+      if (verificando.current) return;
+      verificando.current = true;
+      try {
+        // Em toda abertura a verificação web é imediata, sem o intervalo de uma hora usado para o manifesto de APK.
+        // O download ocorre em segundo plano; a versão só é aplicada na próxima abertura, com rollback nativo preservado.
+        const [r, web] = await Promise.all([
+          checkForUpdates(kv(), { force: true }),
+          procurarVersaoWeb(),
+        ]);
+        if (web && web.pendente > web.atual) setWebPronta(true);
+        if (r.contentUpdated) resetPuzzles();
+        if (r.manifest && hasNewerApk(r.manifest)) registrar({ id: ID_ATUALIZACAO, v: r.manifest.versionCode, titulo: 'Atualização disponível', corpo: `Versão ${r.manifest.versionName}` });
+        if (r.notify && r.manifest) setM(r.manifest);
+      } finally {
+        verificando.current = false;
+      }
     };
-    const t = window.setTimeout(() => void checar(), 4000);
+    const t = window.setTimeout(() => void checar(), 1500);
     const vis = () => { if (!document.hidden) void checar(); };
     document.addEventListener('visibilitychange', vis);
     // toque no sino: confere de novo (mesmo depois de "Agora não") e reabre a janela
@@ -34,6 +46,11 @@ export function UpdateNotice() {
     window.addEventListener(EVENTO_ATUALIZAR, pedir);
     return () => { window.removeEventListener(EVENTO_ATUALIZAR, pedir); clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, []);
+  if (webPronta) return <Modal title="Atualização baixada!" onClose={() => setWebPronta(false)} actions={<Button onClick={() => setWebPronta(false)}>Entendi</Button>}>
+    <p>A nova versão do Metchess já está pronta.</p>
+    <p>Feche completamente o aplicativo e abra novamente para carregar a atualização.</p>
+    <p class="upd-dica">Você pode continuar usando o app até decidir reiniciá-lo. Se a nova versão apresentar falha ao abrir, o Android restaura automaticamente a versão anterior.</p>
+  </Modal>;
   if (!m) return null;
   if (autoAtualizavel()) return <AutoUpdate key={m.versionCode} manifest={m} onFim={() => setM(null)} />;
   return <UpdateDialog manifest={m} onClose={() => { skipVersion(kv(), m.versionCode); setM(null); }} onDownload={() => setM(null)} />;
