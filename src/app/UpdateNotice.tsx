@@ -104,9 +104,9 @@ function PedidoPermissao({ m, mandatory, onClose }: { m: Manifest; mandatory: bo
 export function UpdateDialog({ manifest: m, mandatory = false, onClose, onDownload, forcarNavegador }: { manifest: Manifest; mandatory?: boolean; onClose: () => void; onDownload?: () => void; forcarNavegador?: boolean }) {
   const auto = autoAtualizavel() && !forcarNavegador;
   const { fase, comecar } = useAtualizacao(m, false);
-  useEffect(() => { if (auto && fase?.t === 'pronto') (onDownload ?? onClose)(); }, [fase?.t]);
+  useEffect(() => { if (auto && fase?.t === 'pronto' && !mandatory) (onDownload ?? onClose)(); }, [fase?.t, mandatory]);
   if (auto && fase?.t === 'permissao') return <PedidoPermissao m={m} mandatory={mandatory} onClose={onClose} />;
-  if (auto && fase?.t === 'pronto') return null;
+  if (auto && fase?.t === 'pronto') return mandatory ? <Modal title={`Instale a versão ${m.versionName}`} onClose={() => {}} actions={<Button onClick={() => void instalarBaixado()}>Concluir instalação</Button>}><p>Esta atualização é obrigatória para continuar usando o Metchess.</p><p>Confirme a instalação na janela do Android. Se você cancelou, toque novamente em Concluir instalação.</p></Modal> : null;
   const falhou = fase?.t === 'erro';
   const pct = fase?.t === 'baixando' ? fase.pct : null;
   const rotulo = CANAL === 'play' ? 'Abrir a Play Store' : pct !== null ? `Baixando… ${pct}%` : auto && !falhou ? 'Atualizar' : 'Baixar pelo navegador';
