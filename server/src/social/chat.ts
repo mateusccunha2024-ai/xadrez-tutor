@@ -4,6 +4,7 @@ import { agora } from '../online/config';
 import { jsonRes, lerJson, type DOState2, type WsLike } from '../online/do';
 import { limparTexto, nomeGrupoValido } from './filtro';
 import { midiaValida } from './midia';
+import { gerarIceServers } from './turn';
 import { readBytesLimited } from '../body';
 import { corpoMensagem, notificarConta, type TipoPush } from '../push';
 import {
@@ -244,6 +245,11 @@ export class Chat {
     this.enviar({ t: 'desligou', de: quem, motivo });
     await this.adicionar(m, { de: c.de, apelido: autor?.apelido ?? '', tipo: 'ligacao', ligacao: { video: c.video, dur, perdida: !atendida } });
   }
+  private obterIceServers(): Promise<import('./protocol').IceServerConfig[] | undefined> {
+    // Cada participante recebe credenciais curtas próprias; nada fica persistido na conversa.
+    return gerarIceServers(this.env);
+  }
+
   private async opLigacao(m: Meta, eu: string, msg: MsgSocialCliente, ws?: WsLike): Promise<Falha | null> {
     const mb = this.membro(m, eu);
     if (!mb) return falha('nao_membro', 403);
@@ -253,7 +259,7 @@ export class Chat {
     if (!outro) return falha('ligacao_invalida', 403);
     const c = m.chamada;
     switch (msg.t) {
-      case 'chamar':
+      case 'chamar': {
         if (c) return falha('ligacao_em_curso', 409);
         if (!this.state.getWebSockets(outro.id).length) {
           // o amigo não está com o chat aberto: avisa para ele abrir e ligar de volta
@@ -268,15 +274,19 @@ export class Chat {
         await this.salvar(m);
         await this.st.put(kExp(m.chamada.ini + CHAMADA_TOCA_MS, 'c', String(m.chamada.ini)), { k: 'c', ref: m.chamada.ini });
         await this.agendar(m.chamada.ini + CHAMADA_TOCA_MS);
-        this.enviar({ t: 'chamada', de: eu, video: m.chamada.video }, outro.id);
+        const iceServersChamada = await this.obterIceServers();
+        this.enviar({ t: 'chamada', de: eu, video: m.chamada.video, ...(iceServersChamada ? { iceServers: iceServersChamada } : {}) }, outro.id);
         return null;
-      case 'aceitar':
+      }
+      case 'aceitar': {
         if (!c || c.estado !== 'tocando' || c.de === eu) return falha('ligacao_invalida', 409);
         c.estado = 'ativa';
         c.ini = this.now();
         await this.salvar(m);
-        this.enviar({ t: 'aceitou', de: eu }, c.de);
+        const iceServersAceite = await this.obterIceServers();
+        this.enviar({ t: 'aceitou', de: eu, ...(iceServersAceite ? { iceServers: iceServersAceite } : {}) }, c.de);
         return null;
+      }
       case 'recusar':
         if (!c || c.estado !== 'tocando' || c.de === eu) return falha('ligacao_invalida', 409);
         await this.encerrarChamada(m, 'recusada', eu);

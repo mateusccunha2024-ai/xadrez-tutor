@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+afterEach(() => vi.restoreAllMocks());
 import { FakeWs, handle, jsonRes, mkDeps, mkEnvOnline, tokenAdm } from './helpers';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(40).fill(7)]);
@@ -417,17 +418,27 @@ describe('ligação (sinalização)', () => {
     await s.amigos(a, b);
     await s.amigos(a, c);
     const conv = await s.dm(a, b);
+    s.env.TURN_KEY_ID = 'turn-test-id';
+    s.env.TURN_KEY_API_TOKEN = 'turn-long-term-secret';
+    const iceServersB = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'turn:turn.cloudflare.com:3478?transport=udp', username: 'temporary-user-b', credential: 'temporary-pass-b' }];
+    const iceServersA = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'turn:turn.cloudflare.com:3478?transport=udp', username: 'temporary-user-a', credential: 'temporary-pass-a' }];
+    let geracoes = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ iceServers: geracoes++ === 0 ? iceServersB : iceServersA }), { status: 201 }));
     const wa = await s.ligar(a, conv);
+    expect(wa.ws.ultimo('oi').iceServers).toBeUndefined();
     // b offline no chat: não toca
     await wa.enviar({ t: 'chamar', video: true });
     expect(wa.ws.ultimo('erro').codigo).toBe('sem_ligacao');
     const wb = await s.ligar(b, conv);
     await wa.enviar({ t: 'chamar', video: true });
-    expect(wb.ws.ultimo('chamada')).toMatchObject({ de: a.id, video: true });
+    expect(wb.ws.ultimo('chamada')).toMatchObject({ de: a.id, video: true, iceServers: iceServersB });
+    expect(JSON.stringify(wb.ws.ultimo('chamada'))).not.toContain('turn-long-term-secret');
     await wb.enviar({ t: 'chamar', video: false });
     expect(wb.ws.ultimo('erro').codigo).toBe('ligacao_em_curso');
     await wb.enviar({ t: 'aceitar' });
-    expect(wa.ws.ultimo('aceitou').de).toBe(b.id);
+    expect(wa.ws.ultimo('aceitou')).toMatchObject({ de: b.id, iceServers: iceServersA });
+    expect(JSON.stringify(wa.ws.ultimo('aceitou'))).not.toContain('turn-long-term-secret');
+    expect(wa.ws.ultimo('aceitou').iceServers).not.toEqual(wb.ws.ultimo('chamada').iceServers);
     await wa.enviar({ t: 'oferta', sdp: 'v=0 oferta' });
     expect(wb.ws.ultimo('oferta').sdp).toBe('v=0 oferta');
     await wb.enviar({ t: 'resposta', sdp: 'v=0 resposta' });

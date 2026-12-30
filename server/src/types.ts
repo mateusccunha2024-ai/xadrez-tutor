@@ -50,6 +50,8 @@ export interface Env {
   RANKING?: DONamespace; // Durable Object `Ranking` (1 só, "global"): aba Rankings
   MERCADO?: DONamespace; // Durable Object `Mercado` (1 só, "global"): anúncios entre jogadores
   TROCAS?: DONamespace; // Durable Object `Trocas` (1 só, "global"): trocas entre amigos e envios de moedas
+  TURN_KEY_ID?: string; // Cloudflare Realtime TURN key id (server-only)
+  TURN_KEY_API_TOKEN?: string; // Cloudflare Realtime TURN key secret (server-only)
   FCM_SERVICE_ACCOUNT?: string; // JSON da conta de serviço do Firebase (notificações push); vazio = sem push
   BREVO_API_KEY?: string; // envio do código de verificação de e-mail (Brevo)
   EMAIL_REMETENTE?: string; // remetente confirmado no Brevo (ex.: seu Gmail)
