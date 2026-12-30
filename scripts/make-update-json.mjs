@@ -1,12 +1,13 @@
 // Gera dist-update/update.json para o release atual (lido pelo app para avisar de versão nova).
-// Uso: node scripts/make-update-json.mjs <repo> <run_number> [id_nativo]
+// Uso: node scripts/make-update-json.mjs <repo> <run_number> [id_nativo] [versao_minima_obrigatoria]
 // Com o id nativo, o app só avisa de APK novo quando a parte nativa mudou (o resto chega pela atualização web).
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const [repo, run, nativo] = process.argv.slice(2);
+const [repo, run, nativo, minima] = process.argv.slice(2);
 if (!repo || !/^\d+$/.test(run ?? '')) throw new Error('uso: make-update-json.mjs <owner/repo> <run_number> [id_nativo]');
 if (nativo && !/^[0-9a-f]{16,64}$/.test(nativo)) throw new Error('id nativo inválido');
+if (minima && (!/^\d+$/.test(minima) || Number(minima) < 1 || Number(minima) > Number(run))) throw new Error('versão mínima obrigatória inválida');
 const name = `0.1.${run}`;
 const base = `https://github.com/${repo}/releases/download/v${name}`;
 
@@ -28,5 +29,6 @@ writeFileSync('dist-update/update.json', JSON.stringify({
   notas: notas.slice(0, 5),
   conteudo: { id, puzzlesUrl: `${base}/puzzles.json` },
   ...(nativo ? { nativeId: nativo } : {}),
+  ...(minima ? { minVersionCode: Number(minima) } : {}),
 }, null, 2));
 console.log(id);

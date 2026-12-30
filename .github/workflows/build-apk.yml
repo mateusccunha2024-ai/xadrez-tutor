@@ -232,8 +232,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # atualização web publicada: o app só avisa de APK novo quando a parte nativa mudar
-          if [ "${LIVE_OK:-}" = 1 ]; then node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "$NATIVE_ID" >/dev/null; fi
+          # Versões abaixo da 0.1.244 precisam atualizar; depois da 244 a regra deixa de bloquear.
+          if [ "${LIVE_OK:-}" = 1 ]; then
+            node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "$NATIVE_ID" 244 >/dev/null
+          else
+            node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "" 244 >/dev/null
+          fi
           cp public/data/puzzles.json dist-update/puzzles.json
           if [ -n "${KEYSTORE_FILE:-}" ]; then
             gh release create "v0.1.${{ github.run_number }}" xadrez-tutor-*.apk dist-update/update.json dist-update/puzzles.json \

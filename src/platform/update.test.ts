@@ -24,6 +24,11 @@ describe('manifesto de atualização', () => {
     expect(parseManifest({ ...ok, versionCode: '10' }, U)).toBeNull();
     expect(parseManifest(null, U)).toBeNull();
   });
+  it('lê a versão mínima obrigatória válida e ignora valores inválidos', () => {
+    expect(parseManifest({ ...ok, minVersionCode: 9 }, U)!.minVersionCode).toBe(9);
+    expect(parseManifest({ ...ok, minVersionCode: 11 }, U)!.minVersionCode).toBeUndefined();
+    expect(parseManifest({ ...ok, minVersionCode: 0 }, U)!.minVersionCode).toBeUndefined();
+  });
   it('aceita o host do próprio UPDATE_URL', () => {
     expect(parseManifest({ ...ok, apkUrl: 'https://upd.meusite.com/a.apk' }, 'https://upd.meusite.com/update.json')).not.toBeNull();
   });
@@ -39,6 +44,14 @@ describe('quando avisar', () => {
     expect(hasNewerApk(m, 9)).toBe(true);
     expect(hasNewerApk(m, 10)).toBe(false);
     expect(hasNewerApk(m, 0)).toBe(false);
+  });
+  it('atualização obrigatória ignora "agora não" e a igualdade do nativeId', () => {
+    const N = '0123456789abcdef0123456789abcdef';
+    const obrigatoria = parseManifest({ ...ok, nativeId: N, minVersionCode: 10 }, U)!;
+    const kv = mem(); skipVersion(kv, 10);
+    expect(hasNewerApk(obrigatoria, 9, N)).toBe(true);
+    expect(shouldNotify(obrigatoria, loadUpdateState(kv), 9)).toBe(true);
+    expect(hasNewerApk(obrigatoria, 10, N)).toBe(false);
   });
   it('"agora não" cala só esta versão', () => {
     const kv = mem();

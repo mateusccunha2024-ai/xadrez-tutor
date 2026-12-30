@@ -37,6 +37,8 @@ export interface Manifest {
   conteudo: { id: string; puzzlesUrl: string } | null;
   /** Id da parte nativa da versão nova (ausente em manifestos antigos). */
   nativeId?: string;
+  /** Versão mínima obrigatória; versões abaixo dela não podem dispensar a atualização. */
+  minVersionCode?: number;
 }
 
 function allowedUrl(u: unknown, extraHost?: string): u is string {
@@ -73,6 +75,7 @@ export function parseManifest(raw: unknown, updateUrl = UPDATE_URL): Manifest | 
   }
   const out: Manifest = { versionCode: j.versionCode as number, versionName: j.versionName, apkUrl: j.apkUrl as string, notas, conteudo };
   if (typeof j.nativeId === 'string' && /^[0-9a-f]{16,64}$/.test(j.nativeId)) out.nativeId = j.nativeId;
+  if (Number.isInteger(j.minVersionCode) && (j.minVersionCode as number) >= 1 && (j.minVersionCode as number) <= (j.versionCode as number)) out.minVersionCode = j.minVersionCode as number;
   return out;
 }
 
@@ -101,14 +104,20 @@ export function saveUpdateState(kv: KV, s: UpdateState): void {
  * Há APK mais novo que este? (versão de desenvolvimento = 0 nunca oferece).
  * Se a parte nativa da versão nova é a mesma deste APK, ela chega pela atualização web: não precisa de APK.
  */
+export function isMandatoryUpdate(m: Manifest, current = APP_VERSION_CODE): boolean {
+  return current > 0 && m.minVersionCode !== undefined && current < m.minVersionCode;
+}
+
 export function hasNewerApk(m: Manifest, current = APP_VERSION_CODE, nativeId = NATIVE_ID): boolean {
-  if (current <= 0 || m.versionCode <= current) return false;
+  if (current <= 0) return false;
+  if (isMandatoryUpdate(m, current)) return true;
+  if (m.versionCode <= current) return false;
   return !(nativeId && m.nativeId && m.nativeId === nativeId);
 }
 
 /** Deve mostrar o aviso automático (sem o usuário pedir)? */
 export function shouldNotify(m: Manifest, st: UpdateState, current = APP_VERSION_CODE): boolean {
-  return hasNewerApk(m, current) && m.versionCode > st.skipVersion;
+  return hasNewerApk(m, current) && (isMandatoryUpdate(m, current) || m.versionCode > st.skipVersion);
 }
 
 export function dueForCheck(st: UpdateState, now: number): boolean {
