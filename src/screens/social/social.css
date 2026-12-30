@@ -202,3 +202,19 @@ button.so__who { cursor: pointer; min-height: var(--tap); justify-content: cente
 .fig-msg__som:active .fig-msg { transform: scale(.94); }
 .fig-msg { transition: transform .12s; }
 .fig-msg__selo { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent, #0b0f0c); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+
+/* Alças de redimensionamento em oito direções: independentes de proporção e utilizáveis por toque ou mouse. */
+.so__resize { position: absolute; z-index: 12; display: block; padding: 0; border: 0; border-radius: 8px; background: transparent; touch-action: none; user-select: none; -webkit-user-select: none; }
+.so__resize:focus-visible { outline: 2px solid #fff; outline-offset: -2px; background: rgba(255,255,255,.2); }
+.so__resize--n, .so__resize--s { left: 18px; right: 18px; height: 14px; cursor: ns-resize; }
+.so__resize--n { top: 0; }
+.so__resize--s { bottom: 0; }
+.so__resize--e, .so__resize--w { top: 18px; bottom: 18px; width: 14px; cursor: ew-resize; }
+.so__resize--e { right: 0; }
+.so__resize--w { left: 0; }
+.so__resize--ne, .so__resize--nw, .so__resize--se, .so__resize--sw { width: 22px; height: 22px; }
+.so__resize--ne { top: 0; right: 0; cursor: nesw-resize; }
+.so__resize--nw { top: 0; left: 0; cursor: nwse-resize; }
+.so__resize--se { right: 0; bottom: 0; cursor: nwse-resize; }
+.so__resize--sw { left: 0; bottom: 0; cursor: nesw-resize; }
+.so__tela--mini .so__resize { display: none; }
