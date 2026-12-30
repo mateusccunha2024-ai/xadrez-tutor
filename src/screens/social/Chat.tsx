@@ -65,6 +65,8 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
   const timerDigitando = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const remotoRef = useRef<HTMLVideoElement>(null);
   const localRef = useRef<HTMLVideoElement>(null);
+  const remotoStreamRef = useRef<MediaStream | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
   const resumoRef = useRef<ResumoConversa | null>(null);
   resumoRef.current = resumo;
 
@@ -85,9 +87,17 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     social.mensagens(convId).then((r) => { if (vivo) { setMsgs((a) => mesclar(r.mensagens, a)); setFim(r.fim); marcarLido(r.mensagens); } }).catch((x) => vivo && setErro(msgErro(x)));
     const l = new Ligacao({
       enviar: (m) => canal.current?.enviar(m),
-      onEstado: (e) => { setLig(e); if (e === 'falhou') setLigInfo(AVISO_REDE); },
-      onRemoto: (s) => { if (remotoRef.current) remotoRef.current.srcObject = s; },
-      onLocal: (s) => { if (localRef.current) localRef.current.srcObject = s; },
+      onEstado: (e) => {
+        setLig(e);
+        if (e === 'falhou') setLigInfo(AVISO_REDE);
+        if (e === 'fim' || e === 'falhou') {
+          remotoStreamRef.current = null; localStreamRef.current = null;
+          if (remotoRef.current) remotoRef.current.srcObject = null;
+          if (localRef.current) localRef.current.srcObject = null;
+        }
+      },
+      onRemoto: (s) => { remotoStreamRef.current = s; if (remotoRef.current) remotoRef.current.srcObject = s; },
+      onLocal: (s) => { localStreamRef.current = s; if (localRef.current) localRef.current.srcObject = s; },
     });
     ligRef.current = l;
     const c = abrirConversa(convId, conta.token, {
@@ -95,7 +105,7 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
       onMsg: (m: MsgSocialServidor) => {
         switch (m.t) {
           case 'oi':
-            setResumo(m.resumo); l.setStun(m.stun);
+            setResumo(m.resumo); l.setIceServers(undefined, m.stun);
             if (m.ligacao?.estado === 'tocando' && m.ligacao.de !== conta.id) l.receber(m.ligacao.video);
             break;
           case 'resumo': setResumo(m.resumo); break;
@@ -111,7 +121,8 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
             setDigitando(nome); timerDigitando.current = setTimeout(() => setDigitando(''), DIGITANDO_MS); break;
           }
           case 'lido': setResumo((r) => (r ? { ...r, lidos: { ...r.lidos, [m.de]: m.ate } } : r)); break;
-          case 'chamada': l.receber(m.video); break;
+          case 'chamada': l.setIceServers(m.iceServers); l.receber(m.video); break;
+          case 'aceitou': l.setIceServers(m.iceServers); void l.tratar(m).catch(() => {}); break;
           case 'erro': setErro(m.msg); break;
           case 'expulso': setErro('Você não está mais nessa conversa.'); break;
           default: void l.tratar(m).catch(() => {});
@@ -121,6 +132,12 @@ export default function Chat({ conta, convId, maior13, amigos, onVoltar }: Props
     canal.current = c;
     return () => { vivo = false; clearTimeout(timerDigitando.current); c.fechar(); l.encerrarLocal(); grav.current?.cancelar(); };
   }, [convId]);
+
+  useEffect(() => {
+    // A captura pode terminar antes de o painel flutuante montar os elementos <video>.
+    if (remotoRef.current && remotoStreamRef.current) remotoRef.current.srcObject = remotoStreamRef.current;
+    if (localRef.current && localStreamRef.current) localRef.current.srcObject = localStreamRef.current;
+  }, [lig]);
 
   useEffect(() => {
     const el = mensagensRef.current;

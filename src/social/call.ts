@@ -1,5 +1,5 @@
-// Ligação de voz/vídeo 1:1 (WebRTC P2P). A sinalização passa pelo WebSocket da conversa. Sem TURN: pode não conectar.
-import { STUN, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
+// Ligação de voz/vídeo 1:1 (WebRTC P2P). A sinalização passa pelo WebSocket; TURN é usado quando configurado.
+import { STUN, type IceServerConfig, type MsgSocialCliente, type MsgSocialServidor } from './protocol';
 
 export type EstadoLigacao = 'idle' | 'chamando' | 'tocando' | 'conectando' | 'ativa' | 'falhou' | 'fim';
 
@@ -19,12 +19,16 @@ export class Ligacao {
   private pc: RTCPeerConnection | null = null;
   private local: MediaStream | null = null;
   private fila: RTCIceCandidateInit[] = [];
-  private stun = STUN;
+  private iceServers: IceServerConfig[] = [{ urls: STUN }];
+  private preparando: Promise<RTCPeerConnection> | null = null;
   private timerFalha: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private h: LigacaoHandlers) {}
 
-  setStun(s?: string) { if (s) this.stun = s; }
+  setIceServers(servers?: IceServerConfig[], stun?: string) {
+    const validos = Array.isArray(servers) ? servers.filter((x) => x && x.urls && (typeof x.urls === 'string' || Array.isArray(x.urls))) : [];
+    this.iceServers = validos.length ? validos : [{ urls: stun || STUN }];
+  }
   private set(e: EstadoLigacao) { this.estado = e; this.h.onEstado(e); }
 
   /** Eu liguei. */
@@ -37,28 +41,43 @@ export class Ligacao {
   desligar() { this.h.enviar({ t: 'desligar' }); this.limpar('fim'); }
 
   private async preparar(): Promise<RTCPeerConnection> {
+    // O receptor pode receber a oferta enquanto getUserMedia ainda abre a câmera/microfone.
+    // Compartilhe a mesma Promise para só negociar SDP depois de adicionar todas as faixas.
+    if (this.preparando) return this.preparando;
     if (this.pc) return this.pc;
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: this.stun }] });
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers as RTCIceServer[] });
     this.pc = pc;
-    pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
-    pc.ontrack = (e) => { if (e.streams[0]) this.h.onRemoto(e.streams[0]); };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') { this.cancelaTimer(); this.inicio = Date.now(); this.set('ativa'); }
-      else if (pc.connectionState === 'failed') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
-    };
-    this.timerFalha = setTimeout(() => { if (this.estado === 'conectando') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); } }, 20_000);
-    try {
-      this.local = await navigator.mediaDevices.getUserMedia({ audio: true, video: this.video });
-      this.h.onLocal(this.local);
-      this.local.getTracks().forEach((t) => pc.addTrack(t, this.local!));
-    } catch {
-      this.h.enviar({ t: 'desligar' });
-      this.limpar('falhou');
-      throw new Error('Sem permissão de microfone/câmera.');
-    }
-    return pc;
+    const preparo = (async () => {
+      pc.onicecandidate = (e) => { if (e.candidate) this.h.enviar({ t: 'ice', candidato: e.candidate.toJSON() }); };
+      pc.ontrack = (e) => {
+        if (e.streams[0]) this.h.onRemoto(e.streams[0]);
+        else this.h.onRemoto(new MediaStream([e.track]));
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'connected') { this.cancelaTimer(); this.inicio = Date.now(); this.set('ativa'); }
+        else if (pc.connectionState === 'failed') { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+      };
+      try {
+        const local = await navigator.mediaDevices.getUserMedia({ audio: true, video: this.video });
+        // Se o usuário encerrou a ligação enquanto o navegador pedia permissão, não reabra mídia.
+        if (this.pc !== pc) { local.getTracks().forEach((t) => t.stop()); throw new Error('Ligação encerrada durante a abertura da mídia.'); }
+        this.local = local;
+        this.h.onLocal(local);
+        local.getTracks().forEach((t) => pc.addTrack(t, local));
+        // O prazo começa após a permissão do sistema, não enquanto o usuário responde ao diálogo.
+        this.timerFalha = setTimeout(() => {
+          if (this.estado === 'conectando' && this.pc === pc) { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+        }, 30_000);
+        return pc;
+      } catch (erro) {
+        if (this.pc === pc) { this.h.enviar({ t: 'desligar' }); this.limpar('falhou'); }
+        throw erro;
+      }
+    })();
+    this.preparando = preparo;
+    try { return await preparo; }
+    finally { if (this.preparando === preparo) this.preparando = null; }
   }
-
   /** Mensagens do servidor relacionadas à ligação. */
   async tratar(m: MsgSocialServidor): Promise<void> {
     switch (m.t) {
@@ -109,6 +128,7 @@ export class Ligacao {
     this.local = null;
     this.pc?.close();
     this.pc = null;
+    this.preparando = null;
     this.fila = [];
     this.set(fim);
   }

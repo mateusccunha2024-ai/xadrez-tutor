@@ -21,7 +21,8 @@ export const DIGITANDO_MS = 5000;
 export const CHAMADA_TOCA_MS = 45_000; // sem resposta = perdida
 export const DENUNCIA_COPIA = 30; // últimas mensagens guardadas na denúncia
 export const DENUNCIA_DIAS = 30;
-export const STUN = 'stun:stun.cloudflare.com:3478'; // sem TURN por enquanto
+export const STUN = 'stun:stun.cloudflare.com:3478'; // fallback quando TURN não está configurado
+export interface IceServerConfig { urls: string | string[]; username?: string; credential?: string }
 export const PRESENCA_MS = 90_000; // visto há menos que isso = online
 
 /** Mensagens temporárias (ms): 0 = desligado. */
@@ -202,8 +203,8 @@ export type MsgSocialServidor =
   | { t: 'digitando'; de: string }
   | { t: 'lido'; de: string; ate: number }
   | { t: 'resumo'; resumo: ResumoConversa } // membros/nome/temporarias/fechada mudaram
-  | { t: 'chamada'; de: string; video: boolean } // tocando
-  | { t: 'aceitou'; de: string }
+  | { t: 'chamada'; de: string; video: boolean; iceServers?: IceServerConfig[] } // tocando
+  | { t: 'aceitou'; de: string; iceServers?: IceServerConfig[] }
   | { t: 'recusou'; de: string }
   | { t: 'desligou'; de: string; motivo: 'desligou' | 'perdida' | 'recusada' | 'saiu' }
   | { t: 'oferta'; sdp: string }
@@ -213,7 +214,7 @@ export type MsgSocialServidor =
   | { t: 'expulso'; motivo: 'suspensa' | 'removido' | 'fechada' };
 
 /** Fluxo da ligação: A 'chamar' → B recebe 'chamada' → B 'aceitar' → A recebe 'aceitou' e envia 'oferta' → B 'resposta' → ambos trocam 'ice'.
- *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. Sem TURN: algumas redes não conectam — o app mostra aviso amigável. */
+ *  Qualquer um 'desligar'. Sem resposta em 45 s: 'desligou' motivo 'perdida'. TURN é enviado aos dois participantes quando configurado; sem credenciais, o app mantém STUN como fallback. */
 
 // ---------- Moderação (ADMIN_SECRET: Authorization: Bearer <segredo>) ----------
 export type DuracaoSuspensao = '1d' | '7d' | '30d' | 'permanente';

@@ -36,6 +36,9 @@ jobs:
       - name: Publicar servidor online na Cloudflare (se configurado)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURN_KEY_ID: ${{ secrets.TURN_KEY_ID }}
+          TURN_KEY_API_TOKEN: ${{ secrets.TURN_KEY_API_TOKEN }}
           ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           # site de ADM: OAuth App do GitHub (o GitHub não deixa segredo começar com GITHUB_, por isso GH_)
@@ -67,6 +70,32 @@ jobs:
           echo "Callback do OAuth App do GitHub: $URL/admin/oauth/callback"
           echo "Servidor online: $URL"
           echo "ONLINE_URL=$URL" >> "$GITHUB_ENV"
+          # TURN opcional para WebRTC: tenta criar uma chave uma única vez quando o token tem Realtime Admin ou Realtime.
+          # A chave permanente fica como secret do Worker; o app recebe somente credenciais curtas.
+          if [ -n "$TURN_KEY_ID" ] && [ -n "$TURN_KEY_API_TOKEN" ]; then
+            printf '%s' "$TURN_KEY_ID" | npx wrangler secret put TURN_KEY_ID
+            printf '%s' "$TURN_KEY_API_TOKEN" | npx wrangler secret put TURN_KEY_API_TOKEN
+            echo "Cloudflare TURN configurado pelos secrets do repositório."
+          else
+          TURN_SECRETS=$(npx wrangler secret list 2>/dev/null || true)
+          if ! echo "$TURN_SECRETS" | grep -q 'TURN_KEY_ID' || ! echo "$TURN_SECRETS" | grep -q 'TURN_KEY_API_TOKEN'; then
+            TURN_RESPONSE=""
+            if [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              TURN_RESPONSE=$(curl -fsS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/realtime/turn_keys" \
+                -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
+                --data '{"name":"metchess-webrtc"}' 2>/dev/null || true)
+            fi
+            TURN_ID=$(printf '%s' "$TURN_RESPONSE" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const x=JSON.parse(d);if(x.success)process.stdout.write(x.result?.uid||"")}catch{}})')
+            TURN_SECRET=$(printf '%s' "$TURN_RESPONSE" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{const x=JSON.parse(d);if(x.success)process.stdout.write(x.result?.secret||"")}catch{}})')
+            if [ -n "$TURN_ID" ] && [ -n "$TURN_SECRET" ]; then
+              printf '%s' "$TURN_ID" | npx wrangler secret put TURN_KEY_ID
+              printf '%s' "$TURN_SECRET" | npx wrangler secret put TURN_KEY_API_TOKEN
+              echo "Cloudflare TURN habilitado para as chamadas WebRTC."
+            else
+              echo "::warning::TURN não foi configurado: o token precisa da permissão Realtime Admin ou Realtime. Chamadas seguem com STUN e podem falhar em redes restritivas."
+            fi
+          fi
+          fi
 
       - name: Validar configuração Firebase para push
         env:
@@ -255,3 +284,5 @@ jobs:
               --prerelease --title "Metchess 0.1.${{ github.run_number }} (teste)" \
               --notes "Versão de TESTE assinada com chave temporária: para instalar, desinstale a anterior (o progresso do aparelho é apagado; exporte o backup antes)."
           fi
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

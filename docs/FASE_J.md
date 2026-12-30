@@ -39,3 +39,14 @@ NÃO usar R2 (exige cartão): mídia fica no Durable Object da conversa (SQLite,
 - Servidor: amizade, bloqueio, menor de 13 bloqueado de mídia, filtro, temporárias expirando, grupo, denúncia com
   cópia, suspensão, sinalização de ligação só entre amigos. App: unitários e e2e com servidor falso.
 - docs/PRIVACIDADE.md (mensagens, mídia, prazos, denúncia, idade) e docs/ONLINE.md atualizados.
+
+
+## Confiabilidade de chamadas WebRTC (2026-12)
+
+- No deploy, o CI tenta criar a chave TURN usando o token Cloudflare com permissão Realtime Admin/Realtime. Alternativamente, forneça os secrets de repositório TURN_KEY_ID e TURN_KEY_API_TOKEN. Sem chave, o app continua com STUN.
+- A negociação aguarda a mesma Promise de captura de mídia para garantir que câmera e microfone sejam adicionados antes de criar a resposta SDP.
+- O Worker pode gerar credenciais temporárias Cloudflare Realtime TURN com os secrets TURN_KEY_ID e TURN_KEY_API_TOKEN; a chave permanente nunca é enviada ao app.
+- Sem os dois secrets, a ligação mantém o fallback STUN e pode não atravessar redes com NAT/firewall restritivo.
+- Credenciais TURN são temporárias (24 h), geradas separadamente para cada participante e enviadas apenas nas mensagens de chamada/aceitação — nunca ao abrir o chat.
+
+- O TURN gerenciado tem 1.000 GB mensais de saída gratuitos; acima disso, a tarifa publicada é US$ 0,05/GB.
