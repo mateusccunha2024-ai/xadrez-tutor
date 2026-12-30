@@ -115,7 +115,9 @@ export function TelaLigacao(p: TelaLigacaoProps) {
   const [alto, setAlto] = useState(false);
   const [minimizada, setMinimizada] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [tamanho, setTamanho] = useState<{ w: number; h: number } | null>(null);
   const arrasto = useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const redimensionamento = useRef<{ id: number; direcao: string; pointerX: number; pointerY: number; x: number; y: number; w: number; h: number } | null>(null);
   useEffect(() => { if (p.estado !== 'ativa') return; const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, [p.estado]);
   const foto = useFoto(p.contaId, p.avatar);
   const status = p.estado === 'tocando' ? (p.video ? 'Chamada de vídeo recebida' : 'Ligação recebida')
@@ -143,6 +145,37 @@ export function TelaLigacao(p: TelaLigacaoProps) {
   }
   function fimArrasto(e: PointerEvent) {
     if (arrasto.current?.id === e.pointerId) arrasto.current = null;
+  }
+  function iniciarRedimensionamento(e: PointerEvent, direcao: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    const painel = (e.currentTarget as HTMLElement).parentElement;
+    if (!painel) return;
+    const r = painel.getBoundingClientRect();
+    redimensionamento.current = { id: e.pointerId, direcao, pointerX: e.clientX, pointerY: e.clientY, x: r.left, y: r.top, w: r.width, h: r.height };
+    setPos({ x: r.left, y: r.top });
+    setTamanho({ w: r.width, h: r.height });
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function moverRedimensionamento(e: PointerEvent) {
+    const a = redimensionamento.current;
+    if (!a || a.id !== e.pointerId) return;
+    e.preventDefault();
+    const dx = e.clientX - a.pointerX;
+    const dy = e.clientY - a.pointerY;
+    const minW = 200, minH = 140, margem = 8;
+    let x = a.x, y = a.y, w = a.w, h = a.h;
+    if (a.direcao.includes('w')) { x = Math.max(margem, Math.min(a.x + dx, a.x + a.w - minW)); w = a.w + a.x - x; }
+    if (a.direcao.includes('e')) w = Math.max(minW, Math.min(a.w + dx, window.innerWidth - a.x - margem));
+    if (a.direcao.includes('n')) { y = Math.max(margem, Math.min(a.y + dy, a.y + a.h - minH)); h = a.h + a.y - y; }
+    if (a.direcao.includes('s')) h = Math.max(minH, Math.min(a.h + dy, window.innerHeight - a.y - margem));
+    w = Math.min(w, window.innerWidth - x - margem);
+    h = Math.min(h, window.innerHeight - y - margem);
+    setPos({ x, y });
+    setTamanho({ w, h });
+  }
+  function fimRedimensionamento(e: PointerEvent) {
+    if (redimensionamento.current?.id === e.pointerId) redimensionamento.current = null;
   }
   return (
     <div class={`so__tela${minimizada ? ' so__tela--mini' : ''}`} style={{ ...(pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : {}), ...(!minimizada && tamanho ? { width: tamanho.w + 'px', height: tamanho.h + 'px' } : {}) }}
