@@ -109,7 +109,12 @@ jobs:
           npx cap sync android
           # a pasta web que vai no APK é a mesma que o app baixa depois: manifesto com o sha256 de cada arquivo
           node scripts/atualizacao-web.mjs manifesto android/app/src/main/assets/public "${{ github.run_number }}" github "$NATIVE_ID"
-          rm -rf "$RUNNER_TEMP/live-github" && cp -r android/app/src/main/assets/public "$RUNNER_TEMP/live-github"
+          # O APK leva seu próprio código de versão (245). A atualização web distribuída aos APKs
+          # antigos fica um número abaixo (244), para que eles ativem a exigência de instalar o APK 245.
+          LIVE_CODE=$((${{ github.run_number }} - 1))
+          VITE_FCM="${FCM:-}" VITE_ONLINE_URL="$ONLINE_URL" VITE_PUZZLES_ID="$PUZZLES_ID" VITE_NATIVE_ID="$NATIVE_ID" VITE_VERSION_CODE="$LIVE_CODE" VITE_VERSION_NAME="0.1.$LIVE_CODE" npm run build
+          node scripts/atualizacao-web.mjs manifesto dist "${{ github.run_number }}" github "$NATIVE_ID"
+          rm -rf "$RUNNER_TEMP/live-github" && cp -r dist "$RUNNER_TEMP/live-github"
 
       - name: Chave de assinatura
         env:
@@ -234,9 +239,9 @@ jobs:
         run: |
           # Versões abaixo da 0.1.244 precisam atualizar; depois da 244 a regra deixa de bloquear.
           if [ "${LIVE_OK:-}" = 1 ]; then
-            node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "$NATIVE_ID" 244 >/dev/null
+            node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "$NATIVE_ID" 245 >/dev/null
           else
-            node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "" 244 >/dev/null
+            node scripts/make-update-json.mjs "${{ github.repository }}" "${{ github.run_number }}" "" 245 >/dev/null
           fi
           cp public/data/puzzles.json dist-update/puzzles.json
           if [ -n "${KEYSTORE_FILE:-}" ]; then
